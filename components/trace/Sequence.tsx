@@ -1,79 +1,85 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { ReactNode } from "react";
 import { atelierPath, path } from "../../lib/maison";
 import SequenceMotion from "./SequenceMotion";
 import "./sequence.css";
 
 const portrait = "(max-width: 760px) and (orientation: portrait)";
-const fragment = readFileSync(join(process.cwd(), "components/trace/sequence-fragment.js"), "utf8");
+const boot = readFileSync(join(process.cwd(), "components/trace/sequence-fragment.js"), "utf8");
 
-function Drawing({ name }: { name: "trace" | "signe" }) {
-  return <div className={"sequence-vector sequence-" + name} aria-hidden="true">
-    {["", "-mobile"].map(suffix => {
-      const svg = readFileSync(join(process.cwd(), "public/sequence", name + suffix + ".svg"), "utf8");
-      return <div key={suffix} className={suffix ? "sequence-portrait" : "sequence-landscape"} dangerouslySetInnerHTML={{ __html: svg }}/>;
-    })}
-  </div>;
+/** A line of display type inside its mask. */
+function Line({ children }: { children: ReactNode }) {
+  return <span className="seq-line"><span className="seq-line-in">{children}</span></span>;
 }
 
 export default function Sequence() {
-  return <div className="sequence" id="seuil">
-    <script dangerouslySetInnerHTML={{ __html: fragment }}/>
-    <div className="sequence-pin">
-      <div className="sequence-locator" aria-hidden="true"/>
-      <figure className="sequence-window" aria-label="Travelling dans le stand Maison Mestier">
-        <div className="sequence-cel">
-          <picture className="sequence-entry">
-            <source media={portrait} srcSet={path("/sequence/entree-mobile.webp")}/>
-            <img data-intro-poster src={path("/sequence/entree.webp")} alt="Une entrée de stand ouverte, encadrée de laque rouge, face au comptoir en noyer et à l’enseigne de la Maison." width="1440" height="900" fetchPriority="high"/>
-          </picture>
-          <video className="sequence-film" muted playsInline preload="none" aria-hidden="true" tabIndex={-1}/>
-          <picture className="sequence-exit" aria-hidden="true">
-            <source media={portrait} srcSet={path("/sequence/empreinte-mobile.webp")}/>
-            <img src={path("/sequence/empreinte.webp")} alt="" width="1440" height="900" decoding="async" fetchPriority="low"/>
-          </picture>
-          <Drawing name="trace"/>
-          <div className="sequence-stock" aria-hidden="true"/>
-          <Drawing name="signe"/>
+  return <div className="sequence" id="seuil" data-header="dark" data-sequence-tone="film" suppressHydrationWarning>
+    <script dangerouslySetInnerHTML={{ __html: boot }}/>
+    <div className="seq-stage">
+      <div className="seq-media">
+        <picture className="seq-poster">
+          <source media={portrait} srcSet={path("/hero/poster-mobile.webp")} width="780" height="1328"/>
+          <img data-intro-poster src={path("/hero/poster.webp")} width="1920" height="1200" fetchPriority="high" decoding="sync"
+            alt="Le stand de la Maison Mestier dans la pénombre d’un studio : un ruban de laque rouge, un comptoir blanc et une enseigne Mestier."/>
+        </picture>
+        <div className="seq-gl" aria-hidden="true"/>
+        <div className="seq-vignette" aria-hidden="true"/>
+      </div>
+
+      <header className="seq-hero">
+        <p className="seq-kicker"><span className="seq-dot" aria-hidden="true"/>Maison de communication</p>
+        <h1 className="seq-title"><Line>Faire</Line> <Line><i>impression.</i></Line></h1>
+        <div className="seq-hero-foot">
+          <p className="seq-offer">Stands de salon, événements, identités visuelles, sites web et applications.</p>
+          <nav aria-label="Découvrir la Maison" className="seq-actions">
+            <a className="mm-btn mm-btn--paper" href="#ateliers" data-magnetic="0.25">
+              <span data-magnetic-inner><span className="mm-roll" data-text="Explorer nos ateliers"><span>Explorer nos ateliers</span></span></span>
+            </a>
+            <a className="seq-link" href="#projet">Parlons projet</a>
+          </nav>
         </div>
-      </figure>
-      <div className="sequence-shade" aria-hidden="true"/>
-      <a className="sequence-film-credit" href="#maison">
-        <span className="sequence-thread" aria-hidden="true"/>
-        <span>Traverser le stand</span>
-      </a>
-      <header className="sequence-intro">
-        <p className="sequence-byline">Maison de communication</p>
-        <h1>Faire <i>impression.</i></h1>
-        <p className="sequence-offer">Stands de salon, événements, identités visuelles, sites web et applications.</p>
-        <nav aria-label="Découvrir la Maison" className="sequence-actions">
-          <a className="sequence-main-cta" href="#ateliers">Explorer nos ateliers</a>
-          <a className="sequence-contact" href="#projet">Parlons projet</a>
-        </nav>
+        <a className="seq-cue" href="#maison" aria-label="Traverser le stand">
+          <span className="seq-cue-track" aria-hidden="true"><span/></span>
+          <span className="seq-cue-label" aria-hidden="true">Traverser le stand</span>
+        </a>
       </header>
+
+      <section className="seq-chapter seq-ch1" aria-labelledby="sequence-method-title">
+        <p className="seq-num" aria-hidden="true">01</p>
+        <div className="seq-chapter-head">
+          <p className="seq-byline">La conception</p>
+          <h2 id="sequence-method-title"><Line>Du premier</Line> <Line><i>trait.</i></Line></h2>
+        </div>
+        <p className="seq-copy">Un croquis, un plan 3D et un budget. Avec vous, nous dessinons le stand et préparons son dossier exposant.</p>
+      </section>
+
+      <section className="seq-chapter seq-ch2" aria-labelledby="sequence-build-title">
+        <p className="seq-num" aria-hidden="true">02</p>
+        <div className="seq-chapter-head">
+          <p className="seq-byline">La fabrication</p>
+          <h2 id="sequence-build-title"><Line>Au jour <i>J.</i></Line></h2>
+        </div>
+        <div className="seq-copy">
+          <p>Mobilier, signalétique et montage sur place. Votre interlocuteur suit chaque pièce jusqu’à l’ouverture des portes.</p>
+          <a className="seq-link" href={atelierPath("stands-salons")}>Découvrir l’atelier Stands</a>
+        </div>
+      </section>
+
+      <p className="seq-coda" aria-hidden="true">
+        <span className="seq-coda-rule"/>
+        <span className="seq-line"><span className="seq-coda-in">Maison <i>Mestier</i></span></span>
+        <span className="seq-line"><span className="seq-coda-in seq-coda-sub">Maison de communication</span></span>
+      </p>
+
+      <div className="seq-progress" aria-hidden="true">
+        <span className="seq-progress-label"><i>01</i> La conception</span>
+        <span className="seq-progress-bar"><span/></span>
+        <span className="seq-progress-label"><i>02</i> La fabrication</span>
+      </div>
     </div>
-    <section className="sequence-cue sequence-method" id="maison" aria-labelledby="sequence-method-title">
-      <div className="sequence-cue-body">
-        <p className="sequence-byline">La conception</p>
-        <h2 id="sequence-method-title">Du premier <i>trait.</i></h2>
-        <p>Un croquis, un plan 3D et un budget. Avec vous, nous dessinons le stand et préparons son dossier exposant.</p>
-      </div>
-    </section>
-    <section className="sequence-cue sequence-build" id="montage" aria-labelledby="sequence-build-title">
-      <div className="sequence-cue-body">
-        <p className="sequence-byline">La fabrication</p>
-        <h2 id="sequence-build-title">Au jour <i>J.</i></h2>
-        <p>Mobilier, signalétique et montage sur place. Votre interlocuteur suit chaque pièce jusqu’à l’ouverture des portes.</p>
-        <a href={atelierPath("stands-salons")}>Découvrir l’atelier Stands</a>
-        <details className="sequence-manual">
-          <summary>Lire le film de la maquette</summary>
-          <video controls playsInline preload="none" poster={path("/sequence/entree.webp")} aria-label="Traversée du stand, film sans bande sonore">
-            <source media={portrait} src={path("/sequence/traversee-mobile.mp4")} type="video/mp4"/>
-            <source src={path("/sequence/traversee.mp4")} type="video/mp4"/>
-          </video>
-        </details>
-      </div>
-    </section>
+    <span className="seq-anchor seq-anchor-1" id="maison" aria-hidden="true"/>
+    <span className="seq-anchor seq-anchor-2" id="montage" aria-hidden="true"/>
     <SequenceMotion/>
   </div>;
 }

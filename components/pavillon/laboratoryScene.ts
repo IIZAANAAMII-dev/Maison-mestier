@@ -67,7 +67,9 @@ export async function mountLaboratory(
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     const scene = new T.Scene();
-    scene.background = new T.Color("#e7dcc7");
+    // Same warm dark studio as the home hero (components/trace/hero/stage.ts).
+    scene.background = new T.Color("#1c130f");
+    scene.fog = new T.Fog("#1c130f", 16, 34);
 
     const studio = new RoomEnvironment();
     const pmrem = new T.PMREMGenerator(renderer);
@@ -75,7 +77,7 @@ export async function mountLaboratory(
     finally { studio.dispose(); pmrem.dispose(); }
     scene.environment = map.texture;
     scene.environmentIntensity = .63;
-    const sun = new T.DirectionalLight("#fff2dd", 2.3);
+    const sun = new T.DirectionalLight("#ffe2bd", 2.6);
     sun.position.set(-4, 8, 6);
     sun.castShadow = true;
     shadow = sun.shadow;
@@ -84,12 +86,12 @@ export async function mountLaboratory(
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.normalBias = .011;
     sun.shadow.bias = -.0003;
-    const ground = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshStandardMaterial({ color: "#e7dbc8", roughness: 1 }));
+    const ground = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshStandardMaterial({ color: "#3a2820", roughness: .92 }));
     geometry.add(ground.geometry); materials.add(ground.material);
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -.015;
     ground.receiveShadow = true;
-    scene.add(model, ground, sun, new T.HemisphereLight("#fbf2e7", "#b29b86", .7));
+    scene.add(model, ground, sun, new T.HemisphereLight("#f3d9b8", "#2a1a15", .55));
 
     const camera = new T.PerspectiveCamera(35, 1, .035, 120);
     const target = new T.Vector3();

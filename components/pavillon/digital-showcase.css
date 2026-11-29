@@ -15,7 +15,7 @@
 .digital-heading .eyebrow { color: #822e26; }
 .digital-heading h2 {
   margin-top: .58rem;
-  font: 500 clamp(3.2rem, 7.9vw, 8rem)/.86 var(--sans), Arial, sans-serif;
+  font: 500 var(--fs-display)/.86 var(--sans), Arial, sans-serif;
   letter-spacing: -.075em;
 }
 .digital-heading h2 span,
@@ -477,9 +477,10 @@
 .digital-formats button[aria-pressed="true"] { background: #6e3028; color: #fff5e8; }
 .digital-showcase .digital-room {
   min-height: 0;
-  aspect-ratio: 1.72;
-  max-height: 43rem;
-  border-radius: .4rem clamp(1.5rem, 4vw, 4.3rem) .4rem .4rem;
+  width: 100%;
+  aspect-ratio: 1.95;
+  max-height: none;
+  border-radius: var(--radius-l, 2rem);
 }
 .digital-showcase .digital-world { inset: 0 0 3.5rem; }
 .digital-showcase .digital-laptop { top: 8%; left: 23.5%; width: 53%; }
@@ -509,4 +510,21 @@
   }
   .digital-showcase[data-device="computer"] .digital-laptop,
   .digital-showcase[data-device="phone"] .digital-phone { transition-delay: 0s; }
+}
+
+/* Phones: one readable frame at a time. The phone is shown near life size (its interface
+   at ~10px), the toggle swaps it for the computer instead of shrinking both. */
+@media (max-width: 760px) {
+  .digital-showcase .digital-room { aspect-ratio: auto; height: min(42rem, 158vw); }
+  .digital-showcase .digital-world { inset: 0 0 4.6rem; }
+  .digital-showcase .digital-phone { width: min(16rem, 66%); top: 3%; padding: 1.6%; }
+  .digital-showcase[data-device="phone"] .digital-phone { transform: translateX(-50%); }
+  .digital-showcase .digital-laptop { width: 100%; left: 0; top: 50%; }
+  .digital-showcase[data-device="computer"] .digital-laptop { transform: translateY(-62%); }
+  .digital-showcase[data-device="phone"] .digital-laptop { transform: translate3d(-12%, -55%, -120px) rotateY(14deg); }
+  .digital-showcase .digital-laptop-base { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .digital-showcase .digital-room { aspect-ratio: auto; height: 82svh; }
+  .digital-showcase .digital-phone { width: calc(76svh * .5); }
 }

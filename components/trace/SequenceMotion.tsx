@@ -1,263 +1,198 @@
 "use client";
 
 import { useEffect } from "react";
-import { path } from "../../lib/maison";
+import { gsap, ScrollTrigger, scrollToTarget } from "../../lib/motion";
+import type { Stage } from "./hero/stage";
 
-const portraitQuery = "(max-width: 760px) and (orientation: portrait)";
-const activeQuery = "(prefers-reduced-motion: no-preference) and (min-height: 501px)";
 type FragmentScene = HTMLElement & { fragmentLanding?: { hash: string; controller: AbortController } };
-const bounded = (n: number) => Math.max(0, Math.min(1, n));
-function ramp(progress: number, from: number, to: number) {
-  const t = bounded((progress - from) / (to - from));
-  return t * t * (3 - 2 * t);
+type Conditions = { live: boolean; mobile: boolean; portrait: boolean; fine: boolean };
+
+const QUERIES = {
+  live: "(prefers-reduced-motion: no-preference) and (min-height: 501px)",
+  mobile: "(max-width: 760px)",
+  portrait: "(max-width: 760px) and (orientation: portrait)",
+  fine: "(hover: hover) and (pointer: fine)",
+};
+
+/** Can this device afford the real-time stage? Otherwise the poster carries the scene. */
+function canRender3D(mobile: boolean) {
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+  if (nav.connection?.saveData) return false;
+  if (mobile && (nav.hardwareConcurrency ?? 8) <= 4 && (nav.deviceMemory ?? 8) <= 4) return false;
+  try {
+    const probe = document.createElement("canvas");
+    return Boolean(probe.getContext("webgl2"));
+  } catch { return false; }
 }
 
-// Only one seek is in flight. A quick reversal replaces the queued destination
-// without waiting for obsolete intermediate frames to decode.
-function connectFilm(video: HTMLVideoElement, portrait: MediaQueryList, refresh: () => void) {
-  const events = new AbortController();
-  const { signal } = events;
-  const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-  let lastFrame = 0;
-  let wanted = 0;
-  let loaded = "";
-  let failed = false;
-  let decoded = false;
-  let enabled = false;
-  let callback: number | null = null;
-
-  function seek() {
-    if (!enabled || failed || video.readyState < 1 || !Number.isFinite(video.duration) || video.seeking) return;
-    lastFrame = Math.max(0, video.duration - 1 / 20);
-    const destination = Math.round(wanted * lastFrame * 20) / 20;
-    if (Math.abs(video.currentTime - destination) < .023) return;
-    video.currentTime = destination;
-  }
-  function frameAvailable() {
-    if (!enabled || failed || video.readyState < 2) return;
-    decoded = true;
-    refresh();
-    seek();
-  }
-  video.addEventListener("loadedmetadata", seek, { signal });
-  video.addEventListener("loadeddata", frameAvailable, { signal });
-  video.addEventListener("seeked", frameAvailable, { signal });
-  video.addEventListener("error", () => { failed = true; decoded = false; refresh(); }, { signal });
-
-  return {
-    update(fraction: number, needed: boolean) {
-      wanted = fraction;
-      enabled = needed;
-      if (saving || !needed) return false;
-      const next = path("/sequence/traversee" + (portrait.matches ? "-mobile" : "") + ".mp4");
-      if (loaded !== next) {
-        if (callback !== null) video.cancelVideoFrameCallback(callback);
-        loaded = next;
-        failed = false;
-        decoded = false;
-        video.muted = true;
-        video.preload = "auto";
-        video.src = next;
-        video.load();
-        if (typeof video.requestVideoFrameCallback === "function") {
-          callback = video.requestVideoFrameCallback(() => { callback = null; frameAvailable(); });
-        }
-      }
-      seek();
-      return decoded && !failed;
-    },
-    dispose() {
-      events.abort();
-      if (callback !== null) video.cancelVideoFrameCallback(callback);
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-    },
-  };
+/** Wait until the browser is idle after load, so three.js never competes with first paint. */
+function afterFirstPaint(signal: AbortSignal) {
+  return new Promise<void>(resolve => {
+    const go = () => {
+      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (idle) idle(() => resolve(), { timeout: 900 }); else setTimeout(resolve, 120);
+    };
+    if (document.readyState === "complete") go();
+    else window.addEventListener("load", go, { once: true, signal });
+  });
 }
 
 export default function SequenceMotion() {
   useEffect(() => {
-    const root = document.getElementById("seuil");
+    const root = document.getElementById("seuil") as FragmentScene | null;
     if (!root?.classList.contains("sequence")) return;
-    const sequence: FragmentScene = root;
-    const motion = matchMedia(activeQuery);
-    const portrait = matchMedia(portraitQuery);
-    let abandoned = false;
-    let generation = 0;
-    let teardown: (() => void) | undefined;
+    const mm = gsap.matchMedia();
 
-    async function configure() {
-      generation += 1;
-      const revision = generation;
-      teardown?.();
-      teardown = undefined;
-      if (!motion.matches) return;
+    mm.add(QUERIES, context => {
+      const { live, mobile, portrait, fine } = context.conditions as Conditions;
+      if (!live) {
+        delete root.dataset.live;
+        delete root.dataset.motion;
+        return;
+      }
+      root.dataset.live = "";
+      root.dataset.motion = "";
 
-      const modules = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).catch(() => null);
-      if (!modules || abandoned || revision !== generation) return;
-      const [{ gsap }, { ScrollTrigger }] = modules;
-      gsap.registerPlugin(ScrollTrigger);
-      const get = (name: string) => sequence.querySelector<HTMLElement>(".sequence-" + name)!;
-      const pin = get("pin"), locator = get("locator"), aperture = get("window"), cel = get("cel");
-      const intro = get("intro"), credit = get("film-credit"), shade = get("shade");
-      const trace = get("trace"), sign = get("signe"), stock = get("stock"), exit = get("exit");
-      const method = get("method"), build = get("build"), video = get("film") as HTMLVideoElement;
-      const all = [aperture, cel, intro, credit, shade, trace, sign, stock, exit, method, build, video];
-      const fine = matchMedia("(hover: hover) and (pointer: fine)");
-      let width = 0, height = 0, startX = 0, startY = 0, startW = 0, startH = 0, radius = 0;
-      let cropLeft = 0, cropTop = 0, looking = false;
-      let run = 1, progress = 0, frame = 0;
-      let inRange = true;
-      const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
-      const film = connectFilm(video, portrait, schedule);
-      let tone = "";
-      function centerLook() {
-        if (!looking) return;
-        looking = false;
-        cel.style.removeProperty("--look-x");
-        cel.style.removeProperty("--look-y");
-      }
-      function follow(event: PointerEvent) {
-        if (!fine.matches || event.pointerType !== "mouse" || progress > 0 || !startW || !startH) return;
-        const dx = 8 * (bounded((event.clientX - cropLeft) / startW) - .5);
-        const dy = 8 * (bounded((event.clientY - cropTop) / startH) - .5);
-        looking = true;
-        cel.style.setProperty("--look-x", `${dx * width / startW}px`);
-        cel.style.setProperty("--look-y", `${dy * height / startH}px`);
-      }
-      function setTone(value: string) {
-        if (value === tone) return;
-        tone = value;
-        sequence.dataset.sequenceTone = tone;
-      }
-      function visible(element: HTMLElement, opacity: number, reading = false) {
-        const active = opacity > .08;
-        element.style.opacity = opacity.toFixed(3);
-        if (reading) {
-          // Keep chapter headings and descriptions in the reading order at all times.
-          const link = element.querySelector("a");
-          if (link) { link.inert = !active; link.style.pointerEvents = active ? "" : "none"; }
-        } else {
-          element.inert = !active;
-          element.style.visibility = active ? "" : "hidden";
-        }
-      }
-      function draw() {
-        frame = 0;
-        if (!width || !height) return;
-        const p = progress;
-        const spread = ramp(p, .005, .31);
-        const x = startX * (1 - spread), y = startY * (1 - spread);
-        const w = startW + (width - startW) * spread, h = startH + (height - startH) * spread;
-        const sx = w / width, sy = h / height;
-        aperture.style.transform = `translate3d(${x}px,${y}px,0) scale(${sx},${sy})`;
-        const bend = radius * (1 - spread);
-        aperture.style.borderRadius = `2px ${bend / sx}px 2px 2px / 2px ${bend / sy}px 2px 2px`;
-        const ratio = portrait.matches ? 3 / 4 : 8 / 5;
-        if (p > 0 || !fine.matches) centerLook();
-        const resting = !p && fine.matches;
-        if (cel.hasAttribute("data-look") !== resting) cel.toggleAttribute("data-look", resting);
-        // Five pixels around the print keep the aperture edge covered at full pointer travel.
-        const bleed = fine.matches ? 10 * (1 - ramp(p, 0, .06)) : 0;
-        const factor = Math.max((w + bleed) / width, (h + bleed) / (width / ratio));
-        cel.style.transform = `scale(${factor / sx},${factor / sy})`;
-
-        const opening = 1 - ramp(p, .025, .185);
-        visible(intro, opening);
-        if (opening > .01) intro.style.transform = `translate3d(0,${-18 * (1 - opening)}px,0)`;
-        visible(credit, 1 - ramp(p, .012, .095));
-        const line = ramp(p, .045, .18);
-        trace.style.setProperty("--drawing", (1 - line).toFixed(3));
-        trace.style.opacity = (line * (1 - ramp(p, .185, .29))).toFixed(3);
-        const time = bounded((p - .30) / .49);
-        const ready = film.update(time, inRange && p > .012 && p < .996);
-        video.style.opacity = ready ? ramp(p, .27, .302).toFixed(3) : "0";
-        exit.style.opacity = ramp(p, ready ? .78 : .49, ready ? .804 : .78).toFixed(3);
-
-        visible(method, ramp(p, .245, .325) * (1 - ramp(p, .46, .54)), true);
-        visible(build, ramp(p, .51, .58) * (1 - ramp(p, .745, .81)), true);
-        shade.style.opacity = (ramp(p, .20, .31) * (1 - ramp(p, .74, .84))).toFixed(3);
-        const leaf = ramp(p, .815, .974);
-        stock.style.opacity = leaf.toFixed(3);
-        sign.style.opacity = ramp(p, .804, .905).toFixed(3);
-        sign.style.setProperty("--drawing", (1 - ramp(p, .803, .963)).toFixed(3));
-        setTone(p >= .21 && p < .835 ? "film" : "ink");
-      }
-      function measure() {
-        const box = pin.getBoundingClientRect();
-        const crop = locator.getBoundingClientRect();
-        width = box.width; height = box.height;
-        cropLeft = crop.left; cropTop = crop.top;
-        startX = crop.left - box.left; startY = crop.top - box.top;
-        startW = crop.width; startH = crop.height;
-        radius = Math.min(78, portrait.matches ? width * .07 : width * .044);
-        run = Math.max(1, sequence.offsetHeight - pin.offsetHeight);
-      }
-      const landing = sequence.fragmentLanding;
-      const alignFragment = () => {
-        if (!landing || landing.controller.signal.aborted || location.hash !== landing.hash) return;
-        document.getElementById(landing.hash.slice(1))?.scrollIntoView({ block: "start", behavior: "instant" });
-      };
-      sequence.dataset.live = "";
-      measure();
-      const track = ScrollTrigger.create({
-        trigger: sequence, start: "top top", end: () => "+=" + Math.max(1, sequence.offsetHeight - pin.offsetHeight),
-        onRefresh(self) { measure(); progress = self.progress; draw(); },
-        onUpdate(self) { progress = self.progress; draw(); },
+      const $ = <E extends Element = HTMLElement>(s: string) => root.querySelector<E>(s)!;
+      const $$ = (s: string) => Array.from(root.querySelectorAll<HTMLElement>(s));
+      const media = $(".seq-media"), poster = $("img[data-intro-poster]"), glHost = $(".seq-gl");
+      const heroLines = $$(".seq-hero .seq-line-in");
+      const heroSoft = $$(".seq-kicker, .seq-hero-foot, .seq-cue");
+      const chapters = [".seq-ch1", ".seq-ch2"].map(s => {
+        const el = $(s);
+        return {
+          el,
+          lines: Array.from(el.querySelectorAll<HTMLElement>(".seq-line-in")),
+          num: el.querySelector<HTMLElement>(".seq-num")!,
+          byline: el.querySelector<HTMLElement>(".seq-byline")!,
+          copy: el.querySelector<HTMLElement>(".seq-copy")!,
+          links: Array.from(el.querySelectorAll<HTMLElement>("a")),
+        };
       });
-      alignFragment();
-      progress = bounded(-sequence.getBoundingClientRect().top / run);
-      draw();
-      const observer = new IntersectionObserver(([entry]) => { inRange = entry.isIntersecting; schedule(); });
-      observer.observe(sequence);
-      const reframe = () => { measure(); track.refresh(); };
-      portrait.addEventListener("change", reframe);
-      fine.addEventListener("change", schedule);
-      aperture.addEventListener("pointermove", follow, { passive: true });
-      aperture.addEventListener("pointerleave", centerLook, { passive: true });
-      let settleFrame = 0;
-      const settled = () => {
-        void document.fonts.ready.then(() => {
-          if (abandoned || revision !== generation) return;
-          settleFrame = requestAnimationFrame(() => {
-            track.refresh();
-            alignFragment();
-            landing?.controller.abort();
-            sequence.dataset.ready = "";
-          });
-        });
-      };
-      if (document.readyState === "complete") settled();
-      else window.addEventListener("load", settled, { once: true });
-      teardown = () => {
-        window.removeEventListener("load", settled);
-        cancelAnimationFrame(settleFrame);
-        landing?.controller.abort();
-        observer.disconnect();
-        portrait.removeEventListener("change", reframe);
-        fine.removeEventListener("change", schedule);
-        aperture.removeEventListener("pointermove", follow);
-        aperture.removeEventListener("pointerleave", centerLook);
-        cel.removeAttribute("data-look");
-        track.kill();
-        cancelAnimationFrame(frame);
-        film.dispose();
-        for (const item of all) {
-          item.removeAttribute("style");
-          item.inert = false;
-        }
-        const link = build.querySelector("a");
-        if (link) { link.inert = false; link.style.removeProperty("pointer-events"); }
-        delete sequence.dataset.live;
-        delete sequence.dataset.ready;
-        delete sequence.dataset.sequenceTone;
-      };
-    }
+      const progressBox = $(".seq-progress"), progressBar = $(".seq-progress-bar span");
+      const coda = root.querySelector<HTMLElement>(".seq-coda");
 
-    void configure();
-    motion.addEventListener("change", configure);
-    return () => { abandoned = true; motion.removeEventListener("change", configure); teardown?.(); };
+      let stage: Stage | null = null;
+      const loading = new AbortController();
+
+      // One timeline, one second long: its time is the progress of the pinned travel.
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: { trigger: root, start: "top top", end: "bottom bottom", scrub: mobile ? .35 : .6 },
+        onUpdate: () => stage?.setProgress(tl.progress()),
+      });
+      tl.set({}, {}, 1);
+
+      // Hero leaves upward through its masks; once out, the lines are hidden so no italic
+      // descender can linger under the mask edge.
+      tl.to(heroLines, { yPercent: -125, rotate: -3, duration: .11, stagger: .025, ease: "mm-in" }, .015);
+      tl.to(heroLines, { autoAlpha: 0, duration: .005 }, .15);
+      tl.to(heroSoft, { autoAlpha: 0, y: -28, duration: .07, stagger: .012, ease: "mm-in" }, 0);
+
+      // Opacity only (never visibility): the chapters stay in the reading order for assistive tech.
+      const enter = (c: typeof chapters[number], at: number) => {
+        tl.set(c.el, { opacity: 1 }, at - .001);
+        tl.set(c.links, { pointerEvents: "auto" }, at + .06);
+        tl.fromTo(c.num, { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: .08, ease: "mm-out" }, at);
+        tl.fromTo(c.byline, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .06, ease: "mm-out" }, at + .01);
+        tl.fromTo(c.lines, { yPercent: 125, rotate: 4, autoAlpha: 1 }, { yPercent: 0, rotate: 0, duration: .1, stagger: .03, ease: "mm-out" }, at + .015);
+        tl.fromTo(c.copy, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: .08, ease: "mm-out" }, at + .05);
+      };
+      const leave = (c: typeof chapters[number], at: number) => {
+        tl.set(c.links, { pointerEvents: "none" }, at);
+        tl.to(c.lines, { yPercent: -125, rotate: -3, duration: .08, stagger: .02, ease: "mm-in" }, at);
+        tl.to(c.lines, { autoAlpha: 0, duration: .005 }, at + .11);
+        tl.to([c.num, c.byline, c.copy], { opacity: 0, y: -22, duration: .06, stagger: .01, ease: "mm-in" }, at);
+        tl.set(c.el, { opacity: 0 }, at + .1);
+      };
+      gsap.set(chapters.map(c => c.el), { opacity: 0 });
+      gsap.set(chapters.flatMap(c => c.links), { pointerEvents: "none" });
+      enter(chapters[0], .17); leave(chapters[0], .43);
+      enter(chapters[1], .55); leave(chapters[1], .74);
+      tl.fromTo(progressBox, { autoAlpha: 0 }, { autoAlpha: 1, duration: .04 }, .14);
+      tl.fromTo(progressBar, { scaleY: 0 }, { scaleY: 1, duration: .7 }, .14);
+      tl.to(progressBox, { autoAlpha: 0, duration: .04 }, .84);
+      // Coda: the plaque is the Maison's signature; its name is set under it as the camera arrives.
+      if (coda) {
+        const codaLines = coda.querySelectorAll(".seq-coda-in");
+        tl.fromTo(coda, { autoAlpha: 0 }, { autoAlpha: 1, duration: .01 }, .91);
+        tl.fromTo(codaLines, { yPercent: 110 }, { yPercent: 0, duration: .07, stagger: .015, ease: "mm-out" }, .91);
+        tl.fromTo(coda.querySelector(".seq-coda-rule"), { scaleX: 0 }, { scaleX: 1, duration: .08, ease: "mm-out" }, .92);
+      }
+
+      // Release: the stage lags behind as the paper of the next section slides over it.
+      const release = { trigger: root, start: "bottom bottom", end: "bottom top", scrub: true };
+      gsap.to(media, { yPercent: 32, ease: "none", scrollTrigger: release });
+      // The coda travels with the picture it signs.
+      if (coda) gsap.to(coda, { y: () => media.offsetHeight * .32, ease: "none", scrollTrigger: { ...release, invalidateOnRefresh: true } });
+
+      // A keyboard user reaching a chapter link is carried to that chapter.
+      const onFocus = (event: FocusEvent) => {
+        const chapter = (event.target as HTMLElement).closest(".seq-ch1, .seq-ch2");
+        if (!chapter) return;
+        const anchor = chapter.classList.contains("seq-ch1") ? "#maison" : "#montage";
+        scrollToTarget(anchor, { immediate: true });
+      };
+      root.addEventListener("focusin", onFocus);
+
+      // Poster-only travel (no WebGL, save-data, modest phones): a slow push-in.
+      const posterTravel = () => tl.fromTo(poster, { scale: 1, yPercent: 0 }, { scale: 1.32, yPercent: -3, duration: 1 }, 0);
+
+      // Pointer parallax (desktop).
+      const onPointer = (event: PointerEvent) => {
+        if (event.pointerType !== "mouse") return;
+        stage?.setPointer(event.clientX / innerWidth * 2 - 1, event.clientY / innerHeight * 2 - 1);
+      };
+      if (fine) window.addEventListener("pointermove", onPointer, { passive: true });
+
+      const visibility = ScrollTrigger.create({
+        trigger: root, start: "top bottom", end: "bottom top",
+        onToggle: self => stage?.setActive(self.isActive && !document.hidden),
+      });
+      const onHidden = () => stage?.setActive(!document.hidden && visibility.isActive);
+      document.addEventListener("visibilitychange", onHidden);
+
+      if (canRender3D(mobile)) {
+        void afterFirstPaint(loading.signal)
+          .then(() => import("./hero/stage"))
+          .then(({ mountStage }) => mountStage(glHost, {
+            portrait, light: mobile, signal: loading.signal,
+            onLost: () => { delete root.dataset.gl; stage?.dispose(); stage = null; posterTravel(); },
+          }))
+          .then(async created => {
+            if (loading.signal.aborted) { created.dispose(); return; }
+            stage = created;
+            stage.setProgress(tl.progress());
+            stage.setActive(visibility.isActive);
+            await stage.firstFrame;
+            if (!loading.signal.aborted) root.dataset.gl = "";
+          })
+          .catch(() => { if (!loading.signal.aborted) posterTravel(); });
+      } else {
+        posterTravel();
+      }
+
+      // A fresh fragment landing (#maison, #montage…) is re-aligned once the pin exists.
+      const landing = root.fragmentLanding;
+      if (landing && !landing.controller.signal.aborted && location.hash === landing.hash) {
+        ScrollTrigger.refresh();
+        document.getElementById(landing.hash.slice(1))?.scrollIntoView({ block: "start", behavior: "instant" });
+        landing.controller.abort();
+      }
+
+      return () => {
+        loading.abort();
+        stage?.dispose();
+        stage = null;
+        root.removeEventListener("focusin", onFocus);
+        window.removeEventListener("pointermove", onPointer);
+        document.removeEventListener("visibilitychange", onHidden);
+        delete root.dataset.gl;
+        delete root.dataset.motion;
+      };
+    });
+
+    return () => mm.revert();
   }, []);
   return null;
 }

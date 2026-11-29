@@ -36,7 +36,7 @@
     target.addEventListener(name, handler, { ...options, signal: listeners.signal });
 
   const entry = performance.now();
-  const hold = 1420, settle = 220, opening = 940;
+  const hold = 1100, settle = 150, opening = 880;
   const timers = [];
   const after = (delay, work) => timers.push(setTimeout(work, delay));
   let closed = false, registered = false, releasedAt = null, animation, frame = 0;
@@ -141,7 +141,7 @@
     theme.content = getComputedStyle(dialog).getPropertyValue("--press-red").trim();
     document.head.prepend(theme);
     remembered(true);
-    after(3350, () => finish());
+    after(2700, () => finish());
     listen(skip, "click", event => finish(true, event.detail === 0));
     listen(dialog, "cancel", event => { event.preventDefault(); finish(true, true); });
     listen(window, "keydown", event => {
@@ -182,6 +182,6 @@
     if (document.readyState === "loading") listen(document, "DOMContentLoaded", preparePaper, { once: true });
     else preparePaper();
     after(hold, () => { if (paperReady) registerMark(); });
-    after(1840, registerMark);
+    after(1450, registerMark);
   } catch { finish(); }
 })();

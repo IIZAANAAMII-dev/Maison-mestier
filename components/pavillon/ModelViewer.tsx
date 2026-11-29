@@ -112,14 +112,14 @@ export default function ModelViewer() {
   const endDrag = () => { drag.current = null; };
 
   return <section className="specimen" aria-label="Inspection de la maquette">
-    <div className="specimen-stage" data-interactive={ready || undefined}
+    <div className="specimen-stage" data-interactive={ready || undefined} data-cursor={ready ? "Glisser" : undefined}
       onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
       onPointerCancel={endDrag} onLostPointerCapture={endDrag}
       onPointerLeave={() => { if (!drag.current?.captured) endDrag(); }}>
-      <img key={plate.file} src={path("/trace/labo-" + plate.file + ".webp")} width="1080" height="800" alt={plate.alt} fetchPriority={view === 0 ? "high" : "auto"}/>
+      <img key={plate.file} src={path("/laboratoire/labo-" + plate.file + ".webp")} width="1080" height="800" alt={plate.alt} fetchPriority={view === 0 ? "high" : "auto"}/>
       <div className="specimen-canvas" data-ready={status === "ready" || undefined} ref={host}/>
       {photos && <div className="specimen-rotation" aria-hidden="true" style={{ visibility: angle === 0 ? "hidden" : "visible" }}>
-        <img key={plate.file} alt="" draggable={false} src={path("/trace/rotation-" + plate.file + ".webp")}
+        <img key={plate.file} alt="" draggable={false} src={path("/laboratoire/rotation-" + plate.file + ".webp")}
           onError={() => { setOpen(false); setStatus("error"); }}
           style={{ width: cols * 100 + "%", height: rows * 100 + "%", left: -(photoFrame % cols) * 100 + "%", top: -Math.floor(photoFrame / cols) * 100 + "%" }}/>
       </div>}

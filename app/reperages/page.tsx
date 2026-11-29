@@ -21,7 +21,7 @@ const notes = [
   },
   {
     name: "Paper Play", studio: "Moooi · Build in Amsterdam", source: "https://www.webbyawards.com/crafted-with-code/moooi-paper-play/",
-    theme: "Le mouvement d’une matière", image: "/images/empreinte.webp",
+    theme: "Le mouvement d’une matière", image: "/trace/pli.webp",
     text: "Les plis d’un abat-jour ont donné à l’équipe le mouvement de tout un chapitre. Ici, le passage du dessin à la matière accompagne les études de fabrication.",
   },
   {
@@ -36,23 +36,38 @@ const notes = [
   },
 ];
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
 export default function Reperages() {
-  return <main id="contenu" tabIndex={-1} className="inside note-book shell">
-    <nav className="crumb" aria-label="Fil d’Ariane"><a href={path("/")}>Maison Mestier</a><span aria-hidden="true">/</span>Les repérages</nav>
-    <header><p className="trace-label">Carnet de réalisation</p>
-      <h1 className="inside-heading">Les <i>repérages.</i></h1>
-      <p className="detail-deck">Les cadrages, les gestes et les matières qui ont guidé la visite de la Maison.</p>
+  return <main id="contenu" tabIndex={-1} className="inside note-book">
+    <header className="note-hero shell">
+      <nav className="crumb" aria-label="Fil d’Ariane"><a href={path("/")}>Maison Mestier</a><span aria-hidden="true">/</span>Les repérages</nav>
+      <p className="t-label note-kicker" data-reveal="label">Carnet de réalisation <span>( {pad(notes.length)} )</span></p>
+      <h1 className="note-title" data-reveal="title">Les <i>repérages.</i></h1>
+      <p className="note-deck" data-reveal="copy">Les cadrages, les gestes et les matières qui ont guidé la visite de la Maison.</p>
     </header>
-    <div className="note-list">
-      {notes.map(note => <article key={note.name}>
-        <img className="note-print" src={path(note.image)} alt="" width="300" height="360" loading="lazy" decoding="async" data-reveal="figure"/>
-        <div><p className="trace-label">{note.studio}</p>
-          <h2 data-reveal="title">{note.name}</h2>
-          <h3>{note.theme}</h3><p>{note.text}</p>
-          <a className="text-link" href={note.source} aria-label={"Voir la référence " + note.name}>Voir la référence</a>
+    <ol className="note-list shell">
+      {notes.map((note, i) => <li key={note.name} className="note">
+        <figure className="note-figure" data-reveal="figure" data-reveal-from={i % 2 ? "left" : "bottom"}>
+          <img src={path(note.image)} alt="" width="900" height="680" loading="lazy" decoding="async"/>
+        </figure>
+        <div className="note-body">
+          <p className="note-meta"><span className="note-num">{pad(i + 1)}</span><span className="t-label">{note.studio}</span></p>
+          <h2 className="note-name" data-reveal="title">{note.name}</h2>
+          <h3 className="note-theme">{note.theme}</h3>
+          <p className="note-text">{note.text}</p>
+          <a className="note-link" href={note.source} target="_blank" rel="noopener noreferrer" data-transition="none"
+            aria-label={"Voir la référence " + note.name + " (nouvel onglet)"}>
+            <span className="mm-link">Voir la référence</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          </a>
         </div>
-      </article>)}
+      </li>)}
+    </ol>
+    <div className="note-end shell">
+      <a className="mm-btn" href={path("/#etudes")} data-magnetic="0.3">
+        <span data-magnetic-inner=""><span className="mm-roll" data-text="Voir nos études de création"><span>Voir nos études de création</span></span></span>
+      </a>
     </div>
-    <a className="trace-pill" href={path("/#etudes")}>Voir nos études de création</a>
   </main>;
 }

@@ -1,17 +1,24 @@
+/* Reveals — driven by components/pavillon/ScrollReveals.tsx and lib/motion (GSAP).
+   CSS here only provides the masks and the pre-reveal states. */
 [data-reveal-line] { display: block; }
+
+/* Text splitter (lib/motion/split.ts): each word is a mask, its inner span moves.
+   The clip box is widened left/right/up so italic overhangs and accents never get cut,
+   and extended down for descenders, while a word sliding up from below stays hidden. */
+.mm-w {
+  display: inline-block;
+  vertical-align: top;
+  padding-bottom: .14em;
+  margin-bottom: -.14em;
+  clip-path: inset(-.4em -.35em -.02em -.35em);
+}
+.mm-wi, .mm-c { display: inline-block; will-change: transform; }
+[data-split] { font-kerning: normal; }
+
 @media (prefers-reduced-motion: no-preference) {
-  [data-reveal] { --ease-arrive: cubic-bezier(.2,.74,.25,1); }
-  /* Each entry starts readable. A fling or a deep link can skip the transition. */
-  [data-reveal="title"][data-reveal-state="shown"] [data-reveal-line],
-  [data-reveal="title"][data-reveal-state="shown"]:not(:has([data-reveal-line])) { animation: settle-type .56s var(--ease-arrive) backwards; }
-  [data-reveal="title"][data-reveal-state="shown"] [data-reveal-line]+[data-reveal-line] { animation-delay: 55ms; }
-  [data-reveal="figure"][data-reveal-state="shown"]:not(:focus-within) { animation: expose-print .58s ease-out backwards; }
-  [data-reveal="copy"][data-reveal-state="shown"] { animation: settle-copy .32s ease-out backwards; }
-  [data-reveal="row"][data-reveal-state="shown"]:not(:focus-within) { animation: settle-row .36s var(--ease-arrive) backwards; }
-  @keyframes settle-type { from { opacity: .6; transform: translateY(.18em); } to { opacity: 1; transform: translateY(0); } }
-  @keyframes expose-print { from { opacity: .76; } to { opacity: 1; } }
-  @keyframes settle-copy { from { opacity: .76; } to { opacity: 1; } }
-  @keyframes settle-row { from { transform: translateX(-.22rem); } to { transform: translateX(0); } }
+  /* Pre-hide only once JS has armed the reveal (data-reveal-state is set by JS). */
+  [data-reveal-state="waiting"]:is([data-reveal="copy"],[data-reveal="rise"],[data-reveal="label"],[data-reveal="row"]) { visibility: hidden; }
+  [data-reveal-state="waiting"][data-reveal="stagger"] > * { visibility: hidden; }
   ::view-transition-old(root) { animation-duration: .12s; }
   ::view-transition-new(root) { animation-duration: .18s; }
 }

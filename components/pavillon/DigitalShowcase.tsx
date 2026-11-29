@@ -4,7 +4,7 @@ import { useState, type PointerEvent } from "react";
 import { path } from "../../lib/maison";
 import "./digital-showcase.css";
 
-const examples = {
+export const examples = {
   site: {
     label: "Site vitrine",
     heading: "De la découverte au premier échange.",
@@ -25,9 +25,9 @@ const examples = {
   },
 } as const;
 
-type Mode = keyof typeof examples;
+export type Mode = keyof typeof examples;
 
-function WebsiteScreen({ compact = false }: { compact?: boolean }) {
+export function WebsiteScreen({ compact = false }: { compact?: boolean }) {
   return <div className="digital-interface digital-site-screen" data-screen="site">
     <div className="digital-site-bar">
       <img src={path("/charte/signature-encre.svg")} alt="" width={124} height={15} loading="lazy"/>
@@ -45,7 +45,7 @@ function WebsiteScreen({ compact = false }: { compact?: boolean }) {
   </div>;
 }
 
-function StoreScreen({ compact = false }: { compact?: boolean }) {
+export function StoreScreen({ compact = false }: { compact?: boolean }) {
   return <div className="digital-interface digital-store-screen" data-screen="store">
     <div className="digital-store-bar"><b>Éditions Mestier</b><span>Panier</span></div>
     <div className="digital-store-body">
@@ -68,7 +68,7 @@ const milestones = [
   { day: "23", title: "Organiser le montage", meta: "Équipe et accès", status: "Planifié" },
 ];
 
-function ApplicationScreen({ compact = false }: { compact?: boolean }) {
+export function ApplicationScreen({ compact = false }: { compact?: boolean }) {
   return <div className={"digital-interface digital-app-screen" + (compact ? " digital-app-compact" : "")} data-screen="app">
     {!compact && <div className="digital-app-sidebar">
       <img src={path("/charte/monogramme-ivoire.svg")} alt="" width={32} height={28} loading="lazy"/>

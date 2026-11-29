@@ -8,6 +8,10 @@ import Header from "../components/pavillon/Header";
 import { ProjectDesk } from "../components/pavillon/Project";
 import Footer from "../components/pavillon/Footer";
 import ScrollReveals from "../components/pavillon/ScrollReveals";
+import SmoothScroll from "../components/global/SmoothScroll";
+import PointerFX from "../components/global/PointerFX";
+import PageTransition from "../components/global/PageTransition";
+import { curtainBoot } from "../lib/motion/curtain";
 import "./globals.css";
 import "./trace.css";
 import "./reveals.css";
@@ -32,8 +36,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#f4f0e7", width: "device-width", initialScale: 1 };
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
   const entries = carnetAteliers.map(({ name, slug }) => ({ name, slug }));
-  return <html lang="fr" data-scroll-behavior="smooth" className={serif.variable + " " + sans.variable}>
-    <head><script dangerouslySetInnerHTML={{ __html: passage }}/></head>
-    <body id="haut"><a className="skip" href="#contenu">Aller au contenu</a><Header />{children}<Footer /><ProjectDesk entries={entries} /><ScrollReveals /></body>
+  return <html lang="fr" data-scroll-behavior="smooth" className={serif.variable + " " + sans.variable} suppressHydrationWarning>
+    <head><script dangerouslySetInnerHTML={{ __html: curtainBoot }}/><script dangerouslySetInnerHTML={{ __html: passage }}/></head>
+    <body id="haut"><a className="skip" href="#contenu">Aller au contenu</a><Header />{children}<Footer /><ProjectDesk entries={entries} /><ScrollReveals /><SmoothScroll /><PointerFX /><PageTransition /></body>
   </html>;
 }
