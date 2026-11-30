@@ -1,228 +1,369 @@
-/* The opening: a full-bleed studio stage (three.js over an identical poster),
-   pinned while the camera travels; the copy is choreographed over it.
-   Static form (no JS, reduced motion, very short screens): poster hero + two chapter blocks. */
+/* « Faire impression. » → « Le relevé » → « Un projet, trois gestes. » → « Replier » (owner: seuil · direction §4.2,
+   §9.13.1, §9.15). The stand film: one sticky stage. Static by default (the hero still, then the designed stills in
+   flow); sequence-fragment.js sets [data-film] before the first paint when motion is welcome, SequenceMotion drives it.
+   Layers inside the stage (DOM order = z order): the night · fond (rouge, then the day raised by the fold) · masthead ·
+   sujet (the plates: photograph, drawing, built, turning) · avant · the world's canvas (.seuil-scan) · its cotes · the
+   dock (all in the clipped window) · copy · shortcut (outside it: copy is never inside a clipped or scaled layer). */
 
-.sequence {
-  --run: 165svh;
-  --stage-bg: #1c130f;
-  --accent: var(--brass-light);
-  position: relative; isolation: isolate; z-index: 0;
-  color: var(--ivory); background: var(--stage-bg);
-}
+.seuil { position: relative; z-index: 2; color: var(--on-red); background: var(--porcelain); }
+.seuil-track { position: relative; }
 
-/* ---------- Stage ---------- */
-.seq-stage { position: relative; height: max(34rem, 100svh); overflow: clip; isolation: isolate; }
-.seq-media { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: var(--stage-bg); }
-.seq-poster, .seq-poster img, .seq-gl, .seq-gl canvas, .seq-vignette { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.seq-poster img { object-fit: cover; object-position: 50% 50%; }
-.seq-gl canvas { opacity: 0; transition: opacity .9s var(--ease-soft); }
-.sequence[data-gl] .seq-gl canvas { opacity: 1; }
-.seq-vignette {
-  pointer-events: none;
-  background:
-    radial-gradient(120% 90% at 62% 42%, transparent 46%, #120b0899 100%),
-    linear-gradient(to top, #140c09e6 0%, #140c0999 20%, #140c0900 48%),
-    linear-gradient(to bottom, #140c0966 0%, #140c0900 22%);
+/* ── The stage ───────────────────────────────────────────────────────────────────────────────────────── */
+.seuil-stage {
+  position: relative; height: 100svh; min-height: 520px; overflow: clip; container-type: size;
+  /* the plate geometry: a frame the size of the plate (with its overscan) that covers the stage */
+  --fw: max(110cqw, 176cqh);
+  --plate-ar: 3168 / 1980;
+  --crown: var(--crown-l, .28636);
+  --mast-lines: 1;
+  --col: calc((100cqw - 2 * var(--margin) - (var(--cols) - 1) * var(--gutter)) / var(--cols));
 }
+/* the window's own ground is the graphite night (the survey's, the études'): the red studio dims to it */
+.seuil-window { position: absolute; inset: 0; overflow: clip; background: var(--night); }
+.seuil-stage[data-ground="jour"] .seuil-window { background: var(--porcelain); }
+.seuil-night {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(90% 70% at 18% -8%, rgb(255 236 214 / .055), transparent 62%), var(--night);
+}
+.seuil-stage[data-ground="jour"] .seuil-night { visibility: hidden; }
+.seuil-zoom { position: absolute; inset: 0; transform-origin: 50% 50%; }
+/* during the intro the hero sits lower under the M (impression-start.js writes the same values) */
+html[data-intro="playing"] .seuil-zoom { transform: translate3d(0, 26svh, 0) scale(1.12); }
+.seuil-plane, .seuil-drift { position: absolute; inset: 0; }
+.seuil-plane { transform-origin: 0 0; }
+.seuil[data-film] .seuil-plane { will-change: transform; }
+.seuil-frame {
+  position: absolute; left: 50%; top: 50%; width: var(--fw); aspect-ratio: var(--plate-ar);
+  translate: -50% -50%;
+}
+.seuil-plate, .seuil-plate img, .seuil-frame > img {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover;
+  -webkit-user-select: none; user-select: none; -webkit-user-drag: none;
+}
+.seuil-plate img { color: transparent; }
+.seuil-lights { position: absolute; inset: 0; isolation: isolate; }
 
-/* ---------- Shared type ---------- */
-/* The mask clips exactly the line box plus room for italic descenders: nothing leaks once a line has left. */
-.seq-line { display: block; overflow: clip; padding-block: .06em .2em; margin-block: -.06em -.2em; }
-.seq-line-in { display: inline-block; transform-origin: 0 100%; will-change: transform; }
-.sequence i { font-family: var(--serif), Georgia, serif; font-style: italic; font-weight: 400; color: var(--accent); }
-.seq-kicker, .seq-byline {
-  margin: 0; display: inline-flex; align-items: center; gap: .7rem;
-  font: 600 var(--fs-label, .75rem)/1.3 var(--sans), sans-serif; letter-spacing: .14em; text-transform: uppercase;
-  color: #fff4e5cc;
-}
-.seq-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--cachet, #c4472b); box-shadow: 0 0 0 .3rem #c4472b33; }
-.seq-link {
-  display: inline-flex; align-items: center; min-height: 2.75rem; width: fit-content;
-  font: 500 .95rem/1.2 var(--sans), sans-serif; color: var(--ivory);
-  background: linear-gradient(currentColor, currentColor) 0 calc(50% + .75em) / 100% 1px no-repeat;
-}
-.seq-link:focus-visible, .seq-cue:focus-visible { outline: 2px solid var(--brass-light); outline-offset: 4px; }
-
-/* ---------- Hero ---------- */
-.seq-hero {
-  position: absolute; inset: 0; z-index: 2;
-  display: grid; grid-template-columns: repeat(var(--cols, 12), minmax(0, 1fr)); grid-template-rows: auto 1fr auto;
-  column-gap: var(--col-gap);
-  padding: calc(var(--head) + clamp(1.25rem, 4.5svh, 3.25rem)) var(--gutter) clamp(1.5rem, 5.5svh, 3.5rem);
-  pointer-events: none;
-}
-.seq-hero a { pointer-events: auto; }
-.seq-kicker { grid-area: 1 / 1 / 2 / span 5; align-self: start; }
-.seq-title {
-  grid-area: 3 / 1 / 4 / span 8; align-self: end; margin: 0;
-  font: 500 var(--fs-mega)/.8 var(--sans), sans-serif; letter-spacing: -.07em; text-wrap: nowrap;
-}
-.seq-title .seq-line:nth-child(2) { margin-left: .42em; }
-.seq-title i { font-size: 1.1em; letter-spacing: -.035em; line-height: .86; }
-.seq-hero-foot {
-  grid-area: 3 / 9 / 4 / -1; align-self: end; display: grid; gap: clamp(1rem, 2.4svh, 1.6rem);
-  padding-bottom: .4rem;
-}
-.seq-offer { margin: 0; max-width: 26ch; font: 400 var(--fs-lead, 1.25rem)/1.35 var(--sans), sans-serif; letter-spacing: -.015em; color: #fff4e5e6; text-wrap: pretty; }
-.seq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.6rem; }
-.seq-cue {
-  grid-area: 1 / 9 / 2 / -1; justify-self: end; align-self: start;
-  display: inline-flex; align-items: center; gap: .85rem; min-height: 2.75rem;
-  font: 500 .82rem/1 var(--sans), sans-serif; color: #fff4e5cc;
-}
-.seq-cue-track { position: relative; width: 1px; height: 2.6rem; overflow: hidden; background: #fff4e533; }
-.seq-cue-track span { position: absolute; inset: 0; background: var(--brass-light); transform: translateY(-100%); }
-
-/* ---------- Chapters (static form first) ---------- */
-.seq-chapter {
-  position: relative;
-  display: grid; grid-template-columns: repeat(var(--cols, 12), minmax(0, 1fr)); column-gap: var(--col-gap);
-  align-content: end;
-  padding: var(--section-y) var(--gutter);
-}
-.seq-num {
-  grid-area: 1 / 1 / 2 / span 3; margin: 0 0 1rem;
-  font: italic 400 clamp(3rem, 7vw, 7.5rem)/.8 var(--serif), Georgia, serif; letter-spacing: -.04em; color: var(--brass-light);
-}
-.seq-chapter-head { grid-area: 2 / 1 / 3 / span 8; display: grid; gap: clamp(.8rem, 2svh, 1.4rem); }
-.seq-chapter h2 { margin: 0; font: 500 var(--fs-display)/.84 var(--sans), sans-serif; letter-spacing: -.062em; text-wrap: nowrap; }
-.seq-chapter h2 i { font-size: 1.1em; letter-spacing: -.03em; }
-.seq-copy { grid-area: 2 / 9 / 3 / -1; align-self: end; margin: 0; display: grid; gap: .6rem; }
-.seq-copy, .seq-copy p { font: 400 clamp(1.02rem, 1.2vw, 1.22rem)/1.5 var(--sans), sans-serif; color: #fff4e5e0; max-width: 34ch; text-wrap: pretty; }
-.seq-copy p { margin: 0; }
-.seq-ch2 { padding-top: 0; }
-.seq-progress, .seq-anchor, .seq-coda { display: none; }
-
-/* Static form: the stage grows, the chapters follow the hero in the flow. */
-.sequence:not([data-live]) .seq-stage { height: auto; }
-.sequence:not([data-live]) .seq-media { bottom: auto; height: max(34rem, 100svh); }
-.sequence:not([data-live]) .seq-hero { position: relative; min-height: max(34rem, 100svh); }
-.sequence:not([data-live]) .seq-chapter { z-index: 2; }
-.sequence:not([data-live]) .seq-ch1 { border-top: 1px solid var(--rule-dark, #fff4e529); margin-inline: var(--gutter); padding-inline: 0; }
-.sequence:not([data-live]) .seq-ch2 { margin-inline: var(--gutter); padding-inline: 0; }
-.sequence:not([data-live]) .seq-ch2 .seq-chapter-head { grid-column: 5 / -1; justify-items: end; text-align: right; }
-.sequence:not([data-live]) .seq-ch2 .seq-num { grid-column: 10 / -1; text-align: right; }
-.sequence:not([data-live]) .seq-ch2 .seq-copy { grid-area: 2 / 1 / 3 / span 4; }
-
-/* ---------- Live form: pinned stage, overlays ---------- */
-.sequence[data-live] { --run: 140svh; --overlap: 18svh; height: calc(max(34rem, 100svh) + var(--run)); margin-bottom: calc(-1 * var(--overlap)); }
-/* The next section's paper starts to slide over the film while the plaque is still pinned. */
-.sequence[data-live] .seq-stage { position: sticky; top: 0; height: max(34rem, 100svh); }
-.sequence[data-live] .seq-chapter {
-  position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  grid-template-rows: auto 1fr auto; align-content: stretch;
-  padding: calc(var(--head) + clamp(1.25rem, 4.5svh, 3.25rem)) var(--gutter) clamp(1.5rem, 5.5svh, 3.5rem);
-}
-.sequence[data-live] .seq-chapter a { pointer-events: auto; }
-.sequence[data-live] .seq-num { grid-area: 1 / 1 / 2 / span 3; }
-.sequence[data-live] .seq-chapter-head { grid-area: 3 / 1 / 4 / span 8; align-self: end; }
-.sequence[data-live] .seq-copy { grid-area: 3 / 9 / 4 / -1; padding-bottom: .5rem; position: relative; }
-/* Local scrims: the copy and the numeral keep their contrast over the white stand floor and walls. */
-.sequence[data-live] .seq-copy::before,
-.sequence[data-live] .seq-num::before {
-  content: ""; position: absolute; z-index: -1; pointer-events: none;
-  inset: -55% -30% -45% -35%;
-  background: radial-gradient(closest-side, #140c09c2 0%, #140c098c 45%, #140c0900 100%);
-}
-.sequence[data-live] .seq-num { position: relative; isolation: isolate; justify-self: start; }
-.sequence[data-live] .seq-num::before { inset: -60% -70% -60% -60%; background: radial-gradient(closest-side, #140c0999 0%, #140c0966 50%, #140c0900 100%); }
-.sequence[data-live] .seq-copy { isolation: isolate; }
-/* Fabrication answers from the other side of the frame. */
-.sequence[data-live] .seq-ch2 .seq-num { grid-area: 1 / 10 / 2 / -1; text-align: right; justify-self: end; }
-.sequence[data-live] .seq-ch2 .seq-chapter-head { grid-area: 3 / 5 / 4 / -1; justify-items: end; text-align: right; }
-.sequence[data-live] .seq-ch2 .seq-chapter-head .seq-line-in { transform-origin: 100% 100%; }
-.sequence[data-live] .seq-ch2 .seq-copy { grid-area: 3 / 1 / 4 / span 4; }
-/* Before the motion script takes over, only the hero shows. */
-.sequence[data-live]:not([data-motion]) :is(.seq-chapter, .seq-progress) { visibility: hidden; }
-.sequence[data-live] .seq-anchor { display: block; position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
-.sequence[data-live] .seq-anchor-1 { top: calc(var(--run) * .31 + var(--head) + .5rem); }
-.sequence[data-live] .seq-anchor-2 { top: calc(var(--run) * .66 + var(--head) + .5rem); }
-
-/* Coda: the plaque signs the stand. */
-.sequence[data-live] .seq-coda {
-  position: absolute; z-index: 2; left: 50%; bottom: clamp(2rem, 9svh, 6rem); translate: -50% 0;
-  display: grid; justify-items: center; gap: .55rem; margin: 0; pointer-events: none; text-align: center;
-  visibility: hidden;
-}
-.seq-coda-rule { width: clamp(3rem, 6vw, 5rem); height: 1px; background: var(--brass-light); transform-origin: 50% 50%; margin-bottom: .5rem; }
-.seq-coda-in { display: inline-block; font: 400 clamp(1.9rem, 3.2vw, 3.2rem)/1 var(--serif), Georgia, serif; letter-spacing: -.035em; color: var(--ivory); white-space: nowrap; }
-.seq-coda-in i { color: var(--brass-light); }
-.seq-coda-in.seq-coda-sub { font: 600 var(--fs-label, .75rem)/1.4 var(--sans), sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #fff4e5b3; }
-
-.sequence[data-live] .seq-progress {
-  position: absolute; z-index: 3; right: calc(var(--gutter) * .5); top: 50%; translate: 50% -50%;
-  display: grid; justify-items: center; gap: .8rem; pointer-events: none;
-}
-.seq-progress-label { writing-mode: vertical-rl; rotate: 180deg; font: 500 .7rem/1 var(--sans), sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #fff4e599; white-space: nowrap; }
-.seq-progress-label i { font: italic 400 .95rem/1 var(--serif), Georgia, serif; letter-spacing: 0; text-transform: none; margin-bottom: .45rem; color: var(--brass-light); }
-.seq-progress-bar { position: relative; width: 1px; height: clamp(6rem, 22svh, 12rem); background: #fff4e52e; overflow: hidden; }
-.seq-progress-bar span { position: absolute; inset: 0; background: var(--brass-light); transform-origin: 50% 0; transform: scaleY(0); }
-
-/* ---------- Arrival (after the seal opens, or straight away) ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  .sequence[data-live] .seq-hero .seq-line-in { animation: seq-rise 1.35s var(--ease-out) .12s backwards; }
-  .sequence[data-live] .seq-hero .seq-line:nth-child(2) .seq-line-in { animation-delay: .24s; }
-  .sequence[data-live] :is(.seq-kicker, .seq-cue) { animation: seq-fade 1s var(--ease-out) .55s backwards; }
-  .sequence[data-live] .seq-offer { animation: seq-fade 1s var(--ease-out) .62s backwards; }
-  .sequence[data-live] .seq-actions { animation: seq-fade 1s var(--ease-out) .72s backwards; }
-  .sequence[data-live] .seq-media { animation: seq-settle 2.4s var(--ease-out) backwards; }
-  .trace-home:has(.press[open]:not([data-phase="opening"])) .seq-stage :is(.seq-line-in, .seq-kicker, .seq-cue, .seq-offer, .seq-actions, .seq-media) { animation-play-state: paused; }
-  .seq-cue-track span { animation: seq-cue 2.4s var(--ease-in-out) 1.6s infinite; }
-  .seq-cue:hover .seq-cue-track span { animation-duration: 1.4s; }
-}
-@keyframes seq-rise { from { translate: 0 115%; rotate: 4deg; } }
-@keyframes seq-fade { from { opacity: 0; translate: 0 1.1rem; } }
-@keyframes seq-settle { from { scale: 1.07; } }
-@keyframes seq-cue { 0% { transform: translateY(-100%); } 55% { transform: translateY(0); } 100% { transform: translateY(101%); } }
-
-/* ---------- Tablet ---------- */
-@media (max-width: 1024px) {
-  .seq-title { grid-column: 1 / -1; }
-  .seq-hero-foot { grid-area: 4 / 1 / 5 / -1; margin-top: clamp(1.25rem, 3svh, 2rem); grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
-  .seq-hero { grid-template-rows: auto 1fr auto auto; }
-  .sequence[data-live] .seq-chapter-head, .sequence[data-live] .seq-ch2 .seq-chapter-head { grid-column: 1 / -1; }
-  .sequence[data-live] .seq-copy { grid-area: 4 / 1 / 5 / span 5; margin-top: 1.2rem; }
-  .sequence[data-live] .seq-ch2 .seq-copy { grid-area: 4 / 4 / 5 / -1; justify-self: end; text-align: right; align-self: end; margin-top: 1.2rem; }
-  .sequence[data-live] .seq-ch2 .seq-copy .seq-link { justify-self: end; }
-  .sequence[data-live] .seq-chapter { grid-template-rows: auto 1fr auto auto; }
-}
-
-/* ---------- Phone ---------- */
-@media (max-width: 760px) {
-  .sequence, .sequence[data-live] { --run: 100svh; --overlap: 26svh; }
-  .sequence[data-live] .seq-coda { bottom: calc(var(--overlap) + .75rem); }
-  .seq-stage, .sequence[data-live] .seq-stage { height: max(32rem, 100svh); }
-  .sequence[data-live] { height: calc(max(32rem, 100svh) + var(--run)); }
-  .seq-hero, .sequence[data-live] .seq-chapter { padding: calc(var(--head) + 1rem) var(--gutter) max(1.25rem, calc(env(safe-area-inset-bottom) + .9rem)); }
-  .seq-kicker { grid-column: 1 / -1; }
-  .seq-cue { display: none; }
-  .seq-title { font-size: clamp(3.6rem, 18.4vw, 6rem); line-height: .82; letter-spacing: -.072em; }
-  .seq-title .seq-line:nth-child(2) { margin-left: 0; }
-  .seq-hero-foot { grid-template-columns: 1fr; gap: 1.1rem; margin-top: 1.1rem; }
-  .seq-offer { font-size: 1.05rem; max-width: 30ch; }
-  .seq-actions { gap: .4rem 1.3rem; }
-  .seq-chapter h2 { font-size: clamp(3.1rem, 15.4vw, 5rem); }
-  .seq-num { font-size: clamp(2.6rem, 12vw, 4rem); }
-  .sequence[data-live] .seq-copy,
-  .sequence[data-live] .seq-ch2 .seq-copy { grid-area: 4 / 1 / 5 / -1; justify-self: start; text-align: left; margin-top: 1rem; }
-  .sequence[data-live] .seq-ch2 .seq-copy .seq-link { justify-self: start; }
-  .sequence[data-live] .seq-ch2 .seq-chapter-head { justify-items: start; text-align: left; }
-  .sequence[data-live] .seq-ch2 .seq-chapter-head .seq-line-in { transform-origin: 0 100%; }
-  .sequence[data-live] .seq-ch2 .seq-num { grid-area: 1 / 1 / 2 / -1; text-align: left; justify-self: start; }
-  .seq-copy, .seq-copy p { font-size: 1rem; }
-  .sequence:not([data-live]) :is(.seq-chapter-head, .seq-ch2 .seq-chapter-head, .seq-num, .seq-ch2 .seq-num, .seq-copy, .seq-ch2 .seq-copy) { grid-column: 1 / -1; justify-items: start; text-align: left; }
-  .sequence:not([data-live]) .seq-copy, .sequence:not([data-live]) .seq-ch2 .seq-copy { grid-row: 3; margin-top: 1.2rem; }
-  .sequence[data-live] .seq-progress { right: .55rem; translate: 0 -50%; }
-  .seq-progress-label { display: none; }
-  .seq-vignette {
-    background:
-      radial-gradient(130% 80% at 50% 30%, transparent 50%, #120b0899 100%),
-      linear-gradient(to top, #140c09f2 0%, #140c09b3 28%, #140c0900 58%),
-      linear-gradient(to bottom, #140c0980 0%, #140c0900 20%);
+/* Portrait plates (their own camera, not a crop): from 4:5 down. */
+@media (max-aspect-ratio: 4/5) {
+  .seuil-stage {
+    --fw: max(108cqw, 49.93cqh);
+    --plate-ar: 1264 / 2734;
+    --crown: var(--crown-p, .32743);
   }
+  .seuil-frame { --fh: calc(var(--fw) * 2.16297); top: max(calc(50cqh - var(--fh) / 2), calc(195px - var(--crown) * var(--fh))); translate: -50% 0; }
 }
 
-/* Landscape phones: no pin, the static form reads better. */
-@media (max-height: 500px) {
-  .seq-title { font-size: clamp(3rem, 9vw, 5rem); }
+/* ── P−2 · the masthead, behind the stand ─────────────────────────────────────────────────────────────── */
+.seuil-h1 {
+  position: absolute; left: 0; right: 0; margin: 0; text-align: center; white-space: nowrap; color: var(--on-red);
+  top: calc(var(--crown) * 100% + .115em - .705em - (var(--mast-lines) - 1) * .94em);
 }
+.seuil-h1 .ln {
+  display: inline-block; vertical-align: top;
+  padding-bottom: .16em; margin-bottom: -.16em; clip-path: inset(-.45em -.3em -.02em -.3em);
+}
+.seuil-h1 .ln > span { display: inline-block; }
+@media (max-width: 767px) {
+  .seuil-stage { --mast-lines: 2; }
+  .seuil-h1 .ln { display: block; }
+  .seuil-h1 { top: calc(var(--crown) * 100% - .035em - .705em - (var(--mast-lines) - 1) * .94em); }
+}
+
+/* The intro hands the masthead and the hero copy over (impression-start.js): they rise once the door opens. */
+html[data-intro]:not([data-intro-reveal]) .seuil-h1 .ln > span { transform: translateY(135%); }
+html[data-intro]:not([data-intro-reveal]) .seuil-in { opacity: 0; transform: translateY(16px); }
+html[data-intro-reveal] .seuil-h1 .ln > span {
+  transition: transform calc(1.1s / var(--intro-rate, 1)) var(--ease-out) calc(var(--d, 0s) / var(--intro-rate, 1));
+}
+html[data-intro-reveal] .seuil-in {
+  transition: opacity calc(.9s / var(--intro-rate, 1)) var(--ease-out) calc(var(--d, .35s) / var(--intro-rate, 1)),
+    transform calc(1.1s / var(--intro-rate, 1)) var(--ease-out) calc(var(--d, .35s) / var(--intro-rate, 1));
+}
+.seuil-in { display: block; }
+.seuil-in--1 { --d: .43s; display: inline-flex; }
+.seuil-in--2 { --d: .51s; display: inline-flex; }
+.seuil-in--3 { --d: .59s; display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 767px) { .seuil-h1 .ln:nth-child(2) > span { --d: .08s; } }
+
+/* ── The room: the house fold raises the day from the floor (§9.15): an ellipse, a feather ≤ 12 % of the height,
+   a warm edge ≤ 6 % lift (never a grey band). --fold-* are written by the film in the frame's own px. ───── */
+.seuil-plate--jour[data-fold] {
+  -webkit-mask-image: radial-gradient(var(--fold-rx) var(--fold-ry) at var(--fold-cx) var(--fold-cy), #000 92.5%, transparent 100%);
+  mask-image: radial-gradient(var(--fold-rx) var(--fold-ry) at var(--fold-cx) var(--fold-cy), #000 92.5%, transparent 100%);
+}
+.seuil-fold-glow {
+  position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none;
+  background: radial-gradient(var(--fold-rx, 1px) var(--fold-ry, 1px) at var(--fold-cx, 50%) var(--fold-cy, 110%),
+    transparent 90%, rgb(255 238 218 / .06) 97%, rgb(255 238 218 / .03) 100%, transparent 102%);
+}
+
+/* ── The stand ─────────────────────────────────────────────────────────────────────────────────────────── */
+/* the scan front (98°, the survey's own line): ahead of it the photograph stays whole, behind it the points */
+.seuil-plate--rouge[data-front] {
+  -webkit-mask-image: linear-gradient(98deg, transparent calc(var(--front) - .6%), #000 calc(var(--front) + .6%));
+  mask-image: linear-gradient(98deg, transparent calc(var(--front) - .6%), #000 calc(var(--front) + .6%));
+}
+/* the plate film's drawing (no world): ivory on the night (the ink plate inverted, a static filter), revealed by the
+   same front during the pass; then the ink drawing where the day has risen */
+.seuil-plate--trait-nuit img { filter: invert(1); }
+.seuil-plate--trait-nuit[data-front-in] {
+  -webkit-mask-image: linear-gradient(98deg, #000 calc(var(--front) - .6%), transparent calc(var(--front) + .6%));
+  mask-image: linear-gradient(98deg, #000 calc(var(--front) - .6%), transparent calc(var(--front) + .6%));
+}
+.seuil-plate--trait[data-fold] {
+  -webkit-mask-image: radial-gradient(var(--fold-rx) var(--fold-ry) at var(--fold-cx) var(--fold-cy), #000 92.5%, transparent 100%);
+  mask-image: radial-gradient(var(--fold-rx) var(--fold-ry) at var(--fold-cx) var(--fold-cy), #000 92.5%, transparent 100%);
+}
+/* the built stand rises from the floor up (6 % feather) on the drawing's pixels; --edge written by the film */
+.seuil-plate--bati[data-wipe] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent var(--_e), black calc(var(--_e) + 6%));
+  mask-image: linear-gradient(to bottom, transparent var(--_e), black calc(var(--_e) + 6%));
+  --_e: calc(var(--edge) * 100% - 6%);
+}
+
+/* ── Handrail, sheen, turn, dock ─────────────────────────────────────────────────────────────────────── */
+.seuil-plane--avant img { position: absolute; left: 50%; top: 50%; width: 124cqw; height: auto; translate: -50% -50%; }
+.seuil-sheen {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; visibility: hidden; mix-blend-mode: plus-lighter;
+  -webkit-mask: var(--laque-l) center / 100% 100% no-repeat; mask: var(--laque-l) center / 100% 100% no-repeat;
+}
+.seuil-sheen i {
+  position: absolute; inset: -10% -50%; will-change: transform;
+  background: linear-gradient(104deg, transparent 43%, rgb(255 238 228 / .11) 49%, rgb(255 244 236 / .14) 50%, rgb(255 238 228 / .11) 51%, transparent 57%);
+}
+@media (max-aspect-ratio: 4/5) {
+  .seuil-sheen { -webkit-mask-image: var(--laque-p); mask-image: var(--laque-p); }
+}
+.seuil-turn {
+  position: absolute; display: block; opacity: 0; visibility: hidden; pointer-events: none;
+  left: var(--turn-l-x, 0); top: var(--turn-l-y, 0); width: var(--turn-l-w, 100%); height: var(--turn-l-h, 100%);
+}
+@media (max-aspect-ratio: 4/5) {
+  .seuil-turn { left: var(--turn-p-x, 0); top: var(--turn-p-y, 0); width: var(--turn-p-w, 100%); height: var(--turn-p-h, 100%); }
+}
+.seuil-dock { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
+.seuil-dock img { position: absolute; object-fit: cover; }
+.seuil-stage[data-landed] .seuil-window { opacity: 0; pointer-events: none; }
+.seuil-stage[data-landed] { pointer-events: none; }
+
+/* « Le monde »: the world's canvas, moved here by components/trace/monde (it computes its own projection) */
+.seuil-scan { position: absolute; inset: 0; pointer-events: none; }
+
+/* ── Annotations: plate space (the plate film) or screen space (the world's, written per frame) ───────── */
+.seuil-annots { position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none; --annot-ground: var(--night); }
+.seuil-annots .mmg-annot { color: color-mix(in srgb, var(--on-dark) 78%, transparent); }
+.seuil-annots .mmg-annot__label {
+  color: var(--on-dark); font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 2px var(--night), 0 0 4px var(--night), 0 0 8px var(--night);
+}
+.seuil-cote { --annot-p: var(--cotes-p, 0); }
+@media (max-aspect-ratio: 4/5) { .seuil-annots--l { display: none; } }
+@media not (max-aspect-ratio: 4/5) { .seuil-annots--p { display: none; } }
+
+/* ── P0 · reading copy ─────────────────────────────────────────────────────────────────────────────── */
+.seuil-copy { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.seuil-copy :is(a, button) { pointer-events: auto; }
+.seuil-hero[data-away] :is(a, button) { pointer-events: none; }
+
+.seuil-hero {
+  position: absolute; left: var(--margin); bottom: 48px; width: calc(5 * var(--col) + 4 * var(--gutter));
+  min-width: min(440px, calc(100cqw - 2 * var(--margin))); max-width: 600px; color: var(--on-red);
+}
+/* the film's first intertitle: small Newsreader italic, with the hero's copy */
+.seuil-acte {
+  margin: 0 0 var(--s-5); font-family: "MM Serif", var(--font-serif); font-style: italic; font-weight: 400;
+  font-size: clamp(15px, 1.2vw, 18px); line-height: 1.3; letter-spacing: -.005em; color: rgb(246 239 232 / .86);
+}
+.seuil-acte i { font-style: italic; }
+.seuil-acte--m { display: none; }
+.seuil-in--0 { --d: .29s; }
+.seuil-lead { margin: 0 0 var(--s-6); color: var(--on-red); text-wrap: balance; }
+.seuil-actions { display: flex; align-items: center; gap: 28px; }
+.seuil-link { color: var(--on-red); }
+.seuil-cue {
+  position: absolute; right: var(--margin); bottom: 48px; height: 48px; margin: 0;
+  display: flex; align-items: center; color: var(--on-red-2);
+  transition: opacity var(--t-ui) var(--ease-ui);
+}
+.seuil-cue .seuil-in { --d: .59s; }
+.seuil-cue svg { animation: seuil-cue 1.5s var(--ease-in-out, cubic-bezier(.76, 0, .24, 1)) 2.2s 2 both; }
+@keyframes seuil-cue { 0%, 100% { transform: none; } 45% { transform: translateY(4px); } }
+html[data-cookie-note] .seuil-cue { opacity: 0; }
+
+/* « Un projet, trois gestes. »: in the masthead's place, on the night */
+.seuil-title {
+  position: absolute; left: var(--margin); right: var(--margin); top: calc(var(--head, 72px) + 6svh);
+  display: grid; justify-items: center; gap: 24px; text-align: center; color: var(--on-dark);
+}
+.seuil-lit { margin: 0; max-width: 16ch; text-wrap: balance; color: var(--on-dark); }
+.seuil-small { margin: 0; max-width: 32ch; color: var(--on-dark-2); text-wrap: balance; }
+.seuil[data-film] :is(.seuil-title, .seuil-step):not([data-ready]) { opacity: 0; }
+.seuil[data-film] .seuil-title { pointer-events: none; }
+
+/* The column (columns 1–4): 01 · 02 · 03 over a 1 px progress line, then one gesture at a time. Each line turns ink
+   as the day passes behind it ([data-lit], written by the film): never ivory on ivory, never ink on the night. */
+.seuil-column {
+  position: absolute; left: var(--margin); bottom: max(14svh, 96px);
+  width: max(340px, calc(4 * var(--col) + 3 * var(--gutter)));
+  color: var(--on-dark); --focus: var(--on-dark);
+  --c2-day: color-mix(in srgb, var(--ink) 66%, var(--porcelain));
+}
+.seuil-column :is(.seuil-gestes, .seuil-step > *) { transition: color .3s var(--ease-ui); }
+.seuil-column [data-lit] { color: var(--ink); --focus: var(--maison); }
+.seuil[data-film] .seuil-column { opacity: 0; visibility: hidden; }
+.seuil-gestes { position: relative; margin: 0 0 var(--s-6); padding-bottom: 16px; }
+.seuil-gestes ol { display: flex; gap: 22px; align-items: baseline; margin: 0; padding: 0; list-style: none; }
+.seuil-gestes li { font-variant-numeric: tabular-nums lining-nums; opacity: .5; transition: opacity .45s var(--ease-ui); }
+.seuil-gestes li[data-current] { opacity: 1; }
+.seuil-gestes-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: color-mix(in srgb, currentColor 22%, transparent); }
+.seuil-gestes-bar i { position: absolute; inset: 0; background: currentColor; transform-origin: 0 50%; transform: scaleX(0); }
+.seuil-steps { display: grid; }
+/* §9.19: the thread sits 12 px above its title; the title 24 px above its text; the text 32 px above its action */
+.seuil-step { grid-area: 1 / 1; align-self: start; display: grid; gap: 12px; }
+.seuil-step :is(p, h2, h3) { margin: 0; }
+.seuil-step .seuil-step-p { margin-top: 16px; }
+.seuil-column :is(.seuil-thread, .seuil-step-p) { color: var(--on-dark-2); }
+.seuil-column :is(.seuil-thread, .seuil-step-p)[data-lit] { color: var(--c2-day); }
+.seuil-step .t-title { margin-top: 2px; }
+.seuil-step-p { max-width: 36ch; text-wrap: pretty; }
+.seuil-step-go { margin-top: 20px !important; }
+.seuil-step-go .link-go { color: inherit; }
+.seuil[data-film] .seuil-step { opacity: 0; pointer-events: none; }
+.seuil[data-film] .seuil-step[data-on] { pointer-events: auto; }
+
+/* phones: the copy lives on its own floor (a night scrim, then paper .92 once the day has risen behind it) */
+.seuil-floor { display: none; }
+
+/* « Aller aux ateliers »: the shortcut for hurried visitors (§9.7) */
+.seuil-shortcut {
+  position: absolute; z-index: 8; right: var(--margin); bottom: 40px; height: 48px; margin: 0;
+  display: flex; align-items: center; opacity: 0; visibility: hidden; transition: opacity .3s var(--ease-ui);
+}
+/* under the letterbox the pointer's link is on the bottom bar; the keyboard's is this one, shown above the bar */
+.seuil-shortcut:focus-within { opacity: 1 !important; visibility: visible !important; }
+html[data-cine] .seuil-shortcut:focus-within { bottom: calc(11svh + 24px); }
+html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); --focus: var(--on-dark); }
+.seuil-shortcut .link-go { color: var(--on-dark-2); }
+.seuil-shortcut[data-tone="red"] .link-go { color: var(--on-red); --focus: var(--on-red); }
+.seuil-shortcut[data-tone="dark"] .link-go { --focus: var(--on-dark); }
+.seuil-shortcut[data-tone="light"] .link-go { color: var(--text-2); }
+
+/* ── Anchors of the hash API (#ecouter, #maison, #montage) and the hours of the light watcher ──────────── */
+.seuil-anchor { position: absolute; left: 0; width: 1px; height: 1px; top: 0; pointer-events: none; }
+.seuil[data-film] .seuil-anchor { top: calc(var(--at) * (100% - 100svh)); scroll-margin-top: 0; }
+.seuil-hour { display: none; }
+.seuil[data-film] .seuil-hour { display: block; position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; top: calc(var(--at) * (100% - 100svh) + 50svh); }
+
+/* ── Film mode ─────────────────────────────────────────────────────────────────────────────────────────── */
+.seuil[data-film] { background: linear-gradient(var(--porcelain), var(--porcelain)) top / 100% calc(100% - 100svh) no-repeat; }
+.seuil[data-film] .seuil-track { height: 700svh; }
+.seuil[data-film] .seuil-stage { position: sticky; top: 0; min-height: 0; }
+.seuil[data-film] .seuil-stills { display: none; }
+.seuil[data-film] :is(.seuil-plate--jour, .seuil-plate--trait, .seuil-plate--trait-nuit, .seuil-plate--bati, .seuil-plane--avant) { opacity: 0; visibility: hidden; }
+
+/* ── Static mode (reduced motion, no script, a phone on its side): the hero still, then the stills ────── */
+.seuil:not([data-film]) :is(.seuil-sheen, .seuil-title, .seuil-column, .seuil-shortcut, .seuil-plane--avant, .seuil-turn, .seuil-dock, .seuil-annots, .seuil-cue, .seuil-scan, .seuil-floor, .seuil-fold-glow) { display: none; }
+.seuil:not([data-film]) .seuil-plate:not(.seuil-plate--rouge) { display: none; }
+.seuil-stills { color: var(--ink); }
+.seuil-stills-night { background: var(--night); color: var(--on-dark); padding: clamp(96px, 11vw, 160px) var(--margin) clamp(64px, 8vw, 128px); }
+.seuil-stills-day { background: var(--porcelain); color: var(--ink); padding: clamp(64px, 8vw, 128px) var(--margin) clamp(96px, 11vw, 160px); }
+.seuil-stills-in { max-width: 1440px; margin: 0 auto; display: grid; gap: clamp(64px, 9vw, 128px); }
+.seuil-still {
+  --r: var(--r-l); position: relative; margin: 0; overflow: hidden; aspect-ratio: 16 / 10; background: var(--night-raised);
+}
+.seuil-stills-day .seuil-still { background: var(--porcelain); }
+.seuil-still picture, .seuil-still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.seuil-stills-lit { display: grid; gap: 24px; justify-items: center; text-align: center; }
+.seuil-stills-lit .t-statement { margin: 0; max-width: 14ch; text-wrap: balance; }
+.seuil-stills-lit .t-lead { margin: 0; max-width: 34ch; color: var(--on-dark-2); text-wrap: balance; }
+.seuil-stills-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: center; }
+.seuil-stills-copy { grid-column: 1 / span 4; display: grid; gap: 12px; }
+.seuil-stills-copy :is(p, h2, h3) { margin: 0; }
+.seuil-stills-copy .t-caption, .seuil-stills-copy .t-body { color: var(--text-2); }
+.seuil-stills-n { display: block; margin-bottom: 10px; font-variant-numeric: tabular-nums lining-nums; }
+.seuil-stills-row .seuil-still { grid-column: 5 / span 8; }
+
+/* ── Phones and tablets held upright: two floors that never overlap (the stand above, the copy below) ──── */
+@media (max-width: 767px) {
+  .seuil[data-film] .seuil-track { height: 540svh; }
+  .seuil-hero {
+    left: var(--margin); right: var(--margin); width: auto; min-width: 0;
+    bottom: max(40px, calc(env(safe-area-inset-bottom) + 16px)); text-align: center;
+  }
+  .seuil-hero .seuil-acte { display: none; }
+  .seuil[data-film] .seuil-acte--m {
+    display: block; position: absolute; left: var(--margin); right: var(--margin); bottom: max(15svh, 96px); margin: 0;
+    text-align: center; font-size: 16px; opacity: 0; visibility: hidden;
+  }
+  .seuil-lead { font-size: 17px; line-height: 1.38; margin: 0 auto 24px; max-width: 30ch; }
+  .seuil-actions { flex-direction: column; gap: 6px; align-items: stretch; }
+  .seuil-in--1 { display: flex; }
+  .seuil-in--1 .pill { width: 100%; --h: 52px; }
+  .seuil-in--2 { display: flex; justify-content: center; }
+  .seuil-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .seuil-cue { display: none; }
+  .seuil-title { top: calc(var(--head, 56px) + 32px); gap: 18px; }
+  .seuil-small { font-size: 17px; line-height: 1.45; }
+  .seuil-stills-row { grid-template-columns: 1fr; row-gap: 24px; }
+  .seuil-stills-copy, .seuil-stills-row .seuil-still { grid-column: 1 / -1; }
+  .seuil-stills-row .seuil-still { order: -1; }
+}
+@media (max-width: 767px) and (orientation: portrait) { .seuil-still { aspect-ratio: 4 / 5; } }
+@media (max-width: 767px), (max-width: 1023px) and (orientation: portrait) {
+  /* two scrims, the night's and the paper's: the day rises through the floor behind the room's own fold (the same
+     ellipse, --fold-* in the floor's px, written by the film), never a flip of half the screen */
+  .seuil-floor { display: block; position: absolute; left: 0; right: 0; bottom: 0; top: 50%; opacity: 0; visibility: hidden; }
+  .seuil-floor::before, .seuil-floor::after { content: ""; position: absolute; inset: 0; }
+  .seuil-floor::before { background: linear-gradient(to bottom, rgb(14 14 16 / 0), rgb(14 14 16 / .92) 44px); }
+  .seuil-floor::after { background: linear-gradient(to bottom, rgb(252 251 248 / 0), rgb(252 251 248 / .92) 44px); opacity: 0; }
+  .seuil-floor[data-tone="fold"]::before {
+    -webkit-mask-image: radial-gradient(var(--fold-rx) var(--fold-ry) at var(--fold-cx) var(--fold-cy), transparent 92.5%, #000 100%);
+    mask-image: radial-gradient(var(--fold-rx) var(--fold-ry) at var(--fold-cx) var(--fold-cy), transparent 92.5%, #000 100%);
+  }
+  .seuil-floor[data-tone="fold"]::after {
+    opacity: 1;
+    -webkit-mask-image: radial-gradient(var(--fold-rx) var(--fold-ry) at var(--fold-cx) var(--fold-cy), #000 92.5%, transparent 100%);
+    mask-image: radial-gradient(var(--fold-rx) var(--fold-ry) at var(--fold-cx) var(--fold-cy), #000 92.5%, transparent 100%);
+  }
+  .seuil-floor[data-tone="light"]::before { opacity: 0; }
+  .seuil-floor[data-tone="light"]::after { opacity: 1; }
+  .seuil-column {
+    left: var(--margin); right: var(--margin); width: auto; top: calc(50% + 28px); bottom: auto;
+  }
+  /* the copy's floor is short: its last line keeps 24 px above the letterbox's bottom bar */
+  .seuil-gestes { margin-bottom: 16px; padding-bottom: 12px; }
+  .seuil-step .seuil-step-p { margin-top: 0; }
+  .seuil-step-go { margin-top: 0 !important; }
+  .seuil-step .t-body { font-size: 16px; line-height: 1.55; }
+  .seuil-step > * { max-width: 560px; }
+  .seuil-shortcut { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: landscape) {
+  .seuil-column { width: min(400px, calc(5 * var(--col) + 4 * var(--gutter))); }
+}
+
+/* ── A phone on its side (the static mode: the film needs 501 px of height) ─────────────────────────── */
+@media (max-height: 500px) and (orientation: landscape) {
+  .seuil-stage { min-height: 320px; }
+  .seuil:not([data-film]) .seuil-plane--sujet { transform: translate3d(22cqw, 4cqh, 0) scale(.82); transform-origin: 50% 50%; }
+  .seuil:not([data-film]) .seuil-h1 {
+    left: calc(50% - 50cqw + var(--margin)); right: auto; top: calc(50% - 50cqh + 72px);
+    width: 44cqw; font-size: clamp(36px, 7.5cqh, 44px); white-space: normal; text-align: left;
+  }
+  .seuil:not([data-film]) .seuil-h1 .ln { display: block; }
+  .seuil-hero {
+    left: var(--margin); right: auto; bottom: max(16px, env(safe-area-inset-bottom)); width: 42cqw; min-width: 0; text-align: left;
+  }
+  .seuil-lead { font-size: 15px; line-height: 1.35; margin: 0 0 12px; max-width: none; }
+  .seuil-actions { flex-direction: row; align-items: center; gap: 16px; }
+  .seuil-in--1 .pill { width: auto; --h: 44px; }
+  .seuil-stills-row { grid-template-columns: repeat(12, minmax(0, 1fr)); row-gap: 0; }
+  .seuil-stills-copy { grid-column: 1 / span 5; }
+  .seuil-stills-row .seuil-still { grid-column: 6 / span 7; order: 0; aspect-ratio: 16 / 10; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seuil-stage { animation: seuil-fade .3s linear both; }
+  .seuil-in, .seuil-h1 .ln > span { transition: none !important; }
+}
+@keyframes seuil-fade { from { opacity: 0; } }

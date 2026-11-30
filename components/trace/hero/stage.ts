@@ -1,386 +1,402 @@
-// The opening stage: the Maison stand (public/trace/stand.glb) lit like a studio set,
-// travelled by a scroll-scrubbed camera. Loaded lazily by SequenceMotion after first paint.
+// Le laboratoire's live renderer (direction §2.9.6, §4.15): the v4 stand (stand-v4.ts) in the `jour`
+// studio, the same pieces, materials, rig and camera maths as the plates of the home.
 //
-// Story driven by one progress value p in [0, 1]:
-//   0          the built stand, exactly the composition of the poster (LCP image)
-//   .12 → .36  "Du premier trait." the lacquer dissolves top-down into a brass line drawing,
-//              the camera rises to a plan view above a drafting grid
-//   .50 → .72  "Au jour J." the stand is assembled again from the floor up, a brass section
-//              line running through every piece, the camera comes down to eye level and holds
-//   .80 → 1    the mannequins step out and the camera pushes into the "M" plaque on the
-//              counter; a reflection sweeps the lacquer and the brass monogram catches a glint
+//  - Loaded by dynamic import after first paint; renders only while visible and while something moves.
+//  - Drag to orbit (user-initiated, damped .08, with inertia), polar 66–88°, no auto-spin unless asked
+//    (one turn per 40 s). The camera stays level with lens shift: verticals stay vertical, as in the plates.
+//  - When idle for 150 ms it accumulates 24 jittered frames (soft area shadows, sky occlusion,
+//    anti-aliasing): a still in the laboratoire reaches plate quality.
+//  - Fine pointers drift the lens by a few pixels (never an orbit, never a tilt).
+//
+// The home never mounts it: the stand film there is made of pre-rendered plates (public/seuil/v4).
 import * as T from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { path } from "../../../lib/maison";
+import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
+import { M_PATH } from "../../graphics/paths";
+import { buildStand, createStudio, placeCamera, CAMERAS, LIGHTS, LIGHT_RIGS, TONE_GLSL, type Rig, type Shot, type Vec3 } from "./stand-v4";
 
-export type Stage = {
-  /** Scroll progress of the pinned sequence, 0..1. */
-  setProgress: (p: number) => void;
-  /** Normalised pointer, -1..1 on both axes (desktop only). */
-  setPointer: (x: number, y: number) => void;
-  /** Render loop on/off (off when the sequence is out of view or the tab is hidden). */
+/** The plates' grade (stand-v4 TONE_GLSL) as three's CustomToneMapping: the moving frames and the accumulated still
+ *  are graded exactly as the home's plates. Only renderers that ask for CustomToneMapping use it. */
+function houseGrade() {
+  const chunk = T.ShaderChunk as unknown as Record<string, string>;
+  const stub = "vec3 CustomToneMapping( vec3 color ) { return color; }";
+  if (chunk.tonemapping_pars_fragment.includes("maisonTone")) return;
+  chunk.tonemapping_pars_fragment = chunk.tonemapping_pars_fragment.replace(stub,
+    TONE_GLSL + "\nvec3 CustomToneMapping( vec3 color ) { return maisonTone( color, toneMappingExposure ); }");
+}
+
+export type LaboView = "ensemble" | "matieres" | "accueil";
+
+/** The three presets of the segmented control « Ensemble · Matières · Accueil », with what each one shows. */
+export const LABO_VIEWS: { id: LaboView; label: string; caption: string }[] = [
+  { id: "ensemble", label: "Ensemble", caption: "Portique laqué, comptoir d’accueil et mur d’image" },
+  { id: "matieres", label: "Matières", caption: "Portique laqué" },
+  { id: "accueil", label: "Accueil", caption: "Comptoir d’accueil" },
+];
+
+/** Orbit state of a preset (azimuth from +z towards +x, polar from +y, radians). */
+type Orbit = { target: Vec3; azimuth: number; polar: number; distance: number; fov: number };
+const POLAR: [number, number] = [1.15, 1.536];
+
+/** The level, lens-shifted camera of an orbit state (the target stays centred on screen). */
+export function orbitShot(o: Orbit, portrait = false): Shot {
+  const sp = Math.sin(o.polar), d = o.distance * (portrait ? 1.55 : 1);
+  return {
+    eye: [o.target[0] + d * sp * Math.sin(o.azimuth), o.target[1] + d * Math.cos(o.polar), o.target[2] + d * sp * Math.cos(o.azimuth)],
+    target: o.target, fov: o.fov * (portrait ? 1.35 : 1), sx: 0, sy: 0, aperture: 0.012,
+  };
+}
+
+/** Camera of a preset still (public/laboratoire/labo-*.webp are rendered from these). */
+export function presetShot(view: LaboView, portrait = false): Shot {
+  return orbitShot(CAMERAS.labo[view] as Orbit, portrait);
+}
+
+/** What the device can afford: "full" live 3D, "lite" live 3D without idle refinement, "none" stills. */
+export function laboratoireTier(): "full" | "lite" | "none" {
+  if (typeof window === "undefined") return "none";
+  try {
+    const c = document.createElement("canvas");
+    if (!c.getContext("webgl2")) return "none";
+  } catch { return "none"; }
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  if ((nav.deviceMemory ?? 4) <= 2 || (nav.hardwareConcurrency ?? 4) <= 2) return coarse ? "none" : "lite";
+  return coarse ? "lite" : "full";
+}
+
+export type Laboratoire = {
+  canvas: HTMLCanvasElement;
+  /** Glide to a preset (or jump with animate = false). */
+  setView: (view: LaboView, animate?: boolean) => void;
+  /** Keyboard or button nudge, in radians. */
+  nudge: (dAzimuth: number, dPolar?: number) => void;
+  /** Slow turn, one revolution per 40 s. Off by default. */
+  setAutoTurn: (on: boolean) => void;
+  /** Render loop on/off (off when out of view or the tab is hidden; handled internally too). */
   setActive: (on: boolean) => void;
-  /** Resolves after the first frame has been drawn on the canvas. */
+  /** « La lumière à la main » (§9.2.4): 0 = rouge (soir), ⅓ = aube, ⅔ = matin, 1 = jour; values between blend the
+   *  two neighbouring rigs (lights, exposure, the void behind the sweep). */
+  setLight: (t: number) => void;
+  /** Resolves after the first frame has been drawn. */
   firstFrame: Promise<void>;
   dispose: () => void;
 };
 
-export type StageOptions = {
-  portrait: boolean;
-  /** Cheaper path: no shadow map, lower pixel ratio. */
-  light: boolean;
+export type LaboratoireOptions = {
   signal: AbortSignal;
-  onLost: () => void;
+  /** Portrait framing (phones). */
+  portrait?: boolean;
+  /** Cheaper path: lower pixel ratio, smaller shadow maps, no idle refinement. */
+  light?: boolean;
+  /** Initial preset. */
+  view?: LaboView;
+  /** WebGL context lost: the caller shows the stills. */
+  onLost?: () => void;
+  /** The user dragged (e.g. to stop the auto-turn or hide a hint). */
+  onInteract?: () => void;
+  /** Called at the start of every render with the scene and the camera of that frame (lens shift included):
+   * the page projects its part names with it. */
+  onFrame?: (scene: T.Scene, camera: T.Camera) => void;
 };
 
-type Key = { p: number; eye: [number, number, number]; target: [number, number, number]; fov: number };
+const VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
 
-// Landscape travel. The front of the stand faces +z, the visitor arrives from the right.
-const LANDSCAPE: Key[] = [
-  { p: 0,    eye: [6.7, 2.55, 11.4], target: [-1.95, 1.4, -.4],   fov: 27 },
-  { p: .40,  eye: [2.6, 10.6, 5.6],  target: [-1.35, .1, -.55],   fov: 33 },
-  { p: .64,  eye: [-4.6, 1.05, 5.3], target: [1.55, 1.5, -1.1],   fov: 36 },
-  { p: .80,  eye: [-4.0, 1.0, 4.6],  target: [1.2, 1.45, -1.0],   fov: 35 },
-  { p: 1,    eye: [-.72, .9, 1.66],   target: [-.72, .84, .56],    fov: 34 },
-];
-// Portrait: the stand sits in the upper half, the title owns the lower half.
-const PORTRAIT: Key[] = [
-  { p: 0,    eye: [6.3, 3.0, 12.6],  target: [-.35, .25, -.4],    fov: 38 },
-  { p: .40,  eye: [1.6, 13.8, 6.4],  target: [.2, -2.1, -.6],     fov: 40 },
-  // Chapter 02: the wall lettering sits high and right, clear of the "02" numeral.
-  { p: .64,  eye: [-4.4, 1.05, 7.4], target: [.15, .55, -1.1],    fov: 46 },
-  { p: .80,  eye: [-3.9, 1.0, 6.6],  target: [.0, .5, -1.0],      fov: 45 },
-  { p: 1,    eye: [-.72, .92, 2.45],   target: [-.72, .64, .56],    fov: 42 },
-];
+type Core = {
+  canvas: HTMLCanvasElement;
+  renderer: T.WebGLRenderer;
+  /** Draws one frame; returns true while the idle refinement still has samples to add. */
+  render: (shot: Shot, moving: boolean) => boolean;
+  dirty: () => void;
+  relight: (t: number) => void;
+  size: () => { w: number; h: number };
+  dispose: () => void;
+};
 
-const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
-const ramp = (p: number, a: number, b: number) => smooth(clamp01((p - a) / (b - a)));
-const BACKDROP = new T.Color("#1c130f");
-
-/** Brass-seamed section cut, injected into every material of the model.
- *  The cut is a plane (top-down for the drawing, floor-up for the rebuild), with no noise, so it
- *  reads as a precise drafted section, not as melting material.
- *  Back faces seen through the cut are filled flat (a drafted section) and the cut edge carries a
- *  thin brass line of constant on-screen width (fwidth). */
-const build = { value: 1 };
-const seam = { value: new T.Color("#ffc98a") };
-const cap = { value: new T.Color("#3b241a") };
-function dissolve(material: T.Material) {
-  material.side = T.DoubleSide;
-  material.onBeforeCompile = shader => {
-    shader.uniforms.uBuild = build;
-    shader.uniforms.uSeam = seam;
-    shader.uniforms.uCap = cap;
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vMmWorld;")
-      .replace("#include <project_vertex>", "#include <project_vertex>\nvMmWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>
-varying vec3 vMmWorld;
-uniform float uBuild;
-uniform vec3 uSeam;
-uniform vec3 uCap;
-// A section plane, slightly tilted so broad horizontal surfaces (the floor plate, the counter top)
-// are swept by one straight line instead of popping or breaking into islands.
-float mmField() { return (vMmWorld.y + .07 * (vMmWorld.x + 3.4) + .05 * (vMmWorld.z + 2.6)) / 4.14; }`)
-      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
-float mmF = mmField();
-float mmEdge = uBuild * 1.04 - .02;
-bool mmCut = uBuild < .999;
-if (mmCut && mmF > mmEdge) discard;
-float mmLine = mmCut ? 1.0 - smoothstep(.6, 1.8, (mmEdge - mmF) / max(fwidth(mmF), 1e-5)) : 0.0;`)
-      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-totalEmissiveRadiance += uSeam * mmLine * 3.2;`)
-      .replace("#include <dithering_fragment>", `#include <dithering_fragment>
-if (mmCut && !gl_FrontFacing) gl_FragColor = vec4(mix(uCap, uSeam, mmLine), 1.0);`);
-  };
-  material.customProgramCacheKey = () => "mm-section";
-}
-
-/** Soft elliptical contact shadow, painted once. */
-function contactTexture() {
-  const size = 256;
+/** Renderer, stand, studio, accumulation. One per mount. */
+async function core(host: HTMLElement, o: {
+  signal: AbortSignal; light: boolean; rig: "jour" | "rouge"; onLost?: () => void;
+  onFrame?: (scene: T.Scene, camera: T.Camera) => void;
+}): Promise<Core> {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, "rgba(0,0,0,.8)");
-  g.addColorStop(.5, "rgba(0,0,0,.55)");
-  g.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const texture = new T.CanvasTexture(canvas);
-  texture.colorSpace = T.SRGBColorSpace;
-  return texture;
-}
-
-/** Warm light pool on the studio floor (cheap stand-in for a spotlight falloff). */
-function poolTexture() {
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, "#6b4a3a");
-  g.addColorStop(.35, "#46302a");
-  g.addColorStop(.7, "#2a1c17");
-  g.addColorStop(1, "#1c130f");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const texture = new T.CanvasTexture(canvas);
-  texture.colorSpace = T.SRGBColorSpace;
-  return texture;
-}
-
-export async function mountStage(host: HTMLElement, options: StageOptions): Promise<Stage> {
-  const { signal } = options;
-  const response = await fetch(path("/trace/stand.glb"), { signal });
-  if (!response.ok) throw new Error("Maquette indisponible");
-  const gltf = await new GLTFLoader().parseAsync(await response.arrayBuffer(), "");
-  signal.throwIfAborted();
-  const model = gltf.scene;
-
-  const disposables = new Set<{ dispose: () => void }>();
-  const lines: T.LineBasicMaterial[] = [];
-  const lineColor = new T.Color("#e9c995");
-  // The mannequins (graphite) leave before the push into the plaque; the brass catches a glint.
-  const figures: T.Object3D[] = [];
-  const brass: T.MeshStandardMaterial[] = [];
-  model.traverse(node => {
-    if (!(node instanceof T.Mesh)) return;
-    disposables.add(node.geometry);
-    for (const material of ([] as T.Material[]).concat(node.material)) {
-      disposables.add(material);
-      dissolve(material);
-      if (material instanceof T.MeshStandardMaterial) material.envMapIntensity = 1;
-      if (/graphite/i.test(material.name)) figures.push(node);
-      if (/laiton/i.test(material.name) && material instanceof T.MeshStandardMaterial) brass.push(material);
-    }
-    // The drawing: crisp edges of every piece, in brass ink.
-    const edges = new T.EdgesGeometry(node.geometry, 28);
-    const ink = new T.LineBasicMaterial({ color: lineColor, transparent: true, opacity: 0, depthWrite: false });
-    const drawing = new T.LineSegments(edges, ink);
-    drawing.renderOrder = 2;
-    drawing.visible = false;
-    node.add(drawing);
-    disposables.add(edges); disposables.add(ink);
-    lines.push(ink);
-  });
-
-  const canvas = document.createElement("canvas");
-  canvas.className = "seq-canvas";
   canvas.setAttribute("aria-hidden", "true");
+  canvas.style.cssText = "display:block;width:100%;height:100%;";
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
-  disposables.add(renderer);
-  let ratioCap = options.light ? 1.25 : 1.5;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratioCap));
-  renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
-  renderer.setClearColor(BACKDROP, 1);
-  // No realtime shadow map: the contact shadow and the light pool are painted textures.
+  const phone = matchMedia("(pointer: coarse)").matches;
+  const cap = o.light ? 1.25 : phone ? 2 : 1.75;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  houseGrade();
+  renderer.toneMapping = T.CustomToneMapping;
+  const rig = LIGHT_RIGS[o.rig];
+  renderer.toneMappingExposure = rig.exposure;
+  const stand = buildStand(T, null, { mPath: M_PATH });
+  const studio = createStudio(T, renderer, stand.materials, { shadowSize: o.light ? 1024 : 2048 });
+  studio.apply(o.rig);
+  studio.scene.add(stand.group);
+  // where an orbit looks past the studio sweep, the void takes the studio's own far ivory (never black)
+  if (o.rig === "jour") studio.scene.background = new T.Color("#F5EFE5");
+  if (o.onFrame) studio.scene.onBeforeRender = (_r, scene, cam) => o.onFrame!(scene as T.Scene, cam);
+  for (const l of [studio.key, studio.dome]) l.shadow.radius = 4;
+  const camera = new T.PerspectiveCamera(18, 1, 0.1, 200);
+  host.appendChild(canvas);
 
-  const scene = new T.Scene();
-  scene.background = BACKDROP;
-  scene.fog = new T.Fog(BACKDROP, 13, 30);
+  // accumulation (idle refinement)
+  const add = new FullScreenQuad(new T.ShaderMaterial({
+    uniforms: { tSrc: { value: null }, tAcc: { value: null }, uWeight: { value: 1 } }, vertexShader: VS,
+    fragmentShader: "uniform sampler2D tSrc, tAcc; uniform float uWeight; varying vec2 vUv; void main(){ gl_FragColor = mix(texture2D(tAcc, vUv), texture2D(tSrc, vUv), uWeight); }",
+    blending: T.NoBlending, depthTest: false, depthWrite: false,
+  }));
+  const out = new FullScreenQuad(new T.ShaderMaterial({
+    uniforms: { tSrc: { value: null }, toneMappingExposure: { value: rig.exposure } }, vertexShader: VS,
+    fragmentShader: `#include <tonemapping_pars_fragment>
+      uniform sampler2D tSrc; varying vec2 vUv;
+      float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){ vec3 c = maisonTone(texture2D(tSrc, vUv).rgb, toneMappingExposure);
+        c = sRGBTransferOETF(vec4(clamp(c, 0., 1.), 1.)).rgb + (rnd(gl_FragCoord.xy) - .5) / 255.;
+        gl_FragColor = vec4(c, 1.); }`,
+    depthTest: false, depthWrite: false, toneMapped: false,
+  }));
+  const out_ = out;
+  let rtS: T.WebGLRenderTarget | null = null, rtA: T.WebGLRenderTarget | null = null, rtB: T.WebGLRenderTarget | null = null;
+  let acc = 0;
+  const N = o.light ? 0 : 24;
+  const size = () => ({ w: canvas.width, h: canvas.height });
+  const targets = () => {
+    const { w, h } = size();
+    if (rtS && rtS.width === w && rtS.height === h) return;
+    rtS?.dispose(); rtA?.dispose(); rtB?.dispose();
+    rtS = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: 0 });
+    rtA = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, depthBuffer: false });
+    rtB = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, depthBuffer: false });
+  };
+  let lastShot = "", lightsMoved = true;
+  const render = (shot: Shot, moving: boolean) => {
+    const { w, h } = size();
+    const key = JSON.stringify(shot) + w + "x" + h;
+    if (moving || key !== lastShot) { acc = 0; lastShot = key; }
+    if (moving || N === 0 || acc === 0) {
+      // one clean frame: fixed lights, multisampled, tone mapped by the renderer
+      // lights at rest: the shadow maps are only redrawn after the refinement moved them
+      if (lightsMoved) { studio.jitter(0, 1); renderer.shadowMap.needsUpdate = true; lightsMoved = false; }
+      placeCamera(camera, { ...shot, aperture: 0 }, w, h);
+      renderer.setRenderTarget(null);
+      renderer.render(studio.scene, camera);
+      acc = moving ? 0 : 1;
+      return !moving && N > 0;
+    }
+    if (acc > N) return false;
+    targets();
+    const a = add.material as T.ShaderMaterial;
+    if (acc === 1) {
+      // seed the average with the clean frame (lights at rest), so the refinement fades in, never pops
+      placeCamera(camera, { ...shot, aperture: 0 }, w, h);
+      renderer.setRenderTarget(rtS);
+      renderer.clear();
+      renderer.render(studio.scene, camera);
+      a.uniforms.tSrc.value = rtS!.texture; a.uniforms.tAcc.value = rtB!.texture; a.uniforms.uWeight.value = 1;
+      renderer.setRenderTarget(rtA);
+      add.render(renderer);
+    }
+    // refinement: sample `acc` of N, jittered lights, lens and pixel
+    studio.jitter(acc, N + 1);
+    renderer.shadowMap.needsUpdate = true;
+    lightsMoved = true;
+    placeCamera(camera, shot, w, h, acc, N + 1);
+    renderer.setRenderTarget(rtS);
+    renderer.clear();
+    renderer.render(studio.scene, camera);
+    a.uniforms.tSrc.value = rtS!.texture;
+    a.uniforms.tAcc.value = rtA!.texture;
+    a.uniforms.uWeight.value = 1 / (acc + 1);
+    renderer.setRenderTarget(rtB);
+    add.render(renderer);
+    [rtA, rtB] = [rtB, rtA];
+    (out.material as T.ShaderMaterial).uniforms.tSrc.value = rtA!.texture;
+    renderer.setRenderTarget(null);
+    out.render(renderer);
+    acc++;
+    return acc <= N;
+  };
+  /* « Soir · Jour »: blend the two neighbouring keys. Numbers and colours mix; the IBL environment (a PMREM bake)
+     follows the nearest key only, so a drag never rebuilds it more than three times. */
+  const KEYS = ["rouge", "aube", "matin", "jour"] as const;
+  const VOID = ["#2A0D08", "#321510", "#D9CEC2", "#F5EFE5"];
+  const ca = new T.Color(), cb = new T.Color(), voidColor = new T.Color("#F5EFE5");
+  const relight = (t: number) => {
+    const x = Math.min(1, Math.max(0, t)) * 3, i = Math.min(2, Math.floor(x)), f = x - i;
+    const a = LIGHT_RIGS[KEYS[i]] as Record<string, unknown>, b = LIGHT_RIGS[KEYS[i + 1]] as Record<string, unknown>;
+    const out: Record<string, unknown> = { ...(f < 0.5 ? a : b) };
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      const va = a[k], vb = b[k];
+      if (typeof va === "number" || typeof vb === "number") {
+        const d = k === "lacquer" ? 1 : 0;
+        out[k] = (typeof va === "number" ? va : d) + ((typeof vb === "number" ? vb : d) - (typeof va === "number" ? va : d)) * f;
+      }
+    }
+    const lerpHex = (ka: string, kb: string) => "#" + ca.set(ka).lerp(cb.set(kb), f).getHexString();
+    out.domeColor = lerpHex((a.domeColor as string) ?? LIGHTS.dome.color, (b.domeColor as string) ?? LIGHTS.dome.color);
+    out.windowColor = lerpHex((a.windowColor as string) ?? LIGHTS.window.color, (b.windowColor as string) ?? LIGHTS.window.color);
+    // one live pass (the plates light the stand and the sweep in two): the key, framed on the stand, keeps at least
+    // .8 of its stand weight, so the evening stand reads lit in its red room instead of a silhouette
+    out.keyFloor = Math.max(out.keyFloor as number, (out.key as number) * 0.8);
+    const rig = studio.apply(out as unknown as Rig);
+    renderer.toneMappingExposure = rig.exposure;
+    (out_.material as T.ShaderMaterial).uniforms.toneMappingExposure.value = rig.exposure;
+    voidColor.set(VOID[i]).lerp(ca.set(VOID[i + 1]), f);
+    studio.scene.background = voidColor;
+    lightsMoved = true;
+    acc = 0; lastShot = "";
+  };
+  const onLost = (e: Event) => { e.preventDefault(); o.onLost?.(); };
+  canvas.addEventListener("webglcontextlost", onLost);
+  const dispose = () => {
+    canvas.removeEventListener("webglcontextlost", onLost);
+    rtS?.dispose(); rtA?.dispose(); rtB?.dispose();
+    add.dispose(); out.dispose();
+    (add.material as T.Material).dispose(); (out.material as T.Material).dispose();
+    stand.dispose(); studio.dispose();
+    renderer.dispose();
+    canvas.remove();
+  };
+  return { canvas, renderer, render, dirty: () => { acc = 0; lastShot = ""; }, relight, size, dispose };
+}
 
-  // Studio reflections for the lacquer clearcoat.
-  const pmrem = new T.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const environment = pmrem.fromScene(room, .04).texture;
-  room.dispose(); pmrem.dispose();
-  disposables.add(environment);
-  scene.environment = environment;
-  scene.environmentIntensity = .42;
-
-  // Key: a warm spot from high front-left, soft penumbra.
-  const key = new T.SpotLight("#ffe3c4", 520, 30, .52, .85, 2);
-  key.position.set(-5.5, 9.5, 7.2);
-  key.target.position.set(.2, .6, -.6);
-  // Rim from behind-right, a brass edge on the ribbon.
-  const rim = new T.SpotLight("#ffb77a", 260, 22, .6, 1, 2);
-  rim.position.set(6.5, 5.5, -6.5);
-  rim.target.position.set(0, 1.2, 0);
-  const fill = new T.HemisphereLight("#ffe9d6", "#2b1a14", .55);
-  scene.add(key, key.target, rim, rim.target, fill);
-
-  // Floor, light pool and contact shadow.
-  const floorTexture = poolTexture();
-  const floor = new T.Mesh(
-    new T.CircleGeometry(26, 64),
-    new T.MeshStandardMaterial({ color: "#ffffff", map: floorTexture, roughness: .82, metalness: 0 }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -.012;
-  floorTexture.repeat.set(1, 1);
-  disposables.add(floor.geometry); disposables.add(floor.material as T.Material); disposables.add(floorTexture);
-  const contactMap = contactTexture();
-  const contact = new T.Mesh(
-    new T.PlaneGeometry(12, 8.6),
-    new T.MeshBasicMaterial({ map: contactMap, transparent: true, depthWrite: false, opacity: 1 }),
-  );
-  contact.rotation.x = -Math.PI / 2;
-  contact.position.set(.1, -.004, -.4);
-  disposables.add(contact.geometry); disposables.add(contact.material as T.Material); disposables.add(contactMap);
-
-  // The drafting grid, only during the drawing.
-  const grid = new T.GridHelper(24, 48, "#d9b27c", "#8a6a4c");
-  const gridMaterials = ([] as T.Material[]).concat(grid.material);
-  for (const m of gridMaterials) { m.transparent = true; m.opacity = 0; m.depthWrite = false; disposables.add(m); }
-  disposables.add(grid.geometry);
-  grid.position.y = .002;
-  grid.visible = false;
-  // Cyclorama glow behind the set, so the silhouette never sinks into flat black.
-  const glowMap = poolTexture();
-  const glow = new T.Mesh(new T.PlaneGeometry(40, 22), new T.MeshBasicMaterial({ map: glowMap, fog: false, toneMapped: false, transparent: true, opacity: .75, depthWrite: false }));
-  glow.position.set(-.5, 4, -9);
-  disposables.add(glow.geometry); disposables.add(glow.material as T.Material); disposables.add(glowMap);
-  scene.add(glow, floor, contact, grid, model);
-
-  const camera = new T.PerspectiveCamera(30, 1, .05, 80);
-  const keys = options.portrait ? PORTRAIT : LANDSCAPE;
-  const eye = new T.Vector3(), target = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3();
-
-  let progress = 0, active = true, disposed = false, frame = 0, dirty = true, drawn = false;
-  let width = 0, height = 0;
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-  const drift = options.portrait || !matchMedia("(hover: hover) and (pointer: fine)").matches;
+/** Mounts the live stand in `host` (which it fills). */
+export async function mountLaboratoire(host: HTMLElement, options: LaboratoireOptions): Promise<Laboratoire> {
+  const { signal } = options;
+  signal.throwIfAborted();
+  const c = await core(host, { signal, light: !!options.light, rig: "jour", onLost: options.onLost, onFrame: options.onFrame });
+  signal.throwIfAborted();
+  const { canvas, renderer } = c;
+  canvas.style.touchAction = "pan-y";
+  canvas.style.cursor = "grab";
+  const portrait = !!options.portrait;
+  const L = CAMERAS.labo;
+  const start = L[options.view ?? "ensemble"] as Orbit;
+  // current (rendered) and goal orbit states
+  const cur: Orbit = { ...start, target: [...start.target] as Vec3 };
+  const goal: Orbit = { ...start, target: [...start.target] as Vec3 };
+  let velocity = 0, dragging = false, auto = false, active = true, visible = true, disposed = false, frame = 0;
+  let lastX = 0, lastY = 0, lastT = 0, idleSince = performance.now();
+  const drift = { x: 0, y: 0, tx: 0, ty: 0 };
   let resolveFirst!: () => void;
-  const firstFrame = new Promise<void>(resolve => { resolveFirst = resolve; });
-  const born = performance.now();
-  // Frame-time governor: if the first frames are slow, step the cost down (pixel ratio, then glow).
-  let lastDraw = 0, tier = 0;
-  const samples: number[] = [];
-  function govern(now: number) {
-    const dt = now - lastDraw;
-    lastDraw = now;
-    if (tier >= 2 || dt <= 0 || dt > 250) return;
-    samples.push(dt);
-    if (samples.length < 30) return;
-    const average = samples.reduce((sum, n) => sum + n, 0) / samples.length;
-    samples.length = 0;
-    if (average <= 20) { tier = 2; return; } // fast enough: stop measuring
-    tier++;
-    if (tier === 1) { ratioCap = 1; renderer.setPixelRatio(1); width = 0; resize(); }
-    else { glow.visible = false; scene.environmentIntensity = .36; }
+  const firstFrame = new Promise<void>(r => { resolveFirst = r; });
+  let drawn = false;
+
+  const resize = () => {
+    const r = host.getBoundingClientRect();
+    renderer.setSize(Math.max(1, Math.round(r.width)), Math.max(1, Math.round(r.height)), false);
+    c.dirty(); wake();
+  };
+  const ro = new ResizeObserver(resize);
+  ro.observe(host);
+  resize();
+
+  const clampPolar = (p: number) => Math.min(POLAR[1], Math.max(POLAR[0], p));
+  const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+  function step(now: number) {
+    const dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
+    if (auto && !dragging) goal.azimuth += (dt * Math.PI * 2) / 40;
+    if (!dragging && Math.abs(velocity) > 1e-5) { goal.azimuth += velocity * dt; velocity *= Math.pow(0.04, dt); }
+    const k = 1 - Math.pow(1 - 0.08, dt * 60);
+    let moving = false;
+    const move = (a: number, b: number) => { if (Math.abs(a - b) > 1e-4) moving = true; return lerp(a, b, k); };
+    cur.azimuth = move(cur.azimuth, goal.azimuth);
+    cur.polar = move(cur.polar, goal.polar);
+    cur.distance = move(cur.distance, goal.distance);
+    cur.fov = move(cur.fov, goal.fov);
+    for (let i = 0; i < 3; i++) cur.target[i] = move(cur.target[i], goal.target[i]);
+    drift.x = lerp(drift.x, drift.tx, 0.06); drift.y = lerp(drift.y, drift.ty, 0.06);
+    if (Math.abs(drift.x - drift.tx) + Math.abs(drift.y - drift.ty) > 1e-4) moving = true;
+    return moving || dragging || auto;
   }
-
-  function pose(p: number) {
-    let i = 0;
-    while (i < keys.length - 2 && p > keys[i + 1].p) i++;
-    const k0 = keys[i], k1 = keys[i + 1];
-    const t = smooth(clamp01((p - k0.p) / (k1.p - k0.p)));
-    eye.copy(a.fromArray(k0.eye)).lerp(b.fromArray(k1.eye), t);
-    target.copy(a.fromArray(k0.target)).lerp(b.fromArray(k1.target), t);
-    // Arc the eye a little above the straight line so moves feel craned, not tracked.
-    eye.y += Math.sin(t * Math.PI) * (options.portrait ? .5 : .8) * (i === 1 ? 1 : 0);
-    camera.fov = k0.fov + (k1.fov - k0.fov) * t;
-  }
-
-  let override: { eye: number[]; target: number[]; fov: number; p?: number } | null = null;
-  function render(now: number) {
-    const p = override?.p ?? progress;
-    pose(p);
-    if (override) { eye.fromArray(override.eye); target.fromArray(override.target); camera.fov = override.fov; }
-    // Pointer parallax (desktop) or a slow breathing drift (touch).
-    pointer.x += (pointer.tx - pointer.x) * .06;
-    pointer.y += (pointer.ty - pointer.y) * .06;
-    const near = 1 - ramp(p, .84, 1);
-    if (drift) {
-      // Starts at rest so the first frame is exactly the poster.
-      const s = (now - born) / 1000;
-      eye.x += Math.sin(s * .21) * .16 * near;
-      eye.y += Math.sin(s * .17) * .07 * near;
-    } else {
-      eye.x += pointer.x * .55 * near;
-      eye.y += -pointer.y * .3 * near;
-      target.x += pointer.x * .12 * near;
-    }
-    camera.position.copy(eye);
-    camera.lookAt(target);
-    camera.updateProjectionMatrix();
-
-    // Conception → fabrication.
-    const value = 1 - ramp(p, .09, .27) + ramp(p, .5, .72);
-    build.value = clamp01(value);
-    const drawing = ramp(p, .1, .24) * (1 - ramp(p, .6, .76));
-    for (const ink of lines) ink.opacity = drawing * .95;
-    for (const m of gridMaterials) m.opacity = drawing * .35;
-    const showLines = drawing > .002;
-    if (grid.visible !== showLines) {
-      grid.visible = showLines;
-      model.traverse(node => { if (node instanceof T.LineSegments) node.visible = showLines; });
-    }
-    (contact.material as T.MeshBasicMaterial).opacity = build.value;
-    // Exit: the mannequins step out, the studio reflection sweeps across the lacquer plaque and
-    // the brass monogram catches a glint as the camera arrives.
-    const exit = ramp(p, .8, 1);
-    const showFigures = p < .79;
-    if (figures[0] && figures[0].visible !== showFigures) for (const f of figures) f.visible = showFigures;
-    scene.environmentRotation.y = exit * 1.35;
-    const glint = ramp(p, .88, .96) * (1 - ramp(p, .97, 1) * .55);
-    for (const m of brass) m.emissive.setRGB(.42 * glint, .28 * glint, .12 * glint);
-    renderer.toneMappingExposure = 1.08 - exit * .12;
-    renderer.render(scene, camera);
-    if (!drawn) { drawn = true; resolveFirst(); }
-  }
-
   function loop(now: number) {
     frame = 0;
-    if (disposed || !active) return;
-    const moving = Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > .0005;
-    if (dirty || moving || drift) { dirty = false; render(now); govern(now); } else lastDraw = 0;
-    frame = requestAnimationFrame(loop);
+    if (disposed || !active || !visible) return;
+    const moving = step(now);
+    if (moving) idleSince = now;
+    const shot = orbitShot(cur, portrait);
+    // lens-shift drift (fine pointers): a few pixels, never an orbit
+    shot.sx = drift.x * 0.004 * 60; shot.sy = drift.y * 0.003 * 60;
+    const idle = now - idleSince > 150;
+    const more = c.render(shot, !idle);
+    if (!drawn) { drawn = true; resolveFirst(); }
+    if (moving || !idle || more) frame = requestAnimationFrame(loop);
   }
-  function wake() { if (!frame && active && !disposed) frame = requestAnimationFrame(loop); }
+  function wake() { if (!frame && active && visible && !disposed) { lastT = 0; frame = requestAnimationFrame(loop); } }
 
-  function resize() {
-    const box = host.getBoundingClientRect();
-    if (box.width < 2 || box.height < 2) return;
-    if (box.width === width && Math.abs(box.height - height) < 1) return;
-    width = box.width; height = box.height;
-    camera.aspect = width / height;
-    renderer.setSize(width, height, false);
-    dirty = true;
+  // drag to orbit
+  const onDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    dragging = true; velocity = 0; lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing";
+    auto = false; options.onInteract?.(); wake();
+  };
+  let lastMove = 0;
+  const onMove = (e: PointerEvent) => {
+    if (!dragging) {
+      if (e.pointerType === "mouse") { const r = canvas.getBoundingClientRect(); drift.tx = ((e.clientX - r.left) / r.width - 0.5) * 2; drift.ty = -((e.clientY - r.top) / r.height - 0.5) * 2; wake(); }
+      return;
+    }
+    const w = canvas.clientWidth || 1, now = performance.now();
+    const da = -((e.clientX - lastX) / w) * Math.PI * 1.1;
+    goal.azimuth += da;
+    if (e.pointerType !== "touch") goal.polar = clampPolar(goal.polar - ((e.clientY - lastY) / (canvas.clientHeight || 1)) * 0.9);
+    velocity = da / Math.max(0.008, (now - lastMove) / 1000);
+    lastMove = now; lastX = e.clientX; lastY = e.clientY;
     wake();
-  }
+  };
+  const onUp = (e: PointerEvent) => {
+    if (!dragging) return;
+    dragging = false; canvas.style.cursor = "grab";
+    if (performance.now() - lastMove > 80) velocity = 0;
+    velocity = Math.max(-3, Math.min(3, velocity));
+    try { canvas.releasePointerCapture(e.pointerId); } catch { /* released */ }
+    wake();
+  };
+  const onLeave = () => { drift.tx = 0; drift.ty = 0; wake(); };
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+  canvas.addEventListener("pointerleave", onLeave);
 
-  const events = new AbortController();
-  canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); options.onLost(); }, { signal: events.signal });
-  const observer = new ResizeObserver(resize);
+  const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) wake(); });
+  io.observe(host);
+  const onVis = () => { active = !document.hidden; if (active) wake(); };
+  document.addEventListener("visibilitychange", onVis);
 
   function dispose() {
     if (disposed) return;
     disposed = true;
     cancelAnimationFrame(frame);
-    observer.disconnect();
-    events.abort();
-    for (const item of disposables) item.dispose();
-    renderer.forceContextLoss?.();
-    canvas.remove();
+    ro.disconnect(); io.disconnect();
+    document.removeEventListener("visibilitychange", onVis);
+    signal.removeEventListener("abort", dispose);
+    c.dispose();
   }
   signal.addEventListener("abort", dispose, { once: true });
-
-  host.appendChild(canvas);
-  observer.observe(host);
-  resize();
-  // Compile before the first visible frame so the crossfade from the poster is clean.
-  renderer.compile(scene, camera);
   wake();
 
-  if (process.env.NODE_ENV !== "production") {
-    // Dev-only framing helper: __mmStage.look({ eye, target, fov, p }) from the console.
-    (window as Window & { __mmStage?: unknown }).__mmStage = {
-      look(value: typeof override) { override = value; dirty = true; wake(); },
-      ratio(value: number) { renderer.setPixelRatio(value); width = 0; resize(); },
-    };
-  }
-
   return {
-    setProgress(p) { if (p !== progress) { progress = p; dirty = true; wake(); } },
-    setPointer(x, y) { pointer.tx = x; pointer.ty = y; wake(); },
-    setActive(on) { active = on; if (on) { dirty = true; wake(); } },
+    canvas,
+    setView(view, animate = true) {
+      const p = L[view] as Orbit;
+      // keep turning the short way round
+      let az = p.azimuth;
+      while (az - cur.azimuth > Math.PI) az -= Math.PI * 2;
+      while (az - cur.azimuth < -Math.PI) az += Math.PI * 2;
+      Object.assign(goal, { azimuth: az, polar: p.polar, distance: p.distance, fov: p.fov, target: [...p.target] as Vec3 });
+      velocity = 0;
+      if (!animate) Object.assign(cur, { ...goal, target: [...goal.target] as Vec3 });
+      wake();
+    },
+    nudge(dA, dP = 0) { goal.azimuth += dA; goal.polar = clampPolar(goal.polar + dP); velocity = 0; wake(); },
+    setAutoTurn(on) { auto = on; wake(); },
+    setActive(on) { active = on; if (on) wake(); },
+    setLight(t) { c.relight(t); wake(); },
     firstFrame,
     dispose,
   };

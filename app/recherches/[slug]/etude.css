@@ -1,293 +1,191 @@
-/* ==========================================================================
-   Étude de création — /recherches/[slug]/
-   Huge title with accent · credits · full-bleed print with wipe · notes ·
-   the calque (drawing vs render) · actions · giant "next study".
-   ========================================================================== */
-.etude-page { background: var(--paper); padding-bottom: 0; overflow-x: clip; }
+/* Study page « Entrer dans l’étude, c’est rester dans la salle » (owner: études · direction §4.14, §9.19).
+   Cover (sticky, full bleed: the room of the home) → an ivory reading sheet rises → chapters with a sticky
+   subhead and a fact card → one red action → the next study’s door (T01 on scroll, then the route).
+   Tokens only: every gap is a step of the spacing scale or one of its roles (app/globals.css, §9.19); moving
+   geometry is written by Etude.tsx (one clip-path layer, transforms, opacity). */
 
-/* ---------- Hero ---------- */
-.etude-page .etude-crumb { margin-bottom: clamp(1.5rem, 4vw, 4rem); }
-.etude-crumb a { min-height: 2.75rem; display: inline-flex; align-items: center; }
-.etude-hero-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--col-gap);
-  align-items: end;
-  padding-bottom: clamp(2rem, 4.5vw, 4.5rem);
-}
-.etude-kicker { grid-column: 1 / -1; display: flex; align-items: center; gap: 1rem; color: var(--lacquer-bright); }
-.etude-kicker::before { content: ""; width: 2.4rem; height: 1px; background: currentColor; order: -1; }
-.etude-kicker-num { color: var(--muted); letter-spacing: .06em; }
-.etude-kicker-num i { font: italic 400 1.25rem/1 var(--serif), Georgia, serif; letter-spacing: 0; color: var(--brass); text-transform: none; }
-.etude-title {
-  grid-column: 1 / span 9;
-  margin: .2em 0 0;
-  font: 500 clamp(4rem, 12.4vw, 15rem)/.86 var(--sans), sans-serif;
-  letter-spacing: -.07em;
-  text-wrap: balance;
-}
-.etude-title i {
-  font: italic 400 1.1em/.8 var(--serif), Georgia, serif;
-  letter-spacing: -.035em;
-  color: var(--lacquer-bright);
-  padding-right: .05em;
-}
-.etude-credits {
-  grid-column: 10 / span 3;
-  display: grid;
-  gap: 0;
-  margin: 0 0 1rem;
-  border-top: 1px solid var(--rule);
-}
-.etude-credits > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .75rem; padding: .7rem 0; border-bottom: 1px solid var(--rule); }
-.etude-credits dt { font: 600 var(--fs-label)/1.45 var(--sans), sans-serif; letter-spacing: var(--track-label, .12em); text-transform: uppercase; color: var(--muted); padding-top: .1rem; }
-.etude-credits dd { margin: 0; font: 450 .95rem/1.4 var(--sans), sans-serif; }
-.etude-credits a { color: var(--lacquer-bright); }
-/* A comfortable tap target without moving the line. */
-.etude-credits .mm-link { display: inline-block; padding-block: .7em; margin-block: -.7em; }
+.etude { background: var(--porcelain); }
 
-/* ---------- Cover print (StudyPrint) ---------- */
-.study-print { margin: 0; }
-.study-print-window {
+/* ── 1 · Cover ─────────────────────────────────────────────────────────────────────────────────── */
+.etude-cover {
+  position: sticky; top: 0; z-index: 0;
+  height: 100svh; overflow: hidden;
+  background: var(--night); color: var(--on-dark);
+}
+.etude-cover__frame { position: absolute; inset: 0; }
+.etude-cover__plane { position: absolute; inset: 0; display: block; will-change: transform; }
+.etude-cover__img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+/* The calm zone of the copy (bottom left): the same scrim as the room of the home, so the cut is invisible. */
+.etude-cover__scrim, .etude-door__scrim {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(70% 62% at 0% 100%, color-mix(in srgb, var(--night) 64%, transparent), transparent 100%),
+    linear-gradient(to top, color-mix(in srgb, var(--night) 55%, transparent), color-mix(in srgb, var(--night) 30%, transparent) 22%, transparent 44%);
+}
+.etude-cover__veil { position: absolute; inset: 0; background: var(--night); opacity: 0; pointer-events: none; }
+/* The same block as the room of the home (gallery.css .etudes-hold): 12 % of the height free under its last line,
+   the count 16 px above the name, the materials 24 px under it. */
+.etude-cover__copy, .etude-door__land {
+  position: absolute; z-index: 2; left: var(--margin); right: var(--margin); bottom: var(--pin-air);
+  color: var(--on-dark);
+}
+.etude-cover__count { color: var(--on-dark); }
+.etude-cover__title, .etude-door__land .t-display { margin-top: var(--s-4); max-width: 12em; }
+.etude-cover__matter, .etude-door__land .t-ui { margin-top: var(--s-5); }
+.etude-door__land .t-display { color: var(--on-dark); }
+
+/* ── 2 · The reading sheet ─────────────────────────────────────────────────────────────────────── */
+.etude-sheet {
+  margin-top: 0;                      /* the cover is the whole first screen: the sheet rises from below */
+  background: var(--porcelain); color: var(--ink);
+  /* A calm section: 160 px above its first line (96 on phones). Under the action, 96 + the door’s 64: the next
+     study’s label starts 160 px under the action row, and never more than 24 svh (§9.10 #17). */
+  padding: var(--section) 0 var(--s-9);
+}
+/* The static e-sheet shadow belongs above the sheet’s top edge only: its blur tail leaked 18 px under the
+   100 svh pseudo-box, a grey band across the porcelain one screen down (finesse/etudes.md #20). */
+.etude-sheet.sheet-rise::before { clip-path: inset(-160px -48px 100% -48px); }
+.etude-wrap {
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
+  max-width: calc(var(--content) + 2 * var(--margin)); margin-inline: auto; padding-inline: var(--margin);
+}
+.etude-intro { grid-column: 3 / 10; max-width: 32em; }
+
+.etude-body {
+  grid-column: 1 / -1; margin-top: var(--section);
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
+}
+.etude-chapters { grid-column: 1 / 10; grid-row: 1; display: grid; row-gap: var(--section); }
+.etude-chapter {
+  display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start;
+}
+.etude-chapter__title { grid-column: 1 / 4; position: sticky; top: var(--head-safe); padding-top: 2px; }
+.etude-chapter__body { grid-column: 4 / 10; }
+.etude-chapter__text { max-width: var(--measure); color: var(--ink); hyphens: auto; }
+/* A photograph 64 px under its text (48 on phones), on the text’s own left edge, 5 of the 6 reading columns: a
+   whole column and two gutters clear of the fact card (§9.19: 64 px when one side is an image). The first keeps
+   its frame still and its picture drifts inside it (P−1); the second is a near plane (P+1.5), which only ever moves
+   away from the text above it: the gap under a text is never less than its 64 px, at any scroll position. */
+.etude-plane { position: relative; margin-top: var(--s-8); width: calc((100% - 5 * var(--gutter)) / 6 * 5 + 4 * var(--gutter)); }
+.etude-detail { --r: var(--r-l); }
+
+/* The fact card is the gallery’s cartel (design §5.1 C6): a hairline, stacked labels, no panel; sticky beside
+   the reading from « Le geste » to the action (it spans both rows), with the study’s drawing under it. */
+.etude-facts { grid-column: 10 / 13; grid-row: 1 / 3; }
+.etude-facts__sticky { position: sticky; top: var(--head-safe); }
+.etude-cartel { margin: 0; }
+.etude-cartel::before { content: ""; display: block; width: min(100%, 220px); height: 1px; background: var(--line-strong); }
+/* three facts, 32 px apart (24 on phones); each label 16 px above its value */
+.etude-cartel > div { padding-top: var(--s-6); }
+.etude-cartel dt { color: var(--text-2); }
+.etude-cartel dd { margin: var(--s-4) 0 0; color: var(--ink); line-height: 1.4; }
+.etude-cartel .link { color: var(--ink); }
+
+/* « Le relevé » (direction §9.11, placement E4–E5): 48 px under the card’s last row, the full width of the card
+   (306 px at 1440), 4:3. The study’s sketch, then, as the action arrives, its atelier’s drawing in the same place,
+   bottom-aligned (one drawing at a time; Etude.tsx). Hairlines in the drawing ink, no red (the pill is the red). */
+.etude-releve { position: relative; margin-top: var(--s-8); aspect-ratio: 4 / 3; }
+.etude-releve > * { position: absolute; left: 0; right: 0; bottom: 0; transition: opacity .45s var(--ease-ui); }
+.etude-releve__etude { top: 0; }
+.etude-releve__atelier { display: block; outline: none; }
+.etude-releve[data-vue="etude"] > .etude-releve__atelier,
+.etude-releve[data-vue="atelier"] > .etude-releve__etude { opacity: 0; visibility: hidden; transition: opacity .32s var(--ease-ui), visibility 0s .32s; }
+.etude-releve .dessin { --d-fond: var(--porcelain); }
+
+/* 4 · The action: a calm closing beat on columns 4–9, the atelier’s own invitation, then the one red thing. */
+.etude-action {
+  grid-column: 4 / 10; grid-row: 2; margin-top: var(--s-12);
+  display: grid; justify-items: start; row-gap: var(--gap-action);
+}
+.etude-action__line { max-width: 16em; color: var(--ink); text-wrap: balance; }
+.etude-action__row { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-6); row-gap: var(--s-5); }
+
+@media (max-width: 1023px) {
+  .etude-intro { grid-column: 1 / 8; }
+  .etude-chapters { grid-column: 1 / -1; }
+  .etude-facts { grid-column: 1 / 6; grid-row: 2; margin-top: var(--s-9); }
+  .etude-facts__sticky { position: static; }
+  /* In flow, the card keeps the study’s sketch only (the atelier’s drawing would share the screen with it). */
+  .etude-releve { aspect-ratio: auto; }
+  .etude-releve > .etude-releve__etude { position: static; opacity: 1; visibility: visible; }
+  .etude-releve > .etude-releve__atelier { display: none; }
+  .etude-action { grid-column: 1 / -1; grid-row: 3; margin-top: var(--s-11); }
+}
+
+/* ── 5 · The door ──────────────────────────────────────────────────────────────────────────────── */
+.etude-door { position: relative; z-index: 1; background: var(--porcelain); color: var(--ink); }
+.etude-door__track { position: relative; }
+.etude-door[data-scene] .etude-door__track { height: 220svh; }
+.etude-door__stage {
   position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  height: min(88svh, 62vw);
-  min-height: 22rem;
-  background: var(--paper-deep);
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
+  align-content: start;
+  max-width: calc(var(--content) + 2 * var(--margin)); margin-inline: auto;
+  padding: var(--s-8) var(--margin) var(--section);
 }
-.study-print-drift { position: absolute; inset: -6% 0; }
-.study-print-window img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform-origin: top left;
-  transform: translate(var(--paper-pan-x), var(--paper-pan-y)) scale(var(--paper-zoom));
+/* Pinned: the header’s safe area and 12 % of the height free above the label; the card keeps 64 px of air under it. */
+.etude-door {
+  --door-top: max(var(--pin-air), calc(var(--head-safe) + var(--s-4)));
+  --door-head: 152px;                 /* the label, the title and the materials, 16 px apart */
 }
-.study-print-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .6rem 2rem;
-  padding-block: 1rem;
-  margin: 0 auto;
-  border-bottom: 1px solid var(--rule);
-}
-.study-print-tools > div { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
-.study-print-tools button {
-  min-height: 2.75rem;
-  padding: .6rem 1.05rem;
-  border: 1px solid #1e201d2e;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink);
-  font: 550 .9rem/1.1 var(--sans), sans-serif;
-}
-.study-print-tools button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper-light); }
-.study-print-tools p { max-width: 34rem; font: italic 400 clamp(1.15rem, 1.6vw, 1.55rem)/1.2 var(--serif), Georgia, serif; color: var(--lacquer-bright); }
-@media (hover: hover) { .study-print-tools button[aria-pressed="false"]:hover { border-color: var(--ink); } }
-@media (prefers-reduced-motion: no-preference) {
-  .study-print-window img { transition: transform 1.1s var(--ease-in-out); }
-  .study-print-tools button { transition: background-color var(--dur-xs), border-color var(--dur-xs), color var(--dur-xs); }
-}
-
-/* ---------- Notes ---------- */
-.etude-reading { padding-block: min(10svh, var(--section-y)) var(--section-y); }
-.etude-section-label { display: flex; align-items: center; gap: 1rem; color: var(--lacquer-bright); }
-.etude-section-label::before { content: ""; width: 2.4rem; height: 1px; background: currentColor; }
-.etude-statement {
-  max-width: 24ch;
-  margin: .55em 0 0;
-  font: 450 clamp(1.9rem, 3.9vw, 4.4rem)/1.06 var(--sans), sans-serif;
-  letter-spacing: -.04em;
-  text-wrap: balance;
-}
-.etude-columns {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--col-gap);
-  row-gap: 2.5rem;
-  margin-top: var(--section-y-tight);
-}
-.etude-columns > div:nth-child(1) { grid-column: 5 / span 4; }
-.etude-columns > div:nth-child(2) { grid-column: 9 / span 4; }
-.etude-col-title {
-  display: flex; align-items: baseline; gap: .6rem;
-  padding-bottom: .9rem; margin-bottom: 1rem;
-  border-bottom: 1px solid var(--rule);
-  font: 400 var(--fs-h3)/1.08 var(--serif), Georgia, serif;
-  letter-spacing: -.02em;
-}
-.etude-columns p { font: 400 var(--fs-body)/1.6 var(--sans), sans-serif; color: var(--ink-soft, #3d3a33); text-wrap: pretty; }
-
-/* ---------- Calque ---------- */
-.calque { padding-bottom: var(--section-y); }
-.calque-head {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--col-gap);
-  align-items: end;
-  margin-bottom: clamp(1.75rem, 3.5vw, 3.5rem);
-}
-.calque-label { grid-column: 1 / -1; color: var(--lacquer-bright); display: flex; align-items: center; gap: 1rem; }
-.calque-label::before { content: ""; width: 2.4rem; height: 1px; background: currentColor; }
-.calque-title {
-  grid-column: 1 / span 7;
-  margin: .4em 0 0;
-  font: 500 var(--fs-h1)/.92 var(--sans), sans-serif;
-  letter-spacing: -.06em;
-}
-.calque-title i { font: italic 400 1.12em/.86 var(--serif), Georgia, serif; letter-spacing: -.025em; color: var(--lacquer-bright); }
-.calque-copy { grid-column: 9 / span 4; max-width: 32ch; font: 400 var(--fs-body)/1.5 var(--sans), sans-serif; color: var(--muted); }
-.calque-frame {
-  --split: 50%;
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  max-height: 86svh;
-  width: 100%;
-  border-radius: var(--radius-s, .5rem);
-  background: var(--paper-deep);
-  touch-action: pan-y;
-  user-select: none;
-  cursor: ew-resize;
-}
-.calque-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
-.calque-sheet { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--split)) 0 0); }
-.calque-handle {
-  position: absolute; top: 0; bottom: 0; left: var(--split);
-  width: 1px; background: var(--paper-light);
-  box-shadow: 0 0 0 .5px #1e201d33;
+.etude-door[data-scene] .etude-door__stage {
+  position: sticky; top: 0; height: 100svh; max-width: none;
+  padding: var(--door-top) var(--margin) 0;
   pointer-events: none;
 }
-.calque-knob {
-  position: absolute; top: 50%; left: 50%;
-  display: grid; place-items: center;
-  width: 3.25rem; height: 3.25rem; margin: -1.625rem 0 0 -1.625rem;
-  border-radius: 50%;
-  background: var(--lacquer); color: var(--ivory);
-  box-shadow: 0 .6rem 1.6rem -.4rem #2a1a1566;
+.etude-door__head { grid-column: 2 / 12; will-change: transform, opacity; }
+.etude-door__label { color: var(--text-2); }
+.etude-door__title { margin-top: var(--s-4); }
+.etude-door__matter { margin-top: var(--s-4); color: var(--text-2); }
+.etude-door__go { margin-top: var(--s-5); }
+.etude-door__card {
+  grid-column: 2 / 12; display: block; margin-top: var(--gap-media); pointer-events: auto; outline: none;
+  width: max(min(100%, 360px), min(100%, (100svh - var(--door-top) - var(--door-head) - var(--gap-media) - var(--s-8)) * 1.6));
 }
-.calque-tag {
-  position: absolute; top: 1rem;
-  padding: .45rem .75rem; border-radius: 999px;
-  background: #faf7efe6; color: var(--ink);
-  font: 600 .68rem/1 var(--sans), sans-serif; letter-spacing: .1em; text-transform: uppercase;
-  pointer-events: none;
+.etude-door__card .media { aspect-ratio: 16 / 10; }
+.etude-door__card:focus-visible .media { outline: 2px solid var(--focus); outline-offset: 3px; }
+.etude-door__card .media { transition: transform var(--t-press) linear; }
+.etude-door__card:active .media { transform: scale(.985); }
+/* The resting card shows the picture at the window’s counter-zoom (see Etude.tsx), hover settles it 3 % more. */
+.etude-door[data-door-open] .etude-door__card .mmg-media__img { transform: scale(1.12); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .etude-door[data-door-open] .etude-door__card:is(:hover, :focus-visible) .mmg-media__img { transform: scale(1.1536); }
 }
-.calque-tag--left { left: 1rem; max-width: calc(var(--split) - 2rem); }
-.calque-tag--right { right: 1rem; max-width: calc(100% - var(--split) - 2rem); }
-.calque-tag { overflow: hidden; text-overflow: clip; white-space: nowrap; }
-.calque-range {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  width: 100%; height: 2.75rem; margin: 0;
-  opacity: 0; pointer-events: none;
-}
-.calque-frame:has(.calque-range:focus-visible) .calque-knob { outline: 2px solid var(--lacquer-bright); outline-offset: 4px; }
-.calque-caption { margin-top: .8rem; font: 500 .85rem/1.4 var(--sans), sans-serif; color: var(--muted); }
+.etude-door__stage[data-open] .etude-door__card .media { visibility: hidden; }
 
-/* ---------- Actions ---------- */
-.etude-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem 2rem;
-  padding-block: 0 var(--section-y);
+.etude-door__window {
+  position: absolute; inset: 0; z-index: 3; overflow: hidden;
+  visibility: hidden; pointer-events: none; clip-path: inset(50%); background: var(--night-raised);
 }
-.etude-atelier {
-  display: flex; align-items: center; gap: 1rem;
-  min-height: 2.75rem;
-  padding: .7rem 1.2rem .7rem .7rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  color: var(--ink);
-}
-.etude-atelier-img { flex: none; width: 3.4rem; height: 3.4rem; border-radius: 50%; overflow: hidden; }
-.etude-atelier-img img { width: 100%; height: 100%; object-fit: cover; }
-.etude-atelier small { display: block; font: 500 .8rem/1.3 var(--sans), sans-serif; color: var(--muted); }
-.etude-atelier strong { display: block; font: 400 clamp(1.3rem, 1.8vw, 1.8rem)/1.1 var(--serif), Georgia, serif; font-weight: 400; color: var(--lacquer-bright); }
-.etude-atelier svg { flex: none; margin-left: .4rem; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .etude-atelier { transition: border-color var(--dur-xs), background-color var(--dur-s); }
-  .etude-atelier svg, .etude-atelier-img img { transition: transform .7s var(--ease-out); }
-  .etude-atelier:hover { border-color: var(--ink); background: var(--paper-light); }
-  .etude-atelier:hover svg { transform: translateX(.3rem); }
-  .etude-atelier:hover .etude-atelier-img img { transform: scale(1.12); }
-}
+.etude-door__stage[data-open] .etude-door__window { visibility: visible; pointer-events: auto; will-change: clip-path; }
+.etude-door__window picture { display: contents; }
+.etude-door__img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; }
+.etude-door__scrim { opacity: 0; }
+.etude-door__land { z-index: 4; visibility: hidden; }
+.etude-door__land[data-on] { visibility: visible; }
+.etude-mask { display: block; overflow: clip; padding-bottom: .1em; margin-bottom: -.1em; }
+.etude-mask > span { display: block; will-change: transform; }
 
-/* ---------- Next study ---------- */
-.etude-next { background: var(--paper-deep); border-radius: var(--radius-l) var(--radius-l) 0 0; overflow: hidden; }
-.etude-next-link { display: block; color: var(--ink); padding-top: clamp(2rem, 4vw, 4rem); }
-.etude-next-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
-.etude-next-num { font: 600 var(--fs-label)/1 var(--sans), sans-serif; letter-spacing: .06em; }
-.etude-next-num i { font: italic 400 1.25rem/1 var(--serif), Georgia, serif; color: var(--brass); }
-.etude-next-body {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  padding-block: clamp(1.5rem, 3vw, 3rem) clamp(2.5rem, 5vw, 5rem);
-}
-.etude-next-name {
-  position: relative; z-index: 1;
-  font: 500 clamp(3.6rem, 11.5vw, 14rem)/.88 var(--sans), sans-serif;
-  letter-spacing: -.07em;
-}
-.etude-next-name i { font: italic 400 1.1em/.8 var(--serif), Georgia, serif; letter-spacing: -.035em; color: var(--lacquer-bright); }
-.etude-next-img {
-  flex: none;
-  width: clamp(12rem, 24vw, 26rem);
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: var(--radius-s, .5rem);
-  clip-path: inset(0 0 0 100%);
-}
-.etude-next-img img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.2); }
-.etude-next-foot { display: flex; justify-content: space-between; gap: 1rem; padding-block: 1.25rem 2rem; border-top: 1px solid #1e201d1f; }
-.etude-next-foot a { min-height: 2.75rem; display: inline-flex; align-items: center; font: 520 .95rem/1 var(--sans), sans-serif; }
-.etude-next-link:focus-visible { outline-offset: -6px; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .etude-next-img { transition: clip-path 1.1s var(--ease-in-out); }
-  .etude-next-img img { transition: transform 1.6s var(--ease-out); }
-  .etude-next-name { transition: transform 1.1s var(--ease-out); }
-  .etude-next-link:is(:hover, :focus-visible) .etude-next-img { clip-path: inset(0); }
-  .etude-next-link:is(:hover, :focus-visible) .etude-next-img img { transform: scale(1); }
-  .etude-next-link:is(:hover, :focus-visible) .etude-next-name { transform: translateX(1.2rem); }
-}
-@media (hover: none), (prefers-reduced-motion: reduce) {
-  .etude-next-img { clip-path: none; }
-  .etude-next-img img { transform: none; }
-}
+/* ── Phones: one column, sheet corners 32, images full width ───────────────────────────────────── */
+@media (max-width: 767px) {
+  .etude-cover__copy, .etude-door__land { bottom: max(var(--pin-air), calc(var(--s-7) + var(--safe-b))); }
+  .etude-wrap, .etude-body, .etude-chapter { display: block; }
+  .etude-chapters { display: grid; }
+  .etude-chapter__title { position: static; margin-bottom: var(--gap-title); }
+  .etude-plane { width: 100%; }
+  .etude-cartel::before { width: 100%; }
+  .etude-action__row { width: 100%; flex-direction: column; align-items: stretch; }
+  .etude-action__row .pill { width: 100%; }
+  .etude-action__row .link-go { align-self: center; }
 
-/* ---------- Tablet / mobile ---------- */
-@media (max-width: 1024px) {
-  .etude-title { grid-column: 1 / -1; }
-  .etude-credits { grid-column: 1 / -1; margin-top: 2rem; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--col-gap); }
-  .etude-credits > div { grid-template-columns: 1fr; gap: .2rem; }
-  .etude-columns > div:nth-child(1) { grid-column: 1 / span 4; }
-  .etude-columns > div:nth-child(2) { grid-column: 5 / span 4; }
-  .calque-title { grid-column: 1 / -1; }
-  .calque-copy { grid-column: 1 / -1; margin-top: 1rem; }
-}
-@media (max-width: 760px) {
-  .etude-title { font-size: clamp(3.6rem, 19vw, 6.5rem); line-height: .9; }
-  .etude-credits { grid-template-columns: 1fr; }
-  .etude-credits > div { grid-template-columns: 6.5rem minmax(0, 1fr); gap: .75rem; }
-  .study-print-window { height: auto; min-height: 0; aspect-ratio: 4 / 5; }
-  .study-print-tools { display: grid; gap: .5rem; }
-  .study-print-tools p { min-height: 2.5em; }
-  .etude-statement { font-size: clamp(1.75rem, 8vw, 2.4rem); }
-  .etude-columns { grid-template-columns: 1fr; margin-top: 2.5rem; }
-  .etude-columns > div:nth-child(n) { grid-column: 1 / -1; }
-  .calque { padding-inline: 0; }
-  .calque-head, .calque-caption { padding-inline: var(--gutter); }
-  .calque-frame { aspect-ratio: 4 / 5; border-radius: 0; }
-  .etude-actions { flex-direction: column; align-items: stretch; }
-  .etude-actions .mm-btn { width: 100%; }
-  .etude-next-body { flex-direction: column-reverse; align-items: flex-start; gap: 1.25rem; }
-  .etude-next-img { width: 100%; }
-  .etude-next-name { font-size: clamp(3.4rem, 17vw, 6rem); }
+  .etude-door { --door-top: var(--head-safe); --door-head: 136px; }
+  .etude-door[data-scene] .etude-door__track { height: 200svh; }
+  .etude-door__stage { display: block; }
+  .etude-door__card {
+    margin-inline: auto;
+    width: max(min(100%, 240px), min(100%, (100svh - var(--door-top) - var(--door-head) - var(--gap-media) - var(--s-7)) * 4 / 5));
+  }
+  .etude-door__card .media { aspect-ratio: 4 / 5; }
+  .etude-door:not([data-door-open]) .etude-door__card .media { aspect-ratio: 3 / 2; }
+  .etude-door:not([data-door-open]) .etude-door__card { width: 100%; }
 }

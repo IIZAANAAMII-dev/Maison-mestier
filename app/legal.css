@@ -1,0 +1,415 @@
+/* ════════════════════════════════════════════════════════════════════
+   « Le cahier »: mentions légales, confidentialité, CGV, cookies (direction §4.17). Owner: cahier.
+   Porcelain; a document set with care: title, one sentence, a sticky index, numbers hanging in the margin,
+   text at 68 characters. Tokens only (app/globals.css). Components: components/legal/*.
+
+   Spacing (direction §9.19, « laisser respirer »): every distance below is a step of the house scale
+   (--s-1 … --s-12, --gap-*, --section, --head-safe in app/globals.css), so the four documents share one rhythm
+   with the rest of the site and stay fluid between the phone and the desktop:
+     page          --head + --s-10 above the title (136 → 200), --section below the last article (96 → 160)
+     head          title → sentence --gap-title (24 → 32) · sentence → the documents and the date --gap-block
+                   (48 → 64) · head → reading --s-9 (64 → 96) · the drawing keeps --gap-media (48) of quiet
+     articles      --s-9 (64 → 96) of air above each rule, --s-7 (32 → 48) under it: the rule belongs to what follows
+     in an article title → text --gap-title · paragraphs 1 em · list items --gap-item (12 → 16) · a card, a table
+                   --s-6 (24 → 32) · an action --gap-action (32 → 48)
+     measure       --cahier-measure (31 em): a median of 65 characters, counted on the rendered lines
+   ════════════════════════════════════════════════════════════════════ */
+
+.cahier {
+  --r: var(--r-xl);
+  /* the index's sticky line and the line anchors land on: the header's safe area + 16 (= --head + 40, the offset
+     LegalToc glides to) */
+  --toc-top: calc(var(--head-safe) + var(--s-4));
+  /* The reading measure (§2.5 « legal 68 », §9.19 « 55 to 70 »). Counted on the rendered lines of the four
+     documents, Inter 17 in 31 em sets a median of 65 characters and nine lines in ten at 70 or fewer; the house
+     --measure (34 em) sets 75 here. Prose only: cards and tables keep the column. */
+  --cahier-measure: 31em;
+  position: relative;
+  min-height: 100svh;
+  padding: calc(var(--head) + var(--s-10)) 0 var(--section);
+  background: var(--porcelain); color: var(--ink);
+  isolation: isolate;
+}
+/* « Lever », exactly where every page does it (globals.css): where the colophon is sticky, the page lifts off it
+   with bottom corners --r-xl and its weight cast below (static, a pseudo-element: never an animated shadow).
+   On phones the colophon follows the page: no corners, no shadow, no grey band. */
+@media (min-width: 768px) and (min-height: 600px) {
+  .cahier { border-radius: 0 0 calc(var(--r-xl) * var(--k)) calc(var(--r-xl) * var(--k)); }
+  @supports (corner-shape: superellipse(1.8)) { .cahier { corner-shape: superellipse(1.8); } }
+  .cahier::after {
+    content: ""; position: absolute; inset: auto 0 0; height: 100svh; z-index: -1; border-radius: inherit; pointer-events: none;
+    box-shadow: 0 34px 80px -30px rgb(21 24 31 / .26), 0 8px 18px -10px rgb(21 24 31 / .10);
+    /* only below the page: inside it, the blur would draw a grey band across the porcelain */
+    clip-path: inset(calc(100% - var(--r-xl)) -120px -200px -120px);
+  }
+}
+
+/* ── Head: title, one sentence, the four documents, the date ───────────────────────────────────── */
+.cahier-head { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); }
+.cahier-title { grid-column: 1 / -1; max-width: 13em; color: var(--ink); text-wrap: balance; }
+.cahier-lead { grid-column: 1 / span 7; margin-top: var(--gap-title); max-width: 30em; color: var(--text-2); }
+.cahier-meta {
+  grid-column: 1 / -1; margin-top: var(--gap-block);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--clear) var(--gap-cols);
+}
+.cahier-docs__list {
+  display: inline-flex; gap: 4px; margin: 0; padding: 4px; list-style: none;
+  border-radius: var(--r-pill); background: var(--fill);
+}
+.cahier-docs__item {
+  position: relative; display: inline-flex; align-items: center; height: 36px; padding: 0 20px;
+  border-radius: var(--r-pill); white-space: nowrap;
+  font-family: var(--font-sans); font-size: 14px; line-height: 1; font-weight: 500; letter-spacing: -.01em;
+  color: var(--text-2);
+  transition: color var(--t-hover) var(--ease-ui), background-color var(--t-hover) var(--ease-ui), transform var(--t-press) linear;
+}
+.cahier-docs__item::before { content: ""; position: absolute; inset: -4px 0; } /* 44 px hit area */
+@media (hover: hover) { .cahier-docs__item:not([aria-current]):hover { color: var(--ink); background: var(--fill); } }
+.cahier-docs__item:active { transform: scale(.97); }
+.cahier-docs__item:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cahier-docs__item[aria-current="page"] { background: var(--paper); color: var(--ink); box-shadow: var(--e1); }
+.cahier-docs__label { position: relative; }
+
+/* Four documents, one document. Between them the route is a .3 s crossfade (View Transitions, kind « fade »):
+   the header and the switch hold still, the paper thumb glides to the new document and its labels change colour
+   in place. The thumb is drawn by the group itself (a pill with its e1), never a stretched snapshot; the labels
+   ride above it. Names exist only while the transition runs (a name makes a backdrop root). */
+html[data-vt="fade"] .cahier-docs__item[aria-current="page"] { view-transition-name: mm-cahier-thumb; }
+html[data-vt="fade"] .cahier-docs__label[data-doc="mentions-legales"] { view-transition-name: mm-cahier-doc-1; }
+html[data-vt="fade"] .cahier-docs__label[data-doc="confidentialite"] { view-transition-name: mm-cahier-doc-2; }
+html[data-vt="fade"] .cahier-docs__label[data-doc="cgv"] { view-transition-name: mm-cahier-doc-3; }
+html[data-vt="fade"] .cahier-docs__label[data-doc="cookies"] { view-transition-name: mm-cahier-doc-4; }
+::view-transition-group(mm-cahier-thumb) {
+  z-index: 1; border-radius: 999px; background: var(--paper); box-shadow: var(--e1);
+  animation-duration: .45s; animation-timing-function: var(--ease-sheet);
+}
+::view-transition-old(mm-cahier-thumb), ::view-transition-new(mm-cahier-thumb) { animation: none; opacity: 0; }
+::view-transition-group(mm-cahier-doc-1), ::view-transition-group(mm-cahier-doc-2),
+::view-transition-group(mm-cahier-doc-3), ::view-transition-group(mm-cahier-doc-4) {
+  z-index: 2; animation-duration: .45s; animation-timing-function: var(--ease-sheet);
+}
+::view-transition-old(mm-cahier-doc-1), ::view-transition-old(mm-cahier-doc-2), ::view-transition-old(mm-cahier-doc-3), ::view-transition-old(mm-cahier-doc-4),
+::view-transition-new(mm-cahier-doc-1), ::view-transition-new(mm-cahier-doc-2), ::view-transition-new(mm-cahier-doc-3), ::view-transition-new(mm-cahier-doc-4) {
+  animation-duration: .3s; animation-timing-function: var(--ease-ui);
+}
+.cahier-updated { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); color: var(--text-2); }
+
+/* ── The header's drawing (placement K1, audit #16; components/legal/CahierDessin) ─────────────────────────
+   Desktop only (the phone and tablet headers pass). Columns 10–12, right-aligned, --gap-media (48 px) under the
+   title's row: the title keeps its whole width, so the four documents share one header height and the switch holds
+   still between them (« Conditions générales de vente » runs into column 10 at every desktop width, and the drawing
+   keeps its 48 px quiet zone from it, §9.19). The date then joins the switch on the left, so nothing sits under the
+   drawing. The svg is out of flow: the drawing never moves the rows; it hangs into the air above the reading. */
+.cahier-title { grid-row: 1; }
+.cahier-lead { grid-row: 2; }
+.cahier-meta { grid-row: 3; }
+.cahier-dessin { display: none; }
+@media (min-width: 1024px) {
+  .cahier-dessin {
+    display: block; position: relative; min-width: 0; margin: var(--gap-media) 0 0;
+    grid-column: 10 / -1; grid-row: 2 / span 2;
+    pointer-events: none;
+  }
+  .cahier-dessin > .dessin { position: absolute; top: 0; right: 0; width: min(100%, 240px); }
+  .cahier-head--dessin .cahier-meta { grid-column: 1 / span 9; justify-content: flex-start; }
+}
+/* With scripting, the figure waits invisible until CahierDessin has armed it blank, so the finished drawing never
+   flashes before it draws. Safety: shown finished after 6 s if the script is late (it then stays as it is). */
+@media (min-width: 1024px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .cahier-dessin:not([data-pret]) { opacity: 0; animation: mm-cahier-dessin 1ms linear 6s both; }
+}
+@keyframes mm-cahier-dessin { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── Body: the index on columns 1–3, the text on 4–10 (numbers in 4, words in 5–10) ───────────────── */
+.cahier-body {
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
+  align-items: start; margin-top: var(--s-9);
+}
+/* Seven columns of the page grid. The first holds the hanging numbers: never narrower than « Article 10 » (61 px),
+   so the number keeps the gutter (24) from its title on the narrowest desktops too (it kept 18 at 1024). The
+   text and each article share this template, so the notice and the titles keep one left edge. */
+.cahier-text, .cahier-article { --cahier-cols: minmax(4rem, 1fr) repeat(6, minmax(0, 1fr)); }
+.cahier-text { grid-column: 4 / span 7; display: grid; grid-template-columns: var(--cahier-cols); column-gap: var(--gutter); }
+/* The notice: a small paper card. Its lines keep their own measure (14 px in 28 em: 66 characters at most), so the
+   card is a little narrower than the reading; its padding (24) hangs in the gutter like the fact cards'. */
+.cahier-draft {
+  --r: var(--r-m);
+  grid-column: 2 / -1; max-width: calc(28em + 2 * var(--s-5)); padding: var(--s-5);
+  border-radius: calc(var(--r-m) * var(--k)); background: var(--paper); box-shadow: var(--e0);
+  font-size: 14px; line-height: 1.5; letter-spacing: -.004em; color: var(--text-2); text-wrap: pretty;
+}
+@supports (corner-shape: superellipse(1.8)) { .cahier-draft { corner-shape: superellipse(1.8); } }
+.cahier-draft strong { font-weight: 600; color: var(--ink); }
+/* One left edge: the notice and the fact cards hang their padding into the gutter, so every line of text starts
+   on the text column’s edge (Apple’s legal pages do the same). Phones keep them inside the 20 px margin. */
+@media (min-width: 768px) {
+  .cahier-draft { margin-left: calc(-1 * var(--s-5)); }
+  .cahier-article__body > .cahier-facts { margin-left: calc(-1 * var(--s-5)); }
+}
+
+.cahier-article {
+  grid-column: 1 / -1;
+  display: grid; grid-template-columns: var(--cahier-cols); column-gap: var(--gutter); align-items: baseline;
+  /* 2 : 1 around the rule (96 / 48 on desktop, 64 / 32 on phones): the rule opens the article that follows */
+  margin-top: var(--s-9); padding-top: var(--s-7); border-top: 1px solid var(--line);
+  scroll-margin-top: var(--toc-top);
+}
+.cahier-draft + .cahier-article { margin-top: var(--gap-block); }
+.cahier-article:focus { outline: none; }
+.cahier-article:focus-visible .cahier-article__title { outline: 2px solid var(--focus); outline-offset: 6px; border-radius: 4px; }
+.cahier-article__n { grid-column: 1; color: var(--text-2); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.cahier-article__title { grid-column: 2 / -1; max-width: 22em; color: var(--ink); }
+.cahier-article__body {
+  grid-column: 2 / -1; margin-top: var(--gap-title); max-width: 40em; min-width: 0;
+  font-family: var(--font-sans); font-size: 17px; line-height: 1.65; letter-spacing: -.006em; font-weight: 400;
+  color: var(--ink); hyphens: auto; text-wrap: pretty; overflow-wrap: break-word;
+  /* never « sé-curité » or « de-mande »: words of seven letters or more, three letters on each side of the break */
+  hyphenate-limit-chars: 7 3 3;
+}
+/* Prose keeps the measure; cards, tables and the live list take the text columns, up to the end of the article's
+   rule (data is scanned, not read), so the storage table keeps its three columns with 24 px between them. */
+.cahier-article__body > :is(p, ul, ol) { max-width: var(--cahier-measure); }
+.cahier-article__body > * + * { margin-top: 1em; }
+.cahier-article__body strong { font-weight: 600; }
+.cahier-article__body :is(ul, ol) { margin-block: 0; padding-left: 1.15em; }
+/* a list follows its sentence at the rhythm of its own items (it was glued to it: the list's margin was zeroed) */
+.cahier-article__body > * + :is(ul, ol) { margin-top: var(--gap-item); }
+.cahier-article__body li + li { margin-top: var(--gap-item); }
+/* a card, a table or the live list: --s-6 above and below; first in the article, the title's own gap is enough */
+.cahier-article__body > :is(.cahier-facts, .cahier-table-wrap, .cahier-live) { margin-top: var(--s-6); }
+.cahier-article__body > :is(.cahier-facts, .cahier-table-wrap, .cahier-live) + * { margin-top: var(--s-6); }
+.cahier-article__body > :is(.cahier-facts, .cahier-table-wrap, .cahier-live):first-child { margin-top: 0; }
+/* a text and its action */
+.cahier-article__body > .cahier-action { margin-top: var(--gap-action); }
+.cahier-article__body li::marker { color: var(--text-2); }
+.cahier-article__body p a:not(.pill), .cahier-article__body li a:not(.pill), .cahier-article__body dd a:not(.pill) {
+  color: inherit; text-decoration: underline 1px; text-underline-offset: .24em;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  transition: text-decoration-color var(--t-hover) var(--ease-ui);
+}
+@media (hover: hover) { .cahier-article__body a:not(.pill):hover { text-decoration-color: currentColor; } }
+/* « À compléter » flows with the sentence (an inline pill whose fragments are each rounded), so a missing fact
+   never strands the full stop on its own line. */
+.cahier-article__body .mmg-acompleter:not(.mmg-acompleter--block) { display: inline; padding-block: 3px; margin-block: 0; hyphens: manual; line-height: 1.9; }
+
+/* The hint of a pill: one comfortable line width, anchored to the pill’s first fragment (an inline pill split
+   over two lines would otherwise give it a zero-wide box). Phones: no hover; the pill’s words say it all. */
+.cahier .mmg-acompleter > .mmg-acompleter__hint { inset-inline: 0 auto; width: max-content; max-width: min(300px, 70vw); line-height: 1.38; }
+.cahier-updated .mmg-acompleter > .mmg-acompleter__hint { inset-inline: auto 0; }
+@media (max-width: 767px) {
+  .cahier .mmg-acompleter:is(:hover, :focus-visible) > .mmg-acompleter__hint { display: none; }
+}
+
+/* Facts (the publisher, the host): the house .facts card, a little wider rhythm. */
+.cahier-facts { padding: var(--s-1) var(--s-5); }
+.cahier-facts > div { grid-template-columns: minmax(0, 13em) minmax(0, 1fr); column-gap: var(--s-5); align-items: baseline; }
+.cahier-facts dd { min-width: 0; }
+.cahier-facts dd .mmg-acompleter { margin-block: 0; }
+
+/* The table of the storage keys (« Cookies »). */
+.cahier-table-wrap { min-width: 0; }
+.cahier-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; letter-spacing: -.006em; hyphens: manual; }
+.cahier-table caption { caption-side: top; text-align: left; padding-bottom: var(--s-4); font-size: 13px; font-weight: 500; color: var(--text-2); }
+.cahier-table th { padding: 0 var(--s-5) var(--s-3) 0; text-align: left; vertical-align: bottom; border-bottom: 1px solid var(--line-strong); font-size: 13px; line-height: 1.38; font-weight: 500; color: var(--text-2); }
+.cahier-table td { padding: var(--s-4) var(--s-5) var(--s-4) 0; vertical-align: top; border-bottom: 1px solid var(--line); }
+.cahier-table th:last-child, .cahier-table td:last-child { padding-right: 0; }
+.cahier-table__key { display: block; font-weight: 500; color: var(--ink); overflow-wrap: break-word; }
+.cahier-table__type { display: block; margin-top: var(--s-2); font-size: 13px; line-height: 1.38; color: var(--text-2); }
+.cahier-table td:nth-child(1) { width: 36%; }
+.cahier-table td:nth-child(3) { width: 26%; color: var(--text-2); }
+
+.cahier-action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4) var(--s-6); }
+
+/* « Dans votre navigateur, maintenant »: the keys held right now, e0 rows, « Effacer » per row. */
+.cahier-article__body .cahier-live__list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-strong); }
+.cahier-live__row {
+  display: grid; grid-template-columns: minmax(0, 36%) minmax(0, 1fr) auto; column-gap: var(--s-5); align-items: baseline;
+  padding: var(--s-4) 0; border-bottom: 1px solid var(--line);
+}
+.cahier-article__body .cahier-live__row { margin: 0; }
+.cahier-live__id { display: grid; gap: var(--s-2); min-width: 0; }
+.cahier-live__key { font-size: 15px; line-height: 1.4; font-weight: 500; color: var(--ink); overflow-wrap: break-word; hyphens: manual; }
+.cahier-live__type { font-size: 13px; line-height: 1.38; color: var(--text-2); }
+.cahier-live__purpose { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-2); hyphens: manual; }
+.cahier-live__erase {
+  position: relative; font-size: 14px; line-height: 1.4; font-weight: 500; color: var(--ink); white-space: nowrap;
+  text-decoration: underline 1px; text-underline-offset: .24em; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  transition: text-decoration-color var(--t-hover) var(--ease-ui);
+}
+.cahier-live__erase::before { content: ""; position: absolute; inset: -12px -10px; } /* ≥ 44 px hit area */
+@media (hover: hover) { .cahier-live__erase:hover { text-decoration-color: currentColor; } }
+.cahier-live__erase:active { opacity: .7; }
+.cahier-live__erase:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 4px; }
+.cahier-live__empty, .cahier-live__note { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text-2); }
+.cahier-live__note { margin-top: var(--s-4); }
+.cahier-live > .cahier-action { margin-top: var(--s-6); }
+.cahier-live .pill:disabled { opacity: .45; cursor: default; }
+
+/* ── The index (≥ 1024): sticky, scroll-spy, a red bar that glides, a hairline that fills ───────────── */
+.cahier-toc {
+  grid-column: 1 / span 3; grid-row: 1;
+  position: sticky; top: var(--toc-top);
+  transition: opacity .12s linear;
+  max-height: calc(100svh - var(--toc-top) - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  padding: 2px 8px 8px 2px; margin: -2px -8px 0 -2px;
+}
+.cahier-toc::-webkit-scrollbar { display: none; }
+.cahier-toc__title { padding-left: 20px; margin-bottom: var(--s-3); color: var(--text-2); }
+.cahier-toc__rail { position: relative; padding-left: 20px; }
+.cahier-toc__track { position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.cahier-toc__fill { position: absolute; inset: 0; background: var(--line-hover); transform-origin: 50% 0; transform: scaleY(0); }
+.cahier-toc__mark {
+  position: absolute; left: -.5px; top: 0; width: 2px; height: 1px; background: var(--maison);
+  transform-origin: 50% 0; transform: scaleY(0);
+}
+@media (prefers-reduced-motion: no-preference) { .cahier-toc__mark { transition: transform var(--t-ui) var(--ease-out); } }
+/* 24 kept free inside the index's own columns: with the grid's gutter, its longest entry stays 48 px from the
+   article numbers at every desktop width (--gap-cols); a long entry wraps instead of reaching for the text */
+.cahier-toc__list { margin: 0; padding: 0 var(--s-5) 0 0; list-style: none; }
+.cahier-toc__link {
+  /* 10 px of air for the focus ring, taken back by the margin: the words do not move */
+  display: flex; align-items: baseline; gap: var(--gap-num); min-height: 44px; padding: var(--s-3) 10px; margin-left: -10px;
+  font-family: var(--font-sans); font-size: 15px; line-height: 1.35; font-weight: 500; letter-spacing: -.01em;
+  color: var(--text-2);
+  transition: color var(--t-hover) var(--ease-ui);
+}
+/* two figures wide: the labels share one edge, and « 10 » keeps --gap-num (16) from its words like « 1 » does */
+.cahier-toc__n { flex: none; min-width: 2ch; font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums lining-nums; }
+@media (hover: hover) { .cahier-toc__link:hover { color: var(--ink); } }
+.cahier-toc__link[aria-current] { color: var(--ink); }
+.cahier-toc__link { border-radius: var(--r-xs); }
+.cahier-toc__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+.cahier-toc__print {
+  position: relative; margin: var(--s-5) 0 0 20px; min-height: 44px; color: var(--text-2);
+  text-decoration: underline 1px; text-underline-offset: .24em; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  transition: color var(--t-hover) var(--ease-ui), text-decoration-color var(--t-hover) var(--ease-ui);
+}
+@media (hover: hover) { .cahier-toc__print:hover { color: var(--ink); text-decoration-color: currentColor; } }
+.cahier-toc__print:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+
+/* ── The « Sommaire » pill (< 1024): thumb zone, fills with the reading ───────────────────────────── */
+.cahier-pill-wrap { display: none; }
+.cahier-pill {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: inline-flex; align-items: center; gap: 12px; height: 44px; padding: 0 20px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-sans); font-size: 15px; line-height: 1; font-weight: 500; letter-spacing: -.01em; color: var(--ink);
+  transition: transform var(--t-press) linear;
+}
+.cahier-pill:active { transform: scale(.97); }
+.cahier-pill:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+/* Reading progress: a 2 px hairline inside the bottom of the pill, the track at --line, the reading in ink. */
+.cahier-pill__bar { position: absolute; left: 20px; right: 20px; bottom: 6px; height: 2px; overflow: hidden; border-radius: 1px; background: var(--line); }
+.cahier-pill__fill { position: absolute; inset: 0; background: var(--text-2); transform-origin: 0 50%; transform: scaleX(0); }
+.cahier-pill__n { padding-left: 12px; border-left: 1px solid var(--line-strong); color: var(--text-2); font-variant-numeric: tabular-nums lining-nums; }
+
+/* ── The sheet (< 1024) ───────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 768px) { .cahier-sheet .mmc-sheet__card, .cahier-sheet .mmc-sheet__shade { width: min(520px, calc(100vw - 48px)); } }
+.cahier-sheet__body { padding-top: var(--s-3); }
+.cahier-sheet__list { margin: 0; padding: 0; list-style: none; }
+.cahier-sheet__link {
+  position: relative; display: flex; align-items: baseline; gap: var(--gap-num); min-height: 52px; padding: var(--s-4) 0;
+  border-top: 1px solid var(--line);
+  font-size: 17px; line-height: 1.3; font-weight: 500; letter-spacing: -.012em; color: var(--text-2);
+}
+.cahier-sheet__list li:first-child .cahier-sheet__link { border-top: 0; }
+.cahier-sheet__link[aria-current] { color: var(--ink); }
+.cahier-sheet__link[aria-current] .cahier-sheet__label::after {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; vertical-align: .2em;
+  border-radius: 50%; background: var(--maison);
+}
+.cahier-sheet__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.cahier-sheet__group { margin-top: var(--s-7); color: var(--text-2); }
+.cahier-sheet__docs { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-4) 0 0; padding: 0; list-style: none; }
+
+/* ════════════════════════════════════════════════════════════════════ Tablets and phones */
+@media (max-width: 1023px) {
+  .cahier-toc { display: none; }
+  .cahier-text { grid-column: 1 / span 7; }
+  .cahier-pill-wrap {
+    position: fixed; left: 0; right: 0; bottom: calc(var(--s-4) + var(--safe-b)); z-index: calc(var(--z-header) - 2);
+    display: flex; justify-content: center; pointer-events: none;
+    opacity: 0; transform: translate3d(0, 12px, 0);
+    transition: opacity var(--t-ui) var(--ease-in), transform var(--t-ui) var(--ease-in);
+  }
+  .cahier-pill-wrap[data-on] {
+    opacity: 1; transform: none;
+    transition: opacity var(--t-ui) var(--ease-out), transform var(--t-ui) var(--ease-out);
+  }
+  .cahier-pill-wrap[data-on] .cahier-pill { pointer-events: auto; }
+  html:is([data-menu-open], [data-modal], [data-route]) .cahier-pill-wrap { opacity: 0; }
+}
+@media (max-width: 767px) {
+  /* the same tokens at their phone values (title at --head + 80, 24 / 48 / 64 in the head, 64 / 32 around the
+     rules); the foot leaves the « Sommaire » pill its place above the colophon */
+  .cahier { padding-bottom: calc(var(--section) + var(--s-7)); }
+  .cahier-lead { grid-column: 1 / -1; }
+  .cahier-docs { display: none; }
+  .cahier-text { grid-column: 1 / -1; display: block; }
+  .cahier-draft { padding: var(--s-4) 20px; }
+  .cahier-article { display: block; }
+  .cahier-article__n { margin-bottom: var(--s-3); }
+  /* A pill split over two lines repeats its padding on each fragment, which line breaking ignores: keep that
+     12 px inside the 20 px gutter. */
+  .cahier-article__body :is(p, li):has(> .mmg-acompleter) { padding-inline-end: 12px; }
+  .cahier-facts { padding: var(--s-1) 20px; }
+  .cahier-facts > div { grid-template-columns: 1fr; gap: var(--s-2); }
+  /* The table becomes one card per key. */
+  .cahier-table, .cahier-table tbody, .cahier-table tr, .cahier-table td { display: block; width: auto; }
+  .cahier-table thead { display: none; }
+  .cahier-table caption { display: block; padding-bottom: var(--s-4); }
+  .cahier-table tr { padding: var(--s-5) 0; border-bottom: 1px solid var(--line); }
+  .cahier-table tr:first-child { border-top: 1px solid var(--line-strong); }
+  .cahier-table td { padding: 0; border: 0; }
+  .cahier-table td + td { margin-top: var(--s-4); }
+  .cahier-table td:nth-child(1), .cahier-table td:nth-child(3) { width: auto; }
+  .cahier-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: var(--s-1); font-size: 13px; line-height: 1.38; font-weight: 500; color: var(--text-2); }
+  .cahier-table td:first-child::before { display: none; }
+  .cahier-action .pill { --h: 52px; }
+  .cahier-live__row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--s-2); }
+  .cahier-live__purpose { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* ════════════════════════════════════════════════════════════════════ Print: ink on white, no chrome */
+@media print {
+  .cahier { padding: 0; min-height: 0; border-radius: 0; }
+  .cahier::after, .cahier-toc, .cahier-pill-wrap, .cahier-docs { display: none; }
+  .cahier-head, .cahier-body, .cahier-text, .cahier-article { display: block; }
+  .cahier-title { font-size: 28pt; line-height: 1.05; }
+  .cahier-lead { margin-top: 8pt; font-size: 12pt; }
+  .cahier-meta { margin-top: 10pt; }
+  .cahier-body { margin-top: 18pt; }
+  .cahier-draft { max-width: none; margin-left: 0; padding: 8pt 10pt; box-shadow: none; border: .5pt solid var(--line-strong); background: none; font-size: 9.5pt; }
+  .cahier-article, .cahier-draft + .cahier-article { margin-top: 16pt; padding-top: 10pt; border-top: .5pt solid var(--line-strong); break-inside: auto; }
+  .cahier-article__n { display: block; margin-bottom: 2pt; font-size: 9pt; }
+  .cahier-article__title { font-size: 14pt; break-after: avoid; }
+  .cahier-article__body { max-width: none; margin-top: 6pt; font-size: 10.5pt; line-height: 1.5; }
+  /* the sheet's own measure: the full line of the page, lists and cards at the paper's rhythm */
+  .cahier-article__body > :is(p, ul, ol) { max-width: none; }
+  .cahier-article__body > * + :is(ul, ol), .cahier-article__body li + li { margin-top: 3pt; }
+  .cahier-article__body > :is(.cahier-facts, .cahier-table-wrap), .cahier-article__body > :is(.cahier-facts, .cahier-table-wrap) + * { margin-top: 10pt; }
+  .cahier-article__body > .cahier-facts { margin-left: 0; }
+  .cahier-facts { box-shadow: none; border: .5pt solid var(--line-strong); background: none; }
+  .cahier-table td, .cahier-table th { padding-top: 6pt; padding-bottom: 6pt; }
+  .cahier-action .pill, .cahier-live { display: none; }
+  /* The header's drawing: finished, 40 mm, top right beside the title; its 12 px labels would print at 5 pt, so the
+     drawing prints alone (the page's own words say what they say). */
+  .cahier-head { position: relative; }
+  .cahier-dessin {
+    display: block; position: absolute; top: 0; right: 0; width: 40mm; margin: 0;
+    opacity: 1 !important; animation: none !important;
+  }
+  .cahier-dessin > .dessin { position: static; width: 100%; }
+  .cahier-dessin .dessin :is(path, text) { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; visibility: visible !important; }
+  .cahier-dessin .dessin :is(.d-legendes, [data-l]) { display: none; }
+  /* « À compléter » prints as a box that names what is missing (a field to fill in, for the lawyer’s copy). */
+  .cahier .mmg-acompleter.t-caption:not(.mmg-acompleter--block) {
+    display: inline-block; max-width: 100%; min-height: 0; padding: 0 4pt; margin: 0; line-height: 0; vertical-align: baseline;
+    border: .5pt solid #777777; border-radius: 2pt; background: none; box-shadow: none; color: #555555; font-size: 0;
+  }
+  .cahier .mmg-acompleter.t-caption > * { display: none; }
+  .cahier .mmg-acompleter.t-caption::before { content: attr(data-acompleter); font-size: 8pt; line-height: 1.5; letter-spacing: 0; }
+  .cahier .mmg-acompleter.mmg-acompleter--block { display: block; padding: 4pt 6pt; border: .5pt solid #777777; font-size: 0; }
+  /* The address is its own URL: no « (mailto:…) » after it. */
+  .cahier a.nh[href^="mailto:"]::after { content: none; }
+}

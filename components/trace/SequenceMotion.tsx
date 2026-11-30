@@ -1,198 +1,822 @@
 "use client";
+// The stand film's engine (owner: seuil · direction §4.2, §9.13.1, §9.15, §9.16, lead note 1).
+// One ScrollTrigger on the track (sticky stage, scrub: true on the house smoother) gives p ∈ [0, 1]; one ticker writes
+// the planes with explicit values (the depth engine's « pin » mode, done here because every value is choreographed),
+// the pointer drift (fine pointers, translation only, ≤ 4 px), « le souffle des plans », and « Le relevé »:
+//   hero (the rouge plates, the LCP) → the scan front: the photograph lifts into its points (« Le monde », WebGL) and the
+//   red room dims to the night → « Un projet, trois gestes. » → 01 Écouter (the survey of the hall) → the pass through
+//   the portique → 02 Donner forme (the drawing and its measured cotes) → the house fold raises the day → 03 Faire vivre
+//   (the built stand develops from its points, on the drawing's pixels) → from p .80 « Le stand tourne » and « Replier ».
+// The film plays in letterbox from the dissolve's end to « Faire vivre », then again while « Replier » folds it into
+// the ring (components/trace/passages: CinemaBars reads this stage's progress; the header's ground goes through its
+// arbiter, and the shortcut « Aller aux ateliers » moves to the bottom bar's credit line while the bars are in).
+// Without the world (a gate, ?monde=0, a lost context, slow frames, data late) the same beats play on the plates.
+// Copy: one block at a time, lines rising from masks on their own clock; the next enters when the previous has left.
+import { useEffect, useRef } from "react";
+import { MQ, ScrollTrigger, gsap, insetFromRect, lineDelays, scrollToTarget, splitText, whenIntroDone } from "../../lib/motion";
+import { cinemaLevel, headerGround } from "./passages/cinema";
+import { mountReplier, type Replier } from "./hero/replier";
+import { TURN, about, applyRect, compose, coverInto, fitInto, lerpAffine, mix, placeIn, span, win, type Affine, type Rect } from "./seuil/film";
+import { ANCHORS_RELEVE, SCORE, buildAt, chapterAt, copyAt, frontT, riseAt, surveyAt, sv, type Orientation } from "./monde/score";
+import { isMondeFallback, mondeCapable, onMondeState, setMondeState } from "./monde/gate";
+import type { Monde, StageHandle } from "./monde/monde";
+import type { Releve, ReleveInput } from "./monde/releve";
 
-import { useEffect } from "react";
-import { gsap, ScrollTrigger, scrollToTarget } from "../../lib/motion";
-import type { Stage } from "./hero/stage";
-
-type FragmentScene = HTMLElement & { fragmentLanding?: { hash: string; controller: AbortController } };
-type Conditions = { live: boolean; mobile: boolean; portrait: boolean; fine: boolean };
-
-const QUERIES = {
-  live: "(prefers-reduced-motion: no-preference) and (min-height: 501px)",
-  mobile: "(max-width: 760px)",
-  portrait: "(max-width: 760px) and (orientation: portrait)",
-  fine: "(hover: hover) and (pointer: fine)",
+type Box4 = [number, number, number, number];
+type Geo = {
+  crown: number; sb: Box4; sc: [number, number]; ct: [number, number]; frame: [number, number];
+  useful?: { x: number; y: number; w: number; h: number }; sbEnd?: Box4; sbTurn?: Box4;
 };
-
-/** Can this device afford the real-time stage? Otherwise the poster carries the scene. */
-function canRender3D(mobile: boolean) {
-  const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
-  if (nav.connection?.saveData) return false;
-  if (mobile && (nav.hardwareConcurrency ?? 8) <= 4 && (nav.deviceMemory ?? 8) <= 4) return false;
-  try {
-    const probe = document.createElement("canvas");
-    return Boolean(probe.getContext("webgl2"));
-  } catch { return false; }
-}
-
-/** Wait until the browser is idle after load, so three.js never competes with first paint. */
-function afterFirstPaint(signal: AbortSignal) {
-  return new Promise<void>(resolve => {
-    const go = () => {
-      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-      if (idle) idle(() => resolve(), { timeout: 900 }); else setTimeout(resolve, 120);
-    };
-    if (document.readyState === "complete") go();
-    else window.addEventListener("load", go, { once: true, signal });
-  });
-}
+type FilmData = {
+  l: Geo; p: Geo; base: string; releve: string;
+  ok: Record<"jour" | "trait" | "bati" | "avant" | "dock" | "releve", boolean>;
+  orbit: { l: boolean; p: boolean };
+};
+const PORTRAIT = "(max-aspect-ratio: 4/5)";
+const FILM = "(prefers-reduced-motion: no-preference) and (min-height: 501px)";
+/** Phones, and tablets held upright: the stand and the copy live on two floors (direction §4.2.4). */
+const FLOORS = "(max-width: 767px), (max-width: 1023px) and (orientation: portrait)";
+const IDENT: Affine = { s: 1, x: 0, y: 0 };
 
 export default function SequenceMotion() {
+  const marker = useRef<HTMLSpanElement>(null);
+
   useEffect(() => {
-    const root = document.getElementById("seuil") as FragmentScene | null;
-    if (!root?.classList.contains("sequence")) return;
-    const mm = gsap.matchMedia();
-
-    mm.add(QUERIES, context => {
-      const { live, mobile, portrait, fine } = context.conditions as Conditions;
-      if (!live) {
-        delete root.dataset.live;
-        delete root.dataset.motion;
-        return;
-      }
-      root.dataset.live = "";
-      root.dataset.motion = "";
-
-      const $ = <E extends Element = HTMLElement>(s: string) => root.querySelector<E>(s)!;
-      const $$ = (s: string) => Array.from(root.querySelectorAll<HTMLElement>(s));
-      const media = $(".seq-media"), poster = $("img[data-intro-poster]"), glHost = $(".seq-gl");
-      const heroLines = $$(".seq-hero .seq-line-in");
-      const heroSoft = $$(".seq-kicker, .seq-hero-foot, .seq-cue");
-      const chapters = [".seq-ch1", ".seq-ch2"].map(s => {
-        const el = $(s);
-        return {
-          el,
-          lines: Array.from(el.querySelectorAll<HTMLElement>(".seq-line-in")),
-          num: el.querySelector<HTMLElement>(".seq-num")!,
-          byline: el.querySelector<HTMLElement>(".seq-byline")!,
-          copy: el.querySelector<HTMLElement>(".seq-copy")!,
-          links: Array.from(el.querySelectorAll<HTMLElement>("a")),
-        };
-      });
-      const progressBox = $(".seq-progress"), progressBar = $(".seq-progress-bar span");
-      const coda = root.querySelector<HTMLElement>(".seq-coda");
-
-      let stage: Stage | null = null;
-      const loading = new AbortController();
-
-      // One timeline, one second long: its time is the progress of the pinned travel.
-      const tl = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: { trigger: root, start: "top top", end: "bottom bottom", scrub: mobile ? .35 : .6 },
-        onUpdate: () => stage?.setProgress(tl.progress()),
-      });
-      tl.set({}, {}, 1);
-
-      // Hero leaves upward through its masks; once out, the lines are hidden so no italic
-      // descender can linger under the mask edge.
-      tl.to(heroLines, { yPercent: -125, rotate: -3, duration: .11, stagger: .025, ease: "mm-in" }, .015);
-      tl.to(heroLines, { autoAlpha: 0, duration: .005 }, .15);
-      tl.to(heroSoft, { autoAlpha: 0, y: -28, duration: .07, stagger: .012, ease: "mm-in" }, 0);
-
-      // Opacity only (never visibility): the chapters stay in the reading order for assistive tech.
-      const enter = (c: typeof chapters[number], at: number) => {
-        tl.set(c.el, { opacity: 1 }, at - .001);
-        tl.set(c.links, { pointerEvents: "auto" }, at + .06);
-        tl.fromTo(c.num, { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: .08, ease: "mm-out" }, at);
-        tl.fromTo(c.byline, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .06, ease: "mm-out" }, at + .01);
-        tl.fromTo(c.lines, { yPercent: 125, rotate: 4, autoAlpha: 1 }, { yPercent: 0, rotate: 0, duration: .1, stagger: .03, ease: "mm-out" }, at + .015);
-        tl.fromTo(c.copy, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: .08, ease: "mm-out" }, at + .05);
-      };
-      const leave = (c: typeof chapters[number], at: number) => {
-        tl.set(c.links, { pointerEvents: "none" }, at);
-        tl.to(c.lines, { yPercent: -125, rotate: -3, duration: .08, stagger: .02, ease: "mm-in" }, at);
-        tl.to(c.lines, { autoAlpha: 0, duration: .005 }, at + .11);
-        tl.to([c.num, c.byline, c.copy], { opacity: 0, y: -22, duration: .06, stagger: .01, ease: "mm-in" }, at);
-        tl.set(c.el, { opacity: 0 }, at + .1);
-      };
-      gsap.set(chapters.map(c => c.el), { opacity: 0 });
-      gsap.set(chapters.flatMap(c => c.links), { pointerEvents: "none" });
-      enter(chapters[0], .17); leave(chapters[0], .43);
-      enter(chapters[1], .55); leave(chapters[1], .74);
-      tl.fromTo(progressBox, { autoAlpha: 0 }, { autoAlpha: 1, duration: .04 }, .14);
-      tl.fromTo(progressBar, { scaleY: 0 }, { scaleY: 1, duration: .7 }, .14);
-      tl.to(progressBox, { autoAlpha: 0, duration: .04 }, .84);
-      // Coda: the plaque is the Maison's signature; its name is set under it as the camera arrives.
-      if (coda) {
-        const codaLines = coda.querySelectorAll(".seq-coda-in");
-        tl.fromTo(coda, { autoAlpha: 0 }, { autoAlpha: 1, duration: .01 }, .91);
-        tl.fromTo(codaLines, { yPercent: 110 }, { yPercent: 0, duration: .07, stagger: .015, ease: "mm-out" }, .91);
-        tl.fromTo(coda.querySelector(".seq-coda-rule"), { scaleX: 0 }, { scaleX: 1, duration: .08, ease: "mm-out" }, .92);
-      }
-
-      // Release: the stage lags behind as the paper of the next section slides over it.
-      const release = { trigger: root, start: "bottom bottom", end: "bottom top", scrub: true };
-      gsap.to(media, { yPercent: 32, ease: "none", scrollTrigger: release });
-      // The coda travels with the picture it signs.
-      if (coda) gsap.to(coda, { y: () => media.offsetHeight * .32, ease: "none", scrollTrigger: { ...release, invalidateOnRefresh: true } });
-
-      // A keyboard user reaching a chapter link is carried to that chapter.
-      const onFocus = (event: FocusEvent) => {
-        const chapter = (event.target as HTMLElement).closest(".seq-ch1, .seq-ch2");
-        if (!chapter) return;
-        const anchor = chapter.classList.contains("seq-ch1") ? "#maison" : "#montage";
-        scrollToTarget(anchor, { immediate: true });
-      };
-      root.addEventListener("focusin", onFocus);
-
-      // Poster-only travel (no WebGL, save-data, modest phones): a slow push-in.
-      const posterTravel = () => tl.fromTo(poster, { scale: 1, yPercent: 0 }, { scale: 1.32, yPercent: -3, duration: 1 }, 0);
-
-      // Pointer parallax (desktop).
-      const onPointer = (event: PointerEvent) => {
-        if (event.pointerType !== "mouse") return;
-        stage?.setPointer(event.clientX / innerWidth * 2 - 1, event.clientY / innerHeight * 2 - 1);
-      };
-      if (fine) window.addEventListener("pointermove", onPointer, { passive: true });
-
-      const visibility = ScrollTrigger.create({
-        trigger: root, start: "top bottom", end: "bottom top",
-        onToggle: self => stage?.setActive(self.isActive && !document.hidden),
-      });
-      const onHidden = () => stage?.setActive(!document.hidden && visibility.isActive);
-      document.addEventListener("visibilitychange", onHidden);
-
-      if (canRender3D(mobile)) {
-        void afterFirstPaint(loading.signal)
-          .then(() => import("./hero/stage"))
-          .then(({ mountStage }) => mountStage(glHost, {
-            portrait, light: mobile, signal: loading.signal,
-            onLost: () => { delete root.dataset.gl; stage?.dispose(); stage = null; posterTravel(); },
-          }))
-          .then(async created => {
-            if (loading.signal.aborted) { created.dispose(); return; }
-            stage = created;
-            stage.setProgress(tl.progress());
-            stage.setActive(visibility.isActive);
-            await stage.firstFrame;
-            if (!loading.signal.aborted) root.dataset.gl = "";
-          })
-          .catch(() => { if (!loading.signal.aborted) posterTravel(); });
-      } else {
-        posterTravel();
-      }
-
-      // A fresh fragment landing (#maison, #montage…) is re-aligned once the pin exists.
-      const landing = root.fragmentLanding;
-      if (landing && !landing.controller.signal.aborted && location.hash === landing.hash) {
-        ScrollTrigger.refresh();
-        document.getElementById(landing.hash.slice(1))?.scrollIntoView({ block: "start", behavior: "instant" });
-        landing.controller.abort();
-      }
-
-      return () => {
-        loading.abort();
-        stage?.dispose();
-        stage = null;
-        root.removeEventListener("focusin", onFocus);
-        window.removeEventListener("pointermove", onPointer);
-        document.removeEventListener("visibilitychange", onHidden);
-        delete root.dataset.gl;
-        delete root.dataset.motion;
-      };
-    });
-
-    return () => mm.revert();
+    const section = marker.current?.closest<HTMLElement>("section#seuil");
+    if (!section) return;
+    section.setAttribute("data-motion", "");
+    const filmMQ = window.matchMedia(FILM);
+    let teardown: (() => void) | null = null;
+    const apply = () => {
+      teardown?.();
+      teardown = null;
+      section.toggleAttribute("data-film", filmMQ.matches);
+      if (filmMQ.matches) teardown = film(section);
+      ScrollTrigger.refresh();
+    };
+    if (filmMQ.matches && !section.hasAttribute("data-film")) section.setAttribute("data-film", "");
+    teardown = filmMQ.matches ? film(section) : null;
+    filmMQ.addEventListener("change", apply);
+    return () => { filmMQ.removeEventListener("change", apply); teardown?.(); };
   }, []);
-  return null;
+
+  return <span ref={marker} hidden/>;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+function film(section: HTMLElement): () => void {
+  const data = JSON.parse(section.getAttribute("data-film-data") || "{}") as FilmData;
+  const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = section) => r.querySelector<T>(s);
+  const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = section) => Array.from(r.querySelectorAll<T>(s));
+  const track_ = $(".seuil-track")!, stage = $(".seuil-stage")!, win_ = $(".seuil-window")!, zoomEl = $(".seuil-zoom")!;
+  const plane = { fond: $(".seuil-plane--fond")!, mast: $(".seuil-plane--mast")!, sujet: $(".seuil-plane--sujet")!, avant: $(".seuil-plane--avant") };
+  const drift = {
+    fond: $(".seuil-drift", plane.fond)!, mast: $(".seuil-drift", plane.mast)!, sujet: $(".seuil-drift", plane.sujet)!,
+    avant: plane.avant ? $(".seuil-drift", plane.avant) : null,
+  };
+  const frameFond = $(".seuil-frame--fond")!, frameSujet = $(".seuil-frame--sujet")!;
+  const pic = (scope: HTMLElement, name: string, cls?: string) => $<HTMLElement>(cls ? `.${cls}` : `[data-plate="${name}"]`, scope);
+  const fond = { rouge: pic(plane.fond, "rouge-fond"), jour: pic(plane.fond, "jour-fond") };
+  const glowEl = $(".seuil-fold-glow");
+  const sujet = {
+    rouge: pic(plane.sujet, "rouge-sujet"), traitNuit: pic(plane.sujet, "", "seuil-plate--trait-nuit"),
+    trait: pic(plane.sujet, "", "seuil-plate--trait"), bati: pic(plane.sujet, "bati-sujet"),
+  };
+  const rougeImg = sujet.rouge ? $<HTMLImageElement>("img", sujet.rouge) : null;
+  const sheen = $(".seuil-sheen", plane.sujet), sheenBand = sheen ? $("i", sheen) : null;
+  const canvas = $<HTMLCanvasElement>(".seuil-turn"), dockPic = $(".seuil-dock");
+  const dockImg = dockPic ? $<HTMLImageElement>("img", dockPic) : null;
+  const scanBox = $(".seuil-scan")!;
+  const heroBox = $(".seuil-hero")!, cue = $(".seuil-cue")!, acteM = $(".seuil-acte--m");
+  const titleBox = $(".seuil-title")!, column = $(".seuil-column")!, floorEl = $(".seuil-floor");
+  const steps = $$(".seuil-step");
+  /** The copy that turns ink as the day passes behind it: each line of the column on its own (desktop). */
+  const toneEls = $$<HTMLElement>(".seuil-gestes, .seuil-step > *");
+  let toneAt: { el: HTMLElement; x: number; y: number }[] = [];
+  let floorTop = 0;
+  const numerals = $$("li", $(".seuil-gestes")!), gestesBar = $(".seuil-gestes-bar i");
+  const annotsL = $(".seuil-annots--l")!, annotsP = $(".seuil-annots--p")!, annotsM = $(".seuil-annots--monde")!;
+  const annotsMEls = $$<HTMLElement>(".mmg-annot", annotsM);
+  const shortcut = $(".seuil-shortcut");
+
+  const mq = {
+    floors: window.matchMedia(FLOORS), mobile: window.matchMedia(MQ.mobile), portrait: window.matchMedia(PORTRAIT), fine: window.matchMedia(MQ.fine),
+  };
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const weak = (nav.deviceMemory ?? 8) <= 2;
+  const glide = gsap.parseEase("mm-glide");
+  const ac = new AbortController();
+  const on = (t: EventTarget, type: string, fn: EventListener, o: AddEventListenerOptions = {}) => t.addEventListener(type, fn, { ...o, signal: ac.signal });
+
+  /* ── Loading: the first screen is in the HTML; the rest arrives after the intro, in the order of the film ─── */
+  const ready = new Set<string>(["rouge-fond", "rouge-sujet"]);
+  if (sheen) {
+    const url = getComputedStyle(sheen).getPropertyValue(mq.portrait.matches ? "--laque-p" : "--laque-l").trim().replace(/^url\(["']?|["']?\)$/g, "");
+    if (url) { const im = new Image(); im.src = url; im.decode().then(() => { ready.add("laque"); dirty = true; }, () => {}); }
+  }
+  const loading = new Map<string, Promise<void>>();
+  function load(name: string, pictureEl: HTMLElement | null): Promise<void> {
+    if (!pictureEl) return Promise.resolve();
+    const existing = loading.get(name);
+    if (existing) return existing;
+    const job = (async () => {
+      pictureEl.querySelectorAll<HTMLSourceElement>("source[data-srcset]").forEach(s => { s.srcset = s.dataset.srcset!; s.removeAttribute("data-srcset"); });
+      const img = pictureEl.querySelector<HTMLImageElement>("img");
+      if (!img) return;
+      if (img.dataset.src) { img.src = img.dataset.src; img.removeAttribute("data-src"); }
+      try { await img.decode(); ready.add(name); } catch { /* missing: the film skips this layer */ }
+      dirty = true;
+    })();
+    loading.set(name, job);
+    return job;
+  }
+  /** The plates of the plate film's drawing: only when the world is not drawing it. */
+  const loadTrait = () => Promise.all([load("trait-nuit", sujet.traitNuit), load("trait", sujet.trait)]);
+  async function loadAll() {
+    const seq: [string, HTMLElement | null][] = [
+      ["jour-fond", fond.jour], ["bati-sujet", sujet.bati], ["avant", mq.floors.matches ? null : $("picture", plane.avant ?? section)],
+    ];
+    for (const [name, el] of seq) { if (ac.signal.aborted) return; await load(name, el); if (name === "bati-sujet") giveBuildPlate(); }
+    if (!data.ok.releve || !mondeCapable().ok) await loadTrait();
+    turnStart();
+    if (dockPic) await load("dock", dockPic);
+  }
+
+  /* ── « Le monde »: the survey (lazy: three and the world in one chunk, after the intro and an idle moment) ─── */
+  let monde: Monde | null = null, releve: Releve | null = null, stageH: StageHandle | null = null;
+  /** « Faire vivre » develops from its points: they take the built photograph's colours (§9.17). */
+  const giveBuildPlate = () => { const im = sujet.bati?.querySelector<HTMLImageElement>("img"); if (im && releve && ready.has("bati-sujet")) releve.setBuildPlate(im); };
+  let releveO: Orientation | null = null, releveAbort: AbortController | null = null;
+  /** The world draws this visit's passage only once armed: at a moment where the swap is invisible (before the front
+   *  starts, or after the passage). Data that arrives late never pops the survey in mid-beat. */
+  let armed = false;
+  const worldOn = () => armed && !!releve?.isReady && !isMondeFallback();
+  const safe = (q: number) => q < SCORE.front[0] - 0.004 || q >= 0.8;
+  // (the world outlives this component on a client-side route: every hook into it is withdrawn on teardown)
+  let offFallback: (() => void) | null = null;
+  async function startWorld() {
+    const cap = mondeCapable();
+    if (!data.ok.releve || !cap.ok) { setMondeState("off", cap.ok ? "data-late" : cap.reason); onMondeFallback(); return; }
+    try {
+      const [{ getMonde }, { mountReleve }] = await Promise.all([import("./monde/monde"), import("./monde/releve")]);
+      if (ac.signal.aborted) return;
+      monde = await getMonde();
+      if (!monde || ac.signal.aborted) { onMondeFallback(); return; }
+      stageH = monde.mountStage(scanBox, "releve");
+      if (active) stageH.activate();
+      offFallback = monde.onFallback(() => onMondeFallback());
+      await mountWorld(mountReleve);
+    } catch (err) {
+      console.warn("[seuil] the plates hold the film", err);
+      onMondeFallback();
+    }
+  }
+  async function mountWorld(mountReleve?: typeof import("./monde/releve").mountReleve) {
+    if (!monde || monde.isFallback) return;
+    const mr = mountReleve ?? (await import("./monde/releve")).mountReleve;
+    const o: Orientation = mq.portrait.matches ? "p" : "l";
+    if (releve && releveO === o) return;
+    releveAbort?.abort(); releve?.dispose(); releve = null; armed = false;
+    const ctrl = new AbortController();
+    releveAbort = ctrl;
+    releveO = o;
+    if (rougeImg && !rougeImg.complete) await rougeImg.decode().catch(() => {});
+    const r = await mr(monde, { orientation: o, base: data.releve, plate: rougeImg, phone: mq.floors.matches, signal: ctrl.signal });
+    if (ctrl.signal.aborted) { r.dispose(); return; }
+    releve = r;
+    try { await r.ready; } catch { onMondeFallback(); return; }
+    if (ctrl.signal.aborted) return;
+    giveBuildPlate();
+    if (safe(p)) armed = true;
+    dirty = true;
+  }
+  function onMondeFallback() {
+    armed = false;
+    releveAbort?.abort(); releve = null;
+    section.setAttribute("data-plates", "");
+    void loadTrait();
+    dirty = true;
+  }
+  const offMonde = onMondeState((s) => { if (s === "off" || s === "fallback") onMondeFallback(); });
+
+  /* ── « Le stand tourne » (lead note 1): turntable frames in the sujet plane ──────────────────────────────── */
+  let seq: Replier | null = null, seqOrientation: "l" | "p" | null = null, seqReady = false, seqAbort: AbortController | null = null;
+  function turnStart() {
+    const o = mq.portrait.matches ? "p" : "l";
+    if (weak || !canvas || !data.orbit?.[o]) return;
+    if (seqOrientation === o && seq) { seq.start(); return; }
+    seqAbort?.abort();
+    seq = null; seqReady = false; turnArmed = false; seqOrientation = o;
+    const ctrl = new AbortController();
+    seqAbort = ctrl;
+    mountReplier(canvas, { orientation: o, base: data.base, signal: ctrl.signal }).then(s => {
+      if (ctrl.signal.aborted) { s.dispose(); return; }
+      seq = s;
+      s.start();
+      s.ready.then(() => { if (!ctrl.signal.aborted) { seqReady = true; dirty = true; } });
+    }).catch(() => { /* no turn: the built plate folds instead */ });
+  }
+
+  /* ── Metrics (on refresh, never per frame) ─────────────────────────────────────────────────────────── */
+  let W = 1, H = 1, k = 1, FR: Rect = { x: 0, y: 0, w: 1, h: 1 };
+  let geo: Geo = data.l, floors = false, mobile = false, portrait = false, head = 72;
+  let dockRect: Rect | null = null, dockTarget: HTMLElement | null = null, cardDock = false;
+  let SC = { x: 0, y: 0 }, SB: Rect = FR, SBend: Rect = FR, SBturn: Rect = FR;
+  let F: Affine = IDENT, Atitle: Affine = IDENT, Atop: Affine = IDENT, Asurvey: Affine = IDENT;
+  let copyRight = 0, cutY = 0, shortcutY = 0;
+  const pt = (x: number, y: number) => ({ x: FR.x + k * x, y: FR.y + k * y });
+  const rectOf = (b: Box4) => { const a = pt(b[0], b[1]), c = pt(b[2], b[3]); return { x: a.x, y: a.y, w: c.x - a.x, h: c.y - a.y }; };
+  /** Scale s about the stand's centre, then move it so its box spans [top, …] (centred horizontally at cx). */
+  const placeStand = (s: number, top: number, cx = SC.x): Affine => {
+    const m = about(s, SC.x, SC.y);
+    const r = applyRect(m, SB);
+    return { s: m.s, x: m.x + (cx - (r.x + r.w / 2)), y: m.y + (top - r.y) };
+  };
+  function measure() {
+    floors = mq.floors.matches;
+    mobile = mq.mobile.matches;
+    portrait = mq.portrait.matches;
+    geo = portrait ? data.p : data.l;
+    head = mobile ? 56 : 72;
+    W = stage.clientWidth || window.innerWidth;
+    H = stage.clientHeight || window.innerHeight;
+    // measured at rest: without the planes' transforms, nor the intro's counter-zoom (restored on the same task)
+    const keep = [plane.fond.style.transform, drift.fond.style.transform, zoomEl.style.transform];
+    plane.fond.style.transform = ""; drift.fond.style.transform = ""; zoomEl.style.transform = "none";
+    const s = stage.getBoundingClientRect(), f = frameFond.getBoundingClientRect();
+    plane.fond.style.transform = keep[0]; drift.fond.style.transform = keep[1]; zoomEl.style.transform = keep[2];
+    FR = { x: f.left - s.left, y: f.top - s.top, w: f.width, h: f.height };
+    k = FR.w / geo.frame[0];
+    SC = pt(geo.sc[0], geo.sc[1]);
+    SB = rectOf(geo.sb);
+    SBend = geo.sbEnd ? rectOf(geo.sbEnd) : SB;
+    SBturn = geo.sbTurn ? rectOf(geo.sbTurn) : SB;
+    const col = column.getBoundingClientRect(), tb = titleBox.getBoundingClientRect();
+    copyRight = floors ? 0 : col.right - s.left + 24;
+    floorTop = floorEl && floors ? floorEl.getBoundingClientRect().top - s.top : H * 0.5;
+    toneAt = toneEls.map(el => { const b = el.getBoundingClientRect(); return { el, x: b.left - s.left + 24, y: b.top - s.top + b.height / 2 }; });
+    const sc = shortcut?.getBoundingClientRect();
+    shortcutY = sc ? sc.top - s.top + sc.height / 2 : H;
+    cutY = head + 16;
+    // « Un projet, trois gestes. »: the stand steps down and back under the title (text never on the subject)
+    const titleBottom = tb.top - s.top + titleContentBottom();
+    const bottomMax = floors ? H - 72 : H - 64;
+    const sT = Math.min(floors ? 0.92 : 0.88, (bottomMax - titleBottom - 24) / SB.h);
+    Atitle = placeStand(Math.max(0.5, sT), titleBottom + 24 + (floors ? 8 : 16));
+    // phones: « Écouter » lifts the stand into the top floor (the copy lives on the bottom floor)
+    const band = { top: head + 20, bottom: H * 0.52 - 12 };
+    const sTop = Math.min(0.95, (band.bottom - band.top) / SB.h);
+    Atop = placeStand(sTop, band.top + Math.max(0, (band.bottom - band.top - SB.h * sTop) / 2));
+    // desktop: « Écouter » sets the stand right of the column, the hall's floor opening in front of it
+    const sSv = Math.min(0.92, ((W - copyRight - 48) * 0.92) / SB.w);
+    Asurvey = placeStand(sSv, H * 0.3, copyRight + (W - copyRight) * 0.5);
+    // « Faire vivre »: the stand whole and clear of the copy. Desktop: beside the column, under the header, above the
+    // shortcut. Two floors: the top floor, the copy below.
+    let region: Rect;
+    // (phones: room on the left for « 3,14 m », which sits left of its line)
+    if (floors) region = { x: 60, y: head + 12, w: W - 76, h: H * 0.52 - 16 - head - 12 };
+    else {
+      const x0 = col.right - s.left + Math.max(32, W * 0.03), x1 = W - Math.max(24, W * 0.04);
+      region = { x: x0, y: head + 24, w: x1 - x0, h: H - 104 - head - 24 };
+    }
+    F = placeIn(SBturn, region, floors ? 1.1 : 1.12);
+    annotsM.style.setProperty("--plate-w", String(W));
+    annotsM.style.setProperty("--plate-h", String(H));
+    measureDock();
+  }
+  /** The title block's own content height (it is a centred box: the lines' bottom, not the box's). */
+  function titleContentBottom() {
+    const kids = Array.from(titleBox.children) as HTMLElement[];
+    const top = titleBox.getBoundingClientRect().top;
+    return kids.reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom - top), 0);
+  }
+  function measureDock() {
+    const card = document.querySelector<HTMLElement>('[data-dock-target="ateliers-mobile"]');
+    cardDock = !!(mobile || (floors && card && card.getClientRects().length));
+    dockTarget = cardDock ? card : document.querySelector<HTMLElement>('[data-dock-target="ateliers"]');
+    const end = trackTop() + travel();
+    let r: Rect | null = null;
+    if (dockTarget && dockTarget.getClientRects().length) {
+      const b = dockTarget.getBoundingClientRect();
+      r = { x: b.left, y: b.top + window.scrollY - end, w: b.width, h: b.height };
+      if (r.w < 40 || r.y < 0 || r.y + r.h > H || r.x < 0 || r.x + r.w > W) r = null;
+    }
+    if (!r) {
+      dockTarget = null;
+      cardDock = mobile;
+      if (mobile) { const w = W - 40; r = { x: 20, y: H * 0.42, w, h: w / 1.5 }; }
+      else {
+        const margin = Math.min(96, Math.max(20, W * 0.05)), gutter = 24, c = (W - 2 * margin - 11 * gutter) / 12;
+        const w = 6 * c + 5 * gutter, h = w / 1.5;
+        r = { x: margin + 6 * (c + gutter), y: (H - h) / 2, w, h };
+      }
+    }
+    dockRect = r;
+  }
+  const trackTop = () => track_.getBoundingClientRect().top + window.scrollY;
+  const travel = () => Math.max(1, track_.offsetHeight - H);
+  const radiusL = () => (mobile ? 26 : 34);
+
+  /* ── Copy: one block at a time (hero, title, the three gestures), lines in masks on their own clock ─────── */
+  type Block = { el: HTMLElement; tl: gsap.core.Timeline };
+  const blocks: Record<string, Block> = {};
+  const splits: { revert: () => void }[] = [];
+  let built = false, cur: string | null = "hero", target: string | null = "hero", leaving = false;
+  function buildBlocks() {
+    if (built) return;
+    built = true;
+    const lines = (root: HTMLElement, tl: gsap.core.Timeline, sel: string) => {
+      let at = 0;
+      for (const el of $$<HTMLElement>(sel, root)) {
+        const sp = splitText(el);
+        splits.push(sp);
+        const d = lineDelays(sp, floors ? 0.07 : 0.08);
+        tl.fromTo(sp.inners, { yPercent: 120 }, { yPercent: 0, duration: floors ? 1 : 1.1, ease: "mm-out", stagger: (j: number) => d(j) }, at);
+        at += 0.08;
+      }
+      return at;
+    };
+    // the hero copy fades and rises (the masthead is scrubbed); it is on screen at load
+    const htl = gsap.timeline({ paused: true });
+    // (the cue's own CSS transition on opacity would trail behind this timeline: the cue would still be fading when
+    // the hero is « away » and « Aller aux ateliers » comes in at the same place)
+    cue.style.transition = "none";
+    htl.fromTo([heroBox, cue], { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.8, ease: "mm-out", stagger: 0.06 });
+    htl.progress(1);
+    blocks.hero = { el: heroBox, tl: htl };
+    const mk = (name: string, el: HTMLElement, sel: string) => {
+      gsap.set(el, { opacity: 0 });
+      const tl = gsap.timeline({ paused: true });
+      tl.set(el, { opacity: 1 }, 0);
+      const at = lines(el, tl, sel);
+      const go = $(".seuil-step-go", el);
+      if (go) tl.fromTo(go, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.8, ease: "mm-out" }, at + 0.1);
+      blocks[name] = { el, tl };
+      el.setAttribute("data-ready", "");
+    };
+    mk("title", titleBox, ".seuil-lit, .seuil-small");
+    steps.forEach((el, i) => mk(`s${i}`, el, ".t-caption, .t-title, .t-body"));
+  }
+  function director() {
+    if (!built) return;
+    if (leaving) {
+      if (target === cur && cur) { leaving = false; const b = blocks[cur]; b.tl.eventCallback("onReverseComplete", null); b.tl.timeScale(1).play(); }
+      return;
+    }
+    if (cur === target) return;
+    if (cur) {
+      const b = blocks[cur];
+      leaving = true;
+      const done = () => { leaving = false; b.el.removeAttribute("data-on"); if (b.el === heroBox) { heroBox.setAttribute("data-away", ""); dirty = true; } cur = null; director(); };
+      if (b.tl.progress() === 0) { done(); return; }
+      b.tl.eventCallback("onReverseComplete", done);
+      // (the title and the gestures leave faster than they came: the stand, then the lens, are about to pass
+      // where their lines stood)
+      b.tl.timeScale(cur === "hero" ? 1.6 : 2.2).reverse();
+    } else if (target) {
+      cur = target;
+      const b = blocks[cur];
+      b.el.setAttribute("data-on", "");
+      if (b.el === heroBox) heroBox.removeAttribute("data-away");
+      b.tl.eventCallback("onReverseComplete", null);
+      b.tl.timeScale(1).play();
+    }
+  }
+
+  /* ── State ──────────────────────────────────────────────────────────────────────────────────────── */
+  let p = 0, dirty = true, landed = false, docking = false, cleared = false, groundForced: string | null = null, active = false;
+  let lastChapter = -2, turnArmed = false;
+  let turnFrom: number = TURN[0];
+  let px = 0, py = 0, tpx = 0, tpy = 0;
+  // « le souffle des plans » (§9.4): smoothed scroll positions of the far planes (P−3, P−2, P−1)
+  const TAU = [160, 110, 60], CAP = [8, 6, 4];
+  const smooth = [window.scrollY, window.scrollY, window.scrollY];
+  const lag = [0, 0, 0];
+
+  const fondMap = (q: number): Affine => {
+    const half = floors ? 0.5 : 1, t = glide(span(q, sv(40), sv(120)));
+    return about(1 + 0.02 * t * half, W / 2, H / 2, 0, -36 * t * half);
+  };
+  /** The plate frame's place on the stage (the DOM planes and the world's projection share it): at rest for the hero
+   *  and the scan front; then the stand steps under the title; phones lift it into the top floor for « Écouter »;
+   *  during the pass it settles beside the copy (`F`), then a 1.5 % push. */
+  const frameMap = (q: number): Affine => {
+    let m = lerpAffine(IDENT, Atitle, glide(span(q, sv(86), sv(106))));
+    // (only once the title has left: the stand never rises into its lines)
+    m = lerpAffine(m, floors ? Atop : Asurvey, glide(span(q, sv(164), sv(182))));
+    const tf = glide(span(q, SCORE.fit[0], SCORE.fit[1]));
+    if (tf > 0) m = lerpAffine(m, F, tf);
+    const ps = span(q, SCORE.push[0], SCORE.push[1]);
+    if (ps > 0) { const c = applyRect(m, SBturn); m = compose(about(1 + 0.015 * ps, c.x + c.w / 2, c.y + c.h / 2), m); }
+    return m;
+  };
+  /** Keeps a full-bleed plate covering `box` (its frame never shows an edge). */
+  function cover(m: Affine, box: Rect, pad = 3): Affine {
+    const r = applyRect(m, FR);
+    let { x, y } = m;
+    if (r.y > box.y - pad) y -= r.y - (box.y - pad);
+    if (r.y + r.h < box.y + box.h + pad) y += box.y + box.h + pad - (r.y + r.h);
+    if (r.x > box.x - pad) x -= r.x - (box.x - pad);
+    if (r.x + r.w < box.x + box.w + pad) x += box.x + box.w + pad - (r.x + r.w);
+    return { s: m.s, x, y };
+  }
+  const css = (m: Affine) => `translate3d(${m.x.toFixed(2)}px, ${m.y.toFixed(2)}px, 0) scale(${m.s.toFixed(5)})`;
+  const touched = new Set<HTMLElement>();
+  const op = (el: Element | null, v: number, focusable = false) => {
+    if (!el) return;
+    const e = el as HTMLElement;
+    touched.add(e);
+    const o = v <= 0.001 ? 0 : v >= 0.999 ? 1 : v;
+    const next = o.toFixed(3);
+    if (e.dataset.o === next) return;
+    e.dataset.o = next;
+    e.style.opacity = next;
+    e.style.visibility = o === 0 && !focusable ? "hidden" : "visible";
+  };
+  const setVar = (el: HTMLElement | null, name: string, v: string) => { if (el && el.style.getPropertyValue(name) !== v) el.style.setProperty(name, v); };
+  const flag = (el: Element | null, name: string, on: boolean) => { if (el && el.hasAttribute(name) !== on) el.toggleAttribute(name, on); };
+  const has = (n: string) => ready.has(n);
+
+  /** The house fold (§9.15): the edge of a very wide ellipse whose centre lies far left and below the floor, so its
+   *  edge crosses the screen as one gently curved, slightly rising line (the left leads, where the daylight comes
+   *  from), never a centred vignette. Feather 7.5 % of its radius (≈ 8 % of the height). Stage px. */
+  const FOLD_F = 0.075;
+  function foldAt(r: number) {
+    if (r <= 0) return null;
+    const rx = (floors ? 6 : 3) * W, ry = 1.1 * H, cx = -rx / 6;
+    const s0 = Math.sqrt(1 - ((0 - cx) / rx) ** 2), s1 = Math.sqrt(1 - ((W - cx) / rx) ** 2);
+    const cy0 = H + s0 * ry + 0.01 * H, cy1 = s1 * ry * (1 - FOLD_F) - 0.02 * H;
+    return { cx, cy: mix(cy0, cy1, Math.min(1, r)), rx, ry, feather: FOLD_F };
+  }
+  const litAt = (fold: ReturnType<typeof foldAt>, r: number, x: number, y: number) => {
+    if (r >= 1) return true;
+    if (!fold) return false;
+    const m = 1 - FOLD_F / 2, rx = fold.rx * m, ry = fold.ry * m, dx = (x - fold.cx) / rx;
+    if (Math.abs(dx) >= 1) return false;
+    return y > fold.cy - ry * Math.sqrt(1 - dx * dx);
+  };
+  /** Writes the fold's ellipse in the local px of a plate frame placed by `m` (CSS mask and glow). */
+  const foldVars = (el: HTMLElement, fold: NonNullable<ReturnType<typeof foldAt>>, m: Affine) => {
+    const r = applyRect(m, FR), s = m.s;
+    setVar(el, "--fold-cx", `${((fold.cx - r.x) / s).toFixed(1)}px`);
+    setVar(el, "--fold-cy", `${((fold.cy - r.y) / s).toFixed(1)}px`);
+    setVar(el, "--fold-rx", `${(fold.rx / s).toFixed(1)}px`);
+    setVar(el, "--fold-ry", `${(fold.ry / s).toFixed(1)}px`);
+  };
+
+  function render() {
+    const R0: Rect = { x: 0, y: 0, w: W, h: H };
+    const fine = mq.fine.matches && !floors;
+    const dx = fine ? px : 0, dy = fine ? py : 0;
+    const dr = (amp: number, l = 0) => `translate3d(${(-dx * amp).toFixed(2)}px, ${(-dy * amp * 0.75 + l).toFixed(2)}px, 0)`;
+    const pre = Math.min(p, 0.88);
+    const world = worldOn();
+    section.toggleAttribute("data-world", world);
+    const o: Orientation = portrait ? "p" : "l";
+    const u = surveyAt(pre);
+
+    // ── Replier (p .88 → 1): the window folds into the ateliers window, the stand lands whole in it. The edge that faces
+    // the ateliers' copy leads (desktop: the left edge; phones: the top edge): the window never passes over their text.
+    const g = glide(span(p, 0.88, 1)), lead = glide(span(p, 0.88, 0.925));
+    let R = R0;
+    if (p > 0.88 && dockRect) {
+      const D = dockRect;
+      const x0 = mix(0, D.x, cardDock ? g : lead), y0 = mix(0, D.y, cardDock ? lead : g);
+      const x1 = mix(W, D.x + D.w, g), y1 = mix(H, D.y + D.h, g);
+      R = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
+    let mf = cover(fondMap(pre), R0, floors ? 1 : 3), ms = frameMap(pre);
+    if (p > 0.88) {
+      const C = coverInto(W, H, R);
+      const L = fitInto(seqReady && turnArmed ? SBend : SB, R, 0.08);
+      mf = lerpAffine(compose(C, mf), L, lead);
+      ms = lerpAffine(compose(C, ms), L, lead);
+    }
+    plane.fond.style.transform = css(mf);
+    plane.sujet.style.transform = css(ms);
+    drift.fond.style.transform = dr(1, lag[0]);
+    drift.sujet.style.transform = dr(3, lag[2]);
+    if (p > 0.88 && dockRect) win_.style.clipPath = insetFromRect({ left: R.x, top: R.y, width: R.w, height: R.h }, g * radiusL(), W, H);
+    else win_.style.clipPath = "";
+
+    // ── Masthead (P−2): rises and fades, never sliced by a mask
+    const half = floors ? 0.5 : 1, mt = glide(span(p, SCORE.mast[0], SCORE.mast[1]));
+    plane.mast.style.transform = `translate3d(0, ${(-120 * mt * half).toFixed(2)}px, 0)`;
+    drift.mast.style.transform = dr(2, lag[1]);
+    op(plane.mast, 1 - span(p, SCORE.mast[0] + 0.006, SCORE.mast[1]));
+
+    // ── Handrail (P+2.5): passes close to the lens while the hero leaves (desktop)
+    if (plane.avant) {
+      const onA = !floors && has("avant") && p < sv(76);
+      op(plane.avant, onA ? win(p, [0.02, 0.032, sv(58), sv(74)]) : 0);
+      if (onA) { plane.avant.style.transform = `translate3d(0, ${(mix(55, -45, span(p, 0.02, sv(74))) * H / 100).toFixed(2)}px, 0)`; if (drift.avant) drift.avant.style.transform = dr(4); }
+    }
+
+    // ── The room: the red studio dims to the graphite night; the house fold raises the day from the floor
+    op(fond.rouge, 1 - glide(span(p, SCORE.lightsDown[0], SCORE.lightsDown[1])));
+    const r = has("jour-fond") ? glide(riseAt(pre)) : 0;
+    const fold = foldAt(r);
+    op(fond.jour, r > 0 ? 1 : 0);
+    flag(fond.jour, "data-fold", r > 0 && r < 1);
+    op(glowEl, r > 0 && r < 1 ? 1 : 0);
+    if (fold && r < 1) foldVars(frameFond, fold, compose(mf, IDENT));
+
+    // ── The stand: the scan front lifts the photograph into its points (world), or the plates play the same beats
+    const ws = u;
+    if (world) {
+      // the DOM plate is masked by the very line the points lift behind (full resolution until the last pixel)
+      flag(sujet.rouge, "data-front", ws.front > 0 && ws.front < 1);
+      if (ws.front > 0 && ws.front < 1) setVar(sujet.rouge, "--front", `${frontT(o, ws.front).toFixed(3)}%`);
+      op(sujet.rouge, ws.front < 1 ? 1 : 0);
+      op(sujet.traitNuit, 0); op(sujet.trait, 0);
+    } else {
+      // plates: the photograph stays through « Écouter »; the pass wipes it into the drawing (ivory on the night)
+      const pass = span(pre, sv(244), sv(268));
+      const traitOn = has("trait-nuit") && pass > 0;
+      flag(sujet.rouge, "data-front", traitOn && pass < 1);
+      flag(sujet.traitNuit, "data-front-in", traitOn && pass < 1);
+      if (traitOn && pass < 1) { const t = `${frontT(o, pass).toFixed(3)}%`; setVar(sujet.rouge, "--front", t); setVar(sujet.traitNuit, "--front", t); }
+      op(sujet.rouge, traitOn && pass >= 1 ? 0 : 1);
+      const linesO = u.lines;
+      op(sujet.traitNuit, traitOn ? linesO : 0);
+      // ink where the day has risen: the same fold, in the sujet frame's own px
+      const inkOn = has("trait") && r > 0 && traitOn;
+      op(sujet.trait, inkOn ? linesO : 0);
+      flag(sujet.trait, "data-fold", inkOn && r < 1);
+      if (inkOn && fold && r < 1) foldVars(frameSujet, fold, ms);
+    }
+    // the built stand rises from the floor up on the drawing's pixels (soft edge, 6 % feather)
+    const topE = geo.sb[1] / geo.frame[1] - 0.06, bottomE = geo.sb[3] / geo.frame[1] + 0.06;
+    const b = has("bati-sujet") ? glide(buildAt(pre)) : 0;
+
+    // ── « Le stand tourne »: the turntable takes over from the built plate on its first frame (the same picture)
+    if (seqReady && !turnArmed) {
+      if (p < TURN[0] || p >= 0.999 || !active) { turnArmed = true; turnFrom = TURN[0]; }
+      else if (p < 0.87) { turnArmed = true; turnFrom = p; }
+    }
+    if (p < TURN[0]) turnFrom = TURN[0];
+    const turning = seqReady && turnArmed && !!seq;
+    const c = turning ? span(p, TURN[0], TURN[0] + 0.012) : 0;
+    if (sujet.bati) {
+      op(sujet.bati, b > 0 ? 1 - c : 0);
+      flag(sujet.bati, "data-wipe", b > 0 && b < 1);
+      if (b > 0 && b < 1) setVar(sujet.bati, "--edge", mix(bottomE, topE, b).toFixed(4));
+    }
+    if (canvas) {
+      op(canvas, c);
+      if (turning && c > 0) seq!.draw(glide(span(p, turnFrom, TURN[1])));
+    }
+    if (dockPic && dockImg && !turning && has("dock")) {
+      const d = span(p, 0.975, 0.997);
+      op(dockPic, d);
+      if (d > 0) Object.assign(dockImg.style, { left: `${R.x}px`, top: `${R.y}px`, width: `${R.w}px`, height: `${R.h}px` });
+    } else if (dockPic) op(dockPic, 0);
+
+    // ── The lacquer's sheen, while the hero holds
+    if (sheen && sheenBand) {
+      const so = 1 - span(p, sv(30), sv(46));
+      op(sheen, has("laque") ? so : 0);
+      if (so > 0) sheenBand.style.transform = `translate3d(${(mix(-14, 16, span(p, 0, sv(46))) + dx * 0.8).toFixed(2)}%, 0, 0)`;
+    }
+
+    // ── The survey (world): one render, in this frame, registered with the plates above
+    const cotesP = u.cotes, cotesO = u.cotesO * (u.cotes > 0 ? 1 : 0);
+    if (world && releve) {
+      const input: ReleveInput = {
+        p: pre, rect: applyRect(ms, FR), drift: [-dx * 3, -dy * 2.25 + lag[2]], copyRight, topFade: cutY,
+        fold: fold && r < 1 ? fold : r >= 1 ? { cx: W / 2, cy: H * 1.06, rx: 1e5, ry: 1e5, feather: FOLD_F } : null,
+      };
+      const out = releve.draw(input);
+      const cv = out.cotes;
+      op(annotsM, cv.length ? cotesO : 0);
+      if (cv.length) {
+        setVar(annotsM, "--cotes-p", cotesP.toFixed(3));
+        cv.forEach((cc, i) => {
+          const el = annotsMEls[i];
+          if (!el) return;
+          // the dimension line runs from a to b; the vertical one is written bottom-up so its value sits on its left
+          const [a2, b2] = cc.key === "portiqueHeight" && cc.a[1] < cc.b[1] ? [cc.b, cc.a] : [cc.a, cc.b];
+          const len = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]), rot = (Math.atan2(b2[1] - a2[1], b2[0] - a2[0]) * 180) / Math.PI;
+          setVar(el, "--ax", a2[0].toFixed(1)); setVar(el, "--ay", a2[1].toFixed(1));
+          setVar(el, "--len", len.toFixed(1)); setVar(el, "--rot", `${rot.toFixed(2)}deg`);
+        });
+      }
+      op(annotsL, 0); op(annotsP, 0);
+    } else {
+      op(annotsM, 0);
+      const annots = portrait ? annotsP : annotsL;
+      (portrait ? annotsL : annotsP).style.visibility = "hidden";
+      const anOn = has("trait-nuit") && cotesO > 0;
+      op(annots, anOn ? cotesO : 0);
+      if (anOn) { annots.style.setProperty("--annot-scale", ms.s.toFixed(4)); annots.style.setProperty("--cotes-p", cotesP.toFixed(3)); }
+    }
+
+    // ── Copy: one block at a time; the column (numerals over a 1 px progress line) through the three gestures
+    target = copyAt(p);
+    director();
+    op(column, win(p, SCORE.column), true);
+    const ch = chapterAt(p);
+    numerals.forEach((li, i) => flag(li, "data-current", i === (ch < 0 ? (p < SCORE.chapters[0][0] ? 0 : 2) : ch)));
+    if (gestesBar) gestesBar.style.transform = `scaleX(${span(p, SCORE.progress[0], SCORE.progress[1]).toFixed(4)})`;
+    op(floorEl, floors ? win(p, [sv(150), sv(166), 0.86, 0.88]) : 0);
+    // phones: « Acte I · Le seuil » in the hero copy's place while the masthead leaves (before the letterbox)
+    op(acteM, mobile && heroBox.hasAttribute("data-away") ? win(p, [sv(13), sv(24), sv(48), sv(60)]) : 0);
+    // tones: each piece of copy turns ink when the rising day has passed behind it (never ivory on ivory)
+    const lit = (x: number, y: number) => litAt(fold, r, x, y);
+    // phones: the copy's floor is a night scrim, then paper; the day rises through it behind the room's own fold
+    // (the same ellipse, in the floor's px: never a flip of half the screen). Each line follows the day behind it.
+    if (floorEl) {
+      const tone = r >= 1 ? "light" : fold ? "fold" : "dark";
+      if (floorEl.dataset.tone !== tone) floorEl.dataset.tone = tone;
+      if (floors && fold && r < 1) {
+        setVar(floorEl, "--fold-cx", `${fold.cx.toFixed(1)}px`);
+        setVar(floorEl, "--fold-cy", `${(fold.cy - floorTop).toFixed(1)}px`);
+        setVar(floorEl, "--fold-rx", `${fold.rx.toFixed(1)}px`);
+        setVar(floorEl, "--fold-ry", `${fold.ry.toFixed(1)}px`);
+      }
+    }
+    for (const t of toneAt) flag(t.el, "data-lit", lit(t.x, t.y));
+    titleBox.dataset.tone = "dark";
+    if (shortcut) {
+      // never beside the hero's scroll cue: it waits until the hero copy has left
+      // (while the letterbox is in, the pointer finds the link on the bottom bar's credit line; this one stays in
+      // the tab order, in its place in the document, and shows itself above the bar when the keyboard reaches it)
+      const sc = floors || !heroBox.hasAttribute("data-away") ? 0 : win(p, SCORE.shortcut);
+      op(shortcut, sc * (1 - span(cinemaLevel(), 0, 0.3)), sc > 0);
+      shortcut.dataset.tone = p < sv(72) ? "red" : lit(W - 120, shortcutY) ? "light" : "dark";
+    }
+
+    // « Le chapitrage » (§9.1): the menu and the header follow the gesture being read
+    const chapter = ch;
+    if (chapter !== lastChapter) {
+      lastChapter = chapter;
+      window.dispatchEvent(new CustomEvent("mm:chapter", { detail: { page: "home", chapter, id: chapter >= 0 ? ["ecouter", "maison", "montage"][chapter] : p < SCORE.chapters[0][0] ? "seuil" : "ateliers", label: chapter >= 0 ? ["Écouter", "Donner forme", "Faire vivre"][chapter] : null } }));
+    }
+
+    // ── The header: the red room, the night of the survey, then the day once the fold has passed behind its content
+    const headLit = lit(Math.min(W * 0.12, 160), 36) && lit(W - Math.min(W * 0.12, 160), 36);
+    const ground = p >= 0.88 ? "jour" : p < sv(72) ? "laque" : headLit ? "jour" : "nuit";
+    stage.dataset.ground = ground;
+    const want = active && p < 0.999 ? ground : null;
+    if (want !== groundForced) { groundForced = want; headerGround("seuil", want as "jour" | "nuit" | "laque" | null); }
+
+    // ── The dock: the real window takes over on the landing frame (same rect, same picture)
+    const dockingNow = p > 0.88;
+    if (dockingNow !== docking) {
+      docking = dockingNow;
+      if (docking) window.dispatchEvent(new CustomEvent("mm:dock", { detail: { target: mobile ? "ateliers-mobile" : "ateliers", phase: "start" } }));
+    }
+    const clear = p >= 0.925;
+    if (clear !== cleared) {
+      cleared = clear;
+      window.dispatchEvent(new CustomEvent("mm:dock", { detail: { target: mobile ? "ateliers-mobile" : "ateliers", phase: clear ? "clear" : "cover" } }));
+    }
+    const land = p >= 0.999 && !!dockTarget;
+    if (land !== landed) {
+      landed = land;
+      stage.toggleAttribute("data-landed", land);
+      window.dispatchEvent(new CustomEvent("mm:dock", { detail: { target: mobile ? "ateliers-mobile" : "ateliers", phase: land ? "land" : "leave" } }));
+    }
+  }
+
+  /* ── Clock ──────────────────────────────────────────────────────────────────────────────────────── */
+  function tick(_t: number, dtMs: number) {
+    const dt = Math.min(dtMs, 64);
+    const fine = mq.fine.matches && !floors;
+    if (fine) {
+      const kk = 1 - Math.pow(1 - 0.06, dt / 16.667);
+      const nx = px + (tpx - px) * kk, ny = py + (tpy - py) * kk;
+      if (Math.abs(nx - px) > 0.0005 || Math.abs(ny - py) > 0.0005) { px = nx; py = ny; dirty = true; }
+    }
+    // the far planes trail the scroll and settle when it stops (none during the fold: the landing is exact)
+    const y = window.scrollY, k2 = floors ? 0.5 : 1, fold = 1 - span(p, 0.86, 0.9);
+    for (let i = 0; i < 3; i++) {
+      smooth[i] += (y - smooth[i]) * (1 - Math.exp(-dt / TAU[i]));
+      if (Math.abs(y - smooth[i]) < 0.05) smooth[i] = y;
+      const l = Math.max(-CAP[i], Math.min(CAP[i], y - smooth[i])) * k2 * fold;
+      if (Math.abs(l - lag[i]) > 0.02) { lag[i] = l; dirty = true; }
+    }
+    // data that arrived late takes over only where the swap is invisible; meanwhile the plates play the passage
+    if (!armed && releve?.isReady && !isMondeFallback() && safe(p)) { armed = true; dirty = true; }
+    if (!armed && p > SCORE.front[0] && !loading.has("trait")) void loadTrait();
+    if (!dirty || !active) return;
+    dirty = false;
+    render();
+  }
+  on(window, "pointermove", (e) => {
+    const ev = e as PointerEvent;
+    if (ev.pointerType !== "mouse") return;
+    tpx = Math.max(-1, Math.min(1, (ev.clientX / window.innerWidth) * 2 - 1));
+    tpy = Math.max(-1, Math.min(1, (ev.clientY / window.innerHeight) * 2 - 1));
+  }, { passive: true });
+  on(document.documentElement, "pointerleave", () => { tpx = 0; tpy = 0; });
+  on(window, "blur", () => { tpx = 0; tpy = 0; });
+
+  measure();
+  const st = ScrollTrigger.create({
+    trigger: track_, start: "top top", end: "bottom bottom", scrub: true, invalidateOnRefresh: true,
+    onUpdate: self => { p = self.progress; dirty = true; },
+    onRefresh: self => { measure(); p = self.progress; dirty = true; render(); },
+  });
+  // the stage is drawn while it can be seen (above and inside the track); the world's stage follows
+  const io = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      active = e.isIntersecting; dirty = true;
+      if (active) stageH?.activate(); else stageH?.deactivate();
+      if (!active && groundForced) { groundForced = null; headerGround("seuil", null); }
+    }
+  }, { rootMargin: "10% 0px 10% 0px" });
+  io.observe(track_);
+  active = true;
+  p = st.progress;
+  gsap.ticker.add(tick);
+  render();
+
+  // Lines and fonts: split once the fonts are in (a split before would measure the fallback).
+  const fontsReady = document.fonts?.ready ?? Promise.resolve();
+  fontsReady.then(() => {
+    if (ac.signal.aborted) return;
+    buildBlocks();
+    target = copyAt(p);
+    if (target !== "hero") { blocks.hero.tl.progress(0); heroBox.setAttribute("data-away", ""); cur = null; }
+    director();
+    measure(); dirty = true; ScrollTrigger.refresh();
+  });
+
+  // Load the rest of the film after the first screen (and after the intro, which covers the first plates).
+  whenIntroDone().then(() => {
+    if (ac.signal.aborted) return;
+    measure(); dirty = true;
+    const go = () => { if (!ac.signal.aborted) { void loadAll(); void startWorld(); } };
+    const w2 = window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number };
+    const idle = (fn: () => void) => (w2.requestIdleCallback ? w2.requestIdleCallback(fn, { timeout: 900 }) : window.setTimeout(fn, 200));
+    if (document.readyState === "complete") idle(go);
+    else window.addEventListener("load", () => idle(go), { once: true, signal: ac.signal });
+  });
+
+  // Keyboard: a block's link can be reached while it is off screen: bring its moment to the reader.
+  const windowOf = (el: HTMLElement): [number, number] | null => {
+    if (el.closest(".seuil-hero")) return [0, SCORE.heroCopy * 0.5];
+    if (el.closest(".seuil-title")) return [SCORE.title[0], SCORE.title[1]];
+    const step = el.closest<HTMLElement>(".seuil-step");
+    if (!step) return null;
+    const w = SCORE.steps[Number(step.dataset.step) - 1];
+    return w ? [w[1], w[2]] : null;
+  };
+  on(section, "focusin", (e) => {
+    const w = windowOf(e.target as HTMLElement);
+    if (!w || (p >= w[0] && p < w[1])) return;
+    scrollToTarget(st.start + ((w[0] + w[1]) / 2) * (st.end - st.start), { offset: 0, focus: false, cut: false });
+  });
+  // Orientation and size: plates, the turn and the survey follow the media of the <picture>s.
+  const onPortrait = () => { if (seq) turnStart(); if (monde) void mountWorld(); ScrollTrigger.refresh(); };
+  mq.portrait.addEventListener("change", onPortrait);
+  const onFloors = () => ScrollTrigger.refresh();
+  mq.floors.addEventListener("change", onFloors);
+
+  // QA (Playwright): window.__seuil.go(p) lands on a progress; .state() reports the film.
+  const wnd = window as unknown as { __seuil?: unknown; __releve?: unknown };
+  if (process.env.NODE_ENV !== "production") {
+    wnd.__seuil = {
+      go(x: number) {
+        window.scrollTo(0, st.start + x * (st.end - st.start)); ScrollTrigger.update(); p = x;
+        smooth.fill(window.scrollY); lag.fill(0); dirty = true; render();
+      },
+      state: () => ({ p, ready: [...ready], seqReady, dockRect, landed, turn: !!seq, F, floors, world: worldOn(), armed, releve: releve?.state() ?? null, monde: document.documentElement.getAttribute("data-monde"), cur, target }),
+    };
+    wnd.__releve = {
+      still: async (kind: "points" | "traits", w: number, h: number) => { if (!releve) return null; const c = await releve.still(kind, w, h); dirty = true; return c.toDataURL("image/png"); },
+    };
+  }
+
+  return () => {
+    ac.abort();
+    offMonde();
+    seqAbort?.abort();
+    seq?.dispose();
+    releveAbort?.abort();
+    releve?.dispose();
+    offFallback?.();
+    stageH?.release();
+    st.kill();
+    io.disconnect();
+    gsap.ticker.remove(tick);
+    mq.portrait.removeEventListener("change", onPortrait);
+    mq.floors.removeEventListener("change", onFloors);
+    Object.values(blocks).forEach(b => b.tl.kill());
+    splits.forEach(s => s.revert());
+    gsap.set([heroBox, cue, titleBox, ...steps], { clearProps: "opacity,transform,visibility" });
+    cue.style.transition = "";
+    heroBox.removeAttribute("data-away");
+    // back to the static layout: no inline state may survive (a plate left at opacity 0 would blank the still)
+    touched.forEach(e => { e.style.removeProperty("opacity"); e.style.removeProperty("visibility"); delete e.dataset.o; });
+    for (const e of [sujet.bati, sujet.rouge, sujet.trait, sujet.traitNuit, fond.jour]) if (e) { e.removeAttribute("data-wipe"); e.removeAttribute("data-front"); e.removeAttribute("data-front-in"); e.removeAttribute("data-fold"); }
+    stage.removeAttribute("data-landed");
+    section.removeAttribute("data-world");
+    if (groundForced) headerGround("seuil", null);
+    for (const el of [plane.fond, plane.sujet, plane.mast, plane.avant, drift.fond, drift.sujet, drift.mast, drift.avant]) if (el) el.style.transform = "";
+    win_.style.clipPath = "";
+    delete wnd.__seuil; delete wnd.__releve;
+  };
 }

@@ -1,0 +1,191 @@
+/* ════════════════════════════════════════════════════════════════════
+   « Une note, pas un mur » · the cookie card and the sheets of the cahier (direction §4.11, §5.4 U3/U4).
+   Owner: cahier. Tokens only (app/globals.css); glass from .glass (with its fallbacks).
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── The card ───────────────────────────────────────────────────────────────────────────────────────
+   Spacing (direction §9.19): the card keeps --clear (24) from the screen's edges, 20 px of padding all round,
+   16 between its words and its actions, 12 between the two pills. Desktop 344 × 136 (≤ 140); phones ≤ 112. */
+.cookie-wrap {
+  position: fixed; z-index: var(--z-cookie);
+  right: var(--clear); bottom: calc(var(--clear) + var(--safe-b)); width: 344px;
+  pointer-events: none;
+  transition: opacity .22s var(--ease-ui), visibility 0s linear 0s;
+}
+.cookie-wrap[hidden] { display: none; }
+/* Never over the intro, the menu, a dialog or a route cover. */
+html:is([data-menu-open], [data-modal], [data-route], [data-intro="playing"], [data-intro="aperture"]) .cookie-wrap {
+  opacity: 0; visibility: hidden;
+  transition: opacity .2s var(--ease-in), visibility 0s linear .2s;
+}
+/* Glass at paper .90 (glass-thick): at .72 the red studio tints it pink and text-2 falls to 3.2 : 1 (measured);
+   at .90 it stays ivory over the red studio, the night gallery and the red room (≥ 4.5 : 1). Elevation e2. */
+.cookie-note {
+  --r: var(--r-m);
+  position: relative; isolation: isolate;
+  pointer-events: auto;
+  padding: 20px;
+  border-radius: calc(var(--r-m) * var(--k));
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .8), 0 0 0 1px rgb(21 24 31 / .08), var(--e2);
+}
+/* A calmer saturation than the menu sheet’s: over the red studio and the red room the card stays ivory. */
+.cookie-note.glass-thick { --bf: blur(32px) saturate(120%); }
+.cookie-note > :not(.cookie-note__lightbox) { position: relative; z-index: 1; }
+/* « Lifts without moving » (§9.9): the next shadow waits on a pseudo-element and crossfades in on hover. */
+.cookie-note::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 2px 4px rgb(21 24 31 / .05), 0 14px 28px -8px rgb(21 24 31 / .12), 0 40px 72px -24px rgb(21 24 31 / .20);
+  opacity: 0; transition: opacity var(--t-hover) var(--ease-ui);
+}
+/* A soft light under the pointer, inside the glass: a radial on its own layer, moved by transform only. */
+.cookie-note__lightbox { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.cookie-note__light {
+  position: absolute; left: 0; top: 0; width: 240px; height: 240px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / .07), rgb(255 255 255 / .03) 55%, transparent);
+  opacity: 0; transition: opacity var(--t-hover) var(--ease-ui); will-change: transform;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cookie-note:hover::after { opacity: 1; }
+  .cookie-note:hover .cookie-note__light { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .cookie-note__light { display: none; } }
+@media (prefers-reduced-transparency: reduce) {
+  .cookie-note.glass-thick, .cookie-pill.glass-thick { --bf: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--paper); }
+  .cookie-note__light { display: none; }
+}
+@media (max-width: 767px) {
+  .cookie-note.glass-thick, .cookie-pill.glass-thick { --bf: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--paper); }
+}
+.cookie-note__title {
+  font-family: var(--font-sans); font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -.012em;
+  color: var(--ink); text-wrap: balance;
+}
+.cookie-note__text {
+  margin-top: var(--s-1);
+  font-size: 14px; line-height: 20px; letter-spacing: -.004em; font-weight: 400;
+  color: var(--text-2); hyphens: manual; text-wrap: pretty;
+}
+.cookie-note__acts { margin-top: var(--s-4); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+/* three answers of equal weight: 8 between them, so « Personnaliser » keeps its width */
+.cookie-note__acts--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.cookie-note__acts .pill { width: 100%; padding-inline: 10px; }
+.cookie-note__m { display: none; }
+/* On glass the tint pill needs a visible edge (≥ 3 : 1 for a control is the label; the fill is a cue). */
+.cookie-note .pill--tint { --bg: rgb(21 24 31 / .07); --bg-hover: rgb(21 24 31 / .11); --bg-press: rgb(21 24 31 / .14); }
+
+/* « Noté »: the card folds into a 44 px pill at its anchor corner, a check draws, then it leaves. */
+.cookie-pill {
+  position: absolute; right: 0; bottom: 0;
+  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 14px;
+  border-radius: var(--r-pill); white-space: nowrap; pointer-events: none;
+  font-family: var(--font-sans); font-size: 14px; line-height: 1; font-weight: 500; letter-spacing: -.01em; color: var(--ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .8), 0 0 0 1px rgb(21 24 31 / .08), var(--e2);
+  opacity: 0; visibility: hidden;
+}
+.cookie-pill.glass-thick { --bf: blur(32px) saturate(120%); }
+.cookie-pill__check { flex: none; display: block; }
+
+/* Phones: a compact card (100 px, ≤ 112), full width minus 24 px, at safe-area + 12. One line, two actions;
+   16 px of padding all round, 12 between the line and the pills. */
+@media (max-width: 767px) {
+  .cookie-wrap { left: var(--s-3); right: var(--s-3); bottom: calc(var(--s-3) + var(--safe-b)); width: auto; }
+  .cookie-note { padding: var(--s-4); }
+  .cookie-note__d { display: none; }
+  .cookie-note__m { display: inline; }
+  .cookie-note__title { font-size: 15px; line-height: 20px; }
+  .cookie-note__acts { margin-top: var(--s-3); }
+  .cookie-pill { left: 0; right: 0; width: fit-content; margin-inline: auto; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Sheets (a native modal <dialog> filling the frame): « Gérer les cookies » and the « Sommaire » of the
+   cahier pages. Desktop: a paper card that grows out of its button. Phones: an iOS sheet from the bottom.
+   ════════════════════════════════════════════════════════════════════ */
+.mmc-sheet {
+  position: fixed; inset: 0; z-index: var(--z-dialog);
+  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  overflow: hidden; background: transparent; color: var(--ink);
+  font-family: var(--font-sans);
+}
+.mmc-sheet:not([open]) { display: none; }
+.mmc-sheet::backdrop { background: transparent; }
+.mmc-sheet__veil { position: absolute; inset: 0; background: var(--night); opacity: 0; }
+.mmc-sheet__card, .mmc-sheet__shade {
+  --r: var(--r-l);
+  /* centred by auto margins (no transform: GSAP owns the card’s transform while it moves) */
+  position: absolute; inset: 0; margin: auto;
+  width: min(560px, calc(100vw - 48px)); height: fit-content; max-height: calc(100svh - 64px);
+  border-radius: calc(var(--r-l) * var(--k));
+}
+.mmc-sheet__card {
+  display: flex; flex-direction: column;
+  background: var(--paper); color: var(--ink);
+  box-shadow: var(--e3);
+  outline: none; visibility: hidden; overflow: hidden;
+}
+.mmc-sheet__shade { box-shadow: var(--e3); opacity: 0; pointer-events: none; }
+.mmc-sheet[data-mode="grow"] .mmc-sheet__card { box-shadow: none; }
+.mmc-sheet[data-mode="bottom"] .mmc-sheet__shade { display: none; }
+@supports (corner-shape: superellipse(1.8)) { .mmc-sheet__card, .mmc-sheet__shade { corner-shape: superellipse(1.8); } }
+
+.mmc-sheet__head { flex: none; padding: var(--s-6) var(--s-6) var(--s-2); }
+.mmc-sheet__grab { display: none; }
+.mmc-sheet__row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-5); }
+.mmc-sheet__title { outline: none; min-width: 0; }
+.mmc-sheet__title:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 4px; }
+.mmc-sheet__close { flex: none; }
+.mmc-sheet__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-2) var(--s-6) var(--s-6); scrollbar-width: thin; }
+/* one right edge: « Fermer », the states and the bar's action all sit --s-6 from the card's edge */
+.mmc-sheet__bar {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-5);
+  padding: var(--s-5) var(--s-6); border-top: 1px solid var(--line); background: var(--paper);
+}
+
+/* « Gérer les cookies » */
+.consent-sheet__intro { margin-top: var(--s-4); max-width: 34em; font-size: 15px; line-height: 1.45; letter-spacing: -.008em; color: var(--text-2); text-wrap: pretty; }
+.consent-rows { margin: 0; padding: 0; list-style: none; }
+.consent-row { padding: var(--s-5) 0; border-top: 1px solid var(--line); }
+.consent-row:first-child { border-top: 0; }
+.consent-row__top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-5); min-height: 28px; }
+.consent-row__name { font-size: 15px; line-height: 1.3; font-weight: 500; letter-spacing: -.01em; color: var(--ink); }
+.consent-row__desc { margin-top: var(--s-2); max-width: 34em; font-size: 14px; line-height: 1.45; color: var(--text-2); text-wrap: pretty; }
+.consent-row--toggle .toggle-row { gap: 32px; align-items: flex-start; }
+.consent-row--toggle .toggle-row__text > :last-child:not(:first-child) { font-size: 14px; line-height: 1.45; max-width: 30em; }
+.consent-row--toggle .toggle { margin-top: 2px; }
+.consent-row__state {
+  flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 12px;
+  border-radius: var(--r-pill); background: var(--fill);
+  font-size: 13px; line-height: 1; font-weight: 500; color: var(--text-2); white-space: nowrap;
+}
+.consent-sheet__more { font-size: 14px; color: var(--ink); }
+.consent-sheet__acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.consent-sheet__acts .pill { width: 100%; }
+.consent-sheet__ok { min-width: 120px; }
+
+/* Phones: an iOS sheet from the bottom, a grabber, the actions in the thumb zone above the safe area. */
+@media (max-width: 767px) {
+  .mmc-sheet__shade { display: none; }
+  .mmc-sheet__card {
+    --r: var(--r-xl);
+    inset: auto 0 0; margin: 0;
+    width: 100%; height: auto; max-height: 92svh;
+    border-radius: calc(var(--r-xl) * var(--k)) calc(var(--r-xl) * var(--k)) 0 0;
+    box-shadow: var(--e-sheet);
+  }
+  @supports (corner-shape: superellipse(1.8)) { .mmc-sheet__card { corner-shape: superellipse(1.8) superellipse(1.8) round round; } }
+  .mmc-sheet__head { padding: var(--s-3) 20px var(--s-1); touch-action: none; cursor: grab; }
+  .mmc-sheet__grab { display: block; width: 36px; height: 5px; margin: 0 auto var(--s-4); border-radius: var(--r-pill); background: var(--line-strong); }
+  .mmc-sheet__body { padding: var(--s-1) 20px var(--s-5); }
+  .mmc-sheet__bar { padding: var(--s-4) 20px calc(var(--s-4) + var(--safe-b)); gap: var(--s-4); }
+  .consent-sheet__bar { flex-wrap: wrap; }
+  .consent-sheet__acts, .consent-sheet__ok { flex: 1 1 100%; order: -1; }
+  .consent-sheet__ok { --h: 52px; }
+  .consent-sheet__acts .pill { --h: 52px; }
+  .consent-sheet__more { margin-inline: auto; min-height: 44px; }
+}
+
+/* Print: the card carries data-print="none" and dialogs are hidden by the global print block. */
+
+/* The note’s polite live region (« Noté. »): held in a fixed 1 px box, so it never adds width to the page. */
+.cookie-live { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; overflow: hidden; pointer-events: none; }

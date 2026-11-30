@@ -1,0 +1,273 @@
+/* ════════════════════════════════════════════════════════════════════════════════════════════════
+   Maison Mestier v4 · the premium core of the graphic language (owner: graphics, direction §3.4)
+   Icon · Monogram (trait, fenetre, gaufrage) · Media · Annotation · ACompleter. Styles of these only.
+   Tokens from app/globals.css; eases fall back to their curves so nothing breaks while tokens land.
+   ════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── Icon: 24 grid, 1.5 px on screen (1.25 at 16), round caps, currentColor ────────────────────── */
+.mmg-icon {
+  display: inline-block; flex: none; vertical-align: middle;
+  width: var(--mmg-icon, 24px); height: var(--mmg-icon, 24px); overflow: visible;
+  fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round;
+}
+.mmg-icon path { transform-box: view-box; }
+
+/* menu ⇄ fermer (.45 s mm-in-out); the host’s hover spreads the two lines by 1 px */
+.mmg-icon--menu path { transform-origin: 12px 12px; transform: rotate(0deg) translate(0, 0) scale(1, 1); }
+:is([aria-expanded="true"]) > .mmg-icon--menu [data-part="l1"],
+:is([aria-expanded="true"]) > * > .mmg-icon--menu [data-part="l1"],
+.mmg-icon--menu[data-open] [data-part="l1"] { transform: rotate(45deg) translate(0, 2.75px) scale(1.11, 1); }
+:is([aria-expanded="true"]) > .mmg-icon--menu [data-part="l2"],
+:is([aria-expanded="true"]) > * > .mmg-icon--menu [data-part="l2"],
+.mmg-icon--menu[data-open] [data-part="l2"] { transform: rotate(-45deg) translate(0, -2.75px) scale(1.11, 1); }
+
+/* deplier flips by scaleY, never rotates */
+.mmg-icon--deplier path { transform-origin: 12px 12.125px; transform: scale(1, 1); }
+:is([aria-expanded="true"], [open] > summary) > .mmg-icon--deplier path,
+:is([aria-expanded="true"], [open] > summary) > * > .mmg-icon--deplier path,
+.mmg-icon--deplier[data-open] path { transform: scale(1, -1); }
+
+/* valider writes itself when its host is chosen (chips: the host also grows its width 0 → 16 px) */
+.mmg-icon--valider path { stroke-dasharray: 1 1.2; stroke-dashoffset: 0; }
+:is([aria-pressed="false"], [aria-checked="false"], [aria-selected="false"]) > .mmg-icon--valider path,
+:is([aria-pressed="false"], [aria-checked="false"], [aria-selected="false"]) > * > .mmg-icon--valider path,
+input:is([type="checkbox"], [type="radio"]):not(:checked) ~ * > .mmg-icon--valider path { stroke-dashoffset: 1.1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mmg-icon:is(.mmg-icon--fleche, .mmg-icon--suite, .mmg-icon--oblique) { transition: translate .32s var(--ease-ui, cubic-bezier(.28, .11, .32, 1)); }
+  .mmg-icon--menu path, .mmg-icon--deplier path { transition: transform .45s var(--ease-in-out, cubic-bezier(.76, 0, .24, 1)); }
+  .mmg-icon--valider path { transition: stroke-dashoffset .32s var(--ease-ui, cubic-bezier(.28, .11, .32, 1)) .06s; }
+  /* keyboard focus moves the arrow like a hover */
+  :is(a, button, summary, [role="button"], [role="link"], [data-icon-host]):focus-visible .mmg-icon:is(.mmg-icon--fleche, .mmg-icon--suite) { translate: 3px 0; }
+  :is(a, button, summary, [role="button"], [role="link"], [data-icon-host]):focus-visible .mmg-icon--oblique { translate: 2px -2px; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(a, button, summary, [role="button"], [role="link"], [data-icon-host]):hover .mmg-icon:is(.mmg-icon--fleche, .mmg-icon--suite) { translate: 3px 0; }
+  :is(a, button, summary, [role="button"], [role="link"], [data-icon-host]):hover .mmg-icon--oblique { translate: 2px -2px; }
+  :is(a, button, [role="button"], [data-icon-host]):not([aria-expanded="true"]):hover > .mmg-icon--menu:not([data-open]) [data-part="l1"],
+  :is(a, button, [role="button"], [data-icon-host]):not([aria-expanded="true"]):hover > * > .mmg-icon--menu:not([data-open]) [data-part="l1"] { transform: rotate(0deg) translate(0, -.6px) scale(1, 1); }
+  :is(a, button, [role="button"], [data-icon-host]):not([aria-expanded="true"]):hover > .mmg-icon--menu:not([data-open]) [data-part="l2"],
+  :is(a, button, [role="button"], [data-icon-host]):not([aria-expanded="true"]):hover > * > .mmg-icon--menu:not([data-open]) [data-part="l2"] { transform: rotate(0deg) translate(0, .6px) scale(1, 1); }
+}
+
+/* ── Monogram ───────────────────────────────────────────────────────────────────────────────── */
+.mmg-m { display: inline-block; flex: none; vertical-align: middle; line-height: 0; aspect-ratio: 1938 / 1512; color: var(--mmg-c, currentColor); }
+.mmg-m > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+:where(.mmg-m--trait, .mmg-m--gaufrage) { width: 1.28em; } /* unsized: a glyph about 1 em tall; any class or size wins */
+
+/* trait: written by a white pen in a mask (dash 1, gap 1.2: offset 1.1 = unwritten, 0 = written) */
+.mmg-m__pen { fill: none; stroke: white; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.2; stroke-dashoffset: 0; }
+.mmg-m[data-mmg-draw="off"] .mmg-m__pen { stroke-dashoffset: 1.1; }
+@keyframes mmg-pen { from { stroke-dashoffset: 1.1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .mmg-m[data-mmg-draw="on"] .mmg-m__pen { transition: stroke-dashoffset var(--m-draw, 1.6s) var(--ease-in-out, cubic-bezier(.76, 0, .24, 1)); }
+  :is(a, button, [role="button"], [role="link"], [data-icon-host]):focus-visible .mmg-m[data-draw-hover] .mmg-m__pen {
+    animation: mmg-pen .9s var(--ease-in-out, cubic-bezier(.76, 0, .24, 1)) both;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(a, button, [role="button"], [role="link"], [data-icon-host]):hover .mmg-m[data-draw-hover] .mmg-m__pen,
+  .mmg-m[data-draw-hover]:hover .mmg-m__pen { animation: mmg-pen .9s var(--ease-in-out, cubic-bezier(.76, 0, .24, 1)) both; }
+}
+
+/* gaufrage: the face is the ground; a highlight towards the light, a shadow and a softer ambient away from it.
+   The light is --light-x/-y (globals: −1, −1 = from the upper left). --emboss-d is in the M’s own units
+   (1 938 wide), so the bevel scales with the letter. */
+.mmg-m--gaufrage { --emboss-d: 3.4px; --_lx: var(--light-x, -1); --_ly: var(--light-y, -1); }
+.mmg-m--gaufrage use { transform-box: view-box; }
+.mmg-m__face { fill: var(--emboss-face, var(--porcelain)); }
+.mmg-m__hi, .mmg-m__lo { --_o: 1; transform: translate(calc(var(--_lx) * var(--emboss-d) * var(--_o)), calc(var(--_ly) * var(--emboss-d) * var(--_o))); }
+.mmg-m__hi { fill: rgb(255 255 255 / .75); }
+.mmg-m__hi--2 { --_o: 2; fill: rgb(255 255 255 / .28); }
+.mmg-m__lo { --_o: -1; fill: rgb(21 24 31 / .10); }
+.mmg-m__lo--2 { --_o: -2.2; fill: rgb(21 24 31 / .045); }
+.mmg-m__lo--3 { --_o: -4; fill: rgb(21 24 31 / .025); }
+@media (max-width: 767px) { .mmg-m--gaufrage { --emboss-d: 6.5px; } }
+
+/* fenetre: a veil with an M-shaped hole (CSS mask, exclude) and the ink of the intro over it.
+   Geometry: --fenetre-w (the M’s width at rest; default 30 % of the height, 64 % of the width on phones)
+   and --fenetre-s (scale about M_WIDE, 1 → ≈ 45 desktop / 28 phone for the screen to be inside the ink).
+   States: default = no hole (porcelain everywhere, the pen visible); data-fenetre="ouvert" = the hole is cut,
+   the rim shows. Opacities of pen, fill and rim are free for the timeline to drive. */
+.mmg-m--fenetre {
+  position: absolute; inset: 0; display: block; line-height: normal; pointer-events: none;
+  overflow: clip; container-type: size; aspect-ratio: auto;
+}
+.mmg-fenetre__veil, .mmg-fenetre__ink {
+  --_w0: var(--fenetre-w, min(30cqh * 1.28175, 64cqw));
+  --_w: calc(var(--_w0) * var(--fenetre-s, 1));
+  --_x: calc(50cqw - var(--_w0) / 2 + (var(--_w0) - var(--_w)) * var(--wx));
+  --_y: calc(50cqh - var(--_w0) * .39010 + (var(--_w0) - var(--_w)) * var(--wy));
+}
+.mmg-fenetre__veil {
+  --_hole: 0px;
+  position: absolute; inset: 0;
+  background: var(--fenetre-ground, radial-gradient(120% 95% at 16% 6%, rgb(255 255 255 / .34), transparent 62%), var(--porcelain));
+  -webkit-mask-image: var(--mmg-m-url), linear-gradient(black, black);
+  -webkit-mask-position: var(--_x) var(--_y), 0 0;
+  -webkit-mask-size: var(--_hole) auto, 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-composite: xor;
+  mask-image: var(--mmg-m-url), linear-gradient(black, black);
+  mask-position: var(--_x) var(--_y), 0 0;
+  mask-size: var(--_hole) auto, 100% 100%;
+  mask-repeat: no-repeat;
+  mask-composite: exclude;
+}
+.mmg-m--fenetre[data-fenetre="ouvert"] .mmg-fenetre__veil { --_hole: var(--_w); }
+.mmg-m--fenetre > .mmg-fenetre__ink { position: absolute; left: var(--_x); top: var(--_y); width: var(--_w); height: auto; aspect-ratio: 1938 / 1512; overflow: visible; }
+.mmg-fenetre__pen {
+  fill: none; stroke: var(--fenetre-ink, var(--maison)); stroke-width: var(--fenetre-pen, 11.2px);
+  stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.2; stroke-dashoffset: 0;
+}
+.mmg-fenetre__fill { fill: var(--fenetre-ink, var(--maison)); opacity: 0; }
+.mmg-fenetre__rim { fill: none; stroke: var(--fenetre-rim, var(--maison)); stroke-width: 1.25px; vector-effect: non-scaling-stroke; opacity: 0; }
+.mmg-m--fenetre[data-fenetre="ouvert"] .mmg-fenetre__rim { opacity: 1; }
+@media (max-width: 767px) { .mmg-fenetre__pen { stroke-width: var(--fenetre-pen, 15.5px); } }
+
+/* ── Media ─────────────────────────────────────────────────────────────────────────────────── */
+.mmg-media {
+  position: relative; display: block; margin: 0; overflow: clip; isolation: isolate;
+  aspect-ratio: var(--media-ar); border-radius: calc(var(--r, 0px) * var(--k, 1)); background: var(--fill);
+}
+.mmg-media--free { aspect-ratio: auto; }
+.mmg-media--bleed { border-radius: 0; }
+@media (max-width: 767px) { .mmg-media:not(.mmg-media--free) { aspect-ratio: var(--media-ar-m, var(--media-ar)); } }
+.mmg-media__plane { position: absolute; inset: 0; display: block; }
+.mmg-media[data-depth-frame] > .mmg-media__plane { inset: calc(var(--overscan, 8%) / -2) 0; }
+.mmg-media picture { display: contents; }
+.mmg-media__img {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  object-fit: cover; object-position: var(--media-pos, 50% 50%);
+}
+.mmg-media__img { color: transparent; } /* a missing file shows the calm ground, not a broken-image glyph */
+.mmg-media:is([data-media="wait"], [data-media="error"]) .mmg-media__img { opacity: 0; }
+/* Loading is points (§9.14 « Écouter »): while a picture decodes, its frame holds the survey's sparse points, revealed
+   once by a sweep (1.8 s, mm-ui), never a spinner; the photograph then develops over them (matière) and they leave
+   with its fade. A missing file keeps them, still: an empty frame never reads as a hole. Static with reduced motion. */
+.mmg-media::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  color: color-mix(in srgb, currentColor 30%, transparent); background: var(--points-champ);
+  /* a cloud where the subject will be, thinning towards the frame */
+  -webkit-mask-image: radial-gradient(64% 58% at 50% 56%, #000 25%, transparent 100%);
+  mask-image: radial-gradient(64% 58% at 50% 56%, #000 25%, transparent 100%);
+  opacity: 0; visibility: hidden;
+  transition: opacity .6s var(--ease-out, cubic-bezier(.16, 1, .3, 1)), visibility 0s linear .6s;
+}
+.mmg-media:is([data-media="wait"], [data-media="error"])::before { opacity: 1; visibility: visible; transition: opacity .3s var(--ease-ui, ease); }
+@media (prefers-reduced-motion: no-preference) {
+  .mmg-media[data-media="wait"]::before { animation: mm-balayage 1.8s var(--ease-ui, ease) both; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mmg-media__img { transition: opacity .6s var(--ease-out, cubic-bezier(.16, 1, .3, 1)), transform 1s var(--ease-out, cubic-bezier(.16, 1, .3, 1)); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(a, [data-media-host]):is(:hover, :focus-visible) .mmg-media__img { transform: scale(1.03); }
+}
+/* « Le repos » (app/globals.css): once the visitor rests, a picture in its frame breathes (a 1.2 % push and back, 9 s
+   each way, on `scale`, so it composes with the hover and with a depth plane; the frame never moves). A picture on a
+   depth plane already breathes with its plane and is left alone. Paused while the page scrolls; never with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .mmg-media:not([data-depth-frame]) .mmg-media__img { animation: mm-souffle 9s cubic-bezier(.45, .05, .55, .95) infinite alternate paused; }
+  html[data-repos] .mmg-media:not([data-depth-frame]) .mmg-media__img { animation-play-state: running; }
+}
+
+/* ── Annotation ───────────────────────────────────────────────────────────────────────────── */
+.mmg-annot {
+  --_s: calc(1 / var(--annot-scale, 1));
+  --_g: var(--annot-ground, var(--porcelain));
+  position: absolute; z-index: 0;
+  left: calc(var(--ax) / var(--plate-w) * 100%);
+  top: calc(var(--ay) / var(--plate-h) * 100%);
+  width: calc(var(--len, 0) / var(--plate-w) * 100%); height: 0;
+  rotate: var(--rot); transform-origin: 0 0;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+  pointer-events: none;
+}
+:is(.on-dark, [data-hour="nuit"]) .mmg-annot { color: color-mix(in srgb, var(--on-dark) 72%, transparent); --_g: var(--annot-ground, var(--night)); }
+.mmg-annot--px { width: calc(var(--len-px) * var(--_s)); }
+.mmg-annot__rule { position: absolute; left: 0; right: 0; top: -.5px; height: 1px; background: currentColor; scale: 1 var(--_s); }
+.mmg-annot--repere .mmg-annot__rule { transform-origin: 0 50%; }
+.mmg-annot__tick { position: absolute; left: 0; top: 0; width: 1px; height: 11px; background: currentColor; translate: -50% -50%; rotate: 45deg; scale: var(--_s); }
+.mmg-annot__tick--end { left: 100%; }
+.mmg-annot__dot {
+  position: absolute; left: 0; top: 0; width: 3px; height: 3px; border-radius: 50%; background: currentColor;
+  translate: -50% -50%; scale: var(--_s); box-shadow: 0 0 0 2px var(--_g);
+}
+.mmg-annot__anchor { position: absolute; top: 0; left: 50%; width: 0; height: 0; rotate: calc(-1 * var(--rot)); scale: var(--_s); }
+.mmg-annot--repere .mmg-annot__anchor { left: 100%; }
+.mmg-annot__label {
+  position: absolute; left: 0; top: 0; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums;
+  text-shadow: 0 0 1px var(--_g), 0 0 4px var(--_g), 0 0 10px var(--_g);
+}
+.mmg-annot__label[data-at="above"] { translate: -50% calc(-100% - 7px); }
+.mmg-annot__label[data-at="below"] { translate: -50% 7px; }
+.mmg-annot__label[data-at="right"] { translate: 9px -50%; }
+.mmg-annot__label[data-at="left"] { translate: calc(-100% - 9px) -50%; }
+.mmg-annot--repere .mmg-annot__label[data-at="right"] { translate: 6px -50%; }
+.mmg-annot--repere .mmg-annot__label[data-at="left"] { translate: calc(-100% - 6px) -50%; }
+.mmg-annot--repere .mmg-annot__label[data-at="above"] { translate: -50% calc(-100% - 5px); }
+.mmg-annot--repere .mmg-annot__label[data-at="below"] { translate: -50% 5px; }
+
+/* time: drawn = true / false */
+.mmg-annot[data-annot="off"] .mmg-annot__rule { scale: 0 var(--_s); }
+.mmg-annot[data-annot="off"] :is(.mmg-annot__tick, .mmg-annot__dot, .mmg-annot__label) { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .mmg-annot[data-annot="on"] .mmg-annot__rule { transition: scale .6s var(--ease-out, cubic-bezier(.16, 1, .3, 1)); }
+  .mmg-annot[data-annot="on"] .mmg-annot__dot { transition: opacity .3s var(--ease-ui, cubic-bezier(.28, .11, .32, 1)); }
+  .mmg-annot[data-annot="on"] .mmg-annot__tick { transition: opacity .3s var(--ease-ui, cubic-bezier(.28, .11, .32, 1)) .34s; }
+  .mmg-annot[data-annot="on"] .mmg-annot__label { transition: opacity .45s var(--ease-ui, cubic-bezier(.28, .11, .32, 1)) .45s; }
+  .mmg-annot[data-annot="off"] .mmg-annot__rule { transition: scale .36s var(--ease-in, cubic-bezier(.55, 0, .9, .35)) .08s; }
+  .mmg-annot[data-annot="off"] :is(.mmg-annot__tick, .mmg-annot__dot, .mmg-annot__label) { transition: opacity .2s var(--ease-in, cubic-bezier(.55, 0, .9, .35)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mmg-annot[data-annot] :is(.mmg-annot__rule, .mmg-annot__tick, .mmg-annot__dot, .mmg-annot__label) { transition: opacity .2s linear; }
+  .mmg-annot[data-annot="off"] .mmg-annot__rule { scale: 1 var(--_s); opacity: 0; }
+}
+/* scroll: --annot-p from 0 to 1 */
+.mmg-annot[data-annot="scrub"] { --_p: var(--annot-p, 1); }
+.mmg-annot[data-annot="scrub"] .mmg-annot__rule { scale: clamp(0, var(--_p) / .7, 1) var(--_s); }
+.mmg-annot[data-annot="scrub"] .mmg-annot__dot { opacity: clamp(0, var(--_p) / .15, 1); }
+.mmg-annot[data-annot="scrub"] .mmg-annot__tick { opacity: clamp(0, (var(--_p) - .5) / .2, 1); }
+.mmg-annot[data-annot="scrub"] .mmg-annot__label { opacity: clamp(0, (var(--_p) - .6) / .4, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .mmg-annot[data-annot="scrub"] .mmg-annot__rule { scale: 1 var(--_s); opacity: clamp(0, var(--_p) / .7, 1); }
+}
+
+/* ── À compléter ─────────────────────────────────────────────────────────────────────────── */
+/* an atomic pill (never split mid-phrase); on a narrow column its text wraps inside it. Best used as the value
+   of a fact row (« Raison sociale » then the pill) rather than mid-sentence. */
+.mmg-acompleter {
+  position: relative; display: inline-block; box-sizing: border-box; max-width: 100%; min-height: 28px;
+  padding: 5px 12px; margin-block: 2px; border-radius: 14px; vertical-align: baseline;
+  background: var(--fill); color: var(--text-2); cursor: help; text-wrap: pretty; overflow-wrap: break-word;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.mmg-acompleter--block { display: block; padding: 15px 20px; margin-block: 0; border-radius: calc(var(--r-s) * var(--k, 1)); }
+.mmg-acompleter__p { white-space: nowrap; }
+.mmg-acompleter:hover { background: var(--fill-hover); }
+.mmg-acompleter:focus-visible { outline: 2px solid var(--focus, var(--maison)); outline-offset: 3px; }
+.mmg-acompleter__hint {
+  position: absolute; inset-inline: 0; top: calc(100% + 8px); z-index: 5; display: none;
+  padding: 8px 12px; /* as wide as its pill: it can never push the page sideways */
+  border-radius: calc(var(--r-xs) * var(--k, 1)); background: var(--night-raised); color: var(--on-dark);
+  box-shadow: var(--e2); pointer-events: none; text-align: start; white-space: normal;
+}
+.mmg-acompleter:is(:hover, :focus-visible) > .mmg-acompleter__hint { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .mmg-acompleter { transition: background-color .32s var(--ease-ui, cubic-bezier(.28, .11, .32, 1)); }
+  .mmg-acompleter__hint {
+    opacity: 1; translate: 0 0;
+    transition: opacity .32s var(--ease-ui, cubic-bezier(.28, .11, .32, 1)), translate .32s var(--ease-out, cubic-bezier(.16, 1, .3, 1)), display .32s allow-discrete;
+  }
+  .mmg-acompleter:hover > .mmg-acompleter__hint { transition-delay: .25s; }
+  @starting-style { .mmg-acompleter:is(:hover, :focus-visible) > .mmg-acompleter__hint { opacity: 0; translate: 0 -4px; } }
+}
+
+/* ── Print: ink on white; a missing fact is an empty box ──────────────────────────────────── */
+@media print {
+  .mmg-acompleter { background: none; color: transparent; box-shadow: inset 0 0 0 1px var(--ink); }
+  .mmg-acompleter .mmg-acompleter__hint, .mmg-acompleter:is(:hover, :focus-visible) > .mmg-acompleter__hint { display: none; }
+  .mmg-media { background: none; }
+  .mmg-annot { color: var(--ink); }
+}

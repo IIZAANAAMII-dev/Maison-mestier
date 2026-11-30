@@ -1,171 +1,47 @@
-.press {
-  --press-red: #8e2a23;
-  --press-ivory: #ede6d8;
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  isolation: isolate;
-  background: transparent;
-  color: var(--press-ivory);
-  overscroll-behavior: contain;
-}
-.press:not([open]) { display: none; }
-html:has(.press[open]) { overflow: hidden; }
-.press::backdrop { background: transparent; }
+/* « Le trait » (owner: seuil · direction §4.1, §5.5). Porcelain, one soft light from the upper left, the M in
+   Maison red ink, « Maison Mestier » bottom left, « Passer » bottom right. Nothing else.
+   impression-start.js drives the geometry and the opacities; this file only sets the materials. */
 
-.press-veil, .press-surface, .press-grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+.trait-intro {
+  position: fixed; inset: 0; z-index: var(--z-intro);
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; overflow: hidden;
+  background: transparent; color: var(--ink);
 }
-.press-veil { overflow: hidden; }
-.press-paper, .press-hole { fill: var(--press-red); }
-.press-hole, .press[data-phase="opening"] .press-paper { visibility: hidden; }
-.press-hole { transform-origin: 0 0; transform-box: view-box; }
-.press[data-phase="opening"] .press-hole { visibility: visible; }
+.trait-intro:not([open]) { display: none; }
+.trait-intro::backdrop { background: transparent; }
+.trait-intro:focus, .trait-intro h2:focus { outline: none; }
 
-.press-surface { transition: opacity .21s ease-in-out; }
-.press-surface::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 47% 42%, transparent 32%, #541a1680 112%);
+.trait-stage, .trait-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* the porcelain field: ≤ 4 % lift at the upper left, no texture */
+.trait-light-0 { stop-color: var(--paper); }
+.trait-light-1 { stop-color: var(--porcelain); }
+.trait-light-2 { stop-color: color-mix(in srgb, var(--porcelain) 96%, var(--ink)); }
+
+/* the ink: the pen (2 px on screen while it writes), the solid letter, the 1.25 px rim of the window */
+.trait-pen {
+  fill: none; stroke: var(--maison); stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1 1.2; stroke-dashoffset: 1; opacity: 0;
 }
-.press-light {
-  position: absolute;
-  inset: -22%;
-  will-change: transform;
-  transition: transform .75s cubic-bezier(.17,.75,.22,1);
+.trait-fill { fill: var(--maison); opacity: 0; }
+.trait-rim { fill: none; stroke: var(--maison); stroke-width: 1.25px; vector-effect: non-scaling-stroke; opacity: 0; }
+
+.trait-name {
+  position: absolute; left: var(--margin); bottom: max(30px, calc(env(safe-area-inset-bottom) + 22px));
+  margin: 0; font: 600 15px/1 var(--font-sans, var(--sans)), system-ui, sans-serif; letter-spacing: -.012em; color: var(--ink);
+  opacity: var(--trait-name, 1);
 }
-.press-light::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 49% 43%, #f4936d50, #d7634b20 30%, transparent 62%);
-  animation: press-light-in 1.55s cubic-bezier(.24,.62,.27,1) both;
+.trait-skip {
+  position: absolute; right: var(--margin); bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+  opacity: var(--trait-skip, 0); visibility: hidden;
 }
-.press-grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='142' height='142'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  mix-blend-mode: soft-light;
-  opacity: .27;
-}
-@keyframes press-light-in {
-  from { opacity: .35; transform: translate(-3%, 4%); }
-  to { opacity: 1; transform: translate(0, 0); }
+.trait-intro[data-skip] .trait-skip { visibility: visible; }
+@media (max-width: 767px) {
+  .trait-name { font-size: 14px; }
 }
 
-.press-brand {
-  position: absolute;
-  left: 50%;
-  top: 49%;
-  translate: -50% -46%;
-  width: min(35vw, 40svh, 28rem);
-  display: grid;
-  justify-items: center;
-  gap: clamp(1.45rem, 4svh, 2.65rem);
-  pointer-events: none;
-}
-.press-mark-shift {
-  width: 100%;
-  will-change: transform;
-  transition: transform .58s cubic-bezier(.17,.75,.22,1);
-}
-.press[data-touching] .press-mark-shift, .press[data-touching] .press-light { transition-duration: .29s; }
-.press-logo {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.press-ink-front {
-  animation: press-ink .8s cubic-bezier(.37,.12,.3,1) .06s both;
-}
-@keyframes press-ink {
-  from { transform: translateX(-120px); }
-  to { transform: translateX(3560px); }
-}
-.press-lettering {
-  display: grid;
-  justify-items: center;
-  gap: clamp(.85rem, 2.6svh, 1.35rem);
-  white-space: nowrap;
-  transition: opacity .18s ease-in;
-}
-.press-signature {
-  font: 450 clamp(1.72rem, 2.65vw, 2.6rem)/1.1 var(--serif), Georgia, serif;
-  letter-spacing: -.057em;
-  animation: press-type .8s cubic-bezier(.2,.7,.23,1) .28s both;
-}
-.press-signature i { font-weight: 430; }
-.press-rule {
-  display: block;
-  overflow: hidden;
-  width: clamp(2.6rem, 5.6vw, 5rem);
-  height: 1px;
-  background: #f6e7d33b;
-  animation: press-type .66s cubic-bezier(.2,.7,.23,1) .38s both;
-}
-.press-rule span {
-  display: block;
-  height: 100%;
-  background: var(--press-ivory);
-  transform-origin: left;
-  animation: press-progress 1.1s cubic-bezier(.32,.15,.22,1) both;
-}
-@keyframes press-type { from { opacity: 0; transform: translateY(.34em); } }
-@keyframes press-progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(.94); }
-}
-
-.press-skip {
-  position: absolute;
-  right: max(var(--gutter), calc(env(safe-area-inset-right) + .65rem));
-  bottom: max(clamp(1.1rem, 4.25svh, 3.4rem), calc(env(safe-area-inset-bottom) + .55rem));
-  min-height: 2.75rem;
-  border: 1px solid #f4e2cd59;
-  border-radius: 99px;
-  padding: .48rem 1.15rem;
-  font: 480 .875rem/1 var(--sans), Arial, sans-serif;
-  color: var(--press-ivory);
-  background: #70231d35;
-  transition: color .22s, background .22s, border-color .22s, opacity .18s;
-}
-.press-skip:hover, .press[data-keyboard] .press-skip:focus-visible {
-  background: var(--press-ivory);
-  border-color: var(--press-ivory);
-  color: #70231d;
-}
-.press:not([data-keyboard]) .press-skip:focus { outline: none; }
-
-.press[data-phase] .press-surface, .press[data-phase] .press-lettering { opacity: 0; }
-.press[data-phase] .press-rule span { animation: none; transform: scaleX(1); }
-.press[data-phase="opening"] .press-mark-shift { visibility: hidden; }
-.press[data-phase="opening"] .press-skip { opacity: 0; }
-.press[data-phase="opening"][data-keyboard] .press-skip:focus-visible { opacity: 1; }
-
-@media (max-width: 700px) and (orientation: portrait) {
-  .press-brand {
-    top: 47%;
-    width: min(59vw, 38svh, 21rem);
-    gap: clamp(1.25rem, 3.1svh, 2rem);
-  }
-  .press-light::after {
-    background: radial-gradient(ellipse at 50% 42%, #f4936d55, #d7634b20 37%, transparent 68%);
-  }
-}
-@media (max-height: 470px) and (orientation: landscape) {
-  .press-brand { top: 47%; width: 38svh; gap: .7rem; }
-  .press-signature { font-size: 1.45rem; }
-  .press-lettering { gap: .7rem; }
-}
+/* no script, or the dialog never opened: nothing of this is ever drawn */
 @media (prefers-reduced-motion: reduce) {
-  .press[open] { display: none; }
+  .trait-intro { display: none !important; }
 }

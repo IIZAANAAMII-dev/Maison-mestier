@@ -1,0 +1,114 @@
+// « Une note, pas un mur » · the small consent API (direction §4.11, §6.2). Owner: cahier.
+//
+// The truth today: the site sets no cookie and loads no audience tool. It keeps, in the visitor’s browser,
+// only what makes the visit work (components/consent/storage.ts lists every key, checked against a grep).
+// Two categories:
+//   essentiels  always on (the brief draft, the intro and transition flags, this note’s own memory);
+//   mesure      audience measurement: OFF by default, and NOT INSTALLED (MESURE_INSTALLEE = false).
+//
+//   import { getConsent, onConsentChange, setConsent, openConsent } from "components/consent";
+//   if (getConsent().mesure) loadTool();                     // never true unless the visitor said yes
+//   const off = onConsentChange(c => c.mesure ? loadTool() : unloadTool());
+//   openConsent(button)                                       // opens « Gérer les cookies » (or: data-consent-open)
+//
+// The day an audience tool is added (CNIL):
+//   1. set MESURE_INSTALLEE = true and name the tool in MESURE_OUTIL (the dialog and the card say it);
+//   2. bump CONSENT_VERSION: every earlier answer is void, everyone is asked again with the tool named;
+//   3. load the tool only from onConsentChange / getConsent().mesure === true;
+//   4. update the « Cookies » and « Confidentialité » pages (app/cookies, app/confidentialite).
+// The card then offers « Refuser », « Accepter » and « Personnaliser » at equal weight.
+
+/** True only once an audience-measurement tool is really installed. Today: none. */
+export const MESURE_INSTALLEE = false;
+/** The tool’s name, shown in the dialog once installed (e.g. its product name). */
+export const MESURE_OUTIL: string | null = null;
+/** Bump when the categories or the tools change: earlier answers no longer count. */
+export const CONSENT_VERSION = 1;
+/** localStorage key (direction §4.11). Listed on the « Cookies » page. */
+export const CONSENT_KEY = "mm:note-cookies:v1";
+/** Window events: a change of choice, and the request to open the preferences. */
+export const CONSENT_EVENT = "mm:consent";
+export const CONSENT_OPEN_EVENT = "mm:consent-open";
+
+export type ConsentCategory = "essentiels" | "mesure";
+export type Consent = {
+  /** Always true: what makes the site work. */
+  essentiels: true;
+  /** Audience measurement. False unless the visitor turned it on. */
+  mesure: boolean;
+  /** The visitor has answered (« Compris », a toggle, « Tout refuser » / « Tout accepter »). */
+  decided: boolean;
+  /** ISO date of the last answer, or null. */
+  at: string | null;
+};
+
+type Stored = { v: number; mesure: boolean; at: string };
+
+const DEFAULT: Consent = { essentiels: true, mesure: false, decided: false, at: null };
+// Storage can be off (private mode, a policy): the answer then lives for this page only.
+let memory: Stored | null = null;
+
+function read(): Stored | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(CONSENT_KEY);
+    if (raw) {
+      const data = JSON.parse(raw) as Partial<Stored> | null;
+      if (data && data.v === CONSENT_VERSION && typeof data.at === "string") {
+        return { v: CONSENT_VERSION, mesure: data.mesure === true && MESURE_INSTALLEE, at: data.at };
+      }
+      return null; // an older version: asked again
+    }
+  } catch { /* storage off */ }
+  return memory;
+}
+
+function write(value: Stored) {
+  memory = value;
+  try { window.localStorage.setItem(CONSENT_KEY, JSON.stringify(value)); } catch { /* storage off: memory only */ }
+  window.dispatchEvent(new CustomEvent<Consent>(CONSENT_EVENT, { detail: toConsent(value) }));
+}
+
+const toConsent = (s: Stored | null): Consent =>
+  s ? { essentiels: true, mesure: s.mesure, decided: true, at: s.at } : { ...DEFAULT };
+
+/** The current answer (server render: the default, undecided, nothing on). */
+export function getConsent(): Consent {
+  return toConsent(read());
+}
+
+/** True when a category may run. « essentiels » is always true. */
+export function hasConsent(category: ConsentCategory): boolean {
+  return category === "essentiels" ? true : getConsent().mesure;
+}
+
+/** Record an answer. `mesure` is ignored (stays false) while no tool is installed. */
+export function setConsent(choice: { mesure: boolean }): Consent {
+  const value: Stored = { v: CONSENT_VERSION, mesure: MESURE_INSTALLEE && choice.mesure === true, at: new Date().toISOString() };
+  write(value);
+  return toConsent(value);
+}
+
+/** « Compris » on the note: an answer that keeps the current choice (everything optional stays off). */
+export function acknowledge(): Consent {
+  return setConsent({ mesure: getConsent().mesure });
+}
+
+/** Subscribe to changes (this tab, and other tabs through the storage event). Returns the unsubscribe. */
+export function onConsentChange(fn: (consent: Consent) => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const local = (event: Event) => fn((event as CustomEvent<Consent>).detail ?? getConsent());
+  const other = (event: StorageEvent) => { if (event.key === CONSENT_KEY || event.key === null) fn(getConsent()); };
+  window.addEventListener(CONSENT_EVENT, local);
+  window.addEventListener("storage", other);
+  return () => {
+    window.removeEventListener(CONSENT_EVENT, local);
+    window.removeEventListener("storage", other);
+  };
+}
+
+/** Open « Gérer les cookies ». The dialog grows out of `origin` when given (desktop). */
+export function openConsent(origin?: HTMLElement | null) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(CONSENT_OPEN_EVENT, { detail: { origin: origin ?? null } }));
+}

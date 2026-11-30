@@ -1,0 +1,106 @@
+/* /recherches/ « Trois études. » (owner: finesse-pages · direction §9.3, §4.4). The night gallery as a page.
+   Tokens only; the light is one radial (≤ 6 % lift on night), held in screen space. */
+
+.eh { position: relative; padding-bottom: var(--s-6); }
+/* The warm light: a screen-sized layer stuck to the top of the viewport for the whole room, so it never
+   scrolls with the works (§9.4 « lightStays »). Static; never animated. */
+.eh-light {
+  position: sticky; top: 0; z-index: 0; display: block; height: 100svh; margin-bottom: -100svh;
+  pointer-events: none;
+  background:
+    radial-gradient(64% 58% at 8% -4%, rgb(255 228 200 / .06), transparent 72%),
+    radial-gradient(120% 80% at 50% 120%, rgb(0 0 0 / .18), transparent 60%);
+}
+.eh > :not(.eh-light) { position: relative; z-index: 1; }
+
+/* L’entrée: the title on columns 1–6, the chapeau on 8–12, on the title’s last baseline */
+.eh-head { align-items: end; }
+.eh-crumbs { grid-column: 1 / -1; }
+.eh-title { grid-column: 1 / span 6; }
+.eh-lead { grid-column: 8 / span 5; max-width: 26em; color: var(--text-2); padding-bottom: .1em; }
+
+/* The works: each one hung on its own wall, its cartel beside it (P0), the count’s cap line on the work’s top
+   edge: the label arrives with the work, never a screen after it. */
+/* §9.19: one work per screen (160 px between two works, 96 on phones), 128 px under the opening. */
+.eh-list { margin: var(--s-10) 0 0; padding: 0; list-style: none; display: grid; row-gap: var(--section); }
+.eh-study__grid { align-items: start; }
+.eh-card { display: block; outline: none; -webkit-tap-highlight-color: transparent; }
+.eh-card .media { aspect-ratio: var(--eh-ar, 4 / 3); }
+/* The on-dark rim (§2.3 on dark): a dark photograph keeps its edge on the graphite, as in the home gallery. */
+.eh-card .media::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), inset 0 0 0 1px rgb(255 255 255 / .05);
+}
+@supports (corner-shape: superellipse(1.8)) { .eh-card .media::after { corner-shape: superellipse(1.8); } }
+/* 4:3 works on six columns (≈ 636 × 477 at 1440): the first one hangs whole on the first screen, with air under it. */
+.eh-study--portique .eh-card, .eh-study--empreinte .eh-card { grid-column: 1 / span 6; }
+.eh-study--portique .eh-cartel, .eh-study--empreinte .eh-cartel { grid-column: 8 / span 4; }
+.eh-study--entracte .eh-card { grid-column: 8 / span 5; grid-row: 1; }
+.eh-study--entracte .eh-cartel { grid-column: 1 / span 4; grid-row: 1; }
+
+/* The cartel breathes (§9.19): 16 between its label lines, the sentence 24–32 under them, the action 32–48 under
+   the sentence. */
+.eh-count { color: var(--text-2); text-box: trim-start cap alphabetic; }
+.eh-name { margin-top: var(--s-4); color: var(--on-dark); }
+.eh-disc { margin-top: var(--s-4); line-height: 1.35; color: var(--on-dark); }
+.eh-matter { margin-top: var(--s-4); color: var(--text-2); }
+.eh-intro { margin-top: var(--s-6); max-width: 22em; color: var(--text-2); }
+.eh-go { margin-top: var(--gap-action); }
+
+/* Hover a work: it settles 3 % closer inside its fixed frame; the other two step back (.45) */
+@media (hover: hover) and (pointer: fine) {
+  .eh-study { transition: opacity var(--t-hover) var(--ease-ui); }
+  .eh-list:has(.eh-study :is(.eh-card, .link-go):hover) .eh-study:not(:has(:is(.eh-card, .link-go):hover)) { opacity: .45; }
+  .eh-study:has(.link-go:hover) .mmg-media__img { transform: scale(1.03); }
+}
+.eh-card:active .media { transform: scale(.985); transition: transform var(--t-press) linear; }
+.eh-card:focus-visible .media { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+.eh-honest-wrap { margin-top: var(--section); }
+/* « Les croquis » (placement P6): three sketches on columns 1–3, 5–7 and 9–11, each named under it; the honest
+   line under the row is their caption. Ivory hairlines, no labels, no filter. */
+.eh-croquis {
+  grid-column: 1 / -1; margin: 0; padding: 0; list-style: none;
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
+}
+.eh-croquis__item { grid-column: span 3; min-width: 0; }
+.eh-croquis__item--entracte { grid-column: 5 / span 3; }
+.eh-croquis__item--empreinte { grid-column: 9 / span 3; }
+.eh-croquis__fig { margin: 0; }
+.eh-croquis__nom { margin-top: var(--gap-caption); color: var(--text-2); }
+.eh-honest { grid-column: 1 / span 6; max-width: 30em; color: var(--text-2); margin-top: var(--gap-block); }
+
+/* Tablets */
+@media (max-width: 1023px) {
+  .eh-title { grid-column: 1 / -1; }
+  .eh-lead { grid-column: 1 / span 6; margin-top: var(--gap-title); }
+  .eh-study--portique .eh-card, .eh-study--empreinte .eh-card { grid-column: 1 / span 5; }
+  .eh-study--portique .eh-cartel, .eh-study--empreinte .eh-cartel { grid-column: 6 / span 3; }
+  .eh-study--entracte .eh-card { grid-column: 4 / span 5; }
+  .eh-study--entracte .eh-cartel { grid-column: 1 / span 3; }
+  .eh-honest { grid-column: 1 / -1; }
+  .eh-croquis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .eh-croquis__item, .eh-croquis__item--entracte, .eh-croquis__item--empreinte { grid-column: auto; }
+}
+
+/* Phones: one column, the cartel under each work (a text block 32 px under its image), 4:5 portrait masters */
+@media (max-width: 767px) {
+  .eh-head { display: block; }
+  .eh-lead { margin-top: var(--gap-title); }
+  .eh-study__grid { display: block; }
+  .eh-card .media { aspect-ratio: 4 / 5; }
+  .eh-cartel { margin-top: var(--gap-media); }
+  .eh-name { font-weight: 350; }
+  /* three sketches as one set: 24 px between them (never closer, §9.19), their names 12 px under */
+  .eh-croquis { column-gap: var(--s-5); }
+}
+
+/* Where the colophon simply follows the page (phones, short screens), the night room still lifts off it: its
+   bottom corners round (--r-xl) over the colophon’s top, so graphite never meets porcelain on a straight cut. */
+@media not all and (min-width: 768px) and (min-height: 600px) {
+  main.salle--nuit {
+    border-radius: 0 0 calc(var(--r-xl) * var(--k)) calc(var(--r-xl) * var(--k));
+    margin-bottom: calc(-1 * var(--r-xl) * var(--k));
+  }
+  @supports (corner-shape: superellipse(1.8)) { main.salle--nuit { corner-shape: superellipse(1.8); } }
+}

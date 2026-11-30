@@ -2,7 +2,7 @@
 // reduced motion, where content simply stays visible). Call them inside a
 // gsap.context / useMotion() so they are reverted on unmount.
 import { gsap, ScrollTrigger } from "./gsap";
-import { DUR, EASE, STAGGER, prefersReducedMotion } from "./tokens";
+import { DUR, EASE, STAGGER, isMobile, prefersReducedMotion } from "./tokens";
 import { lineDelays, splitText } from "./split";
 
 type Trigger = boolean | ScrollTrigger.Vars;
@@ -17,35 +17,32 @@ const trigger = (el: Element, st: Trigger | undefined): ScrollTrigger.Vars | und
   return { trigger: el, start: "top 85%", once: true, ...(typeof st === "object" ? st : {}) };
 };
 
-/** Line-mask title reveal: words rise from under their line, line by line. Keeps <i> accents. */
+/** Masked line reveal (direction §2.6 rule 8): words rise from under their line, line by line
+ * (yPercent 150 → 0, 1.1 s mm-out, stagger .08; mobile 1.0 / .07). Never letters: `chars` is ignored. */
 export function revealLines(el: HTMLElement | null, opts: Common & { stagger?: number; duration?: number; chars?: boolean } = {}) {
   if (!el || prefersReducedMotion()) return null;
-  const split = splitText(el, { chars: opts.chars });
-  const targets = opts.chars ? split.chars : split.inners;
-  const delays = lineDelays(split, opts.stagger ?? STAGGER.lines);
-  return gsap.fromTo(targets,
-    { yPercent: 118, rotate: opts.chars ? 0 : 2.5 },
+  const mobile = isMobile();
+  const split = splitText(el);
+  const delays = lineDelays(split, opts.stagger ?? (mobile ? 0.07 : STAGGER.lines));
+  return gsap.fromTo(split.inners,
+    { yPercent: 150, y: 0 },
     {
-      yPercent: 0, rotate: 0,
-      duration: opts.duration ?? DUR.l, ease: EASE.out,
+      yPercent: 0, y: 0, // explicit: a transform left by CSS would otherwise be kept as y px
+      duration: opts.duration ?? (mobile ? 1 : DUR.lines), ease: EASE.out,
       delay: opts.delay ?? 0,
-      stagger: opts.chars ? STAGGER.chars : (i: number) => delays(i),
+      stagger: (i: number) => delays(i),
       scrollTrigger: trigger(el, opts.scrollTrigger),
     });
 }
 
-/** Image wipe: the frame opens with a clip-path, the picture inside settles from a slight zoom. */
+/** Image arrival: the frame rises 32 px and fades in, the picture inside settles from 1.06 (1.2 s mm-out).
+ * The frame keeps its radius (no square clip wipe). `from` and `scale` kept for older call sites. */
 export function revealImage(el: HTMLElement | null, opts: Common & { from?: "bottom" | "top" | "left" | "right" | "center"; scale?: number } = {}) {
   if (!el || prefersReducedMotion()) return null;
-  const from = {
-    bottom: "inset(100% 0% 0% 0%)", top: "inset(0% 0% 100% 0%)",
-    left: "inset(0% 100% 0% 0%)", right: "inset(0% 0% 0% 100%)",
-    center: "inset(18% 18% 18% 18% round 2rem)",
-  }[opts.from ?? "bottom"];
   const media = el.querySelector("img, video, canvas, picture") ?? null;
   const tl = gsap.timeline({ delay: opts.delay ?? 0, scrollTrigger: trigger(el, opts.scrollTrigger) });
-  tl.fromTo(el, { clipPath: from }, { clipPath: "inset(0% 0% 0% 0% round 0rem)", duration: DUR.l * 1.15, ease: EASE.inOut, clearProps: "clipPath" });
-  if (media) tl.fromTo(media, { scale: opts.scale ?? 1.22 }, { scale: 1, duration: DUR.xl, ease: EASE.out, clearProps: "scale,transform" }, 0);
+  tl.fromTo(el, { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, ease: EASE.out, clearProps: "transform,opacity" });
+  if (media) tl.fromTo(media, { scale: opts.scale ?? 1.06 }, { scale: 1, duration: 1.2, ease: EASE.out, clearProps: "scale,transform" }, 0);
   return tl;
 }
 
@@ -55,11 +52,11 @@ export function revealRise(targets: Element | Element[] | NodeListOf<Element> | 
   const list = targets instanceof Element ? [targets] : Array.from(targets);
   if (!list.length) return null;
   return gsap.fromTo(list,
-    { y: opts.y ?? 28, autoAlpha: 0 },
+    { y: opts.y ?? 24, opacity: 0 },
     {
-      y: 0, autoAlpha: 1, duration: DUR.m, ease: EASE.out,
+      y: 0, opacity: 1, duration: DUR.sheet, ease: EASE.out,
       delay: opts.delay ?? 0, stagger: opts.stagger ?? STAGGER.items,
-      clearProps: "transform,opacity,visibility",
+      clearProps: "transform,opacity",
       scrollTrigger: trigger(list[0], opts.scrollTrigger),
     });
 }

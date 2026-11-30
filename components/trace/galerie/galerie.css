@@ -1,0 +1,234 @@
+/* « La galerie des ateliers » v2 (direction §9.16; §9.13, §9.15). Owner: ateliers. Tokens only (globals.css).
+   Two layouts: the world (.gx[data-gx="monde"], set by Galerie.tsx before the first paint of the section: a sticky
+   stage, the ring in the one WebGL world, the copy and the index in a band below it) and the flat strip (the default:
+   no script, reduced motion, no world). Both keep the landing composition of « Replier »: the title left, the door
+   (the stand's last view) right, at the rect the stand film docks into. */
+
+.gx {
+  /* the door: 6 of 12 columns (4 of 8), ≤ 640 px (the 1 280 px pictures at DPR 2), 3:2, centred in the first screen */
+  --gx-door-w: min(640px, calc((100cqw - 2 * var(--margin) - var(--gutter)) / 2));
+  --gx-door-top: max(calc(var(--head) + 24px), calc(50svh - var(--gx-door-w) / 3));
+  /* the band of copy: 12 % of the height stays free under its last line (§9.19: a pinned scene; the cinema bars of the
+     passage never reach it), and its lines keep the house's rhythm (title → text 24, text → action 32) */
+  --gx-band-h: 216px;
+  --gx-foot: max(12svh, calc(var(--safe-b) + 24px));
+  /* an optional hold after the exit (the stage stays pinned while the next chapter rises over the ring): set by the
+     passage's owner together with the next section's negative margin; none by default */
+  --gx-hold: 0px;
+  position: relative; container-type: inline-size;
+  background: var(--porcelain); color: var(--ink);
+}
+/* The night sheet of « Trois études » used to rise over this section (lib/motion recede(): the section stuck by its
+   bottom, scaled and dimmed). « Nos essentiels » now stands between them: stuck there, the ring would stay behind the
+   next chapter and be wiped by its top edge. This section is never the receding one any more (Request to études: the
+   sheet recedes the section just before it). The ring leaves with the scroll, or holds under --gx-hold. */
+.gx[data-recede] { position: relative !important; top: auto !important; transform: none !important; clip-path: none !important; opacity: 1; }
+.gx[data-recede]::after { content: none; }
+/* hash anchors (#ateliers): a jump lands with the section's top at the viewport top (the landing frame) */
+.gx-anchor { position: absolute; left: 0; top: calc(var(--head) + 24px); width: 1px; height: 1px; pointer-events: none; }
+
+/* ── The door and the dock targets (the same rect) ──────────────────────────────────────────────────────── */
+.gx-dock, .gx-door { position: absolute; right: var(--margin); top: var(--gx-door-top); width: var(--gx-door-w); aspect-ratio: 3 / 2; }
+.gx-dock { visibility: hidden; pointer-events: none; }
+.gx-holdp { position: absolute; left: 0; top: 0; width: 1px; height: var(--gx-hold); visibility: hidden; pointer-events: none; }
+.gx-dock--m { display: none; }
+.gx-door {
+  z-index: 3; display: block; overflow: hidden; isolation: isolate; border-radius: var(--r-l);
+  background: var(--ivory); -webkit-tap-highlight-color: transparent;
+}
+.gx-door picture, .gx-door img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
+/* while the stand film folds into it, the door waits (the film draws the same picture at the same rect) */
+.gx-door[data-docking] { opacity: 0; }
+/* once the world draws the ring, the first card is the world's */
+.gx-door[data-away] { visibility: hidden; }
+
+/* ── The stage ───────────────────────────────────────────────────────────────────────────────────────── */
+.gx-track { position: relative; }
+.gx-stage { position: relative; height: 100svh; min-height: 560px; overflow: clip; }
+.gx-canvas { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+
+/* the head: the thread, « Huit ateliers. » and the chapeau; the title's baseline on the door's top edge */
+.gx-head {
+  position: absolute; z-index: 4; left: var(--margin);
+  width: calc(50cqw - var(--margin) - var(--gutter) / 2 - var(--gutter));
+  top: max(calc(var(--head) + 24px), calc(var(--gx-door-top) - 30px - .729 * clamp(44px, 6vw, 88px)));
+}
+.gx-thread { margin: 0 0 12px; color: var(--text-2); }
+.gx-title { margin: 0; }
+.gx-lead { margin: 24px 0 0; max-width: 27em; color: var(--text-2); }
+.gx [data-guard] { transition: opacity var(--t-hover) var(--ease-ui); }
+.gx [data-guard][data-veil] { opacity: 0; transition-duration: .12s; transition-timing-function: var(--ease-in); }
+
+/* ── The band: the front atelier's copy (left half), the index of the eight (right half) ────────────────── */
+.gx-band {
+  position: absolute; z-index: 4; left: var(--margin); right: var(--margin);
+  bottom: var(--gx-foot); height: var(--gx-band-h);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: max(var(--gutter), 48px); align-items: end;
+}
+.gx-rooms { position: relative; align-self: stretch; }
+.gx-room { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: start; }
+.gx-room > * { margin: 0; }
+.gx-room-fam { margin-bottom: var(--s-3); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.gx-room-name { color: var(--ink); text-wrap: balance; }
+.gx-room-line { margin-top: var(--s-5); max-width: 34ch; color: var(--text-2); }
+.gx-room-go { margin-top: var(--s-6); }
+
+.gx-index { display: flex; justify-content: flex-end; gap: var(--s-7); align-self: end; }
+.gx-fam-name { margin: 0 0 var(--s-2); color: var(--text-2); }
+.gx-fam ul { margin: 0; padding: 0; list-style: none; }
+.gx-ix {
+  position: relative; display: inline-flex; align-items: center; min-height: 36px;
+  color: var(--text-2); text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent;
+  transition: color var(--t-hover) var(--ease-ui);
+}
+.gx-ix::before { content: ""; position: absolute; inset: -4px -6px; }   /* ≥ 44 px */
+/* the active name: ink, with a 1 px rule that draws from the left (one at a time: never a rail of underlines) */
+.gx-ix::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 1px; background: currentColor;
+  transform: scaleX(0); transform-origin: left; transition: transform var(--t-ui) var(--ease-out);
+}
+.gx-ix[aria-current="true"] { color: var(--ink); }
+.gx-ix[aria-current="true"]::after { transform: scaleX(1); }
+@media (hover: hover) and (pointer: fine) { .gx-ix:hover { color: var(--ink); } }
+.gx-ix:active { opacity: .7; transition-duration: var(--t-press); }
+.gx-ix:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.gx-chips { display: none; }
+
+/* ── The front card's link (the world places it over the resting card; its picture is what the route flies) ── */
+.gx-hit { position: absolute; z-index: 3; display: none; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.gx-hit[data-on] { display: block; }
+.gx-hit img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; -webkit-user-drag: none; }
+
+/* ═════════════════════ The world (default, §9.13.7) ═════════════════════ */
+.gx[data-gx="monde"] .gx-track { height: calc(100svh + var(--gx-travel-d) + var(--gx-hold)); }
+.gx[data-gx="monde"] .gx-stage { position: sticky; top: 0; min-height: 0; touch-action: pan-y; }
+.gx[data-gx="monde"] .gx-strip { display: none; }
+/* a room is drawn only while it is the front atelier's, or while its lines leave */
+.gx[data-gx="monde"] .gx-room:not([data-on]):not([data-leaving]) { visibility: hidden; }
+.gx[data-gx="monde"] .gx-stage[data-pointing] { cursor: pointer; }
+.gx[data-gx-drag] .gx-stage { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.gx[data-gx-drag] :is(a, button) { pointer-events: none; }
+/* the index arrives once the ring has formed (it stays focusable: Tab on a name brings the ring to it) */
+.gx[data-gx="monde"] .gx-index { opacity: 0; transform: translate3d(0, 8px, 0); transition: opacity var(--t-ui) var(--ease-ui), transform .6s var(--ease-out); }
+.gx[data-gx="monde"] .gx-chips { opacity: 0; transition: opacity var(--t-ui) var(--ease-ui); }
+.gx[data-gx="monde"][data-gx-ring] :is(.gx-index, .gx-chips), .gx[data-gx="monde"] :is(.gx-index, .gx-chips):has(:focus-visible) { opacity: 1; transform: none; }
+
+/* The ring is the subject (§9.20, tablets and desktop): the front atelier's copy stands directly under the front
+   card, centred, its name in the display voice; the index of the eight becomes one quiet line at the foot of the
+   stage, on the baseline of the film's credit line (it comes in as the letterbox leaves). §9.19 gaps: caption → name
+   12, name → line 24, line → pill 32; 12 % of the height stays free under the pill. */
+@media (min-width: 768px) {
+  /* the copy's last line (the pill) keeps 24 px above the letterbox's bottom bar while it leaves (§9.19); the bar's
+     height is the one of passages/cinema.css */
+  .gx[data-gx="monde"] { --gx-band-h: 220px; --gx-foot: max(12svh, calc(clamp(9svh, calc((100svh - 100vw / 2.2) / 2), 11svh) + 24px), calc(var(--safe-b) + 24px)); }
+  .gx[data-gx="monde"] .gx-band { grid-template-columns: minmax(0, 1fr); }
+  .gx[data-gx="monde"] .gx-room { justify-items: center; text-align: center; }
+  .gx[data-gx="monde"] .gx-room-name { font-size: clamp(38px, 4vw, 60px); line-height: 1.04; letter-spacing: -.02em; }
+  .gx[data-gx="monde"] .gx-room-line { margin-top: var(--s-5); max-width: 44ch; }
+  .gx[data-gx="monde"] .gx-room-go { margin-top: 32px; }
+  .gx[data-gx="monde"] .gx-index {
+    --gx-ix-gap: clamp(12px, 1.6vw, 24px);
+    position: absolute; left: 0; right: 0; bottom: calc(5.5svh - 18px - var(--gx-foot));
+    flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 var(--gx-ix-gap);
+  }
+  .gx[data-gx="monde"] .gx-fam { display: flex; align-items: center; gap: 0 var(--gx-ix-gap); }
+  .gx[data-gx="monde"] .gx-fam + .gx-fam::before { content: ""; flex: none; width: 1px; height: 12px; background: var(--line-strong); }
+  .gx[data-gx="monde"] .gx-fam-name { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .gx[data-gx="monde"] .gx-fam ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--gx-ix-gap); }
+  .gx[data-gx="monde"] .gx-ix { font-size: 13px; letter-spacing: 0; }
+  /* the index line lies where the bottom bar's credit line was: it waits until the letterbox has left */
+  .trace-home:has(> .cine[data-on]) .gx[data-gx="monde"] .gx-index { opacity: 0; transform: translate3d(0, 8px, 0); pointer-events: none; }
+}
+
+/* ═════════════════════ The flat strip (no script, reduced motion, no world) ═════════════════════ */
+.gx:not([data-gx="monde"]) :is(.gx-canvas, .gx-rooms, .gx-hit, .gx-chips) { display: none; }
+/* the index under the chapeau, its last row on the door's bottom edge */
+.gx:not([data-gx="monde"]) .gx-band {
+  grid-template-columns: minmax(0, 1fr); right: auto; width: calc(50cqw - var(--margin) - var(--gutter) * 1.5);
+  height: auto; top: auto; bottom: max(0px, calc(100% - var(--gx-door-top) - var(--gx-door-w) / 1.5));
+}
+.gx:not([data-gx="monde"]) .gx-index { justify-content: flex-start; }
+.gx-strip { padding: var(--s-7) 0 var(--section); }
+.gx-strip-list {
+  display: flex; gap: var(--s-8); margin: 0; padding: 8px var(--margin) var(--s-5); list-style: none;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--margin);
+  scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+}
+.gx-pair { flex: none; display: flex; align-items: flex-start; gap: var(--s-5); scroll-snap-align: start; }
+.gx-card { display: grid; gap: 14px; width: clamp(264px, 30vw, 440px); color: var(--ink); text-decoration: none; border-radius: var(--r-l); -webkit-tap-highlight-color: transparent; }
+.gx-card-media { display: block; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--r-l); background: var(--ivory); }
+.gx-card-media picture, .gx-card-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gx-card-cap { display: grid; gap: 4px; padding-right: 8px; }
+.gx-card-line { color: var(--text-2); }
+.gx-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .gx-card-media img { transition: transform .6s var(--ease-out); }
+  .gx-card:hover .gx-card-media img { transform: scale(1.02); }
+}
+/* the drawing beside its photograph: ink on paper (its one accent line stays ink: one red per viewport) */
+.gx-sheet { flex: none; display: block; width: clamp(200px, 21vw, 320px); aspect-ratio: 3 / 2; margin-top: 0; overflow: hidden; border-radius: var(--r-l); background: var(--paper); }
+.gx-sheet img { display: block; width: 100%; height: 100%; object-fit: contain; filter: grayscale(1); }
+
+/* ═════════════════════ Tablets ═════════════════════ */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .gx { --gx-band-h: 204px; }
+  .gx-index { gap: var(--s-5); }
+  /* the index may take two lines here: the copy keeps 32 px above it */
+  .gx[data-gx="monde"] { --gx-band-h: 208px; --gx-foot: max(12svh, 140px, calc(clamp(9svh, calc((100svh - 100vw / 2.2) / 2), 11svh) + 24px)); }
+  .gx[data-gx="monde"] .gx-ix { min-height: 32px; }
+}
+/* short desktop screens: the same rhythm, one step down (the ring keeps its room) */
+@media (min-width: 768px) and (max-height: 760px) {
+  .gx { --gx-band-h: 192px; }
+  .gx[data-gx="monde"] { --gx-band-h: 188px; }
+  .gx-room-name, .gx[data-gx="monde"] .gx-room-name { font-size: 36px; }
+  .gx-room-line, .gx[data-gx="monde"] .gx-room-line { margin-top: var(--s-4); }
+  .gx-room-go, .gx[data-gx="monde"] .gx-room-go { margin-top: var(--s-5); }
+  .gx-ix { min-height: 32px; }
+}
+
+/* a phone on its side (the flat strip, see Galerie.tsx « lowWide »): the stage is taller than the screen there, so the
+   index sits at its foot, clear of the chapeau, instead of on the door's bottom edge */
+@media (min-width: 768px) and (max-height: 520px) {
+  .gx:not([data-gx="monde"]) .gx-band { bottom: 16px; }
+  .gx:not([data-gx="monde"]) .gx-lead { margin-top: var(--s-4); }
+}
+
+/* ═════════════════════ Phones: the ring on top, the copy and the chips in thumb reach ═════════════════════ */
+@media (max-width: 767px) {
+  .gx {
+    --gx-door-w: calc(100cqw - 2 * var(--margin));
+    --gx-door-top: calc(var(--head) + 236px);
+    --gx-band-h: 246px;
+    /* phones: the bars are thin (about 5 % of the height); the chips sit just above them, in thumb reach */
+    --gx-foot: max(calc(5svh + 20px), calc(var(--safe-b) + 16px));
+  }
+  .gx-dock--l { display: none; }
+  .gx-dock--m { display: block; }
+  .gx-head { right: var(--margin); width: auto; top: calc(var(--head) + 28px); }
+  .gx-lead { margin-top: 14px; }
+  .gx-band { grid-template-columns: minmax(0, 1fr); align-items: stretch; grid-template-rows: minmax(0, 1fr) auto; row-gap: var(--s-5); }
+  .gx-index { display: none; }
+  .gx-room-fam { margin-bottom: var(--s-2); }
+  .gx-room-name { font-size: 30px; }
+  .gx-room-line { margin-top: var(--s-3); max-width: none; font-size: 16px; line-height: 1.5; }
+  .gx-room-go { margin-top: var(--s-5); }
+  .gx[data-gx="monde"] .gx-track { height: calc(100svh + var(--gx-travel-m) + var(--gx-hold)); }
+  /* the chips scroll inside the gutters (never a word at the screen's edge), fading at both ends */
+  .gx[data-gx="monde"] .gx-chips {
+    display: flex; gap: 8px; margin: 0; padding: 2px 0 4px;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  }
+  .gx-chips::-webkit-scrollbar { display: none; }
+  .gx-chip { flex: none; height: 44px; border: 0; background: var(--porcelain); font: inherit; font-size: 15px; font-weight: 500; }
+  .gx-chip::before { inset: 0; }
+  .gx-chip[aria-current="true"] { background: var(--ink); color: var(--porcelain); box-shadow: none; }
+  .gx-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .gx:not([data-gx="monde"]) .gx-band { display: none; }
+  .gx-strip-list { gap: var(--s-5); }
+  .gx-pair { flex-direction: column; gap: var(--s-5); }
+  .gx-card { width: min(80vw, 340px); }
+  .gx-sheet { width: min(80vw, 340px); }
+}

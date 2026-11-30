@@ -1,45 +1,71 @@
-// Motion tokens. Mirrors the CSS custom properties declared in app/globals.css
-// (--ease-*, --dur-*, --stagger-*). Use the names, not raw numbers.
+// Motion tokens (direction §2.10, study-transitions §1.1–1.2). CSS twins in app/globals.css
+// (--ease-*, --t-*). Use the names, never raw numbers.
 
-/** CustomEase curves registered by lib/motion/gsap.ts — use them as `ease: "mm-out"`. */
+/** Cubic curves registered as CustomEase by lib/motion/gsap.ts: use them as `ease: "mm-out"`. */
 export const EASE_CURVES = {
-  /** Default arrival: fast start, long silky settle (reveals, image scale-ins). */
+  /** Arrivals, line reveals, flights. */
   "mm-out": "0.16, 1, 0.3, 1",
-  /** Symmetric, weighty: curtains, wipes, pinned scene moves, menu. */
+  /** Hover, colour, small UI. */
+  "mm-ui": "0.28, 0.11, 0.32, 1",
+  /** The intro opening, click-driven covers (V03). */
   "mm-in-out": "0.76, 0, 0.24, 1",
-  /** Leaving: things that go away accelerate out. */
+  /** Every geometry inside a scrubbed scene (clip insets, radius, dock transform, crossfade mapping). */
+  "mm-glide": "0.45, 0, 0.2, 1",
+  /** Departures. */
   "mm-in": "0.55, 0, 0.9, 0.35",
-  /** Gentle, for colour/opacity and small UI. */
-  "mm-soft": "0.22, 0.61, 0.36, 1",
-  /** Lacquer: slight overshoot for seals, stamps, magnetic release. */
-  "mm-press": "0.34, 1.45, 0.64, 1",
+} as const;
+
+/**
+ * Path eases (CustomEase SVG data). mm-sheet: a critically damped spring with a 1–3 % overshoot,
+ * the only overshoot allowed (sheets, cookie card, toasts, dialogs, the segmented thumb).
+ */
+export const EASE_PATHS = {
+  "mm-sheet": "M0,0 C0.12,0.62 0.2,0.96 0.42,1.012 C0.6,1.03 0.78,1 1,1",
 } as const;
 
 export const EASE = {
   out: "mm-out",
+  ui: "mm-ui",
   inOut: "mm-in-out",
+  glide: "mm-glide",
+  sheet: "mm-sheet",
   in: "mm-in",
-  soft: "mm-soft",
-  press: "mm-press",
+  /** A page or a stage receding: a weight being set down. */
+  recede: "power2.inOut",
+  /** A route sheet rising. */
+  rise: "power3.out",
   /** For scrubbed timelines: always linear, the scroll is the ease. */
   scrub: "none",
 } as const;
 
-/** Seconds. */
+/** Seconds (direction §2.10). Leaving is always ≈ 1.4 × faster than arriving: see LEAVE. */
 export const DUR = {
-  xs: 0.2,  // hover colour, focus
-  s: 0.45,  // buttons, small UI, cursor state
-  m: 0.8,   // copy reveals, labels
-  l: 1.1,   // titles (line masks), image wipes
-  xl: 1.6,  // curtains, hero entrances
+  /** Press: .12 s linear, scale .97. */
+  press: 0.12,
+  /** Hover, colour, focus. */
+  hover: 0.32,
+  /** Small UI (tone swap, disclosure, segmented thumb). */
+  ui: 0.45,
+  /** Sheets, dialogs, menu. */
+  sheet: 0.8,
+  /** Masked line reveals (mobile 1.0). */
+  lines: 1.1,
+  /** Page to page (mobile .95). */
+  route: 1.1,
 } as const;
+
+/** Departure speed-up: `tl.timeScale(LEAVE).reverse()`. */
+export const LEAVE = 1.45;
 
 /** Seconds between items. */
 export const STAGGER = {
-  chars: 0.018,
+  /** Masked lines (mobile .07), at most six lines. */
+  lines: 0.08,
+  /** Menu links. */
+  links: 0.045,
+  /** Cards, list rows, contents of a card. */
+  items: 0.05,
   words: 0.04,
-  lines: 0.085,
-  items: 0.07,  // cards, list rows
 } as const;
 
 /** Media queries used everywhere (use with gsap.matchMedia()). */
@@ -47,12 +73,19 @@ export const MQ = {
   motion: "(prefers-reduced-motion: no-preference)",
   reduce: "(prefers-reduced-motion: reduce)",
   fine: "(hover: hover) and (pointer: fine)",
-  mobile: "(max-width: 760px)",
-  tablet: "(max-width: 1024px)",
-  desktop: "(min-width: 1025px)",
+  /** Phones (radius and grid tokens switch at 767). */
+  mobile: "(max-width: 767px)",
+  tablet: "(max-width: 1023px)",
+  desktop: "(min-width: 1024px)",
+  /** Touch-first devices (phones, tablets): native momentum, no cursor label, no magnetism, no drift. */
+  coarse: "(hover: none), (pointer: coarse)",
+  /** Reduced transparency: glass becomes solid. */
+  opaque: "(prefers-reduced-transparency: reduce)",
 } as const;
 
 export const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia(MQ.reduce).matches;
 export const isFinePointer = () =>
   typeof window !== "undefined" && window.matchMedia(MQ.fine).matches;
+export const isMobile = () =>
+  typeof window !== "undefined" && window.matchMedia(MQ.mobile).matches;

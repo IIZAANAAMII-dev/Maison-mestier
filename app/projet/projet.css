@@ -1,0 +1,51 @@
+/* /projet/ (owner: finesse-pages, then resp-pages for the rhythm · direction §9.3, §9.19). The opening; the red
+   room (correspondance.css) rises over it. Tokens only: the spacing is the one scale of §9.19 (--s-*, --gap-*). */
+.pj-entree { position: relative; background: var(--porcelain); }
+/* One full screen: the red room’s edge (its 44 px overlap) peeks at the bottom, so at rest nothing recedes.
+   The title and its plain line sit low, on the threshold of the red room. */
+.pj-entree__grid {
+  min-height: 100svh; align-items: end;
+  grid-template-rows: auto 1fr auto auto;
+  padding-bottom: calc(var(--s-9) + var(--r-xl) * var(--k, 1));
+}
+.pj-crumbs { grid-column: 1 / -1; grid-row: 1; align-self: start; }
+.pj-title { grid-column: 1 / span 6; grid-row: 3; }
+.pj-lead { grid-column: 1 / span 5; grid-row: 4; }
+.pj-entree .pj-lead { margin-top: var(--gap-title); } /* a title and its text: 24 to 32 (over the shared .salle-entree__lead) */
+/* the address is the page's action: --gap-action under the plain line */
+.pj-ecrire { grid-column: 1 / span 5; grid-row: 5; display: grid; justify-items: start; margin-top: var(--gap-action); padding-bottom: 2px; }
+/* the window (page-maison): columns 8–12, 4:5, its foot on the copy’s last line */
+.pj-entree__grid { grid-template-rows: auto 1fr auto auto auto; }
+.pj-window {
+  --r: var(--r-l); grid-column: 8 / span 5; grid-row: 2 / span 4; align-self: end; justify-self: end;
+  position: relative; overflow: hidden; margin: 0; border-radius: var(--r); background: var(--porcelain);
+  height: clamp(380px, calc(100svh - var(--head) - 200px), 680px); max-width: 100%; aspect-ratio: 4 / 5; isolation: isolate;
+}
+.pj-window__plane { position: absolute; inset: 0; display: block; }
+.pj-window__plane picture { display: contents; }
+.pj-plate { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 47%; color: transparent; }
+.pj-ecrire__label { color: var(--text-2); }
+.pj-ecrire__mail { margin-top: var(--s-2); font-size: 17px; line-height: 1.4; color: var(--ink); }
+.pj-ecrire__copy { margin-top: var(--s-4); }
+/* the stand in axonometry (placement P5): phones only; desktop and tablets keep the « trait » window */
+.pj-axo { display: none; }
+.pj-axo .dessin { display: block; }
+/* at a phone's width the values hide (the library keeps 12 px labels), so their dimension lines go too: the stand alone */
+.pj-axo .d-cote { visibility: hidden; }
+
+@media (max-width: 1023px) {
+  .pj-title, .pj-lead, .pj-ecrire { grid-column: 1 / span 4; }
+  .pj-window { grid-column: 5 / -1; }
+}
+/* phones turned: the copy alone (the window would be taller than the screen) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .pj-window { display: none; }
+  .pj-title, .pj-lead, .pj-ecrire { grid-column: 1 / span 6; }
+}
+@media (max-width: 767px) {
+  .pj-entree__grid { display: flex; flex-direction: column; align-items: stretch; }
+  /* the drawing keeps its quiet zone: --gap-media (32) under the breadcrumb, --s-8 (48) over the title */
+  .pj-axo { display: block; margin: var(--gap-media) 0 auto; width: 100%; }
+  .pj-title { margin-top: var(--s-8); }
+  .pj-window { display: none; }
+}

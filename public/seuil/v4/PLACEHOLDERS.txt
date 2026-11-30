@@ -1,0 +1,17 @@
+No placeholder in this folder, and none is shown on the site.
+Every plate, frame and json here is rendered or measured by art/lookdev (make.py, sequence.mjs,
+annotations.mjs) from components/trace/hero/stand-v4.ts. Re-running those scripts replaces the files
+in place, with the same names (set OUT=<folder> to stage a delivery before it goes live).
+
+- Four light keys: rouge, aube, matin, jour (fond + sujet, -l and -p). rouge and aube are hue-locked (plates.py hue).
+- replier/ and replier.json: « Le stand tourne », a 34° turntable of the stand as sujet frames on alpha, cropped
+  to replier.json `crop` (fond pixels); 64 frames landscape, 44 portrait.
+- laque-l / laque-p: the lacquer mask of the portique at rest (the scroll-driven sheen of the hero).
+- avant-l: the champagne handrail (P+2.5), true disc defocus, desktop only.
+- dock-l / dock-m: the landing view of the turned stand (3:2), shown by the ateliers window; dock-xl is the cover
+  of the « Stands de salon » atelier page.
+- Look « photographié » (stand-photo pass, 30 Nov): every plate, the turn frames, the docks, the poster and the
+  laboratoire stills are re-rendered with shadowed ambient light (sky dome and floor bounce: occlusion and contact
+  shadows), a 5 m key softbox, a warm card, a thin rim, travertine/plaster/brass micro-detail, a lens focused on the
+  counter and the house grade (stand-v4 TONE_GLSL). Frame 0 of the turn is cut from jour-sujet itself (plates.py
+  crop0). trait-*, laque-* and annotations-* are unchanged (same geometry, same camera).

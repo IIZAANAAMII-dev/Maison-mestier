@@ -8,6 +8,10 @@
 import { gsap, ScrollTrigger } from "./gsap";
 import { EASE, MQ } from "./tokens";
 
+// The depth engine is imported lazily to avoid an import cycle (depth reads the scroll state).
+let arrive: ((direction: 1 | -1, duration?: number) => void) | null = null;
+export function registerArrival(fn: (direction: 1 | -1, duration?: number) => void) { arrive = fn; }
+
 type Listener = (state: ScrollState) => void;
 export type ScrollState = {
   /** Current scroll top in px. */
@@ -27,10 +31,22 @@ export type ScrollToOptions = {
   duration?: number;
   /** Jump without animation. */
   immediate?: boolean;
+  /**
+   * « La coupe franche » (direction §5.2 H15). "auto" (default): a glide up to two screens; beyond, a veil of
+   * the destination’s ground (porcelain, night or red) fades in (.35 s), the page jumps, every scrub snaps
+   * (mm:cut) and the planes settle. true forces the cut, false always glides.
+   */
+  cut?: boolean | "auto";
+  /** Focus the target element once there (default true for elements). */
+  focus?: boolean;
   onComplete?: () => void;
 };
 
-const LERP = 9.5; // higher = snappier wheel
+// Wheel smoothing rate per second, dt-based so 60 Hz and 120 Hz feel identical.
+// A mouse wheel gets the buttery rate; trackpads (small, high-frequency deltas, already smoothed
+// by the OS) get a much faster one so their inertia is never smoothed twice.
+const LERP_WHEEL = 7;
+const LERP_PAD = 17;
 const listeners = new Set<Listener>();
 let enabled = false;
 let installed = false;
@@ -43,6 +59,9 @@ let velocity = 0;
 let direction: 1 | -1 | 0 = 0;
 let tween: gsap.core.Tween | null = null;
 let written = -1;
+let lerp = LERP_WHEEL;
+let lastWheel = 0;
+let fineStream = 0;
 
 const maxScroll = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 const clamp = (v: number) => Math.min(maxScroll(), Math.max(0, v));
@@ -51,10 +70,12 @@ const write = (y: number) => {
   window.scrollTo({ top: y, left: 0, behavior: "instant" as ScrollBehavior });
 };
 
+/** Content that must not collide with the chrome starts at --head + 24 (direction §2.5). */
 function headerOffset() {
-  const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--head")) || 4.5;
+  const raw = getComputedStyle(document.documentElement).getPropertyValue("--head").trim();
+  const n = parseFloat(raw) || 72;
   const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return -(head * root + 8);
+  return -((raw.endsWith("rem") ? n * root : n) + 24);
 }
 
 function emit() {
@@ -67,7 +88,7 @@ function emit() {
 function tick(_time: number, deltaMs: number) {
   const dt = Math.min(deltaMs, 64) / 1000;
   if (wheeling && !locked) {
-    const k = 1 - Math.exp(-LERP * dt);
+    const k = 1 - Math.exp(-lerp * dt);
     current += (target - current) * k;
     if (Math.abs(target - current) < 0.35) {
       current = target;
@@ -109,6 +130,12 @@ function onWheel(event: WheelEvent) {
   if (Math.abs(event.deltaX) > Math.abs(dy)) return; // horizontal galleries stay native
   if (scrollableParent(event.target, dy)) return;
   event.preventDefault();
+  // Trackpad heuristic: a dense stream of small pixel deltas.
+  const now = performance.now();
+  const dense = now - lastWheel < 45 && event.deltaMode === 0 && Math.abs(dy) < 60;
+  fineStream = dense ? Math.min(fineStream + 1, 6) : Math.max(fineStream - 2, 0);
+  lerp = fineStream >= 3 ? LERP_PAD : LERP_WHEEL;
+  lastWheel = now;
   tween?.kill();
   tween = null;
   if (!wheeling) current = target = window.scrollY;
@@ -142,6 +169,16 @@ export function initSmoothScroll() {
   fine.addEventListener("change", configure);
   window.addEventListener("wheel", onWheel, { passive: false });
   window.addEventListener("scroll", onNativeScroll, { passive: true });
+  // A key that scrolls (Tab to a control below, arrows, Page, Space, Home, End): the native scroll wins on that
+  // frame; the smoother never eases against it, so a focused control is never left off-screen.
+  window.addEventListener("keydown", event => {
+    if (!wheeling && !tween) return;
+    if (!/^(Tab|ArrowUp|ArrowDown|PageUp|PageDown|Home|End| |Spacebar)$/.test(event.key)) return;
+    tween?.kill();
+    tween = null;
+    wheeling = false;
+    current = target = window.scrollY;
+  }, { capture: true });
   window.addEventListener("resize", () => { target = clamp(target); }, { passive: true });
   gsap.ticker.add(tick);
 }
@@ -162,36 +199,121 @@ export const getScroll = (): ScrollState => {
   return { y, velocity, direction, progress: max ? y / max : 0 };
 };
 
+function focusTarget(el: Element | null) {
+  if (!(el instanceof HTMLElement)) return;
+  if (!el.matches("a[href],button,input,textarea,select,[tabindex]")) el.setAttribute("tabindex", "-1");
+  el.focus({ preventScroll: true });
+}
+
+function emitCut(to: number) {
+  window.dispatchEvent(new CustomEvent("mm:cut", { detail: { to } }));
+}
+
+let veil: HTMLDivElement | null = null;
+function getVeil() {
+  if (!veil) {
+    veil = document.createElement("div");
+    veil.className = "mm-veil";
+    veil.setAttribute("aria-hidden", "true");
+    document.body.append(veil);
+  }
+  return veil;
+}
+
+/** The ground the visitor lands on (direction §5.2 H15): porcelain, night or red, from the nearest data-hour. */
+function groundOf(el: Element | null, destination: number): "jour" | "nuit" | "laque" {
+  let ground = el?.closest("[data-hour]")?.getAttribute("data-hour") ?? null;
+  if (!ground) {
+    // The last section root whose top is above the destination.
+    let best = -Infinity;
+    document.querySelectorAll<HTMLElement>("body [data-hour]").forEach(root => {
+      const top = root.getBoundingClientRect().top + window.scrollY;
+      if (top <= destination + 1 && top > best) { best = top; ground = root.getAttribute("data-hour"); }
+    });
+  }
+  return ground === "nuit" ? "nuit" : ground === "laque" ? "laque" : "jour";
+}
+
 /**
- * Animated scroll to an element, a selector ("#ateliers"), or a number.
- * Respects reduced motion (jumps) and leaves the header room by default.
+ * Where an element sits in the document flow. A section that receded under a later sheet is sticky (stuck at its
+ * bottom) and scaled, and a depth plane is translated: both report where they are drawn, not where they live.
+ * Their sticky offset and transform are lifted for one synchronous measure (no frame is painted in between).
+ */
+function flowTop(el: Element) {
+  const saved: [HTMLElement, string][] = [];
+  for (let n = el instanceof HTMLElement ? el : el.parentElement; n && n !== document.body; n = n.parentElement) {
+    const cs = getComputedStyle(n);
+    const sticky = cs.position === "sticky";
+    if (!sticky && cs.transform === "none") continue;
+    saved.push([n, n.style.cssText]);
+    if (sticky) { n.style.position = "relative"; n.style.top = "auto"; n.style.bottom = "auto"; }
+    n.style.transform = "none";
+  }
+  const top = el.getBoundingClientRect().top + window.scrollY;
+  for (let i = saved.length - 1; i >= 0; i--) saved[i][0].style.cssText = saved[i][1];
+  return top;
+}
+
+/**
+ * Scroll to an element, a selector ("#ateliers"), or a number.
+ * Respects reduced motion (jumps), leaves the header room by default, and cuts through long distances.
  */
 export function scrollToTarget(to: Element | string | number, options: ScrollToOptions = {}) {
   if (typeof window === "undefined") return;
   const el = typeof to === "string" ? document.querySelector(to) : to instanceof Element ? to : null;
   if (typeof to !== "number" && !el) return;
-  const offset = options.offset ?? (el ? headerOffset() : 0);
-  const destination = clamp((el ? el.getBoundingClientRect().top + window.scrollY : (to as number)) + offset);
+  // A home section root (a full-bleed sheet: « Trois études », the red room) lands on its own top edge, never
+  // with a sliver of the section it covered left under the header; other targets leave the header room.
+  const offset = options.offset ?? (el ? (el.matches("[data-section]") ? 0 : headerOffset()) : 0);
+  const destination = clamp((el ? flowTop(el) : (to as number)) + offset);
+  const shouldFocus = options.focus ?? Boolean(el);
   tween?.kill();
+  tween = null;
   wheeling = false;
   const reduce = !window.matchMedia(MQ.motion).matches;
+  const distance = Math.abs(destination - window.scrollY);
+  const finish = () => { if (shouldFocus) focusTarget(el); options.onComplete?.(); };
+
   if (options.immediate || reduce) {
     write(destination);
     current = target = destination;
     ScrollTrigger.update();
-    options.onComplete?.();
+    if (distance > window.innerHeight) emitCut(destination);
+    finish();
     return;
   }
-  const distance = Math.abs(destination - window.scrollY);
-  const duration = options.duration ?? Math.min(1.8, Math.max(0.9, distance / 2600));
+
+  const cut = options.cut ?? "auto";
+  if (cut === true || (cut === "auto" && distance > window.innerHeight * 2)) {
+    const v = getVeil();
+    v.dataset.ground = groundOf(el, destination);
+    gsap.killTweensOf(v);
+    gsap.timeline()
+      .set(v, { display: "block" })
+      .fromTo(v, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: EASE.in })
+      .add(() => {
+        write(destination);
+        current = target = destination;
+        ScrollTrigger.update();
+        emitCut(destination);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          arrive?.(1);
+          gsap.to(v, { autoAlpha: 0, duration: 0.45, ease: EASE.out, onComplete: () => { v.style.display = "none"; } });
+          finish();
+        }));
+      });
+    return;
+  }
+
+  const duration = options.duration ?? Math.min(1.4, Math.max(0.9, distance / 2400));
   const proxy = { y: window.scrollY };
   tween = gsap.to(proxy, {
     y: destination, duration, ease: EASE.inOut,
     onUpdate: () => { current = target = proxy.y; write(proxy.y); },
-    onComplete: () => { tween = null; options.onComplete?.(); },
+    onComplete: () => { tween = null; finish(); },
     onInterrupt: () => { tween = null; },
   });
-  // A user wheel/touch interrupts the programmatic scroll.
+  // A user touch interrupts the programmatic scroll.
   const cancel = () => { tween?.kill(); tween = null; };
   window.addEventListener("touchstart", cancel, { once: true, passive: true });
 }
@@ -202,7 +324,11 @@ export function lockScroll() {
   tween?.kill();
   tween = null;
   wheeling = false;
-  if (typeof document !== "undefined") document.documentElement.setAttribute("data-scroll-locked", "");
+  if (typeof document !== "undefined" && locked === 1) {
+    // A classic (space-taking) scrollbar keeps its gutter while locked, so the page never jumps sideways.
+    const html = document.documentElement;
+    html.setAttribute("data-scroll-locked", window.innerWidth - html.clientWidth > 0 ? "gutter" : "");
+  }
 }
 export function unlockScroll() {
   locked = Math.max(0, locked - 1);

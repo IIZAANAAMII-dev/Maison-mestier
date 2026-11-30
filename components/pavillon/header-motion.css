@@ -1,226 +1,506 @@
-/* Masthead — hides on the way down, returns on the way up, takes the tone of the
-   surface beneath it (sections opt in with data-header="dark" | "light").
-   Full-screen lacquer menu on phones and tablets. */
+/* ════════════════════════════════════════════════════════════════════
+   The header (direction §4.8) and the menu « Le sommaire » (§4.9).
+   components/pavillon/Header.tsx · owner: chrome. Tokens only (app/globals.css).
+   ════════════════════════════════════════════════════════════════════ */
 
-.trace-header {
-  --mast-ink: var(--ink);
-  --mast-surface: var(--paper);
-  --mast-glass: color-mix(in srgb, var(--paper) 88%, transparent);
-  --mast-line: color-mix(in srgb, var(--ink) 9%, transparent);
-  position: fixed; z-index: var(--z-header); inset: 0 0 auto;
-  height: var(--head); padding: 0 var(--gutter);
-  display: flex; align-items: center; justify-content: space-between; gap: 1.4rem;
-  color: var(--mast-ink);
+/* ── Header ───────────────────────────────────────────────────────── */
+.mm-head {
+  /* the glass of the capsules: glass-thin on day (default), glass-red on lacquer, glass-dark on night */
+  --hc: var(--ink);
+  --g-bg: color-mix(in srgb, var(--paper) 52%, transparent);
+  --g-hi: color-mix(in srgb, var(--paper) 62%, transparent);
+  --g-rim: color-mix(in srgb, var(--ink) 7%, transparent);
+  --g-bf: blur(16px) saturate(170%);
+  --g-drop: 1;
+  --focus: var(--maison);
+  position: fixed; z-index: var(--z-header); top: 0; left: 0; right: 0;
+  height: calc(var(--head) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) max(var(--margin), env(safe-area-inset-right, 0px)) 0 max(var(--margin), env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; justify-content: space-between;
+  color: var(--hc);
   pointer-events: none;
-  transition: transform .7s var(--ease-out), color .35s var(--ease-soft);
+  transition: color var(--t-ui) var(--ease-ui), opacity .4s var(--ease-out), transform .5s var(--ease-sheet);
 }
-.trace-header[data-lacquer],
-body:has(#seuil[data-sequence-tone="film"]) .trace-header:not([data-scrolled-past]) {
-  --mast-ink: var(--ivory);
-  --mast-surface: var(--lacquer-deep);
-  --mast-glass: color-mix(in srgb, #3a1611 84%, transparent);
-  --mast-line: #fff4e51f;
+.mm-head[data-tone="light"] { --hc: var(--on-dark); --focus: var(--on-dark); }
+.mm-head[data-tone="light"][data-glass="laque"] { --hc: var(--on-red); }
+.mm-head[data-glass="laque"] {
+  --g-bg: color-mix(in srgb, var(--on-red) 12%, transparent);
+  --g-hi: color-mix(in srgb, var(--on-red) 20%, transparent);
+  --g-rim: color-mix(in srgb, var(--on-red) 12%, transparent);
+  --g-bf: blur(20px) saturate(140%);
+  --g-drop: 0;
 }
-.trace-header[data-hidden] { transform: translateY(-102%); }
-.trace-header > *, .trace-header a, .trace-header button { pointer-events: auto; }
+.mm-head[data-glass="nuit"] {
+  --g-bg: color-mix(in srgb, var(--night-raised) 58%, transparent);
+  --g-hi: color-mix(in srgb, var(--on-dark) 11%, transparent);
+  --g-rim: color-mix(in srgb, var(--on-dark) 8%, transparent);
+  --g-bf: blur(24px) saturate(150%);
+  --g-drop: 0;
+}
+/* Forced tones swap on the exact frame (forceHeaderTone / forceHeaderGround): no tween. */
+.mm-head[data-instant], .mm-head[data-instant] *, .mm-head[data-instant] *::before, .mm-head[data-instant] *::after { transition-duration: 0s; }
 
-/* Glass bar: invisible at the very top, frosted paper (or lacquer) with a hairline once scrolled.
-   Phones: the same glass as a floating pill, inset from the edges. */
-.trace-header::before {
-  content: ""; position: absolute; z-index: -1; inset: 0;
-  background: var(--mast-glass);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
-  border-bottom: 1px solid var(--mast-line);
-  opacity: 0;
-  transition: opacity .45s var(--ease-soft), background-color .35s var(--ease-soft), border-color .35s var(--ease-soft);
-}
-.trace-header[data-scrolled]:not([data-opening])::before { opacity: 1; }
-/* The film stage (home, until the paper takes over): a soft shade instead of the bar. */
-body:has(#seuil[data-sequence-tone="film"]) .trace-header:not([data-scrolled-past])::before {
-  opacity: 1; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
-  inset: 0 0 -40%; border-radius: 0;
-  background: linear-gradient(to bottom, #1d1310b3 0%, #1d131066 55%, #1d131000 100%);
-}
-/* Hidden masthead: no band, no shade is left behind at the top of the screen. */
-.trace-header[data-hidden]::before { opacity: 0 !important; transition-duration: .25s; }
-.trace-header[data-hidden] { pointer-events: none; }
+/* The intro owns the first seconds: the header arrives after the door opens (§5.5, 2.20 → 2.60 s). */
+html[data-intro="playing"] .mm-head { opacity: 0; transform: translateY(-8px); visibility: hidden; transition: none; }
+html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
 
-/* Brand */
-.trace-brand { display: inline-flex; align-items: center; gap: .6rem; min-height: 2.75rem; color: inherit; }
-.brand-mark { position: relative; display: block; width: clamp(2rem, 2.6vw, 2.75rem); aspect-ratio: 45 / 37; }
-.brand-mark img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .35s var(--ease-soft); }
-.brand-ivory { opacity: 0; }
-.trace-header[data-lacquer] .brand-ivory,
-body:has(#seuil[data-sequence-tone="film"]) .trace-header:not([data-scrolled-past]) .brand-ivory,
-.site-menu .brand-ivory { opacity: 1; }
-.trace-header[data-lacquer] .brand-ink,
-body:has(#seuil[data-sequence-tone="film"]) .trace-header:not([data-scrolled-past]) .brand-ink,
-.site-menu .brand-ink { opacity: 0; }
-.brand-name { font: 400 clamp(1.45rem, 1.9vw, 2rem)/.9 var(--serif), Georgia, serif; letter-spacing: -.06em; white-space: nowrap; }
-.brand-name i { font-weight: 400; }
+/* Glass: the capsule itself paints the glass (background + backdrop), so it is the ancestor of every word it
+   carries; ::before holds the fixed rim and highlight, ::after the e1 drop (day only). Colours crossfade. */
+.mm-head__capsule {
+  background-color: var(--g-bg);
+  -webkit-backdrop-filter: var(--g-bf); backdrop-filter: var(--g-bf);
+}
+.mm-head__capsule::before, .mm-head__brand::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 1px 0 var(--g-hi), inset 0 0 0 1px var(--g-rim);
+}
+.mm-head__capsule::after, .mm-head__brand::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 5%, transparent), var(--e1);
+  opacity: var(--g-drop);
+  transition: opacity var(--t-ui) var(--ease-ui);
+}
 
-/* Desktop navigation */
-.header-tools { display: flex; align-items: center; gap: clamp(1.2rem, 2.6vw, 3rem); }
-.trace-nav { display: flex; align-items: center; gap: clamp(1.1rem, 2.2vw, 2.6rem); }
-.trace-nav a {
-  position: relative; display: inline-flex; align-items: center; min-height: 2.75rem;
-  font: 500 .9rem/1 var(--sans), sans-serif; letter-spacing: -.005em;
+/* Left: the M (28 px, rewrites itself on hover) and « Maison Mestier » (Inter 600 17). The link is the M’s
+   44 px capsule: no glass at the top of a page (the hero is calm there), its own glass after 40 px. */
+.mm-head__brand {
+  position: relative; pointer-events: auto; isolation: isolate; flex: none;
+  display: grid; place-items: center; width: 44px; height: 44px; margin-left: -4px; border-radius: var(--r-pill);
+  color: inherit; -webkit-tap-highlight-color: transparent;
+  background-color: transparent;
+  transition: transform var(--t-press) linear;
 }
-.trace-nav a::before {
-  content: ""; position: absolute; left: -.85rem; top: 50%; width: .34rem; height: .34rem; margin-top: -.17rem;
-  border-radius: 50%; background: var(--lacquer-bright); transform: scale(0);
-  transition: transform .5s var(--ease-press);
+/* The M’s glass: a layer under the rim, faded by opacity (the blur itself never animates, §9.10). */
+.mm-head__glass {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-color: var(--g-bg); -webkit-backdrop-filter: var(--g-bf); backdrop-filter: var(--g-bf);
+  opacity: 0; transition: opacity var(--t-hover) var(--ease-ui), background-color var(--t-ui) var(--ease-ui);
 }
-.trace-header[data-lacquer] .trace-nav a::before { background: var(--brass-light); }
-.trace-nav a[aria-current]::before { transform: scale(1); }
+.mm-head__brand::before, .mm-head__brand::after { opacity: 0; transition: opacity var(--t-hover) var(--ease-ui); }
+.mm-head__m { display: block; flex: none; transform-origin: 50% 54%; transition: transform var(--t-ui) var(--ease-out); }
+.mm-head__word {
+  position: absolute; left: 52px; top: 50%; margin-top: -.5em;
+  font-family: var(--font-sans); font-size: 17px; line-height: 1; font-weight: 600; letter-spacing: -.015em; white-space: nowrap;
+  transition: opacity var(--t-hover) var(--ease-ui), transform var(--t-hover) var(--ease-ui), visibility 0s linear 0s;
+}
+/* After 40 px (and while the menu is open): the wordmark steps back (−8 px, fades), the M takes its own capsule. */
+:is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__glass { opacity: 1; }
+:is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__brand::before { opacity: 1; }
+:is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__brand::after { opacity: var(--g-drop); }
+:is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__m { transform: scale(.84); }
+:is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__word { opacity: 0; transform: translateX(-8px); visibility: hidden; transition-delay: 0s, 0s, var(--t-hover); }
+@media (hover: hover) and (pointer: fine) {
+  .mm-head[data-scrolled] .mm-head__brand:hover .mm-head__glass { background-color: color-mix(in srgb, currentColor 7%, var(--g-bg)); }
+}
+.mm-head__brand:active { transform: scale(.97); }
+.mm-head__brand:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
-.header-contact {
-  display: inline-flex; align-items: center; justify-content: center; gap: .65rem;
-  min-height: 2.9rem; padding: .8rem 1.25rem; border-radius: 999px;
-  background: var(--mast-ink); color: var(--mast-surface);
-  font: 560 .9rem/1 var(--sans), sans-serif; white-space: nowrap;
-  transition: background-color .35s var(--ease-soft), color .35s var(--ease-soft);
+/* Right: one capsule « Écrire | Menu » (44 px, 40 on phones). */
+.mm-head__capsule {
+  position: relative; pointer-events: auto; isolation: isolate;
+  display: flex; align-items: center; height: 44px; padding: 0 4px; border-radius: var(--r-pill);
+  /* no visibility transition on the way back: focus returns on that frame */
+  transition: opacity .3s var(--ease-ui), background-color var(--t-ui) var(--ease-ui);
 }
-.header-contact:is(:hover, :focus-visible) { background: var(--lacquer); color: var(--ivory); }
-.trace-header[data-lacquer] .header-contact:is(:hover, :focus-visible) { background: var(--brass-light); color: var(--lacquer-deep); }
-.header-contact .action-pearl { background: var(--cachet); }
+.mm-head__capsule:has(.mm-head__item:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.mm-head__item {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 14px; border-radius: var(--r-pill);
+  font-family: var(--font-sans); font-size: 15px; line-height: 1; font-weight: 500; letter-spacing: -.01em; white-space: nowrap;
+  color: inherit; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--t-hover) var(--ease-ui), transform var(--t-press) linear;
+}
+.mm-head__item::before { content: ""; position: absolute; inset: -4px -2px; border-radius: inherit; } /* ≥ 44 px target */
+.mm-head__item:focus-visible { outline: none; background-color: color-mix(in srgb, currentColor 8%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  .mm-head__item:hover { background-color: color-mix(in srgb, currentColor 8%, transparent); }
+}
+.mm-head__item:active { transform: scale(.97); }
+.mm-head__menu { padding-right: 11px; gap: 6px; }
+.mm-head__menu .mmg-icon { width: 20px; height: 20px; }
+.mm-head__sep { width: 1px; height: 16px; background: currentColor; opacity: .16; flex: none; }
 
-/* Menu toggle / close */
-.header-menu-toggle, .header-menu-close {
-  display: none; align-items: center; justify-content: center; gap: .6rem;
-  min-height: 3rem; min-width: 3rem; padding: .5rem 1.05rem;
-  border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
-  background: color-mix(in srgb, var(--mast-surface) 55%, transparent);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  color: inherit; font: 560 .85rem/1 var(--sans), sans-serif; cursor: pointer;
-}
-.header-menu-glyph { position: relative; display: inline-block; flex: none; width: 1.05rem; height: .7rem; }
-.header-menu-glyph::before, .header-menu-glyph::after {
-  content: ""; position: absolute; left: 0; right: 0; height: 1.5px; border-radius: 2px; background: currentColor;
-  transition: transform .5s var(--ease-out);
-}
-.header-menu-glyph::before { top: 0; }
-.header-menu-glyph::after { bottom: 0; right: 30%; }
-.header-menu-toggle:is(:hover, :focus-visible) .header-menu-glyph::after { transform: scaleX(1.43); transform-origin: left; }
-.header-menu-close .header-menu-glyph::before { top: 50%; transform: rotate(45deg); }
-.header-menu-close .header-menu-glyph::after { bottom: auto; top: 50%; right: 0; transform: rotate(-45deg); }
-.header-menu-close:is(:hover, :focus-visible) .header-menu-glyph::before { transform: rotate(135deg); }
-.header-menu-close:is(:hover, :focus-visible) .header-menu-glyph::after { transform: rotate(45deg); }
+/* While the menu is open: the capsule is under the sheet; the M stays in its own capsule (never bare text over
+   the dimmed page). */
+.mm-head[data-menu] .mm-head__capsule { opacity: 0; visibility: hidden; transition: opacity .2s var(--ease-ui), visibility 0s linear .2s; }
 
-/* Full-screen menu */
-html[data-header-menu-open] { overflow: hidden; overscroll-behavior: none; }
-html[data-header-menu-open] body { overflow: hidden; }
-.site-menu {
-  position: fixed; inset: 0; width: 100%; height: 100vh; height: 100dvh; max-width: none; max-height: none;
-  margin: 0; padding: 0; border: 0; background: transparent; color: var(--ivory);
-  overflow: hidden;
-}
-.site-menu::backdrop { background: transparent; }
-.menu-sheet {
-  height: 100%; overflow-y: auto; overscroll-behavior: contain;
-  display: grid; grid-template-rows: auto 1fr auto;
-  padding: env(safe-area-inset-top) max(var(--gutter), env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
-  background:
-    radial-gradient(ellipse 80% 55% at 85% 0%, #7d2c1e 0%, transparent 70%),
-    radial-gradient(ellipse 70% 50% at 0% 100%, #3d130d 0%, transparent 70%),
-    var(--lacquer-deep);
-}
-.menu-masthead { display: flex; align-items: center; justify-content: space-between; min-height: var(--head); color: var(--ivory); }
-.site-menu .header-menu-close {
-  display: inline-flex; color: var(--ivory); background: #fff4e510; border-color: #fff4e540;
-}
-.menu-links { align-self: center; padding-block: clamp(1rem, 4dvh, 3rem); }
-.menu-links ol { margin: 0; padding: 0; list-style: none; }
-.menu-links li { position: relative; }
-.menu-links li::before, .menu-links li:last-child::after {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--rule-dark);
-  transform-origin: 0 50%; transform: scaleX(var(--rule, 1));
-}
-.menu-links li:last-child::after { top: auto; bottom: 0; }
-.menu-links a {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  min-height: clamp(3.6rem, 10.5dvh, 6.5rem); padding-block: .35rem; color: var(--ivory);
-}
-.menu-line { display: block; overflow: clip; padding: 0 .7em .12em 0; margin: 0 -.7em -.12em 0; }
-.menu-line-inner { display: flex; align-items: flex-start; gap: clamp(.7rem, 2.5vw, 1.4rem); will-change: transform; }
-.menu-index { padding-top: .5em; font: italic 400 clamp(.85rem, 2.6vw, 1.05rem)/1 var(--serif), Georgia, serif; color: var(--brass-light); }
-.menu-title {
-  font: 400 clamp(2.5rem, 10.6vw, 5.4rem)/1 var(--serif), Georgia, serif; letter-spacing: -.035em;
-  transition: color .35s var(--ease-soft), transform .6s var(--ease-out);
-}
-.menu-note { flex: none; max-width: 11rem; text-align: right; font: 450 .82rem/1.25 var(--sans), sans-serif; color: #fff4e5a6; }
-.menu-links a[aria-current] .menu-title { font-style: italic; color: var(--brass-light); }
-@media (hover: hover) {
-  .menu-links a:is(:hover, :focus-visible) .menu-title { color: var(--brass-light); transform: translateX(.16em); font-style: italic; }
-  .menu-links ol:has(a:hover) a:not(:hover) .menu-title { opacity: .45; }
-  .menu-title { transition: color .35s var(--ease-soft), transform .6s var(--ease-out), opacity .45s var(--ease-soft); }
-}
-.menu-links a:focus-visible .menu-title { color: var(--brass-light); transform: translateX(.16em); }
 
-/* Thumbnails in the rows (phones), a large preview beside the list (wide screens). */
-.menu-thumb {
-  flex: none; width: 2.9rem; height: 3.6rem; object-fit: cover; border-radius: .45rem;
-  background: #fff4e514; box-shadow: 0 0 0 1px #fff4e526;
+@media (max-width: 767px) {
+  .mm-head__capsule { height: 40px; }
+  .mm-head__item { height: 32px; }
+  .mm-head__item::before { inset: -6px -4px; }
+  .mm-head__write, .mm-head__sep { display: none; }
+  .mm-head__brand { width: 40px; height: 40px; margin-left: -2px; }
+  .mm-head[data-menu] { opacity: 0; visibility: hidden; transition: opacity .3s var(--ease-ui), visibility 0s linear .3s; }
 }
-.menu-preview { display: none; }
-@media (min-width: 900px) {
-  .menu-sheet { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: clamp(2rem, 6vw, 7rem); }
-  .menu-masthead, .menu-foot { grid-column: 1 / -1; }
-  .menu-links { grid-column: 1; }
-  .menu-thumb { display: none; }
-  .menu-preview {
-    grid-column: 2; grid-row: 2; align-self: center; display: block; position: relative; margin: 0;
-    aspect-ratio: 4 / 5; max-height: 68dvh; width: 100%; justify-self: end;
-    border-radius: 1.5rem; overflow: hidden; background: #2a1a15;
-    box-shadow: 0 2.5rem 5rem -2rem #0008;
+
+/* Reduced transparency and no backdrop-filter: solid capsules (§2.4). */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mm-head { --g-bg: color-mix(in srgb, var(--paper) 96%, transparent); }
+  .mm-head[data-glass="laque"] { --g-bg: color-mix(in srgb, var(--maison-deep) 96%, transparent); }
+  .mm-head[data-glass="nuit"] { --g-bg: color-mix(in srgb, var(--night-raised) 96%, transparent); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mm-head { --g-bf: none; --g-bg: var(--paper); }
+  .mm-head[data-glass="laque"] { --g-bf: none; --g-bg: var(--maison-deep); }
+  .mm-head[data-glass="nuit"] { --g-bf: none; --g-bg: var(--night-raised); }
+}
+
+
+/* ── Each capsule reads the surface right under it (HeaderClient: a large paper field in the red room, a dark
+   card on porcelain): that capsule alone takes the glass and the ink of that surface, in .45 s. ── */
+.mm-head__capsule, .mm-head__brand { color: var(--hc); }
+:is(.mm-head__capsule, .mm-head__brand)[data-surface="jour"] {
+  --hc: var(--ink); --focus: var(--maison);
+  --g-bg: color-mix(in srgb, var(--paper) 84%, transparent);
+  --g-hi: color-mix(in srgb, var(--paper) 62%, transparent);
+  --g-rim: color-mix(in srgb, var(--ink) 7%, transparent);
+  --g-bf: blur(16px) saturate(170%); --g-drop: 1;
+}
+:is(.mm-head__capsule, .mm-head__brand)[data-surface="nuit"] {
+  --hc: var(--on-dark); --focus: var(--on-dark);
+  --g-bg: color-mix(in srgb, var(--night-raised) 84%, transparent);
+  --g-hi: color-mix(in srgb, var(--on-dark) 11%, transparent);
+  --g-rim: color-mix(in srgb, var(--on-dark) 8%, transparent);
+  --g-bf: blur(24px) saturate(150%); --g-drop: 0;
+}
+.mm-head__capsule { transition: opacity .3s var(--ease-ui), background-color var(--t-ui) var(--ease-ui), color var(--t-ui) var(--ease-ui); }
+
+/* Glass floors: the porcelain glass is a little denser than glass-thin (.64), so a statement passing under a
+   capsule reads as light through frosted glass, never as letters through the label. */
+/* Floors (§9.10 #5, calibration L2): porcelain glass .78, night .72; on lacquer a smoked floor of --maison-deep .72,
+   so ivory keeps ≥ 5 : 1 even over a paper field and the capsule never reads as a second red thing. */
+.mm-head { --g-bg: color-mix(in srgb, var(--paper) 78%, transparent); }
+.mm-head[data-glass="laque"] { --g-bg: color-mix(in srgb, var(--maison-deep) 72%, transparent); --g-hi: color-mix(in srgb, var(--on-red) 18%, transparent); }
+.mm-head[data-glass="nuit"] { --g-bg: color-mix(in srgb, var(--night-raised) 72%, transparent); }
+
+/* Phones: denser capsules, and the header steps away while you read down the page; it returns on the way up
+   with the sheet’s 1–3 % settle. Never while the menu, a route or the focus needs it (HeaderClient). */
+@media (max-width: 767px) {
+  .mm-head { --g-bg: color-mix(in srgb, var(--paper) 86%, transparent); }
+  .mm-head[data-glass="nuit"] { --g-bg: color-mix(in srgb, var(--night-raised) 84%, transparent); }
+  .mm-head[data-glass="laque"] { --g-bg: color-mix(in srgb, var(--maison-deep) 78%, transparent); }
+}
+/* Every device (§9.10 #5): the header steps aside while you read down and returns on the way up with the sheet’s
+   1–3 % settle (.5 s mm-sheet, base transition). Out: .42 s mm-in. Transform only. */
+.mm-head[data-away]:not([data-menu]) {
+  transform: translate3d(0, calc(-100% - 16px), 0);
+  transition-duration: var(--t-ui), .4s, .42s; transition-timing-function: var(--ease-ui), var(--ease-out), var(--ease-in);
+}
+@media (prefers-reduced-motion: reduce) { .mm-head[data-away] { transform: none !important; } }
+
+/* The glass answers the hand (§9.9): a soft highlight that follows the pointer inside the capsule (HeaderClient
+   eases it 120 ms); pressed, it dims; on touch it blooms where the finger lands and fades. Opacity and transform. */
+.mm-glint { position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden; pointer-events: none;
+  opacity: 0; transition: opacity var(--t-hover) var(--ease-ui); }
+.mm-glint > i { position: absolute; left: 0; top: 0; width: 160px; height: 160px; margin: -80px 0 0 -80px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / var(--glint, .1)), transparent); will-change: transform; }
+.mm-glint[data-on] { opacity: 1; }
+.mm-glint[data-press] { opacity: .45; transition-duration: var(--t-press); }
+.mm-head[data-glass="jour"] .mm-glint, [data-surface="jour"] > .mm-glint { --glint: .55; }
+.mm-head__brand > .mm-glint { z-index: -1; }
+.mm-head:not([data-scrolled], [data-menu]) .mm-head__brand > .mm-glint { display: none; } /* no glass yet, no glint */
+.mm-head__item { z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .mm-glint { display: none; } }
+
+/* The M signs every arrival (HeaderClient, after a page route): the pen rewrites it once. */
+@media (prefers-reduced-motion: no-preference) {
+  .mm-head__brand[data-sign] .mmg-m__pen { animation: mmg-pen .9s var(--ease-in-out) both; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   The menu « La fenêtre » (§9.1). Desktop: a glass sheet min(1180px, 84vw) grown out of the « Menu » capsule;
+   left the rooms and the sub-index, right the 4:5 window. Compact (tablets, short screens): the sheet narrows,
+   the 5:3 window sits on top. Phones: the iOS sheet from the bottom (M04).
+   ════════════════════════════════════════════════════════════════════ */
+/* The night veil over the receded page (under the header, so the M stays legible over it). */
+.mm-sommaire-veil { position: fixed; inset: 0; z-index: calc(var(--z-header) - 1); background: var(--night); opacity: 0; }
+
+.mm-sommaire {
+  --sw: min(1180px, 84vw);
+  --room: min(clamp(40px, 4.4vw, 64px), 6.4vh); /* capped a little under 6.6vh: the sub-index keeps ≥ 48 px under the rooms (§9.19) */
+  --subs-gap: clamp(20px, 3.6vh, 40px);
+  position: fixed; inset: 0; z-index: var(--z-menu); pointer-events: none;
+}
+.mm-sommaire__sheet { position: absolute; inset: 0; }
+/* The glass: a full-frame layer clipped to the sheet; it grows out of the capsule and, for the cahier, grows to
+   the whole frame and becomes the cover (V03). glass-thick with a gentle saturation (no pink from the studio). */
+.mm-sommaire__bg {
+  position: absolute; inset: 0; pointer-events: auto;
+  background-color: color-mix(in srgb, var(--paper) 90%, transparent);
+  -webkit-backdrop-filter: blur(32px) saturate(115%); backdrop-filter: blur(32px) saturate(115%);
+  clip-path: inset(12px 12px 12px calc(100% - 12px - var(--sw)) round 34px);
+  transition: background-color var(--t-ui) var(--ease-ui);
+}
+.mm-sommaire[data-covering] .mm-sommaire__bg { background-color: var(--paper); }
+.mm-sommaire__shade { /* e3, faded in once the sheet has landed (never an animated shadow) */
+  position: absolute; top: 12px; right: 12px; bottom: 12px; width: var(--sw); border-radius: 34px; pointer-events: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent), var(--e3);
+}
+.mm-sommaire__panel {
+  position: absolute; top: 12px; right: 12px; bottom: 12px; width: var(--sw);
+  pointer-events: auto; color: var(--ink);
+  display: grid; grid-template-rows: 44px minmax(0, 1fr) auto; row-gap: clamp(24px, 3.2vh, 32px);
+  padding: 24px 56px 24px;
+}
+
+/* Head: « Où voulez-vous aller ? » on the left, « Fermer » on the right (desktop); the M and the name (phones). */
+.mm-sommaire__head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-width: 0; }
+.mm-sommaire__grab, .mm-sommaire__brand { display: none; }
+.mm-search {
+  position: relative; display: flex; align-items: center; width: min(360px, 48%); height: 44px; border-radius: var(--r-pill);
+  background: var(--fill); color: var(--ink);
+  transition: background-color var(--t-hover) var(--ease-ui), box-shadow var(--t-hover) var(--ease-ui);
+}
+@media (hover: hover) and (pointer: fine) { .mm-search:hover { background: var(--fill-hover); } }
+.mm-search:focus-within { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 4px rgb(142 42 35 / .14); }
+.mm-search__input {
+  flex: 1; min-width: 0; height: 100%; border: 0; background: none; padding: 0 0 0 20px; margin: 0; outline: none;
+  font-family: var(--font-sans); font-size: 15px; line-height: 1; font-weight: 500; letter-spacing: -.01em; color: var(--ink);
+  -webkit-appearance: none; appearance: none; border-radius: var(--r-pill);
+}
+.mm-search__input::placeholder { color: var(--text-3); opacity: 1; }
+.mm-search__input::-webkit-search-cancel-button, .mm-search__input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+.mm-search__kbd {
+  flex: none; display: inline-flex; align-items: center; height: 28px; margin-right: 8px; padding: 0 10px; border-radius: var(--r-pill);
+  color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line); font-variant-numeric: tabular-nums;
+  transition: opacity var(--t-hover) var(--ease-ui);
+}
+.mm-search:focus-within .mm-search__kbd { opacity: 0; }
+.mm-sommaire__close {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px 0 18px; border-radius: var(--r-pill);
+  background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent), var(--e1);
+  font-family: var(--font-sans); font-size: 15px; line-height: 1; font-weight: 500; letter-spacing: -.01em;
+  transition: background-color var(--t-hover) var(--ease-ui), transform var(--t-press) linear;
+}
+.mm-sommaire__close .mmg-icon { width: 20px; height: 20px; transition: transform var(--t-hover) var(--ease-ui); }
+@media (hover: hover) and (pointer: fine) {
+  .mm-sommaire__close:hover { background: color-mix(in srgb, var(--ink) 5%, var(--paper)); }
+  .mm-sommaire__close:hover .mmg-icon { transform: rotate(90deg); }
+}
+.mm-sommaire__close:active { transform: scale(.97); }
+
+/* Body: the rooms and their sub-index on the left, the window on the right. */
+.mm-sommaire__scroll { min-height: 0; display: grid; }
+.mm-fen__body { display: grid; grid-template-columns: minmax(0, 1fr) var(--ww, 480px); column-gap: var(--gap-cols-media); min-height: 0; }
+.mm-fen__nav { position: relative; min-width: 0; container-type: inline-size; }
+.mm-fen__rooms, .mm-rooms { position: relative; }
+.mm-rooms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.mm-room { display: block; }
+.mm-room__link {
+  display: inline-flex; font-size: var(--room); color: color-mix(in srgb, var(--ink) 55%, transparent);
+  border-radius: 10px; transition: color var(--t-hover) var(--ease-ui); -webkit-tap-highlight-color: transparent;
+}
+.mm-room[data-current] > .mm-room__link { color: var(--ink); }
+.mm-rooms[data-hot] .mm-room__link { color: color-mix(in srgb, var(--ink) 45%, transparent); }
+.mm-rooms[data-hot] .mm-room[data-hot] > .mm-room__link { color: var(--ink); }
+.mm-room__link:focus-visible { outline-offset: 4px; }
+/* Masked lines: room for the accents above and the descenders below; nothing is ever cut mid-letter. */
+.mm-sommaire__mask { display: block; overflow: clip; padding: .06em .12em .16em 0; margin: -.06em -.12em -.16em 0; }
+.mm-sommaire__line { display: inline-flex; align-items: center; }
+.mm-sommaire__dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--maison); margin: .14em 0 0 .28em; transition: opacity var(--t-hover) var(--ease-ui); }
+/* The lacquer in the window is the viewport’s one red thing: the dot steps back while it shows. */
+.mm-sommaire[data-red] .mm-room .mm-sommaire__dot { opacity: 0; }
+.mm-room__disclose { display: none; }
+
+/* The sub-index of the room in the window, under the rooms. Each room carries its own (so the keyboard meets it
+   right after its room); only the one in the window is visible. */
+.mm-sub, .mm-results { position: absolute; top: var(--subs-top, calc(100% + var(--subs-gap))); left: 0; width: 100%; visibility: hidden; }
+.mm-room[data-on] > .mm-sub { visibility: visible; }
+.mm-sommaire[data-query] .mm-room > .mm-sub { visibility: hidden; }
+.mm-sommaire[data-query] .mm-results { visibility: visible; }
+.mm-sub__title { margin: 0 0 var(--s-2); color: var(--text-2); }
+.mm-sub__rows, .mm-sub__fam ul { list-style: none; margin: 0; padding: 0; }
+.mm-sub__rows--cols { display: grid; grid-template-rows: repeat(4, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 32px; }
+.mm-sub__fams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; }
+@container (max-width: 640px) {
+  .mm-sub__fams { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
+  .mm-sub__fam:first-child { grid-row: span 2; }
+}
+.mm-row {
+  position: relative; display: flex; align-items: center; gap: 6px; height: 34px; max-width: 100%; width: max-content;
+  color: color-mix(in srgb, var(--ink) 72%, transparent); border-radius: 8px;
+  transition: color var(--t-hover) var(--ease-ui); -webkit-tap-highlight-color: transparent;
+}
+.mm-row__label { min-width: 0; white-space: nowrap; }
+.mm-row__suite { flex: none; opacity: 0; transform: translateX(-3px); color: var(--text-2);
+  transition: opacity var(--t-hover) var(--ease-ui), transform var(--t-hover) var(--ease-ui); }
+.mm-sub:has(.mm-row[data-hot]) .mm-row, .mm-results .mm-row { color: color-mix(in srgb, var(--ink) 45%, transparent); }
+.mm-sub:has(.mm-row[data-hot]) .mm-row[data-hot], .mm-results .mm-row[data-hot], .mm-sub .mm-row[aria-current], .mm-sub .mm-row:focus-visible { color: var(--ink); }
+.mm-row[data-hot] .mm-row__suite, .mm-row:focus-visible .mm-row__suite { opacity: 1; transform: none; }
+/* « Vous êtes ici »: a 2 px ink bar hanging in the margin (the sheet’s red stays on the room). */
+.mm-row[aria-current]::before { content: ""; position: absolute; left: -14px; top: 50%; width: 2px; height: 16px; margin-top: -8px; border-radius: 1px; background: currentColor; }
+.mm-row--two { flex-direction: column; align-items: flex-start; justify-content: center; height: 52px; gap: 4px; }
+.mm-row__line, .mm-row__kind { color: var(--text-2); }
+.mm-row--result { width: 100%; justify-content: space-between; cursor: pointer; }
+.mm-sub__note { max-width: 380px; margin: 0 0 var(--clear); color: var(--text-2); line-height: 1.45; }
+.mm-results__empty { max-width: 440px; }
+/* Searching is « Écouter » (§9.14): when a query is typed, a row of the survey's points is swept once by a scan line
+   in the air above the results (1.4 s, mm-ui); with no result the points stay sparse and still (an empty state is
+   points, never an icon). Desktop only: the phone sheet has no search. */
+.mm-results::before {
+  content: ""; position: absolute; left: -12px; top: calc(var(--subs-gap) / -2 - 3.5px); width: min(100%, 280px); height: 7px;
+  color: var(--text-3); background: var(--points-rang); opacity: 0; pointer-events: none;
+  -webkit-mask-image: var(--points-fondu); mask-image: var(--points-fondu);
+}
+.mm-sommaire[data-query] .mm-results::before { opacity: .9; }
+.mm-sommaire[data-query] .mm-results:has(.mm-results__empty)::before { background: var(--points-epars); opacity: .7; }
+@media (prefers-reduced-motion: no-preference) {
+  .mm-sommaire[data-query] .mm-results::before { animation: mm-balayage 1.4s var(--ease-ui) both; }
+}
+
+/* The window (4:5 on desktop): P0, it never moves; inside it the floors and their planes (fenetre.ts). */
+/* the caption sits 14 px under the window (§9.19: 12 to 16; HeaderClient sizes the window with this 14) */
+.mm-fen__fig { margin: 0; display: flex; flex-direction: column; gap: 14px; align-self: start; min-width: 0; }
+.mm-win {
+  --r: var(--r-l);
+  position: relative; width: var(--ww, 480px); height: var(--wh, 600px); overflow: hidden; isolation: isolate;
+  border-radius: calc(var(--r-l) * var(--k)); background: var(--night);
+}
+@supports (corner-shape: superellipse(1.8)) { .mm-win { corner-shape: superellipse(1.8); } }
+.mm-win__cam { position: absolute; inset: 0; }
+.mf-floor { position: absolute; inset: 0; visibility: hidden; will-change: transform; }
+.mf-floor__in { position: absolute; inset: 0; overflow: hidden; background: var(--night); }
+.mf-floor__sh { position: absolute; inset: 0; box-shadow: var(--e-sheet); opacity: 0; pointer-events: none; }
+.mf-floor__veil { position: absolute; inset: 0; z-index: 5; background: var(--night); opacity: 0; pointer-events: none; }
+.mf-grp { position: absolute; inset: 0; }
+.mf-plane { position: absolute; display: block; margin: 0; will-change: transform; transform-origin: 50% 50%; }
+.mf-plane img { display: block; width: 100%; height: 100%; }
+.mf-plane--laque > .lacquer { display: block; position: absolute; inset: 0; }
+.mf-plane--m { height: auto; }
+/* The §9.17 reveal (components/global/FenetrePoints.tsx): one canvas over the floors. A floor that appears is first
+   its survey (points in its own colours on the night), then the wave passes in the points and the matter develops. */
+.mm-win__points { position: absolute; inset: 0; z-index: 40; width: 100%; height: 100%; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .mm-win__points { display: none; } }
+.mm-fen__cap { min-height: 18px; margin: 0; color: var(--text-2); }
+.mm-fen__cap b { color: var(--ink); font-weight: 600; }
+
+/* The flight: the window opens to full bleed and becomes the cover of the route (above the sheet). */
+.mm-fen-flight { position: fixed; inset: 0; z-index: calc(var(--z-menu) + 1); overflow: hidden; pointer-events: none; will-change: transform; }
+.mm-fen-flight[hidden] { display: none; }
+.mf-flight__plate { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
+
+/* Foot: the one action, the address, the cahier. */
+.mm-sommaire__foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--clear);
+  padding-top: var(--clear); border-top: 1px solid var(--line);
+}
+.mm-sommaire__write { flex: none; }
+.mm-sommaire__mail {
+  display: inline-flex; align-items: center; min-height: 44px; color: var(--text-2);
+  text-decoration: underline 1px; text-underline-offset: .24em; text-decoration-color: transparent;
+  transition: color var(--t-hover) var(--ease-ui), text-decoration-color var(--t-hover) var(--ease-ui); border-radius: 6px;
+}
+@media (hover: hover) and (pointer: fine) { .mm-sommaire__mail:hover { color: var(--ink); text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); } }
+.mm-sommaire__legal { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0 0 0 auto; padding: 0; list-style: none; }
+.mm-sommaire__legal a {
+  display: inline-flex; align-items: center; min-height: 44px; color: var(--text-2); border-radius: 6px;
+  text-decoration: underline 1px; text-underline-offset: .24em; text-decoration-color: transparent;
+  transition: color var(--t-hover) var(--ease-ui), text-decoration-color var(--t-hover) var(--ease-ui);
+}
+@media (hover: hover) and (pointer: fine) { .mm-sommaire__legal a:hover { color: var(--ink); text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); } }
+.mm-sommaire__legal a[aria-current] { color: var(--ink); }
+
+/* Short desktop screens (a 13-inch laptop with its browser bars, 620 to 780 px tall): the rooms step down and the
+   sub-index tightens, so the eight ateliers never reach the foot's hairline (§9.19: nothing touches). */
+@media (min-width: 1100px) and (min-height: 620px) and (max-height: 779px) {
+  .mm-sommaire { --room: clamp(30px, 5.3vh, 44px); }
+  .mm-row { height: 28px; }
+  .mm-row--two { height: 44px; gap: 2px; }
+  .mm-sub__fams { row-gap: var(--s-2); }
+}
+
+/* ── Compact (tablets, short or narrow screens): the 5:3 window on top, the rooms, « Les ateliers » as a
+   disclosure (two columns), no search. ── */
+@media not all and (min-width: 1100px) and (min-height: 620px) {
+  .mm-sommaire { --sw: min(560px, calc(100vw - 24px)); --room: 40px; }
+  .mm-sommaire__panel { padding: 20px 32px 24px; row-gap: 16px; }
+  .mm-search { display: none; }
+  .mm-sommaire__brand {
+    display: inline-flex; align-items: center; gap: 10px; min-width: 0;
+    font-family: var(--font-sans); font-size: 17px; line-height: 1; font-weight: 600; letter-spacing: -.015em; white-space: nowrap;
   }
-  .menu-preview img {
-    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-    clip-path: inset(100% 0 0 0); scale: 1.12;
-    transition: clip-path .9s var(--ease-in-out), scale 1.4s var(--ease-out);
+  .mm-sommaire__m { flex: none; color: var(--ink-brand); }
+  .mm-sommaire__scroll { display: block; overflow-y: auto; overscroll-behavior: contain; margin: 0 -32px; padding: 0 32px; scrollbar-width: none; }
+  .mm-sommaire__scroll::-webkit-scrollbar { display: none; }
+  .mm-fen__body { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--s-4); }
+  .mm-fen__fig { gap: var(--s-3); align-self: stretch; }
+  .mm-win { width: 100%; height: auto; aspect-ratio: 5 / 3; max-height: 30vh; }
+  .mm-rooms { align-items: stretch; }
+  .mm-room { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; box-shadow: inset 0 -1px 0 var(--line); }
+  .mm-room__link { display: flex; align-items: center; width: 100%; min-height: 56px; padding: 6px 0; }
+  .mm-room__link > .mm-sommaire__mask { flex: 1; }
+  .mm-room__disclose {
+    display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--r-pill);
+    background: var(--fill); color: var(--ink); transition: background-color var(--t-hover) var(--ease-ui), transform var(--t-press) linear;
   }
-  .menu-preview img[data-active] { clip-path: inset(0); scale: 1; z-index: 1; }
-  .menu-preview figcaption {
-    position: absolute; z-index: 2; left: 1.25rem; bottom: 1.1rem; right: 1.25rem; margin: 0;
-    font: 500 .85rem/1.3 var(--sans), sans-serif; color: var(--ivory);
-    text-shadow: 0 1px 12px #0009;
-  }
-  .menu-preview figcaption i { font: italic 400 1.1rem/1 var(--serif), Georgia, serif; color: var(--brass-light); margin-right: .4rem; }
+  .mm-room__disclose:active { transform: scale(.97); background: var(--fill-hover); }
+  .mm-room > .mm-sub { position: static; grid-column: 1 / -1; width: auto; display: none; visibility: visible; }
+  .mm-room > .mm-sub[data-open] { display: block; padding: 2px 0 16px; }
+  .mm-sommaire[data-query] .mm-room > .mm-sub[data-open] { visibility: visible; }
+  .mm-sub__fams { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+  .mm-sub__fam:first-child { grid-row: span 2; }
+  .mm-row { height: 44px; width: 100%; }
+  .mm-row__suite { display: none; }
+  .mm-results { display: none; }
+  /* Press: the row goes to ink at once (touch has no hover). */
+  .mm-room__link:active, .mm-row:active { color: var(--ink); transition-duration: 0s; }
+  .mm-room:has(> .mm-room__link:active) { background: linear-gradient(var(--fill), var(--fill)); }
 }
-.menu-links a:active .menu-title { color: var(--brass-light); }
-.site-menu a:focus-visible, .site-menu button:focus-visible { outline: 2px solid var(--brass-light); outline-offset: 4px; }
-.menu-foot { display: grid; gap: .9rem; justify-items: start; padding-top: 1rem; }
-.menu-project {
-  display: inline-flex; align-items: center; gap: .7rem; min-height: 3.25rem; padding: .95rem 1.5rem; border-radius: 999px;
-  background: var(--paper-light); color: var(--lacquer-deep); font: 600 1rem/1 var(--sans), sans-serif;
-}
-.menu-project .action-pearl { background: var(--cachet); }
-.menu-project:active { scale: .97; }
-.menu-mail { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .95rem; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; color: #fff4e5d9; }
-.menu-sign { font: 600 .68rem/1.4 var(--sans), sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #fff4e573; }
-@media (max-width: 520px) { .menu-note { display: none; } }
-@media (min-width: 521px) { .menu-foot { grid-template-columns: auto 1fr; align-items: center; column-gap: 1.5rem; } .menu-sign { grid-column: 1 / -1; } }
-
-/* Breakpoints */
-/* The menu (with the laboratory and the repérages) is reachable at every width. */
-.header-menu-toggle { display: inline-flex; }
-@media (max-width: 1100px) { .trace-nav { display: none; } }
-@media (max-width: 860px) {
-  .header-contact { display: none; }
-  .trace-header { gap: .75rem; }
-  /* Floating glass pill on phones once scrolled. */
-  .trace-header::before { inset: .45rem .5rem; border: 1px solid var(--mast-line); border-radius: 999px; }
-  .trace-header .header-menu-toggle { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-@media (max-width: 380px) {
-  .brand-name { font-size: 1.3rem; }
-  .header-menu-toggle .toggle-label { display: none; }
-  .header-menu-toggle { padding-inline: .9rem; }
+/* Short landscape phones: no window, the rooms in two columns, the whole sheet scrolls (the foot unpinned). */
+@media (max-height: 500px) and (max-width: 1099px) {
+  .mm-fen__fig { display: none; }
+  .mm-sommaire__panel { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .mm-sommaire__head { height: 44px; margin-bottom: 8px; }
+  .mm-sommaire__scroll { overflow: visible; }
+  .mm-rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  .mm-room[data-key="ateliers"]:has(> .mm-sub[data-open]) { grid-column: 1 / -1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* No sliding: the masthead simply steps aside (no motion) when it would cover the content. */
-  .trace-header { transition: none; }
-  .trace-header[data-hidden] { transform: none; opacity: 0; visibility: hidden; }
+/* Phones (M04): an iOS sheet from the bottom, solid paper, a grabber; the M and « Maison Mestier » at its head,
+   the 5:3 window on top, rooms at 32 px with hairlines, the action in the thumb zone. */
+@media (max-width: 767px) {
+  .mm-sommaire { --room: 32px; }
+  .mm-sommaire__bg {
+    bottom: -48px; /* the sheet’s 1–3 % settle never shows a strip of night under it */
+    background-color: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none;
+    clip-path: inset(var(--sheet-top, 12svh) 0 0 0 round 32px 32px 0 0);
+  }
+  .mm-sommaire__shade { top: var(--sheet-top, 12svh); left: 0; right: 0; bottom: -48px; width: auto; border-radius: 32px 32px 0 0; box-shadow: var(--e-sheet); }
+  .mm-sommaire__panel {
+    top: auto; left: 0; right: 0; bottom: 0; width: auto;
+    height: min(calc(100svh - 44px - env(safe-area-inset-top, 0px)), 780px);
+    grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 0;
+    padding: 0 var(--margin) calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .mm-sommaire__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 8px 0 var(--s-4); touch-action: none; }
+  .mm-sommaire__grab { display: block; grid-column: 1 / -1; justify-self: center; width: 36px; height: 5px; border-radius: 3px; background: var(--line-strong); margin-bottom: 9px; }
+  .mm-sommaire__close { height: 40px; background: var(--fill); box-shadow: none; }
+  .mm-sommaire__scroll { margin: 0 calc(-1 * var(--margin)); padding: 0 var(--margin); }
+  .mm-room__link { min-height: 52px; }
+  .mm-sommaire__foot { flex-direction: column; align-items: stretch; gap: 0; padding-top: var(--s-4); border-top: 0; }
+  .mm-sommaire__write { --h: 52px; width: 100%; justify-content: center; }
+  .mm-sommaire__mail { align-self: center; margin-top: 2px; }
+  .mm-sommaire__legal { margin: 0; justify-content: center; gap: 0 12px; }
+}
+
+/* Short phones (Safari with its bars): the window and every room come first; the foot follows them in the same
+   scroll, so no room ever hides behind a pinned action. */
+@media (max-width: 767px) and (max-height: 760px) {
+  .mm-sommaire__panel { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .mm-sommaire__panel::-webkit-scrollbar { display: none; }
+  .mm-sommaire__head { position: sticky; top: 0; z-index: 2; background: var(--paper); }
+  .mm-sommaire__scroll { overflow: visible; }
+  .mm-sommaire__foot { padding-top: var(--clear); }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mm-sommaire__bg { background-color: color-mix(in srgb, var(--paper) 97%, transparent); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mm-sommaire__bg { background-color: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+  .mm-sommaire__panel { border: 1px solid CanvasText; }
+  .mm-sommaire__dot { background: Highlight; }
 }

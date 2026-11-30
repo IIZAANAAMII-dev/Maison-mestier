@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Laboratoire · renderer test</title>
+<style>html,body{margin:0;height:100%;background:#F6F3ED} #host{position:fixed;inset:0} #ui{position:fixed;left:16px;bottom:16px;font:14px system-ui;display:flex;gap:8px}</style>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/examples/jsm/": "/three/examples/jsm/" } }</script>
+<div id="host"></div>
+<div id="ui"><button data-v="ensemble">Ensemble</button><button data-v="matieres">Matières</button><button data-v="accueil">Accueil</button></div>
+<script type="module">
+  import { mountLaboratoire } from "../gen/stage.js";
+  const ac = new AbortController();
+  const portrait = innerWidth < innerHeight;
+  const lab = await mountLaboratoire(document.getElementById("host"), { signal: ac.signal, portrait, view: new URLSearchParams(location.search).get("v") || "ensemble" });
+  await lab.firstFrame;
+  window.LAB = lab; window.LAB_READY = true;
+  document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => lab.setView(b.dataset.v));
+</script>

@@ -1,119 +1,15 @@
-/* The same paper, ink and lacquer follow the visitor from the first drawing to the finished stand. */
-:root { --trace-red: #e8512d; }
-body { background: var(--paper); }
-::selection { color: #fff9f1; background: #ad3822; }
-.trace-width { width: min(100%,112rem); margin-inline: auto; padding-inline: var(--gutter); }
-.trace-label { display: flex; align-items: center; gap: .66rem; font: 600 .77rem/1.35 var(--sans),sans-serif; letter-spacing: .065em; text-transform: uppercase; }
-.thread-swatch { width: 1.72rem; height: .65rem; border: 2px solid var(--trace-red); transform: rotate(-16deg); border-radius: 50%; flex: none; }
-.trace-pill { display: inline-flex; align-items: center; justify-content: center; gap: .71rem; border-radius: 999px; padding: .72rem 1.17rem; border: 1px solid transparent; background: var(--ink); color: var(--paper-light); font: 540 .88rem/1.2 var(--sans),sans-serif; white-space: nowrap; }
-.action-pearl { width: .55rem; height: .55rem; display: inline-block; border-radius: 50%; background: #ff7952; flex: none; translate: var(--hand-x,0px) var(--hand-y,0px); transition: translate .21s ease-out,scale .26s,background .3s; }
-.trace-pill:is(:hover,:focus-visible) .action-pearl { scale: 1.5; }
-.atelier-layout h2,.project h2 { font-family: var(--sans),Arial,sans-serif; font-weight: 510; font-variation-settings: normal; font-size: clamp(3.7rem,7.9vw,9rem); letter-spacing: -.071em; line-height: .9; }
-.atelier-layout h2 i,.project h2 i { font-family: var(--serif),Georgia,serif; font-weight: 400; font-size: 1.16em; letter-spacing: -.038em; line-height: .94; }
-.atelier-layout>div>p:last-child { font-size: clamp(1.05rem,1.35vw,1.48rem); line-height: 1.42; max-width: 29rem; letter-spacing: -.023em; }
+/* The home composition and its section roots (owner: seuil · direction §3.6, §4.0, §6.2).
+   main is the opaque page lying on the colophon; every section root paints its own ground. Each owner styles
+   its section; this file only holds the cross-owner layout contracts of the home. */
+main#contenu { position: relative; z-index: var(--z-section); }
+main#contenu:focus { outline: none; }
 
-.trace-ateliers { background: var(--paper-light); padding: clamp(5rem,9vw,10.5rem) 0; border-radius: 0 0 clamp(2.4rem,6vw,7rem) clamp(2.4rem,6vw,7rem); position: relative; z-index: 2; }
-.atelier-layout { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(3rem,6.5vw,9rem); align-items: start; }
-.atelier-layout h2 { margin: 1.65rem 0 1.55rem; }
-.atelier-layout>div>p:last-child { max-width: 22rem; }
-.atelier-index { border-top: 1px solid var(--rule); }
-.studio-index-link { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1rem; position: relative; overflow: hidden; padding: .9rem .16rem; border-bottom: 1px solid var(--rule); isolation: isolate; }
-.studio-index-link::before { content: ""; position: absolute; inset: 0; background: #ece6da; z-index: -1; border-radius: 1.2rem; translate: 0 110%; transition: translate .35s cubic-bezier(.22,.72,.25,1); }
-.index-title { font: 500 clamp(1.5rem,2.6vw,3.3rem)/1 var(--sans); letter-spacing: -.06em; transition: translate .3s; }
-.index-hint { color: var(--muted); font-size: .88rem; grid-column: 1; padding-top: .44rem; }
-.index-plus { grid-area: 1/2/3/3; display: grid; place-items: center; width: 2.35rem; height: 2.35rem; border-radius: 50%; border: 1px solid #a39f91; font-size: 1.15rem; translate: var(--hand-x,0px) var(--hand-y,0px); transition: translate .2s,background .3s,color .3s; }
-.studio-index-link:is(:hover,:focus-visible,:active)::before { translate: 0 0; }
-.studio-index-link:is(:hover,:focus-visible,:active) .index-plus { background: #7c2f25; color: var(--paper); }
-.studio-index-link:is(:hover,:focus-visible) .index-title { translate: .28rem 0; }
-.project { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 80% 2%, #823e2d, transparent 66%), #502019; color: #fff1dc; padding-top: clamp(7rem,12vw,14rem); margin-top: calc(-1 * clamp(2.4rem,6vw,7rem)); }
-.project>.shell { position: relative; z-index: 1; }
-.project-thread { position: absolute; z-index: -1; top: -1.5rem; right: -4%; width: 66%; height: 20rem; opacity: .5; pointer-events: none; stroke: #ffe4cb; stroke-width: 1.3; }
-.project .thread-swatch { border-color: currentColor; }
-.project h2 { color: inherit; }
-.project h2 i { color: #efc7a5; }
-.project .brief { border-color: #edc6a780; }
-.project .checks label { border: 1px solid #edc6a770; border-radius: 1.25rem; }
-.project :is(input:not([type="checkbox"]),textarea) { background: #fff1dc18; border-color: #edc6a780; border-radius: .75rem; color: inherit; }
-.project .pill { background: #f8e6d2; color: #502019; }
-.project .prepared { border-color: #edc6a765; }
-.project .brief summary:hover,.project .brief summary:active { color: #f6c89d; }
-.project .brief summary span { translate: var(--hand-x,0px) var(--hand-y,0px); }
-.project .brief summary strong {
-  display: inline-flex;
-  min-height: 2.85rem;
-  align-items: center;
-  padding: .62rem 1.15rem;
-  background: #f8e6d2;
-  color: #502019;
-  border-radius: 999px;
-  font: 600 clamp(.87rem, 1.45vw, 1.05rem)/1.15 var(--sans);
-  transition: background .24s, scale .24s;
-}
-.project .brief summary:hover strong { background: #fff5e7; }
-.project .brief summary:active strong { scale: .97; }
-.trace-footer { background: #291b16; color: var(--paper); padding: clamp(3.7rem,7vw,7.5rem) 0 1.4rem; }
-.foot-sign { display: flex; align-items: center; width: max-content; max-width: 100%; gap: .24em; font: 450 clamp(2.8rem,8.2vw,10rem)/.88 var(--serif); letter-spacing: -.084em; }
-.foot-sign img { width: .62em; height: auto; }
-.foot-line,.foot-line nav { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem 1.5rem; }
-.foot-line { border-top: 1px solid #efe5d143; margin-top: clamp(2.2rem,4.2vw,5rem); padding-top: 1.1rem; justify-content: space-between; font-size: .84rem; }
-.foot-line a:hover { text-decoration: underline; text-underline-offset: .2em; }
-.detail-hero,.spread-image,.viewer,.study-drawing img,.lab-details img { border-radius: clamp(1.35rem,3.8vw,4.7rem); overflow: hidden; }
-.spread-image,.viewer { margin-inline: clamp(.65rem,2vw,2.4rem); }
-.viewer-image img { object-fit: contain; background: var(--paper); }
-.viewer-tools { gap: .25rem; }
-.viewer-tools button,.viewer-toolbar>span:not(:empty) { border-radius: 999px; }
-.inside-heading { font-family: var(--sans); letter-spacing: -.085em; font-weight: 510; }
-.inside-heading i { font-family: var(--serif); }
-.inside-invite { border-radius: clamp(1.5rem,4vw,4.1rem); margin-inline: clamp(.65rem,2vw,2.4rem); background: #e55833; color: #211e1a; }
+/* « Replier » (§4.2.6, §6.2): the ateliers start under the last screen of the stand film, so the stage folds
+   into their window while their porcelain ground and title are already there around it. The stage sits above
+   them (seuil z 2, ateliers z 1) until it lands. Only while the film runs: in the static mode (reduced motion,
+   no script) the sections simply follow each other. */
+.seuil[data-film] + [data-section="ateliers"] { margin-top: -100svh; position: relative; z-index: 1; }
+/* …and releases them on the landing frame (§6.2): the ateliers then lie above the stand film, for the eye, the
+   pointer (their rows and window take hover and clicks at once) and the header's ground test alike. */
+.seuil[data-film]:has(.seuil-stage[data-landed]) { z-index: 0; }
 
-@media (max-width: 760px) {
-  .atelier-layout { grid-template-columns: 1fr; gap: 2rem; }
-  .atelier-layout h2,.project h2 { font-size: clamp(3.05rem,12.5vw,6.4rem); }
-  .index-title { font-size: clamp(1.5rem,6.2vw,2.55rem); }
-  .index-hint { font-size: .92rem; line-height: 1.34; }
-  .project :is(input:not([type="checkbox"]),textarea) { font-size: 1rem; }
-  .project .checks label { min-height: 2.75rem; }
-  .project .brief summary { padding-block: .9rem; }
-  .project-thread { height: 12rem; top: -1.5rem; }
-  .foot-line { align-items: flex-start; }
-  .foot-line nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .22rem .65rem; order: -1; flex-basis: 100%; padding-bottom: .5rem; }
-  .foot-line nav a { display: flex; align-items: center; min-height: 2.75rem; }
-  .foot-line nav a[href^="mailto:"] { grid-column: 1 / -1; overflow-wrap: anywhere; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .trace-pill,.studio-index-link .index-plus { transition: scale .21s, translate .24s, color .24s, background .24s; }
-  .trace-pill:active { scale: .97; }
-  .studio-index-link:active .index-plus { scale: .9; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .index-plus,.action-pearl { translate: none; }
-}
-.ref-time { display: inline-block; margin-top: 1rem; font-size: .86rem; border: 1px solid var(--rule); padding: .3rem .62rem; border-radius: 2rem; }
-.reference-list article>div>p+p { margin-top: .8rem; }
-.ref-links { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: .5rem; }
-
-.spread-image { width: auto; }
-@media (max-width:360px) {
-  .trace-pill { white-space: normal; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .trace-pill .action-pearl { position: relative; }
-  .trace-pill .action-pearl::after {
-    position: absolute; content: ""; inset: -4px; border: 1px solid currentColor;
-    border-radius: inherit; opacity: 0; transform: scale(.5);
-    transition: opacity .22s, transform .3s cubic-bezier(.16,.72,.25,1);
-  }
-  .trace-pill:is(:active,:focus-visible) .action-pearl::after { transform: scale(1); opacity: .6; }
-  .invitation-action img { transition: transform .25s; }
-  .invitation-action:active img { transform: scale(.87); }
-}
-@media (hover:hover) and (prefers-reduced-motion: no-preference) {
-  .trace-pill:hover .action-pearl::after { transform: scale(1); opacity: .6; }
-  .invitation-action:hover img { transform: rotate(-6deg); }
-}
-
-/* Native fragment navigation also runs the same film timeline as a hand scroll. */
-@media (prefers-reduced-motion: no-preference) {
-  html:has(.sequence[data-ready]) { scroll-behavior: smooth; }
-}

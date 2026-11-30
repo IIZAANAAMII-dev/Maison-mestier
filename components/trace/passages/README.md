@@ -1,0 +1,66 @@
+# Les passages : le film de l’accueil
+
+Owner: the cinematographer pass (direction §9.15, §9.16 « Cinematic transitions », §9.17, §9.18).
+The home plays as one film in six acts. This folder holds what belongs to no single section: the acts, the
+letterbox. Every scene keeps its own code; it only tells this folder where it is.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `actes.ts` | The six acts (numeral and title). Pure data: server components read it too. |
+| `cinema.ts` | The letterbox's state. `cinema(id, { on, act, progress, link })` asks for the bars (amount 0 → 1, scrubbed by the scroll at a sequence's two boundaries); `cinema(id, null)` withdraws. Several sequences may ask at once: the strongest wins. Sends `mm:cinema { id, on, act, progress, link, level }`. `headerGround(id, ground)` is the arbiter of the header's ground on the home: while the bars are in, the header reads the night. |
+| `CinemaBars.tsx`, `cinema.css` | The two bars, mounted once from `app/page.tsx`. The bottom bar is the credit line: the act on the left, its hairline progress and (during the stand film) the link « Aller aux ateliers » on the right. The bars are `aria-hidden`; that link is a pointer's duplicate (no focus): the real link keeps its place in the stand film and shows itself above the bar when the keyboard reaches it (`html[data-cine]`). It also wires the home's four sequences from the page's own geometry. |
+
+## The acts and where they are announced
+
+| Act | Where |
+| --- | --- |
+| Acte I · Le seuil | with the hero's copy (desktop: above the lead; phones: in the copy's place as it leaves) |
+| II · Un projet, trois gestes | credit line of the letterbox, from the dissolve's end to « Faire vivre » |
+| III · Les ateliers | credit line, while « Replier » folds the film into the ring |
+| IV · Ce que nous promettons | written on the lacquer while it rises over the ring (`Essentiels.tsx`) |
+| V · Les études | credit line, while the lacquer parts into the night |
+| VI · Votre projet | credit line, on the arrival of the red room |
+
+Small Newsreader italic for the numeral (and for the two in-scene intertitles); Inter for the credit's title.
+The acts are never a blocking screen, and each one also exists as a real heading in the content.
+
+## The letterbox
+
+- About 2.2 : 1 on desktop (each bar 9 to 11 % of the height), 5 % on phones held upright, none on a phone on
+  its side. Deep ink `#0B0B0C`, matte, a 1 px ivory hairline (6 %) on the inner edge.
+- In and out are scrubbed by the scroll (never a pop), eased `mm-in-out`; a jump is caught up in about .8 s.
+- Above every section of the home, under the header capsules, the flights, the menu and the dialogs.
+- No copy rests under a bar: the scenes keep their copy inside the image area.
+- Reduced motion: the home has no pinned scene then, so a bar would always lie over copy scrolling under it; the
+  letterbox stays out (QA, 30 Nov). A scene that still asks for it gets bars that appear without movement.
+
+To letterbox another sequence: `cinema("my-id", { on, act: ACTES.x, progress })` on every frame of its two
+boundaries, `cinema("my-id", null)` on teardown. For the page-to-page flash (§9.18), the régisseur can call the
+same function for the duration of a flight once this folder moves to `components/global/` (Request).
+
+## The fold
+
+One family of curves for every ground that changes (§9.15): a wide pen-stroke arc whose left side leads (the
+side the light comes from in the whole film).
+
+- The stand film: the daylight's fold (an ellipse mask, `SequenceMotion.tsx` `foldAt`).
+- « Nos essentiels »: the lacquer's rising top edge and the two lips of its parting (`clip-path: path()`,
+  `Essentiels.tsx` `leveAt`, `partAt`).
+
+## The shot list
+
+The full list (passage, technique, scroll length, eases, reduced motion) is kept with the build's captures:
+`v4/build/integ-cinema/shots.md`. In short:
+
+1. Intro → hero: unchanged (the M's pen opens the door).
+2. Hero → « Le relevé »: the scan front lifts the photograph into its points; lights down; the bars come in.
+3. « Écouter » → « Donner forme » → « Faire vivre »: one camera; the wave lives in the points (no bar); the pass
+   through the portique; the fold raises the day; the stand develops from its points.
+4. « Replier » → the ring: the film's window folds into the first card, which bends onto the ring.
+5. The ring → « Nos essentiels »: the ring holds as points; the lacquer rises over it along the fold.
+6. « Nos essentiels » → the night: a held beat, then the lacquer parts along the fil; the night gallery is behind.
+7. The night → « Du papier à l’écran »: L’empreinte flies into the screen while the light turns (études).
+8. « Du papier à l’écran » → the red room: the bars, then the lacquer sheet rises from under the bottom bar.
+9. The red room → the colophon: the page lifts off it (correspondance).

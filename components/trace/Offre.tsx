@@ -1,460 +1,248 @@
 "use client";
 
+// « Du papier à l’écran » (§4.5). Owner: ateliers. (« Huit ateliers » is the curved gallery of
+// components/trace/galerie/Galerie.tsx, direction §9.16.)
+//
+// Du papier à l’écran: « Le carton gaufré devient écran. » A pinned scene in three thirds: a browser window
+// (P−1) and a phone over its lower-left corner (P+1.5) show the three prototypes; inside the screens the real
+// page scrolls under the scroll. The segmented control follows the scroll and a click glides to its third.
+// L’empreinte flies into the boutique’s product image (`[data-dock-target="ecran-produit"]`, études’ flight).
+//
+// Reduced motion: the numérique shows its three stills in flow.
 import { useEffect, useRef, useState } from "react";
-import { atelierPath, path } from "../../lib/maison";
-import { atelierPlate } from "../../lib/pavillon";
-import { DUR, EASE, MQ, STAGGER, splitText, lineDelays, useMotion } from "../../lib/motion";
-import { ApplicationScreen, StoreScreen, WebsiteScreen, examples, type Mode } from "../pavillon/DigitalShowcase";
+import { path } from "../../lib/maison";
+import { MQ, depthScene, lineDelays, scrollToTarget, splitText, useMotion } from "../../lib/motion";
+import { Segmented, TextLink } from "../global/ui";
+import { Devices, MODES, examples, type Mode } from "../pavillon/DigitalShowcase";
 import "../pavillon/digital-showcase.css";
 import "./offre.css";
 
-type Service = { slug: string; title: string; delivery: string };
-const families: { name: string; services: Service[] }[] = [
-  { name: "Les lieux", services: [
-    { slug: "stands-salons", title: "Stands de salon", delivery: "Plans 3D, fabrication et montage" },
-    { slug: "evenement", title: "Événements", delivery: "Lancements, soirées et conventions" },
-    { slug: "ephemere", title: "Espaces éphémères", delivery: "Pop-up stores, corners et showrooms" },
-    { slug: "intendance", title: "Intendance", delivery: "Dossiers exposants, logistique et coordination" },
-  ] },
-  { name: "L’image", services: [
-    { slug: "identite", title: "Identité visuelle", delivery: "Logo, charte, papeterie et packaging" },
-    { slug: "contenu", title: "Photo et film", delivery: "Prises de vue, interviews et montage" },
-  ] },
-  { name: "Le numérique", services: [
-    { slug: "digital", title: "Sites et applications", delivery: "Sites vitrines, boutiques et outils métier" },
-    { slug: "visibilite", title: "Visibilité", delivery: "Référencement, campagnes et mesure" },
-  ] },
-];
-const all = families.flatMap(f => f.services);
-const pad = (n: number) => String(n).padStart(2, "0");
+// « Huit ateliers » now lives in components/trace/galerie/Galerie.tsx (direction §9.16, the curved 3D gallery).
 
-function Arrow() {
-  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-    <path d="M5 12h14M13 6l6 6-6 6"/>
-  </svg>;
-}
+type DockDetail = {
+  target?: string; phase?: "start" | "clear" | "cover" | "land" | "leave" | "fly";
+  /** "fly" (Gallery.tsx, every frame of L’empreinte’s flight): the card's rect in viewport px. */
+  top?: number; bottom?: number; left?: number; right?: number;
+};
 
-/* ───────────────────────── Les huit ateliers ───────────────────────── */
+/* ───────────────────────────────────── « Du papier à l’écran » ───────────────────────────────────── */
 
-export function Offre() {
-  const root = useRef<HTMLElement>(null);
-
-  useMotion(root, ({ gsap, ScrollTrigger, mm, reduce, scope }) => {
-    const q = gsap.utils.selector(scope);
-    const links = q(".offre-row a") as HTMLElement[];
-
-    // ── Desktop: a sticky print beside the register. It follows the row nearest the
-    // centre of the screen, and the hovered / focused row takes over while pointed at.
-    mm.add(MQ.desktop, () => {
-      const index = q(".offre-index")[0] as HTMLElement;
-      const shots = q(".offre-shot") as HTMLElement[];
-      const rolls = q(".offre-aside-roll") as HTMLElement[];
-      if (!index || !shots.length) return;
-      let current = 0, z = 2, scrolled = 0, pointed = -1;
-      const show = (idx: number) => {
-        if (idx === current) return;
-        const dir = idx > current ? 1 : -1;
-        current = idx;
-        links.forEach((a, i) => a.toggleAttribute("data-current", i === idx));
-        const shot = shots[idx];
-        gsap.set(shot, { zIndex: ++z });
-        if (reduce) {
-          gsap.set(rolls, { yPercent: (-100 / all.length) * idx });
-          return;
-        }
-        gsap.fromTo(shot, { clipPath: dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: .75, ease: EASE.inOut, overwrite: true });
-        gsap.fromTo(shot.firstElementChild, { scale: 1.25, yPercent: dir * 6 }, { scale: 1, yPercent: 0, duration: 1.1, ease: EASE.out, overwrite: true });
-        gsap.to(rolls, { yPercent: (-100 / all.length) * idx, duration: .7, ease: EASE.inOut, overwrite: true });
-      };
-      links[0]?.setAttribute("data-current", "");
-      links.forEach((a, i) => ScrollTrigger.create({
-        trigger: a, start: "top 56%", end: "bottom 56%", refreshPriority: -3,
-        onToggle: self => { if (self.isActive) { scrolled = i; if (pointed < 0) show(i); } },
-      }));
-      const over = (e: PointerEvent) => {
-        const a = (e.target as Element).closest<HTMLElement>("[data-preview]");
-        if (!a) return;
-        pointed = Number(a.dataset.preview);
-        show(pointed);
-      };
-      const out = () => { pointed = -1; show(scrolled); };
-      const focus = (e: FocusEvent) => {
-        const a = (e.target as Element).closest<HTMLElement>("[data-preview]");
-        if (a) { pointed = Number(a.dataset.preview); show(pointed); }
-      };
-      const blur = (e: FocusEvent) => { if (!index.contains(e.relatedTarget as Node)) out(); };
-      index.addEventListener("pointerover", over);
-      index.addEventListener("pointerleave", out);
-      index.addEventListener("focusin", focus);
-      index.addEventListener("focusout", blur);
-
-      return () => {
-        index.removeEventListener("pointerover", over);
-        index.removeEventListener("pointerleave", out);
-        index.removeEventListener("focusin", focus);
-        index.removeEventListener("focusout", blur);
-        links.forEach(a => a.removeAttribute("data-current"));
-      };
-    });
-
-    if (reduce) return;
-
-    // Reveals are quick (≤ .6s) and start early. When the visitor lands on the register
-    // after an anchor jump (header "Nos ateliers", a hash), everything already passed
-    // or on screen is shown at once instead of replaying from blank paper.
-    const reveals: gsap.core.Timeline[] = [];
-    const settle = () => reveals.forEach(tl => {
-      const st = tl.scrollTrigger;
-      if (st && (st.progress === 1 || st.isActive) && tl.progress() < 1) tl.progress(1);
-    });
-
-    // The seal badge turns with the scroll.
-    gsap.to(q(".offre-badge-ring"), {
-      rotate: 220, ease: EASE.scrub,
-      scrollTrigger: { refreshPriority: -3, trigger: scope, start: "top bottom", end: "bottom top", scrub: true },
-    });
-
-    // Title: line mask, then label and intro.
-    const title = q(".offre-title")[0] as HTMLElement;
-    const split = splitText(title);
-    const delays = lineDelays(split, STAGGER.lines);
-    const head = gsap.timeline({ scrollTrigger: { refreshPriority: -3, trigger: title, start: "top 92%", once: true } });
-    head.fromTo(q(".offre-label"), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .5, ease: EASE.out }, 0)
-      .fromTo(split.inners, { yPercent: 118, rotate: 3 }, { yPercent: 0, rotate: 0, duration: .75, ease: EASE.out, stagger: (i: number) => delays(i) }, 0.05)
-      .fromTo(q(".offre-intro > *"), { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: .55, ease: EASE.out, stagger: STAGGER.items }, 0.2)
-      .fromTo(q(".offre-badge"), { scale: .6, opacity: 0, rotate: -30 }, { scale: 1, opacity: 1, rotate: 0, duration: .8, ease: EASE.press }, 0.2);
-    reveals.push(head);
-
-    // Each family: heading letters, then the register opens row by row.
-    q(".offre-family").forEach((family: HTMLElement) => {
-      const fq = gsap.utils.selector(family);
-      const name = fq(".offre-family-name")[0] as HTMLElement;
-      const nameSplit = splitText(name, { chars: true });
-      const tl = gsap.timeline({ scrollTrigger: { refreshPriority: -3, trigger: family, start: "top 90%", once: true } });
-      reveals.push(tl);
-      tl.fromTo(nameSplit.chars, { yPercent: 110 }, { yPercent: 0, duration: .6, ease: EASE.out, stagger: STAGGER.chars }, 0)
-        .fromTo(fq(".offre-family-meta > *"), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .5, ease: EASE.out, stagger: .05 }, 0.08);
-
-      mm.add("(min-width: 761px)", () => {
-        tl.fromTo(fq(".offre-rule"), { scaleX: 0 }, { scaleX: 1, duration: .6, ease: EASE.inOut, stagger: .05 }, 0.02);
-        fq(".offre-row").forEach((row: HTMLElement, i: number) => {
-          const at = 0.08 + i * .06;
-          const rq = gsap.utils.selector(row);
-          tl.fromTo(rq(".offre-name-inner"), { yPercent: 115, rotate: 2 }, { yPercent: 0, rotate: 0, duration: .6, ease: EASE.out }, at)
-            .fromTo(rq(".offre-num, .offre-desc, .offre-arrow"), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .5, ease: EASE.out, stagger: .04 }, at + .08);
-        });
-      });
-      mm.add(MQ.mobile, () => {
-        // The numeral belongs to its photo: it rises inside the print once the wipe has opened it.
-        tl.fromTo(fq(".offre-row"), { x: 48, opacity: 0 }, { x: 0, opacity: 1, duration: .6, ease: EASE.out, stagger: STAGGER.items }, 0.05)
-          .fromTo(fq(".offre-figure"), { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: .6, ease: EASE.inOut, stagger: STAGGER.items, clearProps: "clipPath" }, 0.05)
-          .fromTo(fq(".offre-figure img"), { scale: 1.2 }, { scale: 1, duration: 1, ease: EASE.out, stagger: STAGGER.items }, 0.05)
-          .fromTo(fq(".offre-num"), { yPercent: 60, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .45, ease: EASE.out, stagger: STAGGER.items }, 0.45);
-      });
-    });
-
-    // Already past (refresh, back navigation) or landed on by an anchor: show it all.
-    const onRefresh = () => settle();
-    ScrollTrigger.addEventListener("refresh", onRefresh);
-    requestAnimationFrame(settle);
-    const onNav = (e: Event) => {
-      const a = (e.target as Element | null)?.closest?.("a[href*='#ateliers'], a[href*='#offre']");
-      if (a) window.setTimeout(settle, 60);
-    };
-    const onHash = () => window.setTimeout(settle, 60);
-    document.addEventListener("click", onNav, true);
-    window.addEventListener("hashchange", onHash);
-    let jumpTimer = 0;
-    const onJump = () => { window.clearTimeout(jumpTimer); jumpTimer = window.setTimeout(settle, 120); };
-    // A very fast scroll (scrollbar drag, End key) lands the same way.
-    let lastY = window.scrollY;
-    const onFast = () => { const y = window.scrollY; if (Math.abs(y - lastY) > window.innerHeight * .9) onJump(); lastY = y; };
-    window.addEventListener("scroll", onFast, { passive: true });
-    return () => {
-      ScrollTrigger.removeEventListener("refresh", onRefresh);
-      document.removeEventListener("click", onNav, true);
-      window.removeEventListener("hashchange", onHash);
-      window.removeEventListener("scroll", onFast);
-      window.clearTimeout(jumpTimer);
-    };
-  }, []);
-
-  // Mobile carousels: progress hairline and a live "1 / 4" under each family.
-  useEffect(() => {
-    const lists = root.current?.querySelectorAll<HTMLElement>(".offre-rows");
-    if (!lists) return;
-    const offs: (() => void)[] = [];
-    lists.forEach(list => {
-      const family = list.parentElement;
-      const bar = family?.querySelector<HTMLElement>(".offre-progress i");
-      const now = family?.querySelector<HTMLElement>("[data-offre-now]");
-      const cards = Array.from(list.children) as HTMLElement[];
-      if (!bar) return;
-      let frame = 0;
-      const update = () => {
-        frame = 0;
-        const max = list.scrollWidth - list.clientWidth;
-        const visible = list.clientWidth / list.scrollWidth;
-        const p = max > 0 ? list.scrollLeft / max : 0;
-        bar.style.transform = `translateX(${(p * (1 / visible - 1) * 100).toFixed(2)}%)`;
-        bar.style.width = (visible * 100).toFixed(2) + "%";
-        if (now && cards.length) {
-          // The card whose left edge is nearest the snap line, or the last one at the end.
-          const pad = parseFloat(getComputedStyle(list).scrollPaddingLeft) || 0;
-          let best = 0, dist = Infinity;
-          cards.forEach((c, i) => { const d = Math.abs(c.offsetLeft - pad - list.scrollLeft); if (d < dist) { dist = d; best = i; } });
-          if (max > 0 && list.scrollLeft >= max - 4) best = cards.length - 1;
-          now.textContent = String(best + 1);
-        }
-      };
-      const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
-      update();
-      list.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("resize", onScroll);
-      offs.push(() => { list.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); cancelAnimationFrame(frame); });
-    });
-    return () => offs.forEach(off => off());
-  }, []);
-
-  let n = 0;
-  return <section className="offre" id="offre" aria-labelledby="offre-title" ref={root}>
-    <div className="mm-container offre-inner">
-      <header className="offre-head">
-        <p className="t-label offre-label"><span className="offre-label-count">(08)</span>Les savoir-faire</p>
-        <h2 id="offre-title" className="offre-title">Les huit <i>ateliers.</i></h2>
-        <div className="offre-intro">
-          <p>Un métier pour un besoin précis, ou plusieurs ateliers pour porter votre projet du premier croquis au jour J.</p>
-          <a className="mm-link offre-contact" href="#projet">Échanger sur votre projet</a>
-        </div>
-        <div className="offre-badge" aria-hidden="true">
-          <svg className="offre-badge-ring" viewBox="0 0 200 200">
-            <defs><path id="offre-circle" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1-156 0"/></defs>
-            <text><textPath href="#offre-circle">Huit ateliers · Une seule Maison · Huit ateliers · Une seule Maison ·</textPath></text>
-          </svg>
-          <img src={path("/charte/monogramme-cachet.svg")} alt="" width="64" height="56"/>
-        </div>
-      </header>
-
-      <div className="offre-index" id="ateliers">
-        {families.map(({ name, services }, fi) => <section key={name} className="offre-family" aria-labelledby={"branche-" + services[0].slug}>
-          <header className="offre-family-head">
-            <h3 id={"branche-" + services[0].slug} className="offre-family-name">{name}</h3>
-            <p className="offre-family-meta">
-              <span className="offre-family-num">{pad(fi + 1)}<span aria-hidden="true">/03</span></span>
-              <span className="offre-family-size">{services.length === 2 ? "Deux ateliers" : "Quatre ateliers"}</span>
-              <span className="offre-live" aria-hidden="true"><b data-offre-now="">1</b><i>/</i>{services.length}</span>
-              <span className="offre-swipe" aria-hidden="true">Glisser <Arrow/></span>
-            </p>
-          </header>
-          <ul className="offre-rows" role="list">
-            {services.map(({ slug, title, delivery }) => {
-              const i = n++;
-              const plate = atelierPlate[slug];
-              return <li key={slug} className="offre-row">
-                <span className="offre-rule" aria-hidden="true"/>
-                <a href={atelierPath(slug)} data-preview={i}>
-                  <span className="offre-num" aria-hidden="true">{pad(i + 1)}</span>
-                  <span className="offre-figure">
-                    <img src={path(plate.mobile)} alt="" width="720" height="850" loading="lazy" decoding="async"/>
-                  </span>
-                  <span className="offre-name"><span className="offre-name-inner">{title}</span></span>
-                  <span className="offre-desc">{delivery}</span>
-                  <span className="offre-arrow" aria-hidden="true"><Arrow/></span>
-                </a>
-              </li>;
-            })}
-          </ul>
-          <div className="offre-progress" aria-hidden="true"><i/></div>
-        </section>)}
-
-        <aside className="offre-aside" aria-hidden="true">
-          <div className="offre-aside-inner">
-            <div className="offre-aside-frame">
-              {all.map(({ slug }, i) => <div key={slug} className="offre-shot" style={{ zIndex: i === 0 ? 1 : 0 }}>
-                <img src={path(atelierPlate[slug].file)} alt="" width="1280" height="853" loading={i === 0 ? "eager" : "lazy"} decoding="async"/>
-              </div>)}
-              <p className="offre-aside-count">
-                <span className="offre-roll-mask"><span className="offre-aside-roll">{all.map((_, i) => <span key={i}>{pad(i + 1)}</span>)}</span></span>
-                <span>/08</span>
-              </p>
-            </div>
-            <p className="offre-aside-caption">
-              <span className="offre-roll-mask offre-roll-mask--name"><span className="offre-aside-roll">{all.map(({ slug, title }) => <span key={slug}>{title}</span>)}</span></span>
-              <span className="offre-aside-hint">Ouvrir l’atelier →</span>
-            </p>
-          </div>
-        </aside>
-      </div>
-    </div>
-  </section>;
-}
-
-/* ───────────────────────── Du papier à l’écran ───────────────────────── */
-
-const order: Mode[] = ["store", "site", "app"];
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 export function OffreDigitale() {
   const root = useRef<HTMLElement>(null);
   const [mode, setMode] = useState<Mode>("store");
-  const modeRef = useRef<Mode>("store");
-  const pinned = useRef<{ go: (m: Mode) => void } | null>(null);
-  const paused = useRef(false);
-  const demo = atelierPath("digital") + "#demonstrations";
+  const [dock, setDock] = useState<"browser" | "phone">("browser");
+  const go = useRef<((m: Mode) => void) | null>(null);
+  const prototypes = path("/ateliers/digital/#prototypes");
 
-  const apply = (m: Mode) => {
-    if (modeRef.current === m) return;
-    modeRef.current = m;
-    setMode(m);
-  };
-
-  useMotion(root, ({ gsap, ScrollTrigger, mm, reduce, scope }) => {
-    if (reduce) return;
-    const q = gsap.utils.selector(scope);
-    const card = q(".ecran-card")[0] as HTMLElement;
-    const stage = q(".ecran-stage")[0] as HTMLElement;
-    const devices = q(".ecran-devices")[0] as HTMLElement;
-
-    // Title and copy reveal once.
-    const title = q(".ecran-title")[0] as HTMLElement;
-    const split = splitText(title);
-    const delays = lineDelays(split, STAGGER.lines);
-    gsap.timeline({ scrollTrigger: { refreshPriority: -3, trigger: title, start: "top 88%", once: true } })
-      .fromTo(q(".ecran-label"), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: DUR.m, ease: EASE.out }, 0)
-      .fromTo(split.inners, { yPercent: 118, rotate: 3 }, { yPercent: 0, rotate: 0, duration: DUR.xl, ease: EASE.out, stagger: (i: number) => delays(i) }, .08)
-      .fromTo(q(".ecran-copy, .ecran-steps li, .ecran-actions"), { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: DUR.m, ease: EASE.out, stagger: STAGGER.items }, .3);
-
-    mm.add(MQ.desktop, () => {
-      // 1. The screen opens: the red card grows to full bleed while the device straightens.
-      const enter = gsap.timeline({ scrollTrigger: { refreshPriority: -4, trigger: scope, start: "top bottom", end: "top top", scrub: true } });
-      enter.fromTo(card, { clipPath: "inset(7% 5% 0% 5% round 2.6rem)" }, { clipPath: "inset(0% 0% 0% 0% round 0rem)", ease: EASE.scrub }, 0)
-        .fromTo(devices, { rotateX: 24, rotateY: -14, rotateZ: 3, y: 120, scale: .86 }, { rotateX: 0, rotateY: 0, rotateZ: 0, y: 0, scale: 1, ease: EASE.scrub, force3D: "auto" }, 0);
-
-      // 2. Pinned: the device turns while the three prototypes cycle.
-      const total = order.length;
-      const st = ScrollTrigger.create({
-        trigger: card, refreshPriority: -4, start: "top top", end: "+=" + Math.round(window.innerHeight * 1.3), pin: true, scrub: true,
-        animation: gsap.timeline()
-          // At rest the device faces the reader (no 3D tilt), so the prototype text stays crisp.
-          .fromTo(q(".ecran-phone"), { y: 40 }, { y: -50, ease: EASE.scrub, duration: 1 }, 0)
-          .fromTo(q(".ecran-glow"), { xPercent: -20 }, { xPercent: 20, ease: EASE.scrub, duration: 1 }, 0),
-        onUpdate: self => {
-          const p = self.progress;
-          const idx = Math.min(total - 1, Math.floor(p * total));
-          apply(order[idx]);
-          const local = p * total - idx;
-          q(".ecran-steps li").forEach((li: HTMLElement, i: number) => {
-            li.style.setProperty("--fill", i < idx ? "1" : i === idx ? local.toFixed(3) : "0");
-          });
-        },
-      });
-      pinned.current = {
-        go: (m: Mode) => {
-          const i = order.indexOf(m);
-          const y = st.start + (st.end - st.start) * ((i + .5) / total);
-          window.scrollTo({ top: y, behavior: "smooth" });
-        },
-      };
-
-      // 3. Pointer: a gentle look around the device.
-      if (window.matchMedia(MQ.fine).matches) {
-        const rx = gsap.quickTo(stage, "rotateX", { duration: .8, ease: "power3", force3D: "auto" } as gsap.TweenVars);
-        const ry = gsap.quickTo(stage, "rotateY", { duration: .8, ease: "power3", force3D: "auto" } as gsap.TweenVars);
-        const move = (e: PointerEvent) => {
-          const b = stage.getBoundingClientRect();
-          ry(((e.clientX - b.left) / b.width - .5) * 5);
-          rx(((e.clientY - b.top) / b.height - .5) * -4);
-        };
-        const reset = () => { rx(0); ry(0); };
-        card.addEventListener("pointermove", move);
-        card.addEventListener("pointerleave", reset);
-        return () => {
-          pinned.current = null;
-          card.removeEventListener("pointermove", move);
-          card.removeEventListener("pointerleave", reset);
-        };
-      }
-      return () => { pinned.current = null; };
-    });
-
-    mm.add("(max-width: 1024px)", () => {
-      gsap.fromTo(card, { clipPath: "inset(4% 3.5% 0% 3.5% round 1.6rem)" }, {
-        clipPath: "inset(0% 0% 0% 0% round 0rem)", ease: EASE.scrub,
-        scrollTrigger: { refreshPriority: -3, trigger: scope, start: "top bottom", end: "top 15%", scrub: true },
-      });
-      gsap.fromTo(devices, { rotateX: 28, rotateZ: -4, y: 80, scale: .88 }, {
-        rotateX: 0, rotateZ: 0, y: 0, scale: 1, ease: EASE.scrub, force3D: "auto",
-        scrollTrigger: { refreshPriority: -3, trigger: devices, start: "top bottom", end: "center 55%", scrub: true },
-      });
-      gsap.fromTo(q(".ecran-phone"), { y: 70 }, {
-        y: -20, ease: EASE.scrub,
-        scrollTrigger: { refreshPriority: -3, trigger: devices, start: "top bottom", end: "bottom top", scrub: true },
-      });
-
-      // Autoplay through the prototypes while visible, until the visitor chooses one.
-      let timer = 0;
-      const tick = () => {
-        if (paused.current) return;
-        const next = order[(order.indexOf(modeRef.current) + 1) % order.length];
-        apply(next);
-      };
-      const io = new IntersectionObserver(([entry]) => {
-        window.clearInterval(timer);
-        if (entry.isIntersecting) timer = window.setInterval(tick, 3400);
-      }, { threshold: .35 });
-      io.observe(stage);
-      return () => { io.disconnect(); window.clearInterval(timer); };
-    });
+  // The boutique’s product image that receives L’empreinte: the browser’s on desktop and tablets, the phone’s on phones.
+  useEffect(() => {
+    const m = window.matchMedia(MQ.mobile);
+    const set = () => setDock(m.matches ? "phone" : "browser");
+    set();
+    m.addEventListener("change", set);
+    return () => m.removeEventListener("change", set);
   }, []);
 
-  const choose = (m: Mode) => {
-    paused.current = true;
-    if (pinned.current) pinned.current.go(m);
-    else apply(m);
-  };
+  useMotion(root, ({ gsap, ScrollTrigger, mm, reduce, scope }) => {
+    const q = (s: string) => Array.from(scope.querySelectorAll<HTMLElement>(s));
 
-  return <section id="offre-web" className="ecran" data-header="dark" data-masthead="dark" aria-labelledby="offre-web-title" ref={root}>
-    <div className="ecran-card on-dark" data-mode={mode}>
-      <div className="ecran-glow" aria-hidden="true"/>
-      <div className="mm-container ecran-layout">
-        <div className="ecran-notes">
-          <p className="t-label ecran-label">L’atelier numérique</p>
-          <h2 id="offre-web-title" className="ecran-title">Du papier <i>à l’écran.</i></h2>
-          <p className="ecran-copy">Le carton gaufré devient une fiche produit. Explorez notre boutique de papeterie, le site vitrine et l’application de suivi de projet.</p>
-          <ol className="ecran-steps" role="list">
-            {order.map((m, i) => <li key={m} data-active={mode === m || undefined}>
-              <button type="button" aria-pressed={mode === m} aria-controls="ecran-stage" onClick={() => choose(m)}>
-                <span className="ecran-step-num">{pad(i + 1)}</span>
-                <span className="ecran-step-name">{examples[m].label}</span>
-                <span className="ecran-step-line">{examples[m].heading}</span>
-              </button>
-              <span className="ecran-step-bar" aria-hidden="true"/>
-            </li>)}
-          </ol>
-          <div className="ecran-actions">
-            <a className="mm-btn mm-btn--paper" href={demo} data-magnetic="0.25">
-              <span data-magnetic-inner=""><span className="mm-roll" data-text="Ouvrir les prototypes"><span>Ouvrir les prototypes</span></span></span>
-            </a>
-          </div>
+    /* ── L’empreinte lands on the product image: hidden while the clone flies, shown on the landing frame ── */
+    let flying = false, inside = false;
+    const target = () => scope.querySelector<HTMLElement>('[data-dock-target="ecran-produit"]');
+    // The flight ends when this section's top meets the viewport top: from there on the image is always shown.
+    const applyFlight = () => {
+      const t = target();
+      if (t) t.style.visibility = flying && !inside ? "hidden" : "";
+    };
+    // Nothing covers the copy (phones, tablets: the card flies down through the column): while the flying card's
+    // rect comes within 16 px of the thread line or the title, they step aside (.12 s) and come back (.32 s).
+    const guarded = q(".numerique-thread, .numerique-title");
+    const veil = (d: DockDetail) => {
+      const near = d.phase === "fly" && d.top !== undefined && guarded.some(el => {
+        const r = el.getBoundingClientRect();
+        return d.top! < r.bottom + 16 && d.bottom! > r.top - 16 && d.left! < r.right && d.right! > r.left;
+      });
+      guarded.forEach(el => el.toggleAttribute("data-veil", near));
+    };
+    const onDock = (e: Event) => {
+      const d = (e as CustomEvent<DockDetail>).detail;
+      if (d?.target !== "ecran-produit") return;
+      veil(d);
+      if (d.phase === "fly") return;
+      flying = d.phase !== "land";
+      applyFlight();
+    };
+    window.addEventListener("mm:dock", onDock);
+    const past = ScrollTrigger.create({
+      trigger: scope, start: "top top+=1", end: "max",
+      onToggle: self => { inside = self.isActive; applyFlight(); },
+    });
+    inside = past.isActive;
+
+    // Hovering a device scrolls its page by 24 px (.6 s mm-out, CSS).
+    const frames = q(".numerique-stage .ds-browser, .numerique-stage .ds-phone");
+    const peekOn = (e: Event) => { if (window.matchMedia(MQ.fine).matches) (e.currentTarget as HTMLElement).setAttribute("data-peek", ""); };
+    const peekOff = (e: Event) => (e.currentTarget as HTMLElement).removeAttribute("data-peek");
+    frames.forEach(f => { f.addEventListener("pointerenter", peekOn); f.addEventListener("pointerleave", peekOff); });
+
+    if (!reduce) {
+      /* ── Copy: resolves as the ground passes 50 % on its way to day (T03), so the title is legible through
+         the flight instead of a dead grey band; the thread line rises in the title’s mask, 60 ms ahead ── */
+      const thread = q(".numerique-thread")[0];
+      const title = q(".numerique-title")[0];
+      const rest = q(".numerique-copy > :not(.numerique-title):not(.numerique-thread)");
+      const splitThread = thread ? splitText(thread) : null;
+      const split = title ? splitText(title) : null;
+      const tl = gsap.timeline({ paused: true });
+      if (splitThread) tl.fromTo(splitThread.inners, { yPercent: 125 }, { yPercent: 0, duration: 1.1, ease: "mm-out" }, 0);
+      if (split) tl.fromTo(split.inners, { yPercent: 125 }, { yPercent: 0, duration: 1.1, ease: "mm-out", stagger: lineDelays(split, 0.08) }, 0.06);
+      const restTl = gsap.timeline({ paused: true })
+        .fromTo(rest, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "mm-out", stagger: 0.08 }, 0.2);
+      const tablet = () => window.matchMedia(MQ.tablet).matches;
+      const st = ScrollTrigger.create({
+        // desktop: on the light's midpoint (the header flips on the same frame), never ink over a ground still dark
+        trigger: scope, start: "top 50%", end: "max",
+        onEnter: () => { tl.timeScale(1).play(); if (!tablet()) restTl.timeScale(1).play(); },
+        onLeaveBack: () => { tl.timeScale(1.6).reverse(); if (!tablet()) restTl.timeScale(1.6).reverse(); },
+      });
+      // phones and tablets: the copy is in flow above the pin and L’empreinte flies down through it, so the
+      // chapeau and the link wait until the card has landed below them (the title alone shows the light turn)
+      const stRest = ScrollTrigger.create({
+        trigger: scope, start: () => (tablet() ? "top 22%" : "top 56%"), end: "max",
+        onEnter: () => { if (tablet()) restTl.timeScale(1).play(); },
+        onLeaveBack: () => { if (tablet()) restTl.timeScale(1.6).reverse(); },
+      });
+      if (st.isActive) { tl.progress(1); if (!tablet()) restTl.progress(1); }
+      if (stRest.isActive && tablet()) restTl.progress(1);
+
+      /* ── The pin: three thirds; the screens scroll; the segmented control follows ── */
+      mm.add("(min-width: 0px)", () => {
+        const track = q(".numerique-track")[0];
+        const stage = q(".numerique-stage")[0];
+        if (!track || !stage) return;
+        const depth = depthScene(stage, { mode: "pin", pointer: true });
+        const bar = q(".numerique-seg-bar")[0];
+        const frameScreens = (m: Mode) => q(`.numerique-stage .ds-screen[data-screen="${m}"]`);
+        const pages = new Map<HTMLElement, { page: HTMLElement; max: number }>();
+        const measure = () => {
+          q(".numerique-stage .ds-screen").forEach(s => {
+            const page = s.querySelector<HTMLElement>(".ds-page");
+            if (!page) return;
+            const prev = page.style.transform;
+            page.style.transform = "";
+            pages.set(s, { page, max: Math.max(0, page.scrollHeight - s.clientHeight) });
+            page.style.transform = prev;
+          });
+        };
+        let idx = 0;
+        const swap = (to: number) => {
+          const from = idx;
+          idx = to;
+          setMode(MODES[to]);
+          const dir = to > from ? 1 : -1;
+          for (const frame of q(".numerique-stage .ds-browser__screen, .numerique-stage .ds-phone__screen")) {
+            const screens = Array.from(frame.querySelectorAll<HTMLElement>(".ds-screen"));
+            const prev = screens.find(s => s.dataset.screen === MODES[from]);
+            const next = screens.find(s => s.dataset.screen === MODES[to]);
+            if (!next) continue;
+            screens.forEach(s => { if (s !== next && s !== prev) { gsap.killTweensOf(s); s.removeAttribute("data-on"); s.style.zIndex = "0"; s.style.removeProperty("clip-path"); } });
+            if (prev) prev.style.zIndex = "1";
+            next.setAttribute("data-on", ""); next.style.zIndex = "2";
+            gsap.fromTo(next, { clipPath: dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" }, {
+              clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "mm-out", overwrite: true,
+              onComplete: () => { if (prev && idx !== from) prev.removeAttribute("data-on"); gsap.set(next, { clearProps: "clipPath" }); },
+            });
+          }
+        };
+        const update = (p: number) => {
+          const i = Math.min(2, Math.floor(p * 3));
+          if (i !== idx) swap(i);
+          const t = clamp01((p * 3 - i - 0.14) / 0.72);   // each prototype holds at its top, then at its bottom
+          for (const s of frameScreens(MODES[i])) {
+            const m = pages.get(s);
+            if (m) m.page.style.transform = m.max ? `translate3d(0, ${(-t * m.max).toFixed(2)}px, 0)` : "";
+          }
+          depth.setProgress(p - 0.5);
+          // phones and tablets: the segmented bar leaves over the last 8 % of the pin, before the red sheet
+          // reaches it (it is never sliced by the sheet’s edge); it returns on the way up
+          if (bar) {
+            const o = 1 - clamp01((p - 0.92) / 0.08);
+            bar.style.opacity = o < 1 ? o.toFixed(3) : "";
+            bar.style.transform = o < 1 ? `translate3d(0, ${(8 * (1 - o)).toFixed(2)}px, 0)` : "";
+            bar.style.visibility = o <= 0 ? "hidden" : "";
+          }
+        };
+        measure();
+        const pin = ScrollTrigger.create({
+          trigger: track, start: "top top", end: "bottom bottom", invalidateOnRefresh: true,
+          onUpdate: self => update(self.progress),
+          onRefresh: self => { measure(); update(self.progress); },
+        });
+        go.current = (m: Mode) => {
+          const i = MODES.indexOf(m);
+          const y = pin.start + (pin.end - pin.start) * (i / 3 + 0.06);
+          scrollToTarget(y, { duration: 0.9, cut: false, focus: false });
+        };
+        update(pin.progress);
+        return () => {
+          go.current = null;
+          depth.destroy();
+          if (bar) { bar.style.opacity = ""; bar.style.transform = ""; bar.style.visibility = ""; }
+          pages.forEach(({ page }) => { page.style.transform = ""; });
+          q(".numerique-stage .ds-screen").forEach(s => { s.toggleAttribute("data-on", s.dataset.screen === "store"); s.style.removeProperty("z-index"); s.style.removeProperty("clip-path"); });
+        };
+      });
+    }
+
+    return () => {
+      past.kill();
+      window.removeEventListener("mm:dock", onDock);
+      frames.forEach(f => { f.removeEventListener("pointerenter", peekOn); f.removeEventListener("pointerleave", peekOff); });
+      const t = target();
+      if (t) t.style.visibility = "";
+    };
+  }, []);
+
+  const choose = (v: string) => {
+    const m = v as Mode;
+    if (go.current) go.current(m);
+    else setMode(m);
+  };
+  const seg = (cls: string) => <Segmented className={cls} label="Choisir un prototype" value={mode} onChange={choose}
+    options={MODES.map(m => ({ value: m, label: examples[m].label }))}/>;
+
+  return <section className="numerique" data-section="numerique" data-hour="jour" aria-labelledby="numerique-title" ref={root}>
+    <span id="offre-web" className="numerique-anchor" aria-hidden="true"/>
+    <div className="numerique-scene">
+      <div className="numerique-copy-wrap wrap">
+        <div className="numerique-copy">
+          {/* the thread (§9.9); the chapeau no longer repeats it */}
+          <p className="t-caption numerique-thread">Le carton gaufré devient une fiche produit.</p>
+          <h2 id="numerique-title" className="t-statement numerique-title">Du papier à l’écran.</h2>
+          <p className="t-lead numerique-lead">Trois prototypes de la Maison&#8239;: une boutique, un site vitrine et une application de suivi de projet.</p>
+          {seg("numerique-seg numerique-seg--desk")}
+          <TextLink kind="go" href={prototypes}>Voir les prototypes</TextLink>
+          <p className="sr-only" aria-live="polite">{examples[mode].label + "\u202f: " + examples[mode].heading}</p>
         </div>
-        <a id="ecran-stage" className="ecran-stage" href={demo} aria-label={"Voir le prototype : " + examples[mode].label} data-cursor="Explorer" data-cursor-tone="paper">
-          <div className="ecran-devices" aria-hidden="true">
-            <div className="ecran-browser">
-              <div className="ecran-browser-bar"><i/><i/><i/><span>Prototype · {examples[mode].label}</span></div>
-              <div className="digital-laptop-display ecran-display">
-                <StoreScreen/>
-                <WebsiteScreen/>
-                <ApplicationScreen/>
-              </div>
-            </div>
-            <div className="digital-phone ecran-phone">
-              <div className="digital-phone-display">
-                <StoreScreen compact/>
-                <WebsiteScreen compact/>
-                <ApplicationScreen compact/>
-              </div>
+      </div>
+      <div className="numerique-track">
+        <div className="numerique-stage" data-depth-scene="pin">
+          <div className="wrap numerique-stage-grid">
+            <div className="numerique-devices" aria-hidden="true">
+              <Devices mode={mode} screen="store" dock={dock} planes={[-1, 1.5]} className="ds-devices--home"/>
             </div>
           </div>
-        </a>
+          <div className="numerique-seg-bar">{seg("numerique-seg numerique-seg--phone")}</div>
+        </div>
+      </div>
+      {/* Reduced motion: the three stills in flow (§5.7) */}
+      <div className="numerique-stills wrap">
+        {MODES.map(m => <figure key={m} className="numerique-still">
+          <Devices mode={m} only={m} className="ds-devices--still"/>
+          <figcaption><span className="t-title">{examples[m].label}</span><span className="t-body t-2">{examples[m].heading}</span></figcaption>
+        </figure>)}
       </div>
     </div>
   </section>;

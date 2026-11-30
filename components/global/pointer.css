@@ -1,0 +1,20 @@
+/* The cursor label (direction §3.2): one glass-dark pill that follows the native cursor over media cards.
+   The holder is placed by PointerFX (translate3d, lerp .18); the pill inside fades and scales (.32 s). */
+.mm-cursor-label {
+  position: fixed; left: 0; top: 0; z-index: var(--z-cursor);
+  pointer-events: none; user-select: none;
+  transform: translate3d(-400px, -400px, 0);
+  will-change: transform;
+}
+.mm-cursor-label__pill {
+  display: inline-flex; align-items: center; height: 36px; padding: 0 16px;
+  margin: 16px 0 0 14px;               /* below and right of the pointer tip, never under it */
+  border-radius: var(--r-pill);
+  font-family: var(--font-sans); font-size: 14px; font-weight: 500; letter-spacing: -.01em; line-height: 1; white-space: nowrap;
+  transform-origin: 0 0; transform: scale(.92);
+  opacity: 0; visibility: hidden;
+}
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .mm-cursor-label { display: none; }
+}
+@media print { .mm-cursor-label { display: none; } }

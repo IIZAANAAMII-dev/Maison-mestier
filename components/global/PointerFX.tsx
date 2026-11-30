@@ -2,84 +2,141 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { gsap, MQ, magnetic, onScroll } from "../../lib/motion";
+import { MQ, gsap, magnetic, onScroll } from "../../lib/motion";
+import "./pointer.css";
 
 /**
- * Desktop-only (hover + fine pointer, motion allowed) pointer layer:
- *  - a lacquer label bubble that follows the mouse over any [data-cursor="Label"] zone
- *    (data-cursor-tone="paper" for a cream bubble on red / dark surfaces);
- *  - magnetic pull on any [data-magnetic] element (value = strength, default .3).
- * Everything is delegated, so sections only add attributes.
+ * The cursor label (direction §3.2, §5.6). The native cursor is kept everywhere. Over a media card that
+ * carries data-cursor-label="Voir l’étude", one glass-dark pill (Inter 14, 36 px) appears in .32 s and follows
+ * the pointer with lerp .18. Hidden on touch, over running text, over a control that already names its
+ * action, and while a menu or a dialog is open. Fine pointers with motion allowed only.
+ * Also delegates data-magnetic (≤ 4 px, the page’s one primary action): lib/motion/magnetic.
  */
+const TEXT = "p, h1, h2, h3, h4, figcaption, li, dd, dt, blockquote, label, .t-body, .t-lead, .t-title, .t-caption";
+const CONTROLS = 'button, [role="button"], input, textarea, select, a.pill, .pill, .link-go, .link-out';
+
 export default function PointerFX() {
   const root = useRef<HTMLDivElement>(null);
-  const label = useRef<HTMLSpanElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
   const pathname = usePathname();
 
   useEffect(() => {
-    const cursor = root.current;
-    const text = label.current;
-    if (!cursor || !text) return;
+    const holder = root.current;
+    const label = text.current;
+    const pill = holder?.firstElementChild as HTMLElement | null;
+    if (!holder || !pill || !label) return;
+    const html = document.documentElement;
     const query = window.matchMedia(MQ.fine + " and " + MQ.motion);
     const controller = new AbortController();
     const { signal } = controller;
     const magnets = new WeakMap<HTMLElement, () => void>();
     const cleanups: (() => void)[] = [];
     let unsubscribe = () => {};
-    let active: HTMLElement | null = null;
-    let px = -100, py = -100;
+    let enabled = false;
+    let px = -200, py = -200, x = -200, y = -200;
+    let shown = false;
+    let current = "";
 
-    const xTo = gsap.quickTo(cursor, "x", { duration: 0.55, ease: "power3" });
-    const yTo = gsap.quickTo(cursor, "y", { duration: 0.55, ease: "power3" });
+    // Quiet while a menu, a dialog, a route, a View Transition or a cover runs, and while the page moves fast.
+    let quietUntil = 0;
+    const blocked = () => html.hasAttribute("data-modal") || html.hasAttribute("data-menu-open")
+      || html.hasAttribute("data-route") || html.hasAttribute("data-vt")
+      || Boolean(html.getAttribute("data-curtain")) || Boolean(document.querySelector("dialog:modal"))
+      || performance.now() < quietUntil;
 
-    function show(zone: HTMLElement | null) {
-      if (zone === active) return;
-      active = zone;
-      if (!zone) {
-        cursor!.removeAttribute("data-on");
-        return;
+    function show(next: string) {
+      if (next === current && shown) return;
+      if (next !== current) { label!.textContent = next; current = next; }
+      if (!shown) {
+        shown = true;
+        x = px; y = py;
+        holder!.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+        // Born at the pointer: from its top-left corner, .86 → 1 (.32 s mm-out).
+        gsap.fromTo(pill, { autoAlpha: 0, scale: 0.86 }, { autoAlpha: 1, scale: 1, duration: 0.32, ease: "mm-out", overwrite: "auto" });
       }
-      text!.textContent = zone.dataset.cursor || "";
-      cursor!.dataset.tone = zone.dataset.cursorTone || "lacquer";
-      cursor!.setAttribute("data-on", "");
     }
-    const pick = (el: Element | null) => (el?.closest?.("[data-cursor]") as HTMLElement | null) ?? null;
+    function hide() {
+      if (!shown) return;
+      shown = false;
+      gsap.to(pill, { autoAlpha: 0, scale: 0.9, duration: 0.18, ease: "mm-in", overwrite: "auto" }); // leaves into the pointer
+    }
+
+    function resolve(el: Element | null) {
+      if (!el || blocked()) return hide();
+      const zone = el.closest<HTMLElement>("[data-cursor-label]");
+      const value = zone?.dataset.cursorLabel?.trim();
+      if (!zone || !value) return hide();
+      // Over running text or over a control inside the zone: the words already say it.
+      const t = el.closest(TEXT);
+      const c = el.closest(CONTROLS);
+      if ((t && zone.contains(t) && t !== zone) || (c && zone.contains(c) && c !== zone)) return hide();
+      show(value);
+    }
+
+    function tick(_t: number, deltaMs: number) {
+      if (!enabled || !shown) return;
+      const k = 1 - Math.pow(1 - 0.18, Math.min(deltaMs, 64) / 16.667);
+      x += (px - x) * k;
+      y += (py - y) * k;
+      holder!.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    }
+
+    function onMove(event: PointerEvent) {
+      if (event.pointerType !== "mouse") { hide(); return; }
+      px = event.clientX; py = event.clientY;
+      resolve(event.target as Element);
+      const magnet = (event.target as Element)?.closest?.("[data-magnetic]") as HTMLElement | null;
+      if (magnet && !magnets.has(magnet)) {
+        const strength = parseFloat(magnet.dataset.magnetic || "");
+        const off = magnetic(magnet, Number.isFinite(strength) && strength > 0 ? Math.min(strength, 0.3) : 0.25);
+        magnets.set(magnet, off);
+        cleanups.push(off);
+      }
+    }
 
     function enable() {
-      document.documentElement.setAttribute("data-cursor-ready", "");
-      gsap.set(cursor, { x: px, y: py });
-      document.addEventListener("pointermove", event => {
-        if (event.pointerType !== "mouse") return;
-        px = event.clientX; py = event.clientY;
-        xTo(px); yTo(py);
-        show(pick(event.target as Element));
-        const magnet = (event.target as Element)?.closest?.("[data-magnetic]") as HTMLElement | null;
-        if (magnet && !magnets.has(magnet)) {
-          const off = magnetic(magnet, parseFloat(magnet.dataset.magnetic || "") || 0.3);
-          magnets.set(magnet, off);
-          cleanups.push(off);
+      if (enabled) return;
+      enabled = true;
+      document.addEventListener("pointermove", onMove, { passive: true, signal });
+      document.documentElement.addEventListener("pointerleave", hide, { signal });
+      document.addEventListener("pointerdown", event => { if (event.pointerType !== "mouse") hide(); }, { passive: true, signal });
+      document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); }, { signal });
+      // Content moves under a still mouse while scrolling; menus, dialogs and routes change what is under it.
+      let settleTimer = 0;
+      unsubscribe = onScroll(state => {
+        // Faster than 1.2 px/ms the label never trails a moving page; it returns 150 ms after the scroll settles.
+        if (Math.abs(state.velocity) > 1200) {
+          quietUntil = performance.now() + 150;
+          hide();
+          window.clearTimeout(settleTimer);
+          settleTimer = window.setTimeout(() => { if (px >= 0) resolve(document.elementFromPoint(px, py)); }, 170);
+          return;
         }
-      }, { passive: true, signal });
-      document.addEventListener("pointerleave", () => show(null), { signal });
-      document.addEventListener("pointerdown", () => cursor!.setAttribute("data-press", ""), { signal });
-      document.addEventListener("pointerup", () => cursor!.removeAttribute("data-press"), { signal });
-      // Content moves under a still mouse while scrolling.
-      unsubscribe = onScroll(() => { if (px >= 0) show(pick(document.elementFromPoint(px, py))); });
+        if (px >= 0) resolve(document.elementFromPoint(px, py));
+      });
+      const re = () => { if (px >= 0) resolve(document.elementFromPoint(px, py)); };
+      ["mm:modal", "mm:menu", "mm:route-start", "mm:curtain-cover", "mm:curtain-done"].forEach(e => window.addEventListener(e, re, { signal }));
+      gsap.ticker.add(tick);
+    }
+    function disable() {
+      enabled = false;
+      hide();
+      gsap.ticker.remove(tick);
     }
     if (query.matches) enable();
-    const onChange = () => { if (query.matches) enable(); else { show(null); document.documentElement.removeAttribute("data-cursor-ready"); } };
+    const onChange = () => { if (query.matches) enable(); else disable(); };
     query.addEventListener("change", onChange);
 
     return () => {
       controller.abort();
       unsubscribe();
+      disable();
       query.removeEventListener("change", onChange);
       cleanups.forEach(fn => fn());
-      show(null);
     };
   }, [pathname]);
 
-  return <div className="mm-cursor" ref={root} aria-hidden="true">
-    <span className="mm-cursor__disc"><span className="mm-cursor__label" ref={label} /></span>
+  return <div className="mm-cursor-label" ref={root} aria-hidden="true">
+    <span className="mm-cursor-label__pill glass-dark"><span ref={text} className="mm-cursor-label__text" /></span>
   </div>;
 }

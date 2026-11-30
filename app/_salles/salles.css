@@ -1,0 +1,79 @@
+/* ════════════════════════════════════════════════════════════════════
+   « Les salles » (owner: finesse-pages · direction §9.3, §9.7): the grammar shared by /ateliers/,
+   /recherches/, /la-maison/ and /projet/. Tokens only (app/globals.css). Moving parts are transforms and
+   opacity; the depth engine moves the pictures inside their fixed frames.
+   ════════════════════════════════════════════════════════════════════ */
+
+.salle { --fg: var(--ink); background: var(--porcelain); color: var(--ink); }
+main.salle--nuit { --fg: var(--on-dark); background: var(--night); color: var(--on-dark); }
+.salle .on-dark, .salle [data-hour="nuit"] { --fg: var(--on-dark); }
+
+.salle-grid {
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
+  width: 100%; max-width: calc(var(--content) + 2 * var(--margin)); margin-inline: auto; padding-inline: var(--margin);
+}
+
+/* ── Le fil d’Ariane (§9.7): quiet, one line, the way back ─────────────────────────────────────── */
+.salle-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; color: var(--text-2); }
+.salle-crumbs li { display: inline-flex; align-items: center; min-height: 20px; }
+.salle-crumbs li + li::before { content: "·" / ""; padding-inline: 10px; color: var(--text-3); }
+.salle-crumbs [aria-current] { color: var(--fg); }
+.salle-crumbs__link {
+  position: relative; color: var(--text-2);
+  text-decoration: underline 1px transparent; text-underline-offset: .32em;
+  transition: color var(--t-hover) var(--ease-ui), text-decoration-color var(--t-hover) var(--ease-ui);
+}
+.salle-crumbs__link::before { content: ""; position: absolute; inset: -12px -8px; } /* a 44 px target */
+@media (hover: hover) { .salle-crumbs__link:hover { color: var(--fg); text-decoration-color: currentColor; } }
+.salle-crumbs__link:focus-visible { outline-offset: 4px; border-radius: 4px; }
+
+/* ── L’entrée ─────────────────────────────────────────────────────────────────────────────────── */
+.salle-entree { padding-top: calc(var(--head) + 40px); }
+.salle-entree__title { margin-top: 40px; color: var(--fg); }
+.salle-entree__lead { margin-top: 28px; max-width: 27em; color: var(--text-2); }
+.salle-entree__title[tabindex="-1"]:focus { outline: none; }
+
+/* ── L’action: one sentence, one pill ─────────────────────────────────────────────────────────── */
+.salle-action { padding-top: var(--section); }
+.salle-action__lead { grid-column: 1 / span 6; max-width: 24em; color: var(--fg); }
+.salle-action__pill { grid-column: 1 / -1; margin-top: 32px; }
+.salle-action__note { grid-column: 1 / span 6; margin-top: 20px; max-width: 34em; color: var(--text-2); }
+
+/* ── La porte: the next room, a window that stays where the next page keeps it (columns 7–12, 3:2) ── */
+.salle-porte { position: relative; padding: var(--section) 0 calc(var(--section) + 32px); color: var(--fg); }
+.salle-porte__grid { align-items: start; }
+.salle-porte__head { grid-column: 1 / span 5; }
+.salle-porte__title { color: var(--fg); text-box: trim-both cap alphabetic; }
+.salle-porte__line { margin-top: 20px; line-height: 1.4; color: var(--text-2); }
+.salle-porte__go { margin-top: 36px; }
+.salle-porte__card {
+  grid-column: 7 / span 6; display: block; outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.salle-porte__card .media { aspect-ratio: var(--porte-ar, 3 / 2); }
+.salle-porte__card:active .media { transform: scale(.985); transition: transform var(--t-press) linear; }
+/* The frame never moves on hover; the picture settles 3 % inside it (globals .media img), 1 s mm-out. */
+@media (hover: hover) and (pointer: fine) {
+  .salle-porte:has(.link-go:hover) .salle-porte__card .mmg-media__img { transform: scale(1.03); }
+}
+
+/* ── Tablets and phones ───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 1023px) {
+  .salle-porte__head { grid-column: 1 / span 3; }
+  .salle-porte__card { grid-column: 4 / -1; }
+}
+@media (max-width: 767px) {
+  .salle-entree { padding-top: calc(var(--head) + 28px); }
+  .salle-entree__title { margin-top: 28px; }
+  .salle-entree__lead { margin-top: 16px; }
+  .salle-crumbs li + li::before { padding-inline: 8px; }
+  .salle-action__lead, .salle-action__note { grid-column: 1 / -1; }
+  .salle-action__pill { margin-top: 28px; }
+  .salle-action__pill .pill { width: 100%; --h: 52px; }
+  .salle-porte { padding: var(--section) 0 calc(var(--section) + 8px); }
+  .salle-porte__head, .salle-porte__card { grid-column: 1 / -1; }
+  .salle-porte__line { margin-top: 14px; }
+  .salle-porte__go { margin-top: 24px; }
+  .salle-porte__card { margin-top: 32px; }
+  .salle-porte__card .media { aspect-ratio: var(--porte-ar-m, var(--porte-ar, 3 / 2)); }
+}

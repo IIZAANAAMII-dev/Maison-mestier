@@ -1,62 +1,72 @@
-/* Les repérages: an editorial index of the references, one large row each. */
-.note-book { background: var(--paper); padding-bottom: var(--section-y); overflow-x: clip; }
-.note-hero { padding-bottom: var(--section-y-tight); border-bottom: 1px solid var(--rule); }
-.note-kicker { display: flex; align-items: center; gap: 1rem; color: var(--lacquer-bright); }
-.note-kicker::before { content: ""; width: 2.4rem; height: 1px; background: currentColor; }
-.note-kicker span { font: italic 400 1.1rem/1 var(--serif), Georgia, serif; letter-spacing: 0; color: var(--brass); }
-.note-title {
-  margin: .25em 0 .3em;
-  font: 500 clamp(4rem, 13vw, 15rem)/.86 var(--sans), sans-serif;
-  letter-spacing: -.07em;
-}
-.note-title i { font: italic 400 1.1em/.8 var(--serif), Georgia, serif; letter-spacing: -.035em; color: var(--lacquer-bright); }
-.note-deck { max-width: 34ch; margin-left: auto; font: 400 var(--fs-lead)/1.38 var(--sans), sans-serif; letter-spacing: -.015em; }
+/* « Crédits et références » (owner: études · direction §4.16, §9.1; finesse/etudes.md #25).
+   A document on porcelain, set like the cahier: hanging group labels on columns 1–3, rows on 4–12 between
+   hairlines, the measure of reading text ≤ 64 characters. Tokens only; nothing moves but the title’s lines. */
 
-.note-list { list-style: none; margin: 0 auto; padding-top: 0; }
-.note {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--col-gap);
-  align-items: center;
-  padding-block: var(--section-y-tight);
-  border-bottom: 1px solid var(--rule);
+.credits {
+  min-height: 100svh;
+  background: var(--porcelain); color: var(--ink);
+  /* a calm page (§9.19): 128 px under the header before the title (80 on phones), 160 under the last group (96) */
+  padding: calc(var(--head) + var(--s-10)) var(--margin) var(--section);
+  max-width: calc(var(--content) + 2 * var(--margin)); margin-inline: auto;
 }
-/* Editorial spread: the print bleeds off the page edge, alternating sides. */
-.note-book { --bleed: max(var(--gutter), calc((100vw - 112rem) / 2 + var(--gutter))); }
-.note-figure { grid-column: 1 / span 6; margin: 0 0 0 calc(-1 * var(--bleed)); overflow: hidden; border-radius: 0 var(--radius-m, .75rem) var(--radius-m, .75rem) 0; aspect-ratio: 5 / 4; background: var(--paper-deep); }
-.note-figure img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.note-body { grid-column: 8 / span 5; }
-.note:nth-child(even) .note-figure { grid-column: 7 / span 6; order: 2; margin: 0 calc(-1 * var(--bleed)) 0 0; border-radius: var(--radius-m, .75rem) 0 0 var(--radius-m, .75rem); }
-.note:nth-child(even) .note-body { grid-column: 1 / span 5; order: 1; }
-.note { padding-block: clamp(3rem, 7vw, 7.5rem); }
-.note-meta { display: flex; align-items: baseline; gap: 1rem; color: var(--muted); }
-.note-num { font: italic 400 clamp(1.6rem, 2.2vw, 2.2rem)/1 var(--serif), Georgia, serif; color: var(--brass); }
-.note-name { margin: .3em 0 .35em; font: 400 clamp(2.8rem, 6vw, 6rem)/.94 var(--serif), Georgia, serif; letter-spacing: -.04em; text-wrap: balance; }
-.note-theme { font: 600 1.15rem/1.4 var(--sans), sans-serif; margin-bottom: .5rem; }
-.note-text { max-width: 46ch; font: 400 max(1rem, var(--fs-body))/1.6 var(--sans), sans-serif; color: var(--ink-soft, #3d3a33); text-wrap: pretty; }
-.note-link { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; margin-top: .9rem; font: 560 .95rem/1 var(--sans), sans-serif; color: var(--lacquer-bright); }
-.note-end { padding-top: var(--section-y-tight); display: flex; justify-content: center; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .note-figure img { transition: transform 1.2s var(--ease-out); }
-  .note:hover .note-figure img { transform: scale(1.05); }
-  .note-link svg { transition: transform .6s var(--ease-out); }
-  .note-link:hover svg { transform: translate(.2rem, -.2rem); }
+.credits-head {
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); align-items: end;
 }
-/* Depth: each print drifts slowly inside its frame while the page scrolls. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .note-figure img { scale: 1.14; animation: note-drift linear both; animation-timeline: view(); }
-    @keyframes note-drift { from { translate: 0 -6%; } to { translate: 0 6%; } }
-  }
+.credits-head__title { grid-column: 1 / 8; text-wrap: balance; }
+/* the lead’s last baseline on the title’s (bottom-aligned boxes; see gallery.css for the measure) */
+.credits-head__lead {
+  grid-column: 8 / 13; color: var(--text-2); max-width: 26em;
+  margin-bottom: calc(.25 * clamp(44px, 6vw, 88px) - .36 * clamp(19px, 1.6vw, 23px));
 }
-@media (max-width: 760px) {
-  .note-title { font-size: clamp(3.6rem, 19vw, 6rem); }
-  .note-deck { margin-left: 0; }
-  .note { grid-template-columns: 1fr; row-gap: 1.5rem; }
-  /* Every print truly full bleed; the alternation lives in the numeral and caption alignment. */
-  .note .note-figure, .note:nth-child(even) .note-figure { grid-column: 1; order: 1; width: 100vw; margin: 0 calc(50% - 50vw); border-radius: 0; aspect-ratio: 4 / 3; }
-  .note:nth-child(even) .note-meta { flex-direction: row-reverse; justify-content: space-between; }
-  .note .note-body, .note:nth-child(even) .note-body { grid-column: 1; order: 2; }
-  .note-name { font-size: clamp(2.5rem, 12vw, 3.6rem); }
-  .note-end .mm-btn { width: 100%; }
+
+/* Three groups, 128 px apart (80 on phones). */
+.credits-group {
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
+  margin-top: var(--s-10);
+}
+/* The label hangs on the first row’s name line (the row’s own air above it, + 4 px for the larger name). */
+.credits-group__title { grid-column: 1 / 4; padding-top: calc(var(--s-7) + 4px); color: var(--text-2); }
+.credits-list { grid-column: 4 / 13; list-style: none; margin: 0; padding: 0; }
+/* A row: 48 px of air above and below its text (32 on phones), between hairlines. */
+.credits-row {
+  display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); column-gap: var(--gutter);
+  padding: var(--s-7) 0; border-top: 1px solid var(--line);
+}
+.credits-row:last-child { border-bottom: 1px solid var(--line); }
+/* the name column keeps 48 px from the text beside it (two columns of content, §9.19) */
+.credits-row__id { grid-column: 1 / 5; min-width: 0; padding-right: calc(var(--gap-cols) - var(--gutter)); }
+.credits-row__name { margin: 0; color: var(--ink); }
+.credits-row__by { margin-top: var(--s-4); color: var(--text-2); }
+.credits-row__body { grid-column: 5 / 10; min-width: 0; }
+.credits-row__note { margin: 0; max-width: var(--measure); color: var(--text-2); text-wrap: pretty; }
+.credits-row__lead { color: var(--ink); }
+.credits-row__links { display: flex; flex-wrap: wrap; column-gap: var(--s-6); row-gap: var(--s-3); margin: 0; }
+/* a text and its action: 32 px between the note’s last line and the link’s text (the link’s 44 px touch target
+   reaches 12 px into that air without moving its text) */
+.credits-row__note + .credits-row__links { margin-top: var(--gap-action); }
+/* 44 px touch targets for the links without moving their text */
+.credits-row__links :is(.link-out, .link-go) { min-height: 44px; display: inline-flex; align-items: center; }
+.credits-row__links .link-out { margin-block: -12px; }
+
+@media (max-width: 1023px) {
+  .credits-head__title { grid-column: 1 / 6; }
+  .credits-head__lead { grid-column: 6 / 9; }
+  .credits-group__title { grid-column: 1 / 3; }
+  .credits-list { grid-column: 3 / 9; }
+  .credits-row { grid-template-columns: 1fr; row-gap: var(--s-5); }
+  .credits-row__id, .credits-row__body { grid-column: 1 / -1; }
+  .credits-row__id { padding-right: 0; }
+  /* a row without a note: its links are its action, 36 px under the name block (the row’s 24 + 12), so their 44 px
+     touch targets stay 24 px clear of the line above */
+  .credits-row__body > .credits-row__links:first-child { padding-top: calc(var(--gap-action) - var(--s-5) + var(--s-1)); }
+}
+
+@media (max-width: 767px) {
+  .credits-head { display: block; }
+  .credits-head__lead { margin: var(--gap-title) 0 0; }
+  .credits-group { display: block; }
+  .credits-group__title { padding: 0 0 var(--s-5); }
+  .credits-row { display: block; }
+  /* the note 24 px under the name block */
+  .credits-row__body { margin-top: var(--s-5); }
 }

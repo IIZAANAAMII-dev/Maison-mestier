@@ -1,189 +1,272 @@
-.atelier-page {
-  background: radial-gradient(ellipse at 90% 3%, #ebd7be 0%, #f5ebdb 24rem, transparent 48rem), #f8f1e4;
-}
-.atelier-page .crumb { margin-bottom: clamp(1.35rem, 4vw, 4.4rem); }
-.atelier-page .detail-intro {
-  grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr);
-  grid-template-areas: "titre image" "chapeau image";
-  row-gap: clamp(.9rem, 1.65vw, 1.8rem);
-}
-.atelier-title { grid-area: titre; align-self: end; }
-.atelier-figure { grid-area: image; }
-.atelier-deck { grid-area: chapeau; align-self: start; }
-.atelier-title .inside-heading {
-  margin-bottom: 0;
-  font-size: clamp(3.7rem, 7.1vw, 8.4rem);
-  max-width: 10ch;
-}
-.atelier-page .atelier-figure .detail-hero {
-  aspect-ratio: 1.12;
-  border-radius: clamp(2rem, 7.5vw, 8.2rem) clamp(2rem, 7.5vw, 8.2rem) clamp(1rem, 2vw, 2.2rem) clamp(1rem, 2vw, 2.2rem);
-  box-shadow: 0 1.6rem 4rem #3e241e23;
-}
-.atelier-figure figcaption { color: #693b2a; font-size: .9rem; }
-.atelier-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.15rem; margin-top: 1.35rem; }
-.atelier-actions .trace-pill { min-height: 2.85rem; background: #692e25; }
-.atelier-actions .trace-pill:hover { background: #41201c; }
-.atelier-page .atelier-actions .text-link { margin-top: 0; white-space: normal; font-size: .94rem; }
-.inside .inside-heading { line-height: .94; text-wrap: balance; }
-.inside .detail-deck { text-wrap: pretty; }
-.atelier-page .inside-invite {
-  background: radial-gradient(ellipse at 85% -10%, #965440, transparent 70%), #62271f;
-  color: #fff3e4;
-}
-.atelier-page .inside-invite h2 { text-wrap: balance; }
-.atelier-reading { grid-template-columns: minmax(0, .57fr) minmax(0, 1.43fr); }
-.atelier-reading aside {
-  padding: clamp(1rem, 2.25vw, 2.2rem);
-  background: #eee3d0;
-  border: 1px solid #b5977947;
-  border-radius: clamp(1.15rem, 2.85vw, 2.85rem);
-}
-.atelier-reading aside .eyebrow { color: #6f3529; }
-.atelier-reading aside li a {
-  display: flex;
-  min-height: 2.75rem;
-  align-items: center;
-  line-height: 1.25;
-}
-.atelier-reading aside li a:is(:hover, :focus-visible) { color: #862f23; text-decoration: underline; text-underline-offset: .22em; }
-.atelier-save { margin-top: .8rem; }
-.atelier-save :is(button,a) { min-height: 2.75rem; font-size: .87rem; text-align: left; }
-.atelier-reading > div > .reading-lead { color: #48291f; }
-.atelier-reading section.atelier-chapter {
-  position: relative;
-  padding: clamp(1.4rem, 3.15vw, 3.05rem) 0;
-}
-.atelier-chapter::before {
-  content: "";
-  position: absolute;
-  inset: -1px auto auto 0;
-  width: clamp(1.7rem, 7vw, 6rem);
-  height: 2px;
-  background: #9a4330;
-  opacity: .48;
-  transition: width .45s cubic-bezier(.2,.7,.2,1), opacity .32s;
-}
-.atelier-chapter:is(:hover, :target)::before { width: 100%; opacity: .85; }
-.atelier-reading .atelier-chapter h2 {
-  font: 430 clamp(2rem, 3.7vw, 4.15rem)/.99 var(--serif), Georgia, serif;
-  letter-spacing: -.04em;
-  text-wrap: balance;
-}
-.atelier-reading .atelier-chapter p { color: #584139; }
-.inside .inside-next > a { min-width: 0; }
-.inside .inside-next i { display: inline-block; }
-.research-page .reference-list h2 { overflow-wrap: anywhere; text-wrap: balance; }
+/* Atelier page « Un atelier, une manière de faire » (owner: intérieurs · direction §4.13, §9.2.3, §9.7, §9.17, §9.19).
+   « La fenêtre reste »: the cover is the home’s 3:2 window at the home’s rect (columns 7–12, vertically centred:
+   the --win-* of components/trace/offre.css), sticky through « Ce que nous faisons », « Comment ça se passe »,
+   « Ce que vous recevez » and « Questions fréquentes » (rows 2–5 of the room, beside it); from step 02 it shows
+   the atelier’s own drawing on paper (« Le trait de l’atelier », §9.11, placement I1); the one action in the
+   atelier’s red room (a lacquer panel, §9.17: the page’s one red ground); the door laid out exactly like the next
+   cover. Tokens only; Atelier.tsx writes the moving parts (transforms, opacity, one clip-path layer at a time).
 
-@media (max-width: 760px) {
-  .inside {
-    padding-top: calc(var(--head) + 1rem);
+   « Laisser respirer » (§9.19). Every distance is a step of the one scale of app/globals.css (--s-*) or one of its
+   roles (--gap-*, --section, --clear, --head-safe, --pin-air):
+     chapter → chapter      --section (160 → 96 on phones), above the room’s chapters, around the red room, inside it
+     chapter title → body   --gap-title (32 → 24); → a list of rows --s-7 (48 → 32); → the steps --s-8 (64 → 48)
+     numeral → step title   --gap-num (16);   step title → its text  --s-5 (24);   step → step  --s-9 (96 → 64)
+     text → action          --gap-action (48 → 32);   block → picture or drawing  --gap-media and more
+     picture → caption      --gap-caption (16 → 12)
+   Nothing sits closer than --clear (24) to an unrelated thing; the first line of a stage clears the header’s safe
+   area and keeps 12 % of the height free (--ws-top). */
+
+.ws {
+  /* the window: 6 of 12 (or 4 of 8) columns, ≤ 640 px (the 1 280 px sources at DPR 2), 3:2, vertically centred */
+  --win-w: min(640px, calc((100vw - 2 * var(--margin) - var(--gutter)) / 2));
+  --win-h: calc(var(--win-w) * 2 / 3);
+  --win-top: max(calc(var(--head) + 24px), calc(50svh - var(--win-w) / 3));
+  /* the first line of a stage (the cover, the door): under the header’s safe area, ≥ 12 % of the height */
+  --ws-top: max(calc(var(--head-safe) + var(--s-4)), var(--pin-air));
+  /* the red room is inset from the page’s edges on large screens (a room, not a band); its copy stays on the grid */
+  --ws-inset: 0px;
+  background: var(--porcelain); color: var(--ink);
+}
+@media (min-width: 1024px) { .ws { --ws-inset: var(--s-5); } }
+.ws-grid {
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
+  width: 100%; max-width: calc(var(--content) + 2 * var(--margin)); margin-inline: auto; padding-inline: var(--margin);
+}
+.ws-h2 { color: var(--ink); text-wrap: balance; }
+
+/* ── 1 · The cover: crumbs on top, the name and its line bottom-aligned with the window ─────────── */
+.ws-frame__copy {
+  grid-column: 1 / span 5; grid-row: 1;
+  display: flex; flex-direction: column; justify-content: space-between;
+  min-height: 100svh;
+  padding-top: var(--ws-top);
+  /* the headline’s last line rests on the window’s lower edge */
+  padding-bottom: calc(100svh - var(--win-top) - var(--win-h));
+}
+.ws-crumbs { min-height: 20px; }
+.ws-cover__text { position: relative; }
+.ws-family { color: var(--text-2); }
+/* Newsreader’s capital accents (« É ») rise well above the cap height: the caption keeps its air */
+.ws-cover__title { margin-top: var(--s-6); color: var(--ink); text-wrap: balance; }
+.ws-cover__headline { margin-top: var(--gap-title); max-width: 22em; color: var(--text-2); text-wrap: pretty; }
+.ws-cover__title[tabindex="-1"]:focus { outline: none; }
+
+/* ── The window ─────────────────────────────────────────────────────────────────────────────────── */
+.ws-aside { grid-column: 7 / span 6; grid-row: 1 / span 5; padding-top: var(--win-top); }
+.ws-sticky { position: sticky; top: var(--win-top); width: var(--win-w); margin-left: auto; }
+.ws-win { width: 100%; }
+.ws-window {
+  --r: var(--r-l);
+  position: relative; display: block; margin: 0; aspect-ratio: 3 / 2; overflow: hidden; isolation: isolate;
+  background: var(--ivory);
+}
+.ws-window__plane, .ws-window__dolly, .ws-window__settle { position: absolute; inset: 0; }
+.ws-window__dolly { transform-origin: 50% 50%; will-change: transform; }
+.ws-view { position: absolute; inset: 0; visibility: hidden; }
+.ws-view[data-on] { visibility: visible; }
+.ws-view__box { position: absolute; inset: 0; transform-origin: 50% 60%; }
+.ws-view__box picture { display: contents; }
+.ws-view__box img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.ws-cotes { position: absolute; inset: 0; pointer-events: none; color: color-mix(in srgb, var(--ink) 72%, transparent); --annot-ground: var(--porcelain); }
+/* « Le trait de l’atelier »: a sheet of paper over the photographs, outside the push-in (its 12 px labels never
+   scale), the drawing inset 6 % so it never touches the frame. Every atelier drawing is 3:2 or wider: it fits by
+   its width and centres vertically. Shown by a wipe from the top (Atelier.tsx); hidden otherwise. */
+.ws-trait {
+  position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+  background: var(--paper); visibility: hidden;
+}
+.ws-trait[data-on] { visibility: visible; }
+.ws-trait .dessin { width: 88%; }
+.ws-window__cap { margin-top: var(--gap-caption); min-height: 18px; color: var(--text-2); }
+.ws-window__cap span { display: inline-block; }
+
+/* ── 2 · « Ce que nous faisons »: the one lit paragraph ─────────────────────────────────────────── */
+/* It opens exactly under the cover’s fold; on a short screen (the fold close under the headline) it keeps the
+   chapter distance all the same. */
+.ws-faire {
+  grid-column: 1 / span 5; grid-row: 2;
+  padding-top: max(0px, calc(var(--section) - (100svh - var(--win-top) - var(--win-h))));
+}
+.ws-faire__text { margin-top: var(--gap-title); max-width: 26em; color: var(--ink); text-wrap: pretty; }
+
+/* ── 3 · « Comment ça se passe »: steps 01 · 02 · 03 along a rail ───────────────────────────────── */
+.ws-steps { grid-column: 1 / span 5; grid-row: 3; padding-top: var(--section); }
+.ws-steps__list { position: relative; margin-top: var(--s-8); padding-left: var(--s-6); }
+/* (8 and 6 px: the rail starts at the first numeral’s cap height and ends on the last line’s baseline) */
+.ws-steps__rail { position: absolute; left: 0; top: 8px; bottom: 6px; width: 1px; background: var(--line); }
+.ws-steps__rail i {
+  position: absolute; left: -.5px; top: 0; width: 2px; height: 100%; background: var(--ink);
+  transform: scaleY(0); transform-origin: 50% 0;
+}
+.ws-steps__ol { margin: 0; padding: 0; list-style: none; }
+.ws-step { padding-bottom: var(--s-9); scroll-margin-top: var(--head-safe); }
+.ws-step:last-child { padding-bottom: 0; }
+.ws-step__n { display: block; color: var(--text-3); transition: color var(--t-hover) var(--ease-ui); }
+.ws-step[data-active] .ws-step__n { color: var(--ink); }
+.ws-step__title { margin-top: var(--gap-num); color: var(--ink); max-width: 20em; text-wrap: balance; }
+.ws-step__body { margin-top: var(--s-5); max-width: var(--measure); color: var(--ink); hyphens: manual; text-wrap: pretty; }
+/* the pictures of the steps belong to phones: on larger screens the window beside shows them */
+.ws-mview, .ws-mdetail { display: none; }
+
+/* ── 4 · « Ce que vous recevez » · « Questions fréquentes »: rows 4 and 5 of the room, each list under its title,
+      beside the window (never a text chapter without its image, §9.10 #17) ─────────────────────────── */
+.ws-pair { grid-column: 1 / span 5; padding-top: var(--section); }
+.ws-pair--receive { grid-row: 4; }
+.ws-pair--faq { grid-row: 5; }
+.ws-receive, .ws-faq { margin: var(--s-7) 0 0; }
+.ws-receive { padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
+.ws-receive__item { padding-block: var(--s-5); border-top: 1px solid var(--line); color: var(--ink); text-wrap: pretty; }
+
+.ws-faq { border-bottom: 1px solid var(--line); }
+.ws-faq__item { border-top: 1px solid var(--line); }
+.ws-faq__q {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-5);
+  padding-block: var(--s-4); list-style: none; cursor: pointer; color: var(--ink);
+  border-radius: 6px; -webkit-tap-highlight-color: transparent;
+}
+.ws-faq__q::-webkit-details-marker { display: none; }
+.ws-faq__q::marker { content: ""; }
+.ws-faq__text { text-wrap: pretty; }
+.ws-faq__icon {
+  flex: none; position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  color: var(--ink); transition: background-color var(--t-hover) var(--ease-ui), transform var(--t-press) linear;
+}
+.ws-faq__icon svg { width: 16px; height: 16px; transition: transform var(--t-ui) var(--ease-out); }
+.ws-faq__item[open] .ws-faq__icon svg { transform: scaleY(-1); }
+@media (hover: hover) { .ws-faq__q:hover .ws-faq__icon { background: var(--fill-hover); } }
+.ws-faq__q:active .ws-faq__icon { transform: scale(.97); background: var(--fill-hover); }
+.ws-faq__q:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.ws-faq__a { margin: 0; padding: 0 var(--s-8) var(--s-6) 0; max-width: var(--measure); color: var(--ink); text-wrap: pretty; }
+/* The answer opens by its height where the browser can (find-in-page opens it too); otherwise at once. */
+@supports (interpolate-size: allow-keywords) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ws-faq { interpolate-size: allow-keywords; }
+    .ws-faq__item::details-content {
+      height: 0; overflow: clip; opacity: 0;
+      transition: height .45s var(--ease-out), opacity .32s var(--ease-ui), content-visibility .45s allow-discrete;
+    }
+    .ws-faq__item[open]::details-content { height: auto; opacity: 1; }
   }
-  .inside .crumb {
-    gap: .55rem;
-    margin-bottom: 1.55rem;
-    font-size: .8rem;
-  }
-  .inside .crumb a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-  }
-  .inside .inside-heading {
-    font-size: clamp(2.75rem, 12.4vw, 5.6rem);
-    letter-spacing: -.06em;
-    margin-top: .9rem;
-    overflow-wrap: anywhere;
-  }
-  .inside .detail-deck { font-size: 1.15rem; line-height: 1.42; }
-  .atelier-page .detail-intro {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "titre" "chapeau" "image";
-    gap: 1.15rem;
-  }
-  .atelier-title .inside-heading { font-size: clamp(3.3rem, 12.2vw, 6rem); }
-  .atelier-page .atelier-figure .detail-hero { aspect-ratio: 1.25; }
-  .atelier-actions { margin-top: .9rem; }
-  .atelier-reading { grid-template-columns: minmax(0, 1fr); gap: 1.85rem; }
-  .atelier-reading aside { position: static; }
-  .atelier-page .detail-intro .text-link { margin-top: .65rem; }
-  .inside .text-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-  }
-  .inside .reading,
-  .inside .study-reading { padding-block: 3.4rem; }
-  .inside .reading ol { margin-top: .65rem; }
-  .inside .reading li { padding: 0; }
-  .inside .reading li a {
-    display: flex;
-    min-height: 2.75rem;
-    align-items: center;
-    padding-block: .4rem;
-  }
-  .inside .reading-lead,
-  .inside .study-reading h2 { margin-bottom: 1.3rem; }
-  .inside .reading section h2 { margin-bottom: .65rem; }
-  .inside .inside-invite { padding-block: 2.8rem; }
-  .inside .inside-invite h2 {
-    margin-block: 1rem 1.45rem;
-    font-size: clamp(2.45rem, 10vw, 3.7rem);
-  }
-  .inside .inside-next {
-    align-items: baseline;
-    gap: .75rem 1.1rem;
-    padding-block: 2.15rem;
-  }
-  .inside .study-intro { gap: .6rem; padding-bottom: 1.4rem; }
-  .study-page .spread-image {
-    min-height: 0;
-    height: auto;
-    aspect-ratio: 1.16;
-  }
-  .inside .study-reading .eyebrow { margin-top: 0; }
-  .inside .study-drawing figcaption { margin-bottom: 1.5rem; }
-  .lab-page .viewer {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
-    height: auto;
-    background: var(--paper-light);
-  }
-  .lab-page .viewer :is(.viewer-image, .viewer-canvas) {
-    grid-area: 1 / 1;
-    position: relative;
-    min-height: 0;
-    height: auto;
-    overflow: hidden;
-  }
-  .lab-page .viewer-image { aspect-ratio: 1.13; }
-  .lab-page .viewer-canvas { contain: size layout; }
-  .lab-page .viewer-toolbar {
-    position: relative;
-    inset: auto;
-    justify-content: center;
-    padding: .65rem .85rem;
-    gap: .5rem;
-    border-top: 1px solid var(--rule);
-    background: var(--paper-light);
-  }
-  .lab-page .viewer-tools { justify-content: center; gap: .3rem; }
-  .lab-page .viewer-tools button { background: var(--paper); }
-  .lab-page .viewer-tools button[aria-pressed="true"] { background: var(--ink); }
-  .research-page .reference-list { margin-block: 2rem 2.3rem; }
-  .research-page .reference-list article { gap: .7rem; padding-block: 1.5rem; }
-  .research-page .reference-list h2 { font-size: clamp(2rem, 7.6vw, 3.8rem); }
-  .research-page .ref-time { margin-top: .62rem; }
-  .research-page .ref-links { gap: .25rem .8rem; }
-  .research-page .ref-links .text-link { margin-top: 0; }
 }
 
+/* The room closes a chapter’s distance before what follows (the red room; the prototypes bring their own). */
+.ws-room { padding-bottom: var(--section); }
+.ws-room:has(+ .ws-prototypes) { padding-bottom: 0; }
+
+/* The digital atelier: after the drawing, the live prototypes in their quiet frames, just before the action
+   (DigitalShowcase owns its layout and its own section padding). */
+.ws-prototypes { display: block; }
+
+/* ── 5 · The one action, in the atelier’s red room (§9.17: the page’s one red ground) ───────────── */
+/* A lacquer panel (.lacquer .sq, --r-xl: the same field and corners as the home’s « Votre projet »), inset from
+   the page’s edges on large screens while its copy stays on the page’s columns. In it: the sentence set big in
+   ivory, the atelier’s drawing in ivory beside it (drawn once as the room arrives), the ivory pill (the room is
+   the red: the pill never is), and one credit line of related ateliers under a hairline. A soft light crosses
+   the lacquer with the scroll and glides when the page rests (§9.9, « le repos »): the room is never still,
+   never flat. Without the lacquer (data.ts, LAQUE) the same layout sits on porcelain, pill in red. */
+.ws-action { position: relative; padding-inline: var(--ws-inset); padding-bottom: var(--s-8); }
+.ws-action__room { --r: var(--r-xl); position: relative; isolation: isolate; padding-block: var(--section); }
+.ws-action__room:not(.lacquer) { padding-block: 0 var(--s-9); }
+.ws-action__grid {
+  max-width: calc(var(--content) + 2 * (var(--margin) - var(--ws-inset))); padding-inline: calc(var(--margin) - var(--ws-inset));
+  align-items: start;
+}
+.ws-action__lead { grid-column: 1 / span 8; grid-row: 1; max-width: 13em; text-wrap: balance; }
+.ws-action__pill { grid-column: 1 / span 8; grid-row: 2; margin-top: var(--gap-action); }
+/* The atelier’s drawing, drawn once in the room (placement I2; ivory on the lacquer): beside the sentence, its top
+   on the sentence’s first line, a 48 px quiet zone on its left. Reduced motion and no script: finished, still. */
+.ws-action__trait { grid-column: 9 / -1; grid-row: 1 / span 2; padding-left: var(--s-5); }
+.ws[data-trait-room] .ws-action__trait:not([data-on]) { visibility: hidden; }
+.ws-related {
+  grid-column: 1 / -1; grid-row: 3; margin-top: var(--s-9); padding-top: var(--s-5); border-top: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-7);
+}
+.ws-related__label { color: var(--text-2); }
+.ws-related__list { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-7); margin: 0; padding: 0; list-style: none; }
+.ws-related__list .link-go { min-height: 36px; }
+@media (pointer: coarse) { .ws-related__list .link-go { min-height: 44px; } }
+
+/* The lacquer’s light: one soft pool of light on its own layer, under the copy, beside the field’s static band
+   (.lacquer). The middle span follows the scroll (the light crosses the room while the room crosses the screen,
+   §9.9); the inner one glides a little and back while the page rests (html[data-repos], « le repos »: 9 s each
+   way, the period and the ease of the house’s breath), so the room is never still and never flat. The pool fades
+   to nothing inside its own box and the box never leaves the room, so nothing needs a clip: two plain layers,
+   transforms only (a moving layer under the room’s rounded clip cost frames). Reduced motion: the light, still. */
+.ws-action__sheen { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.ws-action__sheen b, .ws-action__sheen i { position: absolute; display: block; }
+.ws-action__sheen b { inset: 0 16%; }
+.ws-action__sheen i { inset: 0 7%; background: radial-gradient(ellipse 30% 50% at 50% 50%, rgb(255 226 214 / .075), transparent); }
 @media (prefers-reduced-motion: no-preference) {
-  .inside .inside-next i { transition: translate .23s ease-out; }
-  .inside .inside-next a:last-child:is(:hover, :focus-visible) i { translate: -.17em 0; }
+  .ws-action__sheen i { animation: ws-sheen-rest 9s cubic-bezier(.45, .05, .55, .95) infinite alternate paused; }
+  html[data-repos] .ws-action__sheen i { animation-play-state: running; }
+  @supports (animation-timeline: view()) {
+    .ws-action__room { view-timeline: --ws-room block; }
+    .ws-action__sheen b { animation: ws-sheen linear both; animation-timeline: --ws-room; animation-range: cover 0% cover 100%; }
+  }
+}
+@keyframes ws-sheen { from { transform: translate3d(-22%, 0, 0); } to { transform: translate3d(22%, 0, 0); } }
+@keyframes ws-sheen-rest { from { transform: translate3d(-6%, 0, 0); } to { transform: translate3d(6%, 0, 0); } }
+
+/* ── 6 · The door: a stage laid out exactly like the next cover ─────────────────────────────────── */
+.ws-door { position: relative; background: var(--porcelain); color: var(--ink); }
+.ws-door__track { position: relative; }
+.ws-door[data-scene] .ws-door__track { height: 150svh; }
+.ws-door__stage { position: relative; min-height: 100svh; }
+.ws-door[data-scene] .ws-door__stage { position: sticky; top: 0; height: 100svh; }
+.ws-door__top { position: relative; }
+.ws-door__label { position: absolute; left: 0; top: 0; line-height: 20px; color: var(--text-2); }
+.ws-door__crumbs { opacity: 0; }
+.ws-door__go { position: absolute; left: 0; top: 100%; margin-top: var(--gap-action); }
+.ws-door__aside { grid-column: 7 / span 6; grid-row: 1; padding-top: var(--win-top); }
+.ws-door__link { display: block; width: var(--win-w); margin-left: auto; color: inherit; outline: none; -webkit-tap-highlight-color: transparent; }
+.ws-door__link:focus-visible .ws-window { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ws-door__link:active .ws-window { transform: scale(.985); }
+.ws-door__link .ws-window { transition: transform var(--t-press) linear; }
+.ws-door__link .ws-view img { transition: transform 1s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ws-door__link:is(:hover, :focus-visible) .ws-view img { transform: scale(1.03); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .atelier-chapter::before { transition: none; }
+/* ── Tablets: the same composition on eight columns ─────────────────────────────────────────────── */
+@media (min-width: 768px) and (max-width: 1023px) {
+  /* the copy and the window share a 20 px gutter here: the copy keeps 64 px clear of the picture (§9.19) */
+  .ws-frame__copy, .ws-faire, .ws-steps, .ws-pair { grid-column: 1 / span 4; padding-right: calc(var(--gap-cols-media) - var(--gutter)); }
+  .ws-aside, .ws-door__aside { grid-column: 5 / span 4; }
+  .ws-action__lead { grid-column: 1 / -1; }
+  .ws-action__pill { grid-column: 1 / span 4; }
+  .ws-action__trait { grid-column: 5 / -1; grid-row: 2; margin-top: var(--gap-action); padding-left: var(--gap-cols-media); }
 }
+
+/* ── Phones: one column, the window full width under the title ──────────────────────────────────── */
+@media (max-width: 767px) {
+  .ws { --win-w: calc(100vw - 2 * var(--margin)); --ws-top: calc(var(--head-safe) + var(--s-2)); }
+  .ws-grid { display: block; }
+  .ws-frame__copy { display: block; min-height: 0; padding-bottom: 0; }
+  .ws-cover__text { margin-top: var(--s-7); }
+  .ws-aside, .ws-door__aside { padding-top: var(--gap-media); }
+  .ws-sticky { position: static; width: 100%; }
+  .ws-faire { padding-top: var(--section); }
+  .ws-mview, .ws-mdetail { display: block; margin-top: var(--gap-media); }
+  .ws-mview { --r: var(--r-l); aspect-ratio: 3 / 2; }
+  .ws-mview__plane { position: absolute; inset: 0; }
+  .ws-mview__cap { margin-top: var(--gap-caption); }
+  .ws-mdetail--a { width: 78%; }
+  .ws-faq__a { padding-right: 0; }
+  .ws-action__pill .pill { width: 100%; --h: 52px; }
+  .ws-related { display: block; margin-top: var(--s-8); }
+  .ws-related__list { margin-top: var(--s-3); display: grid; gap: 0; }
+  /* between « Ateliers liés » and « Atelier suivant », full width (its labels show from 300 px) */
+  .ws-action__trait { margin-top: var(--gap-block); padding-left: 0; }
+  .ws-door[data-scene] .ws-door__track { height: 130svh; }
+  .ws-door__stage { min-height: 100svh; }
+  .ws-door__link { width: 100%; }
+  .ws-door__go { display: none; }
+}
+
+/* Reduced motion: nothing moves; the door is a card with its link; the numerals and the paragraph are lit. */
+@media (prefers-reduced-motion: reduce) {
+  .ws-step__n { color: var(--ink); transition: none; }
+  .ws-steps__rail i { display: none; }
+}
+.ws-door:not([data-scene]) .ws-door__go { position: static; margin-top: var(--gap-action); }
+@media (max-width: 767px) { .ws-door:not([data-scene]) .ws-door__go { display: block; } }

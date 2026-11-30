@@ -1,0 +1,202 @@
+"use client";
+
+/*
+ * « Les barres de cinéma » (owner: the cinematographer pass · direction §9.18, §9.16 « Cinematic transitions »).
+ * The home's film sequences play in letterbox: two bars of deep ink slide in from the top and bottom edges when a
+ * sequence starts and slide out when it ends. The amount is scrubbed by the scroll at both boundaries (never a pop);
+ * a jump (a hash, End) is caught up in about .8 s. The bottom bar is the film's credit line: the act (numeral in
+ * Newsreader italic, title in Inter, ivory 60 %) on the left; on the right the act's hairline progress and, during
+ * the stand film, the link « Aller aux ateliers » (for the pointer: the real link keeps its place in the stand film
+ * and shows itself above the bar for the keyboard). The header capsules float above the top bar (the header reads
+ * the night while the bars are in: cinema.ts is the arbiter). No copy lives under a bar: every scene keeps its copy
+ * inside the image area.
+ *
+ * The four sequences of the home (wired below from the page's own geometry and the scenes' progress hooks):
+ *   gestes    « Le relevé », from « Un projet, trois gestes. » to « Faire vivre »           act II
+ *   ateliers  « Replier » and the passage into the ring of the ateliers                     act III
+ *   etudes    « Nos essentiels » into the night (Essentiels.tsx publishes its own amount)   act V
+ *   projet    the arrival of the red room (from the last moments of « Du papier à l’écran »)  act VI
+ * Other scenes may ask too: import { cinema } from "./cinema", or dispatch nothing and call cinema(id, {…}).
+ *
+ * Ratio: about 2.2 : 1 on desktop (each bar 9 to 11 % of the height), 5 % on phones held upright, none on a phone on
+ * its side. Reduced motion: the home has no pinned scene then, so a bar would always cover copy in flow: the letterbox
+ * stays out (a scene that asks for it by cinema() still gets bars that appear without movement). Screen readers ignore
+ * the bars; the acts exist as real headings in the content.
+ */
+import { useEffect, useRef } from "react";
+import { MQ, gsap, prefersReducedMotion } from "../../../lib/motion";
+import { UiIcon } from "../../global/ui/icon";
+import { ACTES, cinema, type CinemaAct, type CinemaDetail } from "./cinema";
+import "./cinema.css";
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const span = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
+/** svh of the stand film's desktop travel → its progress (components/trace/monde/score.ts). */
+const sv = (svh: number) => svh / 600;
+/** The entry of the ring, in svh (components/trace/galerie/Galerie.tsx SCORE), for a visit that lands below it. */
+const GX_ENTRY = { desk: 64, phone: 44 };
+
+export default function CinemaBars() {
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const acte = el.querySelector<HTMLElement>(".cine-acte")!;
+    const num = el.querySelector<HTMLElement>(".cine-n")!;
+    const titre = el.querySelector<HTMLElement>(".cine-titre")!;
+    const bar = el.querySelector<HTMLElement>(".cine-progress i")!;
+    const link = el.querySelector<HTMLAnchorElement>(".cine-link")!;
+    const linkLabel = link.querySelector<HTMLElement>(".link-go__label")!;
+    const reduce = prefersReducedMotion();
+    const ease = gsap.parseEase("mm-in-out") as (v: number) => number;
+
+    /* ── The bars follow the amount asked for ───────────────────────────────────────────────────────── */
+    let target = 0, shown = 0, ticking = false, lastAct = "", swap = 0, drawn = -1;
+    const draw = () => {
+      const v = reduce ? (shown > 0.5 ? 1 : 0) : ease(shown);
+      const key = Math.round(v * 1000);
+      if (key === drawn) return;
+      drawn = key;
+      el.style.setProperty("--cine", v.toFixed(4));
+      el.toggleAttribute("data-on", v > 0.001);
+      // the credit line is read once the bar is nearly in; the link is reachable only then
+      const lit = v > 0.82;
+      if (el.hasAttribute("data-lit") !== lit) { el.toggleAttribute("data-lit", lit); syncLink(); }
+      // (a scene that keeps a control in a bar's zone moves it while the bars are in: html[data-cine])
+      document.documentElement.toggleAttribute("data-cine", v > 0.5);
+    };
+    const tick = (_t: number, dt: number) => {
+      const d = target - shown;
+      if (Math.abs(d) < 0.0015) { shown = target; draw(); gsap.ticker.remove(tick); ticking = false; return; }
+      // scrubbed targets are followed closely; a jump is caught up in about .8 s
+      shown += d * (1 - Math.exp(-Math.min(dt, 64) / 150));
+      draw();
+    };
+    let wantLink: CinemaDetail["link"] = null;
+    const syncLink = () => {
+      link.hidden = !wantLink;
+      if (wantLink) { if (link.getAttribute("href") !== wantLink.href) link.setAttribute("href", wantLink.href); if (linkLabel.textContent !== wantLink.label) linkLabel.textContent = wantLink.label; }
+    };
+    const setAct = (a: CinemaAct | null | undefined) => {
+      const key = a ? `${a.n}|${a.title}` : "";
+      if (key === lastAct || !a) return;
+      const write = () => { num.textContent = a.n; titre.textContent = a.title; acte.removeAttribute("data-swap"); };
+      window.clearTimeout(swap);
+      // an act that changes while the bars are in is exchanged in a blink of the credit line; otherwise written
+      if (lastAct && shown > 0.5 && !reduce) { acte.setAttribute("data-swap", ""); swap = window.setTimeout(write, 220); } else write();
+      lastAct = key;
+    };
+    const onCinema = (e: Event) => {
+      const d = (e as CustomEvent<CinemaDetail>).detail;
+      if (!d) return;
+      target = clamp01(d.level);
+      if (d.level > 0) {
+        setAct(d.act);
+        bar.style.transform = `scaleX(${clamp01(d.progress ?? 0).toFixed(4)})`;
+        wantLink = d.link ?? null;
+        syncLink();
+      }
+      if (reduce) { shown = target; draw(); return; }
+      if (!ticking && Math.abs(target - shown) > 0.0015) { ticking = true; gsap.ticker.add(tick); }
+    };
+    window.addEventListener("mm:cinema", onCinema);
+
+    /* ── The home's sequences, from the page's own geometry ─────────────────────────────────────────── */
+    const seuil = document.querySelector<HTMLElement>("section#seuil");
+    const track = seuil?.querySelector<HTMLElement>(".seuil-track") ?? null;
+    const gx = document.querySelector<HTMLElement>("section.gx");
+    const projet = document.querySelector<HTMLElement>("#projet");
+    const phoneMQ = window.matchMedia(MQ.mobile);
+    const fineMQ = window.matchMedia("(min-width: 768px)");
+    const deskMQ = window.matchMedia(MQ.desktop);
+    let gxEntry: number | null = null;
+    let essentiels: { on: number; progress: number } | null = null;
+    const onGx = (e: Event) => { const d = (e as CustomEvent<{ entry?: number }>).detail; gxEntry = typeof d?.entry === "number" ? d.entry : null; update(); };
+    const onNe = (e: Event) => {
+      const d = (e as CustomEvent<{ cine?: { on: number; progress: number } }>).detail;
+      essentiels = d?.cine ?? null;
+      cinema("etudes", essentiels && essentiels.on > 0 ? { on: essentiels.on, act: ACTES.etudes, progress: essentiels.progress } : null);
+    };
+    function update() {
+      const H = window.innerHeight;
+      // I–II · the stand film (its sticky stage): from the dissolve's end to « Faire vivre »
+      if (track && seuil?.hasAttribute("data-film") && !reduce) {
+        const r = track.getBoundingClientRect();
+        const p = clamp01(-r.top / Math.max(1, r.height - H));
+        const seen = r.bottom > 0;
+        const on = seen ? Math.min(span(p, sv(64), sv(100)), 1 - span(p, sv(454), sv(490))) : 0;
+        cinema("gestes", on > 0 ? {
+          on, act: ACTES.gestes, progress: span(p, sv(100), sv(480)),
+          link: fineMQ.matches ? { href: "#ateliers", label: "Aller aux ateliers" } : null,
+        } : null);
+        // III · « Replier » folds the film into the first card, which bends onto the ring
+        if (gx?.dataset.gx === "monde") {
+          const g = gx.getBoundingClientRect();
+          const entry = g.top > 0 ? 0 : gxEntry ?? clamp01(-g.top / ((phoneMQ.matches ? GX_ENTRY.phone : GX_ENTRY.desk) * H / 100));
+          const on3 = Math.min(span(p, 0.9, 0.955), 1 - span(entry, 0.78, 1));
+          cinema("ateliers", on3 > 0 ? { on: on3, act: ACTES.ateliers, progress: (span(p, 0.88, 1) + entry) / 2 } : null);
+        } else cinema("ateliers", null);
+      } else { cinema("gestes", null); cinema("ateliers", null); }
+      // Reduced motion: no pinned scene, every chapter is in flow, so a bar would always lie over copy that scrolls
+      // under it (§9.18 « never covering any copy »). The letterbox therefore stays out; the acts remain as the real
+      // headings and intertitles of the content.
+      // VI · the arrival of the red room: the bars come in on the last moments of « Du papier à l’écran », the red
+      // sheet rises from under the bottom bar, and they leave as its first line comes in (never over its copy)
+      if (projet) {
+        const u = 1 - projet.getBoundingClientRect().top / H;       // < 0: still under the screen; 1: arrived
+        // (below 1024 px the prototypes' control sits in the thumb zone: the bars wait for the sheet to cover it)
+        // (desktop: they have left before the sheet's first line reaches the bottom bar's zone)
+        const t0 = deskMQ.matches ? -0.25 : 0, t1 = deskMQ.matches ? -0.05 : 0.09, t2 = deskMQ.matches ? 0.05 : 0.1, t3 = deskMQ.matches ? 0.16 : 0.2;
+        const on = reduce ? 0 : Math.min(span(u, t0, t1), 1 - span(u, t2, t3));
+        cinema("projet", on > 0 && u < 1.2 ? { on, act: ACTES.projet, progress: span(u, t0, t3) } : null);
+      }
+    }
+    let raf = 0;
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("mm:galerie", onGx);
+    window.addEventListener("mm:essentiels", onNe);
+    window.addEventListener("mm:intro-done", onScroll);
+    // the stand film arms itself (data-film) and the gallery picks its mode after hydration: read again then
+    const mo = new MutationObserver(onScroll);
+    if (seuil) mo.observe(seuil, { attributes: true, attributeFilter: ["data-film"] });
+    if (gx) mo.observe(gx, { attributes: true, attributeFilter: ["data-gx"] });
+    update();
+
+    return () => {
+      window.removeEventListener("mm:cinema", onCinema);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("mm:galerie", onGx);
+      window.removeEventListener("mm:essentiels", onNe);
+      window.removeEventListener("mm:intro-done", onScroll);
+      mo.disconnect();
+      cancelAnimationFrame(raf);
+      window.clearTimeout(swap);
+      gsap.ticker.remove(tick);
+      for (const id of ["gestes", "ateliers", "etudes", "projet"]) cinema(id, null);
+      document.documentElement.removeAttribute("data-cine");
+    };
+  }, []);
+
+  // The bars are decoration for the eye (aria-hidden). The link on the credit line is a pointer's duplicate of a real
+  // link that keeps its place in the document (the stand film's « Aller aux ateliers », which shows itself above the
+  // bar when the keyboard reaches it): it takes no focus.
+  return <div ref={root} className="cine" data-collide-ignore="" aria-hidden="true">
+    <span className="cine-bar cine-bar--haut"/>
+    <div className="cine-bar cine-bar--bas">
+      <div className="cine-credit">
+        <span className="cine-acte"><i className="cine-n">{ACTES.gestes.n}</i><span className="cine-sep">·</span><span className="cine-titre">{ACTES.gestes.title}</span></span>
+        <span className="cine-fin">
+          <span className="cine-progress"><i/></span>
+          <a className="link-go cine-link" href="#ateliers" hidden tabIndex={-1}>
+            <span className="link-go__label">Aller aux ateliers</span>
+            <span className="link-go__icon"><UiIcon name="suite"/></span>
+          </a>
+        </span>
+      </div>
+    </div>
+  </div>;
+}

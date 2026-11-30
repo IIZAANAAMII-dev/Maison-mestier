@@ -1,0 +1,161 @@
+/* ════════════════════════════════════════════════════════════════════
+   « Le régisseur »: page to page (direction §5.3). components/global/PageTransition.tsx · owner: chrome.
+   V03 panel · View Transitions (V01 + V02, V02 mirrored, the door, the fade) · R9 veil · R10 arrival.
+   Tokens only. The backstage is night; the header is persistent (never part of either page).
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── V03 · the rounded panel ──────────────────────────────────────── */
+.mm-route__panel {
+  position: fixed; inset: 0; z-index: var(--z-route);
+  visibility: hidden; pointer-events: none;
+  background: var(--porcelain);
+  will-change: transform; /* no CSS transform at rest: GSAP would cache it as y (study-transitions §3.1) */
+}
+.mm-route__panel[data-ground="nuit"] { background: var(--night); }
+.mm-route[data-active] .mm-route__panel { visibility: visible; pointer-events: auto; cursor: progress; }
+/* The rising panel carries the sheet’s static cast shadow (the page behind has stepped back over night). */
+.mm-route__panel::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--e-sheet); pointer-events: none; }
+
+/* The night that dims the page stepping back under a cover (V02), and the flying image (V01, R1–R3). */
+.mm-route__dim { position: fixed; inset: 0; z-index: calc(var(--z-flight) - 1); background: var(--night); opacity: 0; visibility: hidden; pointer-events: none; }
+.mm-route__flight { position: fixed; inset: 0; z-index: var(--z-flight); overflow: hidden; pointer-events: none; visibility: hidden; contain: strict; }
+.mm-route[data-flight] .mm-route__flight { visibility: visible; pointer-events: auto; cursor: progress; }
+.mm-route__flight img { position: absolute; left: 0; top: 0; display: block; max-width: none; transform-origin: 0 0; will-change: transform; }
+
+/* R7: after 600 ms of holding, the destination’s name, centred, and under it a row of the survey's points that appear
+   once from the left, the wave in the points themselves (§9.14: loading is points, never a progress bar; §9.17: never
+   a scanning bar). Above the menu too (the R4 cover is the menu sheet). */
+.mm-route__wait {
+  position: fixed; inset: 0; z-index: calc(var(--z-menu) + 2);
+  display: grid; place-items: center; pointer-events: none;
+  visibility: hidden; opacity: 0;
+  color: var(--text-2);
+}
+.mm-route__wait[data-on="nuit"] { color: var(--on-dark-2); }
+.mm-route__name { padding: 0 var(--margin); text-align: center; }
+/* Over a picture (the menu’s window or a flying image holding while the page is prepared), the name sits in a
+   glass pill, legible over any photograph. */
+html:is([data-route="menu"], [data-route="shared"], [data-route="door"]) .mm-route__name {
+  display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: var(--r-pill); color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 72%, transparent); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent), var(--e1);
+}
+.mm-route__hair { position: absolute; left: 50%; top: calc(50% + 28px); width: min(200px, 52vw); height: 7px; translate: -50% 0; }
+.mm-route__hair i {
+  --mm-scan: 0%; --mm-front: 0;
+  position: relative; display: block; width: 100%; height: 100%; background: var(--points-rang); opacity: .85;
+  -webkit-mask-image: var(--points-fondu); mask-image: var(--points-fondu);
+  clip-path: inset(-5px calc(100% - var(--mm-scan)) -5px 0);
+}
+.mm-route__hair i::after { /* the wave (§9.17): no scan line; the leading points arrive swollen and warm, then settle */
+  content: ""; position: absolute; inset: 0; opacity: var(--mm-front);
+  color: var(--points-vif); background: var(--points-rang-vif);
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--mm-scan) - 26%), #000 calc(var(--mm-scan) - 7%), #000 var(--mm-scan));
+  mask-image: linear-gradient(90deg, transparent calc(var(--mm-scan) - 26%), #000 calc(var(--mm-scan) - 7%), #000 var(--mm-scan));
+}
+.mm-route__wait[data-on="nuit"] .mm-route__hair i::after { color: var(--on-dark); }
+
+/* R9: back / forward veil, in the destination ground. */
+.mm-route__veil {
+  position: fixed; inset: 0; z-index: var(--z-route);
+  visibility: hidden; opacity: 0; pointer-events: none;
+  background: var(--porcelain);
+}
+.mm-route__veil[data-ground="nuit"] { background: var(--night); }
+.mm-route__veil[data-ground="laque"] { background: var(--lacquer-low); }
+
+/* While a cover leaves (lift), the backstage is the destination’s ground: a tile of the new page that is not yet
+   rasterised reads as porcelain (or night, or oxblood), never as a black frame. */
+html[data-lift-ground="jour"], html[data-lift-ground="jour"] body { background: var(--porcelain); }
+html[data-lift-ground="laque"], html[data-lift-ground="laque"] body { background: var(--lacquer-low); }
+
+/* ── Boot and arrival (lib/motion/curtain.ts writes the attributes before the first paint) ── */
+/* A document loaded on purpose by the régisseur stays covered by the panel until it is ready. */
+html[data-curtain="boot"]::before {
+  content: ""; position: fixed; inset: 0; z-index: var(--z-route); pointer-events: auto;
+  background: var(--porcelain);
+}
+/* R10 · V06: a hard load fades in from its ground in .5 s; the planes settle (depthArrival). */
+html[data-arrive]::after {
+  content: ""; position: fixed; inset: 0; z-index: var(--z-route); pointer-events: none;
+  background: var(--porcelain);
+  animation: mm-arrive .5s cubic-bezier(.16, 1, .3, 1) .06s both;
+}
+html[data-arrive]:has(main > :first-child[data-hour="nuit"], main[data-hour="nuit"])::after { background: var(--night); }
+html[data-arrive]:has(#seuil, main > :first-child[data-hour="laque"])::after { background: var(--lacquer-low); }
+@keyframes mm-arrive { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+
+/* ── View Transitions ─────────────────────────────────────────────── */
+/* The backstage around a receding page is night. */
+::view-transition { background: var(--night); pointer-events: none; }
+/* The header is persistent: its own group, frozen, above both pages (one name per document, never duplicated).
+   Named only while a transition runs: a view-transition-name makes the element a backdrop root, and the
+   capsules’ glass would stop blurring the page behind them. */
+html[data-vt] .mm-head { view-transition-name: mm-header; }
+::view-transition-group(mm-header) { z-index: 10; animation: none; }
+::view-transition-old(mm-header) { display: none; }
+::view-transition-new(mm-header) { animation: none; }
+
+/* R1 / R2 · V02: the page recedes (scale .94, y −2 vh, r 28, dim .42 over night, .9 s power2.inOut) while the
+   next one rises from below (top r 28 → 0, static e-sheet, 1.05 s power3.out from .16 s). */
+html[data-vt="shared"]::view-transition-old(root) {
+  mix-blend-mode: normal; transform-origin: 50% 50%;
+  animation: mm-vt-recede .9s cubic-bezier(.45, 0, .55, 1) both;
+}
+html[data-vt="shared"]::view-transition-new(root) {
+  mix-blend-mode: normal; box-shadow: var(--e-sheet);
+  animation: mm-vt-rise 1.05s cubic-bezier(.215, .61, .355, 1) .16s both;
+}
+@keyframes mm-vt-recede { from { transform: none; clip-path: inset(0 round 0); opacity: 1; } to { transform: translateY(-2vh) scale(.94); clip-path: inset(0 round 30px); opacity: .58; } }
+@keyframes mm-vt-rise { from { transform: translateY(100%); clip-path: inset(0 round 28px 28px 0 0); } to { transform: none; clip-path: inset(0 round 0 0 0 0); } }
+
+/* V01: the image flies from the card to the cover (1.05 s mm-out from .04 s). The pair is clipped and both
+   snapshots cover it, so a portrait card never leaves a ghost under a landscape cover. */
+::view-transition-group(mm-shared) { z-index: 3; animation-duration: 1.05s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); animation-delay: .04s; }
+::view-transition-image-pair(mm-shared) { overflow: clip; border-radius: var(--vt-r1, 0px); animation: mm-vt-radius 1.05s cubic-bezier(.16, 1, .3, 1) .04s both; }
+::view-transition-old(mm-shared), ::view-transition-new(mm-shared) { width: 100%; height: 100%; object-fit: cover; }
+::view-transition-old(mm-shared) { animation: mm-vt-out .45s cubic-bezier(.28, .11, .32, 1) .12s both; }
+::view-transition-new(mm-shared) { animation: mm-vt-in .4s cubic-bezier(.28, .11, .32, 1) .04s both; }
+@keyframes mm-vt-radius { from { border-radius: var(--vt-r0, 34px); } to { border-radius: var(--vt-r1, 0px); } }
+/* The name becomes the title: the large title is drawn scaled down and released (inverse FLIP, ends crisp). */
+::view-transition-group(mm-title) { z-index: 4; animation-duration: 1.05s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); animation-delay: .08s; }
+::view-transition-old(mm-title), ::view-transition-new(mm-title) { width: auto; height: 100%; object-fit: none; object-position: left top; }
+::view-transition-old(mm-title) { animation: mm-vt-out .2s linear both; }
+::view-transition-new(mm-title) { animation: mm-vt-in .25s linear .05s both; }
+
+/* R5 · V02 mirrored: the page slides down as a sheet (top r 0 → 28) and uncovers the home, which scales up
+   from .94 and comes out of the dim (1.0 s). */
+html[data-vt="retour"]::view-transition-old(root) {
+  z-index: 2; mix-blend-mode: normal; box-shadow: var(--e-sheet);
+  animation: mm-vt-drop 1s cubic-bezier(.55, 0, .25, 1) both;
+}
+html[data-vt="retour"]::view-transition-new(root) {
+  z-index: 1; mix-blend-mode: normal; transform-origin: 50% 50%;
+  animation: mm-vt-rest 1s cubic-bezier(.16, 1, .3, 1) both;
+}
+@keyframes mm-vt-drop { from { transform: none; clip-path: inset(0 round 0 0 0 0); } to { transform: translateY(100%); clip-path: inset(0 round 28px 28px 0 0); } }
+@keyframes mm-vt-rest { from { transform: translateY(-2vh) scale(.94); clip-path: inset(0 round 30px); opacity: .58; } to { transform: none; clip-path: inset(0 round 0); opacity: 1; } }
+
+/* R3 · the door at full bleed: a .25 s fade-through (identical frames: no visible change). */
+html[data-vt="door"]::view-transition-old(root), html[data-vt="door"]::view-transition-new(root) { animation-duration: .25s; }
+/* Reduced motion: every route is a .3 s crossfade. */
+html[data-vt="fade"]::view-transition-old(root), html[data-vt="fade"]::view-transition-new(root) { animation-duration: .3s; }
+
+@keyframes mm-vt-in { from { opacity: 0; } }
+@keyframes mm-vt-out { to { opacity: 0; } }
+
+@media (max-width: 767px) {
+  html[data-vt="shared"]::view-transition-old(root) { animation-name: mm-vt-recede-m; animation-duration: .8s; }
+  html[data-vt="shared"]::view-transition-new(root) { animation-duration: .95s; animation-delay: .12s; }
+  ::view-transition-group(mm-shared), ::view-transition-image-pair(mm-shared) { animation-duration: .95s; }
+  html[data-vt="retour"]::view-transition-old(root), html[data-vt="retour"]::view-transition-new(root) { animation-duration: .9s; }
+  @keyframes mm-vt-recede-m { to { transform: translateY(-1.5vh) scale(.965); clip-path: inset(0 round 30px); opacity: .58; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) { animation-duration: .3s !important; animation-delay: 0s !important; }
+  ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .3s !important; animation-delay: 0s !important; }
+  html[data-arrive]::after { display: none; }
+}
+@media print {
+  .mm-route, html::before, html::after { display: none !important; }
+}

@@ -1,0 +1,173 @@
+{
+ "version": 1,
+ "note": "Baked by art/releve/bake.mjs from components/trace/hero/stand-v4.ts. Positions are int16 over box (min, max), normals int8 / 127.",
+ "box": {
+  "min": [
+   -4,
+   -0.2,
+   -3.2
+  ],
+  "max": [
+   4,
+   3.8,
+   2.6
+  ]
+ },
+ "count": {
+  "cloud": 62000,
+  "cloudCore": 24000,
+  "cond": 14000,
+  "condCore": 6000,
+  "linesMain": 1073,
+  "linesDetail": 22185,
+  "linesSilL": 443,
+  "linesSilP": 420
+ },
+ "core": {
+  "cloudPos": [
+   0,
+   72000,
+   "Int16Array"
+  ],
+  "condStart": [
+   144000,
+   18000,
+   "Int16Array"
+  ],
+  "condEnd": [
+   180000,
+   18000,
+   "Int16Array"
+  ],
+  "linesMain": [
+   216000,
+   6438,
+   "Int16Array"
+  ],
+  "linesDetail": [
+   228876,
+   133110,
+   "Int16Array"
+  ],
+  "linesSilL": [
+   495096,
+   2658,
+   "Int16Array"
+  ],
+  "linesSilP": [
+   500412,
+   2520,
+   "Int16Array"
+  ],
+  "cloudNor": [
+   505452,
+   72000,
+   "Int8Array"
+  ],
+  "cloudPart": [
+   577452,
+   24000,
+   "Uint8Array"
+  ],
+  "condPart": [
+   601452,
+   6000,
+   "Uint8Array"
+  ]
+ },
+ "plus": {
+  "cloudPos": [
+   0,
+   114000,
+   "Int16Array"
+  ],
+  "condStart": [
+   228000,
+   24000,
+   "Int16Array"
+  ],
+  "condEnd": [
+   276000,
+   24000,
+   "Int16Array"
+  ],
+  "cloudNor": [
+   324000,
+   114000,
+   "Int8Array"
+  ],
+  "cloudPart": [
+   438000,
+   38000,
+   "Uint8Array"
+  ],
+  "condPart": [
+   476000,
+   8000,
+   "Uint8Array"
+  ]
+ },
+ "bytes": {
+  "core": 607452,
+  "plus": 484000
+ },
+ "measures": {
+  "plinthWidth": "6,60 m",
+  "plinthDepth": "4,00 m",
+  "portiqueHeight": "3,14 m"
+ },
+ "cotes": [
+  {
+   "from": [
+    -3.3,
+    0.18,
+    1.86
+   ],
+   "to": [
+    3.3,
+    0.18,
+    1.86
+   ],
+   "label": "6,60 m",
+   "key": "plinthWidth"
+  },
+  {
+   "from": [
+    -3.2272,
+    0.18,
+    0.491
+   ],
+   "to": [
+    -3.2272,
+    3.3194,
+    0.491
+   ],
+   "label": "3,14 m",
+   "key": "portiqueHeight"
+  }
+ ],
+ "anchors": {
+  "center": [
+   0,
+   1.7496866319143536,
+   -0.5
+  ],
+  "counter": [
+   -0.72,
+   0.738,
+   0.55
+  ],
+  "crownTop": [
+   -1.226883412466892,
+   3.319373263828707,
+   0.04588942062130932
+  ]
+ },
+ "plinth": {
+  "cx": 0,
+  "cz": -0.5,
+  "w": 6.6,
+  "d": 4,
+  "y": 0.18
+ }
+}
