@@ -67,8 +67,9 @@ html:is([data-menu-open], [data-modal], [data-route], [data-intro="playing"], [d
   color: var(--text-2); hyphens: manual; text-wrap: pretty;
 }
 .cookie-note__acts { margin-top: var(--s-4); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
-/* three answers of equal weight: 8 between them, so « Personnaliser » keeps its width */
-.cookie-note__acts--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+/* three answers: « Refuser » and « Accepter » share one width (equal weight), « Personnaliser » takes the width of its
+   word (in three equal columns it touched the edges of its pill); 8 between them */
+.cookie-note__acts--3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) max-content; gap: var(--s-2); }
 .cookie-note__acts .pill { width: 100%; padding-inline: 10px; }
 .cookie-note__m { display: none; }
 /* On glass the tint pill needs a visible edge (≥ 3 : 1 for a control is the label; the fill is a cue). */
@@ -174,10 +175,15 @@ html:is([data-menu-open], [data-modal], [data-route], [data-intro="playing"], [d
     box-shadow: var(--e-sheet);
   }
   @supports (corner-shape: superellipse(1.8)) { .mmc-sheet__card { corner-shape: superellipse(1.8) superellipse(1.8) round round; } }
-  .mmc-sheet__head { padding: var(--s-3) 20px var(--s-1); touch-action: none; cursor: grab; }
-  .mmc-sheet__grab { display: block; width: 36px; height: 5px; margin: 0 auto var(--s-4); border-radius: var(--r-pill); background: var(--line-strong); }
-  .mmc-sheet__body { padding: var(--s-1) 20px var(--s-5); }
-  .mmc-sheet__bar { padding: var(--s-4) 20px calc(var(--s-4) + var(--safe-b)); gap: var(--s-4); }
+  /* The sheet is as tall as the phone allows (92 svh): the air is given where it reads (16 between « Compris » and
+     « En savoir plus », 8 under a row's name) and taken back from the rows (16), so « Gérer les cookies » still fits
+     an iPhone 14 without scrolling. */
+  .mmc-sheet__head { padding: 10px 20px var(--s-1); touch-action: none; cursor: grab; }
+  .mmc-sheet__grab { display: block; width: 36px; height: 5px; margin: 0 auto 14px; border-radius: var(--r-pill); background: var(--line-strong); }
+  .mmc-sheet__body { padding: var(--s-1) 20px 20px; }
+  .mmc-sheet__bar { padding: var(--s-3) 20px calc(var(--s-3) + var(--safe-b)); gap: var(--s-4); }
+  .consent-sheet__intro { margin-top: var(--s-3); }
+  .consent-row { padding: var(--s-4) 0; }
   .consent-sheet__bar { flex-wrap: wrap; }
   .consent-sheet__acts, .consent-sheet__ok { flex: 1 1 100%; order: -1; }
   .consent-sheet__ok { --h: 52px; }

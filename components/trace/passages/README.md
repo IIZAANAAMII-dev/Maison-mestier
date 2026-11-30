@@ -17,8 +17,8 @@ letterbox. Every scene keeps its own code; it only tells this folder where it is
 | Act | Where |
 | --- | --- |
 | Acte I · Le seuil | with the hero's copy (desktop: above the lead; phones: in the copy's place as it leaves) |
-| II · Un projet, trois gestes | credit line of the letterbox, from the dissolve's end to « Faire vivre » |
-| III · Les ateliers | credit line, while « Replier » folds the film into the ring |
+| II · Un projet, trois gestes | credit line of the letterbox, from the dissolve's end to the turning stand |
+| III · Les ateliers | credit line, from the moment the stand starts to fold away until the ring has formed (the bars do not move between II and III: the credit and its hairline are exchanged in a blink) |
 | IV · Ce que nous promettons | written on the lacquer while it rises over the ring (`Essentiels.tsx`) |
 | V · Les études | credit line, while the lacquer parts into the night |
 | VI · Votre projet | credit line, on the arrival of the red room |
@@ -31,6 +31,9 @@ The acts are never a blocking screen, and each one also exists as a real heading
 - About 2.2 : 1 on desktop (each bar 9 to 11 % of the height), 5 % on phones held upright, none on a phone on
   its side. Deep ink `#0B0B0C`, matte, a 1 px ivory hairline (6 %) on the inner edge.
 - In and out are scrubbed by the scroll (never a pop), eased `mm-in-out`; a jump is caught up in about .8 s.
+- One take from the dissolve to the ring (finishing pass, 30 Nov): the bars come in once (svh 64 → 100 of the stand
+  film) and leave once (the ring's entry .78 → 1). The letterbox is the scripted film; it leaves when the ring is the
+  visitor's to turn. It no longer leaves and returns around « Le stand tourne ».
 - Above every section of the home, under the header capsules, the flights, the menu and the dialogs.
 - No copy rests under a bar: the scenes keep their copy inside the image area.
 - Reduced motion: the home has no pinned scene then, so a bar would always lie over copy scrolling under it; the
@@ -58,7 +61,9 @@ The full list (passage, technique, scroll length, eases, reduced motion) is kept
 2. Hero → « Le relevé »: the scan front lifts the photograph into its points; lights down; the bars come in.
 3. « Écouter » → « Donner forme » → « Faire vivre »: one camera; the wave lives in the points (no bar); the pass
    through the portique; the fold raises the day; the stand develops from its points.
-4. « Replier » → the ring: the film's window folds into the first card, which bends onto the ring.
+4. « Replier » → the ring: the film's window folds into the first card, which bends onto the ring. Beside the
+   leaving stand its measured plan (the house drawing `StandEnPlan`, ink) draws itself on the porcelain page the
+   window uncovers, then leaves with the page as « Huit ateliers. » arrives: the frame always has a subject.
 5. The ring → « Nos essentiels »: the ring holds as points; the lacquer rises over it along the fold.
 6. « Nos essentiels » → the night: a held beat, then the lacquer parts along the fil; the night gallery is behind.
 7. The night → « Du papier à l’écran »: L’empreinte flies into the screen while the light turns (études).

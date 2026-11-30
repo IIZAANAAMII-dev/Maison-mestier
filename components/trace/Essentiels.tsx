@@ -597,7 +597,9 @@ export default function Essentiels() {
         // the act's intertitle, written on the lacquer while it rises
         // (it hands over to the title, which rises on the lacquer before the sheet has arrived: the red never
         // travels bare, §9.17)
-        acte.style.opacity = (span(a, 0.32, 0.44) * (1 - span(a, 0.58, 0.68))).toFixed(3);
+        // (it stays until the title card has come up with the sheet, well under it: between the two the lacquer
+        // would travel with nothing written on it)
+        acte.style.opacity = (span(a, 0.32, 0.44) * (1 - span(a, 0.84, 0.96))).toFixed(3);
         // the drawing window: the camera position along the three sheets
         let pos = 0;
         if (p > SCORE.glide[0][0]) pos = g(span(p, SCORE.glide[0][0], SCORE.glide[0][1]));

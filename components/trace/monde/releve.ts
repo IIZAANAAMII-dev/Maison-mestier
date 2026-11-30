@@ -10,6 +10,10 @@
 //     passes, the points brighten (× 1.6), swell (× 1.3) and warm toward ivory and Maison red, then settle, a soft
 //     glow trailing behind (≤ 12 %); a faint holographic finish sits on the points only (interlace 2 px ≤ 4 %, a
 //     hint of chromatic offset at each sprite's rim);
+//   · the hologram glows on the night (lead review, 30 Nov): a warm-white core lit rather than shaded, the lacquer
+//     of the portique in the Maison's red, and a bloom BY CONSTRUCTION: one point in five (one in ten on phones)
+//     also draws a wide, faint, additive halo (one more draw call, no post-process, off at quality level 1). At
+//     rest the wave still lives in the points: a slow ring of light leaves the stand and crosses them, a few sparkle;
 //   · the pass through the portique: points stream past the lens at bokeh size (≤ 48 px, alpha ≤ .35, ≤ .2 behind
 //     the copy), out onto the drawing;
 //   · the drawing: one 1.25 px line per silhouette with round caps, hidden lines dashed 6/4 at 18 %, detail ≤ 30 %,
@@ -95,8 +99,9 @@ const KEYS: Record<ReleveOrientation, Key[]> = {
     { at: 198, d: 1.2, az: 6, el: 5, fov: 1.04, sx: 0, sy: 0, lv: 0.72 },
     { at: 236, d: 1.3, az: 8, el: 7, fov: 1.06, sx: 0, sy: 0, lv: 0.62 },
     { at: 252, eye: [1.2, 2.05, 5.4], target: [-0.7, 2.0, -1.95], fov: 27, sx: 0, sy: 0, lv: 1 },
-    { at: 262, eye: [-0.32, 2.28, 0.3], target: [-0.95, 2.1, -1.95], fov: 31, sx: 0, sy: 0, lv: 1 },
-    { at: 280, d: 1.1, az: -3, el: 1.5, fov: 1, sx: 0, sy: 0, lv: 1 },
+    // (a breath on the M of the wall, in bokeh: the lens arrives and leaves gently, so the way out is no whip)
+    { at: 262, eye: [-0.32, 2.28, 0.3], target: [-0.95, 2.1, -1.95], fov: 31, sx: 0, sy: 0, lv: 1, hold: true },
+    { at: 284, d: 1.1, az: -3, el: 1.5, fov: 1, sx: 0, sy: 0, lv: 1 },
     { at: 330, d: 1.03, az: -1, el: 0.5, fov: 1, sx: 0, sy: 0, lv: 1 },
     { at: 362, ...H0, hold: true }, { at: 600, ...H0, hold: true },
   ],
@@ -107,8 +112,8 @@ const KEYS: Record<ReleveOrientation, Key[]> = {
     { at: 198, d: 1.14, az: 5, el: 3, fov: 1.02, sx: 0, sy: 0, lv: 0.8 },
     { at: 236, d: 1.24, az: 7, el: 4.5, fov: 1.04, sx: 0, sy: 0, lv: 0.72 },
     { at: 252, eye: [1.0, 2.1, 5.8], target: [-0.7, 1.9, -1.95], fov: 44, sx: 0, sy: 0, lv: 1 },
-    { at: 262, eye: [-0.32, 2.28, 0.3], target: [-0.9, 2.1, -1.95], fov: 50, sx: 0, sy: 0, lv: 1 },
-    { at: 280, d: 1.08, az: -3, el: 1, fov: 1, sx: 0, sy: 0, lv: 1 },
+    { at: 262, eye: [-0.32, 2.28, 0.3], target: [-0.9, 2.1, -1.95], fov: 50, sx: 0, sy: 0, lv: 1, hold: true },
+    { at: 284, d: 1.08, az: -3, el: 1, fov: 1, sx: 0, sy: 0, lv: 1 },
     { at: 330, d: 1.02, az: -1, el: 0.3, fov: 1, sx: 0, sy: 0, lv: 1 },
     { at: 362, ...H0, hold: true }, { at: 600, ...H0, hold: true },
   ],
@@ -160,6 +165,7 @@ uniform float uCond, uCondA, uPenY;
 uniform sampler2D uPlate2;
 uniform float uHasPlate2, uBuildE, uBuildA;
 uniform float uPx, uRef, uHi, uSeed, uShimmer, uBokeh;
+uniform float uHalo, uRip, uDense;
 uniform vec2 uDrift, uRes;
 uniform float uCopyX, uTopY;
 in float aPart;
@@ -181,6 +187,7 @@ float h1(float n) { return fract(sin(n * 91.3458 + uSeed) * 47453.5453); }
 const vec3 IVORY = vec3(.953, .933, .902);
 const vec3 WARM = vec3(1., .972, .925);
 const vec3 SIGNAL = vec3(.878, .404, .353);
+const vec3 LAQUE = vec3(.86, .31, .26);           // the lacquer as light: between --maison-lit and --maison-signal
 const vec3 VIF = vec3(.431, .168, .137);          // the wave's ink on the day: deeper, warmer (--points-vif)
 float lin(float d) { float n = .1, f = 260.; float z = d * 2. - 1.; return 2. * n * f / (f + n - z * (f - n)); }
 void main() {
@@ -213,21 +220,30 @@ void main() {
   float glow = exp(-pow((behind - 10.) / 26., 2.)) * step(.5, 1. - uScanCol);
   float shade = .42 + .58 * max(dot(n, normalize(vec3(-.26, .74, .62))), 0.);
   bool lacquer = (aPart > 8.5 && aPart < 10.5) || (aPart > 2.5 && aPart < 3.5);
-  vec3 base = IVORY * shade;
-  if (lacquer) base = mix(base, SIGNAL * (.8 + .3 * shade), uRed);
+  // a hologram on the night: a warm-white core, lit rather than shaded; the lacquer keeps the Maison's red
+  vec3 base = mix(IVORY, WARM, .55) * (.64 + .36 * shade);
+  if (lacquer) base = mix(base, LAQUE * (.9 + .28 * shade), uRed);
   col = mix(pc.rgb, base, uScanCol);
   col = mix(col, WARM, min(glow * .85, 1.));
   float heroVis = seen * smoothstep(.25, .6, pc.a);
   float vis = mix(heroVis, seen + (1. - seen) * uXray, uScanCol);
-  float ghost = mix(1., .55, uGhost * rev);                             // where the scanner has passed: the ghost of the stand
+  float ghost = mix(1., .86, uGhost * rev);                             // where the wave has passed the stand settles, still lit
   a = appear * vis * uStandA * ghost * (1. + .6 * glow);
   if (lacquer) a = max(a, .55 * appear * vis * uStandA * uRed);         // the one red stays legible (≥ .5)
   a *= 1. + .6 * band * uGhost;
   a += (band * .3 + trail * .12) * uGhost * (.4 + .6 * seen) * uStandA;
   col = mix(col, mix(WARM, SIGNAL, warmTo * .7), min(band * .75, 1.) * uGhost);
-  size = uPx * (1. + .3 * (1. - uScanCol) + .6 * glow + .3 * band * uGhost);
+  size = uPx * (1. + .3 * (1. - uScanCol) + .12 * uScanCol + .6 * glow + .3 * band * uGhost);
   wv = max(glow, band * uGhost);
   p += n * .006 * uShimmer * sin(uMondeTime * .9 + r3 * 6.2831);
+  // at rest the wave still lives in the points: a slow ring of light leaves the stand and crosses them, and a few
+  // points sparkle (never a bar: a soft ring three metres deep, in the points only)
+  float ring = exp(-pow((length((p.xz - uScanC.xz) * vec2(1., 1.15)) - mod(uMondeTime * 2.3, 21.)) / 1.5, 2.)) * uRip;
+  float tw = pow(.5 + .5 * sin(uMondeTime * (.6 + 1.5 * r2) + r3 * 6.2831), 8.) * uRip;
+  a *= 1. + .5 * ring + .6 * tw;
+  col = mix(col, lacquer ? mix(LAQUE, SIGNAL, .5) * 1.12 : WARM, min(.6 * ring + .5 * tw, 1.) * uScanCol);
+  size *= 1. + .22 * ring + .28 * tw;
+  wv = max(wv, ring);
   // « Faire vivre »: ahead of the built plate's rising edge the stand is found again as points, in the built
   // photograph's own colours; the wave lives in them (they swell, deepen and warm), the matter develops behind
   if (uBuildA > 0.) {
@@ -243,11 +259,15 @@ void main() {
     p = position + n * (.012 + .03 * r3) * smoothstep(0., .2, ahead);  // lifted off the surface, landing as they develop
     wv = bw;
   }
+#ifdef HALO
+  // the bloom, by construction: this point's wide, faint, additive halo (see the fragment shader)
+  size *= 7.5; a *= (lacquer ? .06 : .085) * uHalo; col = mix(col, WARM, lacquer ? .1 : .25);
+#endif
 #endif
 #ifdef HALL
   // floor .5, aisles .85, the plot (drawn in the one red), columns
   bool plot = aPart > 1.5 && aPart < 2.5;
-  float base = aPart < .5 ? .55 : aPart < 1.5 ? .78 : plot ? 1. : .62;
+  float base = aPart < .5 ? .62 : aPart < 1.5 ? .86 : plot ? 1. : .66;
   float rad = length((p.xz - uScanC.xz) * vec2(1., 1.15));
   float fade = 1. - smoothstep(14., 26., rad);
   // found by the wave: each point appears as the front reaches it, brighter (× 1.6) and larger (× 1.3) while it
@@ -255,9 +275,12 @@ void main() {
   float found = max(rev, band * .9);
   a = uHall * fade * base * found * (1. + .6 * band + .12 * trail);
   col = mix(IVORY * (aPart < .5 ? .9 : 1.), mix(WARM, SIGNAL, warmTo * .75), min(band * .8 + trail * .12, 1.));
-  if (plot) { float drawn = step(aT, uPlot); a = uHall * drawn * .85; col = SIGNAL; }
-  size = uPx * (aPart < .5 ? 1.1 : aPart < 2.5 ? 1.15 : .9) * (1. + .3 * band);
-  wv = plot ? 0. : band;
+  float ring = exp(-pow((rad - mod(uMondeTime * 2.3, 21.)) / 1.5, 2.)) * uRip * rev;
+  a *= 1. + .7 * ring;
+  col = mix(col, mix(WARM, SIGNAL, warmTo * .5), min(.5 * ring, 1.));
+  if (plot) { float drawn = step(aT, uPlot); a = uHall * drawn * .9; col = SIGNAL; }
+  size = uPx * (aPart < .5 ? 1.15 : aPart < 2.5 ? 1.2 : .95) * (1. + .3 * band + .2 * ring);
+  wv = plot ? 0. : max(band, ring);
 #endif
 #ifdef COND
   float k = smoothstep(r1 * .45, r1 * .45 + .55, uCond);
@@ -273,7 +296,7 @@ void main() {
   clip.xy += uDrift * clamp(uRef / dist, .5, 1.6) * clip.w;
   gl_Position = clip;
   // round sprites, smaller and dimmer with depth; at the lens (the pass) they open into bokeh, capped at 48 css px
-  float css = size * clamp(uRef / max(dist, 1e-3), .5, uHi) * (.82 + .36 * r2);
+  float css = size * uDense * clamp(uRef / max(dist, 1e-3), .5, uHi) * (.82 + .36 * r2);
   css = min(css, 48.);
   gl_PointSize = max(css * uMondeDpr, 1.);
   float big = smoothstep(5., 18., css);
@@ -304,6 +327,14 @@ uniform float uHolo;
 out vec4 outColor;
 ${MONDE_GLSL.fragment}
 void main() {
+#ifdef HALO
+  // a gaussian of light, added to what is there (rgb only: the night under it is the page's own ground)
+  float hr = length(gl_PointCoord - .5) * 2.;
+  float ha = exp(-hr * hr * 3.4) * (1. - smoothstep(.78, 1., hr)) * vA * (1. - vFog);
+  if (ha < .002) discard;
+  outColor = vec4(vCol * ha, 0.);
+  return;
+#endif
   float a = mondeSprite(gl_PointCoord) * vA;
   if (a < .003) discard;
   // the hologram's finish, on the points only: a faint interlace (2 px in 4, ≤ 4 %) and a hint of chromatic offset
@@ -435,6 +466,7 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     uCond: { value: 0 }, uCondA: { value: 0 }, uPenY: { value: -9 },
     uPlate2: { value: null as THREE.Texture | null }, uHasPlate2: { value: 0 }, uBuildE: { value: 2 }, uBuildA: { value: 0 }, uHolo: { value: 0 },
     uRef: { value: 26.7 }, uHi: { value: 1.6 }, uShimmer: { value: 0 }, uBokeh: { value: 0 },
+    uHalo: { value: 0 }, uRip: { value: 0 }, uDense: { value: 1 },
     uDrift: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(1, 1) }, uCopyX: { value: 0 }, uTopY: { value: 0 },
   };
   const pointMat = (define: string, px: number, seed: number) => new THREE.ShaderMaterial({
@@ -445,7 +477,7 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
   });
 
   let G: null | {
-    stand: THREE.Points; hall: THREE.Points; cond: THREE.Points; occ: THREE.Points;
+    stand: THREE.Points; halo: THREE.Points; hall: THREE.Points; cond: THREE.Points; occ: THREE.Points;
     lines: LineSegments2; hidden: LineSegments2; detail: LineSegments2;
     ink: ReturnType<typeof inkLine>[]; splatU: { uPx: { value: number }; uHero: { value: number }; uPush: { value: number } };
     mats: THREE.Material[]; geos: THREE.BufferGeometry[]; nLines: number; nDetail: number; penY: Float32Array;
@@ -462,6 +494,19 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     gS.setAttribute("aPart", new THREE.BufferAttribute(Float32Array.from(sv_.cloudPart), 1));
     const mS = pointMat("STAND", phone ? 2.0 : 1.85, 0);
     const stand = new THREE.Points(gS, mS); stand.frustumCulled = false; stand.renderOrder = 3;
+    // the hologram's bloom: the same cloud drawn once more as wide additive halos, one point in five (one in ten
+    // on phones). The cloud is shuffled (any prefix is uniform), so the halo has its own geometry over the same
+    // buffers with a short draw range. Rgb is added, alpha is left alone: the page's night shows through.
+    const gHalo = new THREE.BufferGeometry();
+    gHalo.setAttribute("position", gS.getAttribute("position"));
+    gHalo.setAttribute("aNor", gS.getAttribute("aNor"));
+    gHalo.setAttribute("aPart", gS.getAttribute("aPart"));
+    gHalo.setDrawRange(0, Math.floor(nStand * (phone ? 0.1 : 0.2)));
+    const mHalo = pointMat("STAND", phone ? 2.0 : 1.85, 0);
+    mHalo.defines.HALO = 1;
+    mHalo.blendSrc = THREE.OneFactor; mHalo.blendDst = THREE.OneFactor;
+    mHalo.blendSrcAlpha = THREE.ZeroFactor; mHalo.blendDstAlpha = THREE.OneFactor;
+    const halo = new THREE.Points(gHalo, mHalo); halo.frustumCulled = false; halo.renderOrder = 2.5; halo.visible = false;
     // the hall
     const hallData = buildHall(phone ? 0.5 : 0.34, phone ? 0.11 : 0.075);
     const gH = new THREE.BufferGeometry();
@@ -500,7 +545,7 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     const lines = new LineSegments2(gL, inkMain.m), hidden = new LineSegments2(gL, inkHidden.m), detail = new LineSegments2(gD, inkDetail.m);
     hidden.computeLineDistances();
     for (const l of [lines, hidden, detail]) { l.frustumCulled = false; l.renderOrder = 1; l.visible = false; }
-    root.add(occ, lines, hidden, detail, hall, stand, cond);
+    root.add(occ, lines, hidden, detail, hall, halo, stand, cond);
 
     // the wave's direction: across the screen at the « Écouter » key, a front parallel to the screen's horizon
     const kS = sampleKeys(keys, sv(220));
@@ -526,8 +571,8 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     U.uHeroDepth.value = rt.depthTexture; U.uHasDepth.value = 1;
 
     G = {
-      stand, hall, cond, occ, lines, hidden, detail, ink: [inkMain, inkHidden, inkDetail], splatU,
-      mats: [mS, mH, mC, mSplat, inkMain.m, inkHidden.m, inkDetail.m], geos: [gS, gH, gC, gL, gD],
+      stand, halo, hall, cond, occ, lines, hidden, detail, ink: [inkMain, inkHidden, inkDetail], splatU,
+      mats: [mS, mHalo, mH, mC, mSplat, inkMain.m, inkHidden.m, inkDetail.m], geos: [gS, gHalo, gH, gC, gL, gD],
       nLines: sorted.length / 6, nDetail: sv_.linesDetail.length / 6, penY, nStand, nHall: hallData.pos.length / 3, nCond,
       scanRange: [dmin - 3, dmax + 3], rt, tex: null, tex2: null, cotes: sv_.meta.cotes,
     };
@@ -541,8 +586,12 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     G.stand.geometry.setDrawRange(0, Math.floor(G.nStand * q.points));
     G.hall.geometry.setDrawRange(0, Math.floor(G.nHall * q.points));
     G.cond.geometry.setDrawRange(0, Math.floor(G.nCond * q.points));
+    // fewer points are each a little larger (the same light on screen); the bloom is a luxury of level 0
+    U.uDense.value = 1 / Math.sqrt(Math.max(0.25, q.points));
+    haloOn = q.level === 0;
   }
 
+  let haloOn = true;
   let pendingBuild: HTMLImageElement | null = null;
   const ready = (async () => {
     const data = await loadSurvey(opts.base, phone, opts.signal);
@@ -621,6 +670,9 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     U.uPlot.value = u.plotDraw * (1 - span(inp.p, SCORE.plot[2], SCORE.plot[3]));
     U.uCond.value = u.cond; U.uCondA.value = u.condA;
     U.uShimmer.value = u.shimmer;
+    // the hologram at rest: the ring of light and the sparkle (only while the survey is a survey), and its bloom
+    U.uRip.value = u.shimmer * glide(u.scanCol);
+    U.uHalo.value = haloOn ? u.halo * (1 - 0.6 * Math.sin(Math.PI * u.pass)) : 0;
     // « Faire vivre »: the built plate's rising edge, in plate fraction (the DOM mask's own edge), and the points'
     // presence ahead of it (in with the first centimetres, gone as the stand stands whole)
     const bE = glide(u.build);
@@ -635,6 +687,7 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     U.uDrift.value.set((inp.drift[0] * 2) / W, (-inp.drift[1] * 2) / H);
 
     G.stand.visible = (u.front > 0 && U.uStandA.value > 0) || U.uBuildA.value > 0;
+    G.halo.visible = U.uHalo.value > 0.004 && U.uStandA.value > 0 && U.uBuildA.value <= 0;
     G.hall.visible = u.hall > 0;
     G.cond.visible = u.condA > 0;
 
@@ -704,10 +757,10 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     const rect = { x: cx - k * (b[0] + bw / 2), y: cy - k * (b[1] + bh / 2), w: k * geo.frame[0], h: k * geo.frame[1] };
     apply({ p, rect, drift: [0, 0], copyRight: 0, topFade: 0, fold: null });
     // a still is seen longer than a frame: the survey a little denser and brighter (sprites as at DPR 1.5)
-    if (kind === "points") { U.uBand.value = 0; U.uShimmer.value = 0; U.uHolo.value = 0; U.uScanD.value = G.scanRange[1]; U.uGhost.value = 0.45; U.uRed.value = 0; monde.uniforms.uMondeDpr.value = 1.5; }
+    if (kind === "points") { U.uBand.value = 0; U.uShimmer.value = 0; U.uRip.value = 0; U.uHolo.value = 0; U.uScanD.value = G.scanRange[1]; U.uGhost.value = 0.45; U.uHalo.value = 1; G.halo.visible = true; monde.uniforms.uMondeDpr.value = 1.5; }
     if (kind === "traits") {
       (G.lines.geometry as LineSegmentsGeometry).instanceCount = G.nLines; (G.detail.geometry as LineSegmentsGeometry).instanceCount = G.nDetail;
-      G.cond.visible = false; G.stand.visible = false; U.uPenY.value = 99;
+      G.cond.visible = false; G.stand.visible = false; G.halo.visible = false; U.uPenY.value = 99;
       for (const k of G.ink) k.m.resolution.set(w, h);
     }
     renderer.render(monde.scene, monde.camera);

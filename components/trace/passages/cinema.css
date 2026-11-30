@@ -42,6 +42,9 @@
 .cine-fin { display: inline-flex; align-items: center; gap: var(--s-6, 24px); flex: none; }
 .cine-progress { position: relative; display: block; width: clamp(72px, 12vw, 176px); height: 1px; background: rgb(237 230 216 / .16); }
 .cine-progress i { position: absolute; inset: 0; background: rgb(237 230 216 / .7); transform-origin: 0 50%; transform: scaleX(0); }
+/* (exchanged with the act's title: the hairline blinks out, is rewritten, and comes back) */
+.cine-progress { transition: opacity .5s var(--ease-ui); }
+.cine-progress[data-swap] { opacity: 0; transition: opacity .2s var(--ease-in); }
 .cine-link { pointer-events: none; color: rgb(237 230 216 / .78); --focus: var(--on-dark); font-size: 14px; }
 .cine[data-lit] .cine-link { pointer-events: auto; }
 .cine-link[hidden] { display: none; }

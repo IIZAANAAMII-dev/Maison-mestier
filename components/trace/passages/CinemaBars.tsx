@@ -12,8 +12,11 @@
  * inside the image area.
  *
  * The four sequences of the home (wired below from the page's own geometry and the scenes' progress hooks):
- *   gestes    « Le relevé », from « Un projet, trois gestes. » to « Faire vivre »           act II
+ *   gestes    « Le relevé », from « Un projet, trois gestes. » to « Faire vivre » and the turning stand   act II
  *   ateliers  « Replier » and the passage into the ring of the ateliers                     act III
+ *             (II and III are one take: the bars stay in from the dissolve until the ring has formed, and only the
+ *             credit line changes, in a blink, as the stand starts to fold away. The letterbox is the scripted film;
+ *             it leaves when the ring is the visitor's to turn.)
  *   etudes    « Nos essentiels » into the night (Essentiels.tsx publishes its own amount)   act V
  *   projet    the arrival of the red room (from the last moments of « Du papier à l’écran »)  act VI
  * Other scenes may ask too: import { cinema } from "./cinema", or dispatch nothing and call cinema(id, {…}).
@@ -78,13 +81,17 @@ export default function CinemaBars() {
       link.hidden = !wantLink;
       if (wantLink) { if (link.getAttribute("href") !== wantLink.href) link.setAttribute("href", wantLink.href); if (linkLabel.textContent !== wantLink.label) linkLabel.textContent = wantLink.label; }
     };
+    // (the act's hairline is exchanged with its title: it never jumps from one act's end to the next one's start)
+    const fin = el.querySelector<HTMLElement>(".cine-progress")!;
+    let swapping = false, wantBar = 0;
+    const writeBar = () => { bar.style.transform = `scaleX(${wantBar.toFixed(4)})`; };
     const setAct = (a: CinemaAct | null | undefined) => {
       const key = a ? `${a.n}|${a.title}` : "";
       if (key === lastAct || !a) return;
-      const write = () => { num.textContent = a.n; titre.textContent = a.title; acte.removeAttribute("data-swap"); };
+      const write = () => { num.textContent = a.n; titre.textContent = a.title; acte.removeAttribute("data-swap"); fin.removeAttribute("data-swap"); swapping = false; writeBar(); };
       window.clearTimeout(swap);
       // an act that changes while the bars are in is exchanged in a blink of the credit line; otherwise written
-      if (lastAct && shown > 0.5 && !reduce) { acte.setAttribute("data-swap", ""); swap = window.setTimeout(write, 220); } else write();
+      if (lastAct && shown > 0.5 && !reduce) { swapping = true; acte.setAttribute("data-swap", ""); fin.setAttribute("data-swap", ""); swap = window.setTimeout(write, 220); } else write();
       lastAct = key;
     };
     const onCinema = (e: Event) => {
@@ -92,8 +99,9 @@ export default function CinemaBars() {
       if (!d) return;
       target = clamp01(d.level);
       if (d.level > 0) {
+        wantBar = clamp01(d.progress ?? 0);
         setAct(d.act);
-        bar.style.transform = `scaleX(${clamp01(d.progress ?? 0).toFixed(4)})`;
+        if (!swapping) writeBar();
         wantLink = d.link ?? null;
         syncLink();
       }
@@ -125,16 +133,18 @@ export default function CinemaBars() {
         const r = track.getBoundingClientRect();
         const p = clamp01(-r.top / Math.max(1, r.height - H));
         const seen = r.bottom > 0;
-        const on = seen ? Math.min(span(p, sv(64), sv(100)), 1 - span(p, sv(454), sv(490))) : 0;
+        // (the bars stay in through « Faire vivre » and the turning stand: the film is one take until the ring)
+        const on = seen ? Math.min(span(p, sv(64), sv(100)), 1 - span(p, 0.896, 0.93)) : 0;
         cinema("gestes", on > 0 ? {
-          on, act: ACTES.gestes, progress: span(p, sv(100), sv(480)),
+          on, act: ACTES.gestes, progress: span(p, sv(100), sv(528)),
           link: fineMQ.matches ? { href: "#ateliers", label: "Aller aux ateliers" } : null,
         } : null);
         // III · « Replier » folds the film into the first card, which bends onto the ring
         if (gx?.dataset.gx === "monde") {
           const g = gx.getBoundingClientRect();
           const entry = g.top > 0 ? 0 : gxEntry ?? clamp01(-g.top / ((phoneMQ.matches ? GX_ENTRY.phone : GX_ENTRY.desk) * H / 100));
-          const on3 = Math.min(span(p, 0.9, 0.955), 1 - span(entry, 0.78, 1));
+          // (in before act II lets go: the letterbox never moves between the two, only the credit changes)
+          const on3 = Math.min(span(p, 0.86, 0.895), 1 - span(entry, 0.78, 1));
           cinema("ateliers", on3 > 0 ? { on: on3, act: ACTES.ateliers, progress: (span(p, 0.88, 1) + entry) / 2 } : null);
         } else cinema("ateliers", null);
       } else { cinema("gestes", null); cinema("ateliers", null); }

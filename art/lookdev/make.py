@@ -171,6 +171,8 @@ def avant(work):
     a = np.clip(out[..., 3:4], 0, 1)
     rgb = np.where(a > 1e-6, out[..., :3] / np.maximum(a, 1e-6), 0)
     rgb = np.where(rgb <= 0.0031308, 12.92 * rgb, 1.055 * np.power(np.clip(rgb, 0, 1), 1 / 2.4) - 0.055)
+    # the rail keeps the presence it had over the hero (a veil of about 45 %): a soft cylinder now, not a denser one
+    a = a * float(os.environ.get('AVANT_GAIN', 0.56))
     rng = np.random.default_rng(7)
     noise = (rng.random(a.shape) + rng.random(a.shape) - 1) / 255
     img = np.concatenate([np.clip(rgb + noise, 0, 1), np.clip(a + noise, 0, 1)], -1)

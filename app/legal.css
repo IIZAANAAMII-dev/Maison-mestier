@@ -130,7 +130,7 @@ html[data-vt="fade"] .cahier-docs__label[data-doc="cookies"] { view-transition-n
    text and each article share this template, so the notice and the titles keep one left edge. */
 .cahier-text, .cahier-article { --cahier-cols: minmax(4rem, 1fr) repeat(6, minmax(0, 1fr)); }
 .cahier-text { grid-column: 4 / span 7; display: grid; grid-template-columns: var(--cahier-cols); column-gap: var(--gutter); }
-/* The notice: a small paper card. Its lines keep their own measure (14 px in 28 em: 66 characters at most), so the
+/* The notice: a small paper card. Its lines keep their own measure (14 px in 28 em: under 70 characters), so the
    card is a little narrower than the reading; its padding (24) hangs in the gutter like the fact cards'. */
 .cahier-draft {
   --r: var(--r-m);
@@ -152,7 +152,9 @@ html[data-vt="fade"] .cahier-docs__label[data-doc="cookies"] { view-transition-n
   display: grid; grid-template-columns: var(--cahier-cols); column-gap: var(--gutter); align-items: baseline;
   /* 2 : 1 around the rule (96 / 48 on desktop, 64 / 32 on phones): the rule opens the article that follows */
   margin-top: var(--s-9); padding-top: var(--s-7); border-top: 1px solid var(--line);
-  scroll-margin-top: var(--toc-top);
+  /* a shared anchor lands where the index glides to: on --toc-top. The page already keeps --head-safe free
+     (scroll-padding-top, app/globals.css), so only the rest is added here (both together gave 208 px of air) */
+  scroll-margin-top: calc(var(--toc-top) - var(--head-safe));
 }
 .cahier-draft + .cahier-article { margin-top: var(--gap-block); }
 .cahier-article:focus { outline: none; }
@@ -263,9 +265,7 @@ html[data-vt="fade"] .cahier-docs__label[data-doc="cookies"] { view-transition-n
   transform-origin: 50% 0; transform: scaleY(0);
 }
 @media (prefers-reduced-motion: no-preference) { .cahier-toc__mark { transition: transform var(--t-ui) var(--ease-out); } }
-/* 24 kept free inside the index's own columns: with the grid's gutter, its longest entry stays 48 px from the
-   article numbers at every desktop width (--gap-cols); a long entry wraps instead of reaching for the text */
-.cahier-toc__list { margin: 0; padding: 0 var(--s-5) 0 0; list-style: none; }
+.cahier-toc__list { margin: 0; padding: 0; list-style: none; }
 .cahier-toc__link {
   /* 10 px of air for the focus ring, taken back by the margin: the words do not move */
   display: flex; align-items: baseline; gap: var(--gap-num); min-height: 44px; padding: var(--s-3) 10px; margin-left: -10px;
@@ -308,7 +308,8 @@ html[data-vt="fade"] .cahier-docs__label[data-doc="cookies"] { view-transition-n
 .cahier-sheet__body { padding-top: var(--s-3); }
 .cahier-sheet__list { margin: 0; padding: 0; list-style: none; }
 .cahier-sheet__link {
-  position: relative; display: flex; align-items: baseline; gap: var(--gap-num); min-height: 52px; padding: var(--s-4) 0;
+  /* 52 px rows: the fourteen articles of the CGV and the four documents fit a tablet's sheet without scrolling */
+  position: relative; display: flex; align-items: baseline; gap: var(--gap-num); min-height: 52px; padding: 14px 0;
   border-top: 1px solid var(--line);
   font-size: 17px; line-height: 1.3; font-weight: 500; letter-spacing: -.012em; color: var(--text-2);
 }
@@ -319,8 +320,8 @@ html[data-vt="fade"] .cahier-docs__label[data-doc="cookies"] { view-transition-n
   border-radius: 50%; background: var(--maison);
 }
 .cahier-sheet__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
-.cahier-sheet__group { margin-top: var(--s-7); color: var(--text-2); }
-.cahier-sheet__docs { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-4) 0 0; padding: 0; list-style: none; }
+.cahier-sheet__group { margin-top: var(--s-5); color: var(--text-2); }
+.cahier-sheet__docs { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
 
 /* ════════════════════════════════════════════════════════════════════ Tablets and phones */
 @media (max-width: 1023px) {
@@ -348,7 +349,7 @@ html[data-vt="fade"] .cahier-docs__label[data-doc="cookies"] { view-transition-n
   .cahier-text { grid-column: 1 / -1; display: block; }
   .cahier-draft { padding: var(--s-4) 20px; }
   .cahier-article { display: block; }
-  .cahier-article__n { margin-bottom: var(--s-3); }
+  .cahier-article__n { margin-bottom: var(--gap-num); } /* the number sits above its title: 16, never touching */
   /* A pill split over two lines repeats its padding on each fragment, which line breaking ignores: keep that
      12 px inside the 20 px gutter. */
   .cahier-article__body :is(p, li):has(> .mmg-acompleter) { padding-inline-end: 12px; }

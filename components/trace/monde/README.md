@@ -79,6 +79,12 @@ Since the client's review of §9.17 (the cinematographer pass):
 
 - **No scanning bar.** The scanner's mesh is gone. The pass of « Écouter » is a wave in the points themselves (a front about 3 m deep): they brighten (× 1.6), swell (× 1.3) and warm toward ivory and, for a few, Maison red, then settle; a soft glow trails behind (≤ 12 %). The point fragment shader adds a faint interlace (2 px in 4, ≤ 4 %) and a hint of chromatic offset at each sprite's rim, driven by `uHolo`.
 - **« Faire vivre » develops from its points.** `releve.setBuildPlate(img)` gives the built photograph (the « bati » sujet plate); while the plate's edge rises (`buildAt`), the stand's points reappear just ahead of it in that photograph's colours (`uBuildE`, the DOM mask's own edge in plate fraction; `uBuildA`), the wave living in them. The plate fallback keeps its soft rising edge.
+- **The hologram glows (finishing pass).** The survey's points are lit rather than shaded (a warm-white core), the
+  portique's lacquer keeps the Maison's red until the points condense, and the bloom is made by construction: one
+  point in five (one in ten on phones) is drawn once more as a wide, faint, additive halo (`#define HALO`, one more
+  draw call, rgb only; off at quality level 1, where the remaining points are each a little larger: `uDense`). At rest
+  the wave still lives in the points: a slow ring of light leaves the stand and crosses them, and a few sparkle
+  (`uRip`). No post-process, no full-screen pass.
 - **The letterbox.** `SequenceMotion.tsx` hands the header's ground to `components/trace/passages/cinema.ts` (`headerGround`), which reads the night while the bars are in.
 
 ## Handing the canvas to the gallery

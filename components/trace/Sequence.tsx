@@ -6,7 +6,7 @@ import { Annotation, Icon } from "../graphics";
 import { Pill, TextLink } from "../global/ui";
 import { atelierPath, path } from "../../lib/maison";
 import BootScript from "../global/BootScript";
-import SequenceMotion from "./SequenceMotion";
+import SequenceMotion, { PlanDuStand } from "./SequenceMotion";
 import { ACTES } from "./passages/actes";
 import { ANCHORS_RELEVE, sv } from "./monde/score";
 import "./sequence.css";
@@ -180,6 +180,10 @@ export default function Sequence() {
       <span className="seuil-anchor" id="montage" style={{ "--at": ANCHORS_RELEVE.montage } as CSSProperties} aria-hidden="true"/>
       <span className="seuil-hour" data-hour="nuit" style={hourAt(sv(72))} aria-hidden="true"/>
       <span className="seuil-hour" data-hour="jour" style={hourAt(sv(384))} aria-hidden="true"/>
+      {/* « Replier » (§9.11, §9.17: never an empty screen): while the photographed stand folds away into the first
+          card of the ateliers, its measured plan draws itself where it stood, on the porcelain page under the film's
+          window (in the flow, just above the ateliers' title: it leaves with the page as that title arrives) */}
+      <div className="seuil-plan"><PlanDuStand/></div>
       <div className="seuil-stage" data-chrome-ground="" data-ground="laque" suppressHydrationWarning>
         <div className="seuil-window" suppressHydrationWarning>
           {/* the graphite night of the survey (the études' night): one warm light from the upper left */}

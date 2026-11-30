@@ -12,12 +12,16 @@
 // arbiter, and the shortcut « Aller aux ateliers » moves to the bottom bar's credit line while the bars are in).
 // Without the world (a gate, ?monde=0, a lost context, slow frames, data late) the same beats play on the plates.
 // Copy: one block at a time, lines rising from masks on their own clock; the next enters when the previous has left.
+// « Replier »: beside the stand that folds away, its measured plan draws itself on the porcelain page (PlanDuStand,
+// a house drawing scrubbed here through its pilot), so the frame keeps a subject until « Huit ateliers. » arrives.
 import { useEffect, useRef } from "react";
+import { StandEnPlan } from "../dessins/StandEnPlan";
+import type { Pilote } from "../dessins/anime";
 import { MQ, ScrollTrigger, gsap, insetFromRect, lineDelays, scrollToTarget, splitText, whenIntroDone } from "../../lib/motion";
 import { cinemaLevel, headerGround } from "./passages/cinema";
 import { mountReplier, type Replier } from "./hero/replier";
 import { TURN, about, applyRect, compose, coverInto, fitInto, lerpAffine, mix, placeIn, span, win, type Affine, type Rect } from "./seuil/film";
-import { ANCHORS_RELEVE, SCORE, buildAt, chapterAt, copyAt, frontT, riseAt, surveyAt, sv, type Orientation } from "./monde/score";
+import { ANCHORS_RELEVE, REPLI, SCORE, buildAt, chapterAt, copyAt, frontT, riseAt, surveyAt, sv, type Orientation } from "./monde/score";
 import { isMondeFallback, mondeCapable, onMondeState, setMondeState } from "./monde/gate";
 import type { Monde, StageHandle } from "./monde/monde";
 import type { Releve, ReleveInput } from "./monde/releve";
@@ -37,6 +41,13 @@ const FILM = "(prefers-reduced-motion: no-preference) and (min-height: 501px)";
 /** Phones, and tablets held upright: the stand and the copy live on two floors (direction §4.2.4). */
 const FLOORS = "(max-width: 767px), (max-width: 1023px) and (orientation: portrait)";
 const IDENT: Affine = { s: 1, x: 0, y: 0 };
+
+/** The plan of the stand, drawn during « Replier » (one home, one drawing: the film reaches its pilot here). Ink only:
+ *  the red of the frame is the lacquer of the stand itself. Mounted by Sequence.tsx in the track, under the stage. */
+const planPilote: { current: Pilote | null } = { current: null };
+export function PlanDuStand() {
+  return <StandEnPlan progress={0} pilote={planPilote} tone="ink"/>;
+}
 
 export default function SequenceMotion() {
   const marker = useRef<HTMLSpanElement>(null);
@@ -99,6 +110,7 @@ function film(section: HTMLElement): () => void {
   const annotsL = $(".seuil-annots--l")!, annotsP = $(".seuil-annots--p")!, annotsM = $(".seuil-annots--monde")!;
   const annotsMEls = $$<HTMLElement>(".mmg-annot", annotsM);
   const shortcut = $(".seuil-shortcut");
+  const planBox = $(".seuil-plan");
 
   const mq = {
     floors: window.matchMedia(FLOORS), mobile: window.matchMedia(MQ.mobile), portrait: window.matchMedia(PORTRAIT), fine: window.matchMedia(MQ.fine),
@@ -264,8 +276,10 @@ function film(section: HTMLElement): () => void {
     const bottomMax = floors ? H - 72 : H - 64;
     const sT = Math.min(floors ? 0.92 : 0.88, (bottomMax - titleBottom - 24) / SB.h);
     Atitle = placeStand(Math.max(0.5, sT), titleBottom + 24 + (floors ? 8 : 16));
-    // phones: « Écouter » lifts the stand into the top floor (the copy lives on the bottom floor)
-    const band = { top: head + 20, bottom: H * 0.52 - 12 };
+    // phones: « Écouter » lifts the stand into the top floor (the copy lives on the bottom floor, whose top edge is
+    // set in the stylesheet: the stand's floor ends a little under it, inside the scrim's soft edge)
+    const split = floors ? floorTop + H * 0.02 : H * 0.52;
+    const band = { top: head + 20, bottom: split - 12 };
     const sTop = Math.min(0.95, (band.bottom - band.top) / SB.h);
     Atop = placeStand(sTop, band.top + Math.max(0, (band.bottom - band.top - SB.h * sTop) / 2));
     // desktop: « Écouter » sets the stand right of the column, the hall's floor opening in front of it
@@ -275,7 +289,7 @@ function film(section: HTMLElement): () => void {
     // shortcut. Two floors: the top floor, the copy below.
     let region: Rect;
     // (phones: room on the left for « 3,14 m », which sits left of its line)
-    if (floors) region = { x: 60, y: head + 12, w: W - 76, h: H * 0.52 - 16 - head - 12 };
+    if (floors) region = { x: 60, y: head + 12, w: W - 76, h: split - 16 - head - 12 };
     else {
       const x0 = col.right - s.left + Math.max(32, W * 0.03), x1 = W - Math.max(24, W * 0.04);
       region = { x: x0, y: head + 24, w: x1 - x0, h: H - 104 - head - 24 };
@@ -284,6 +298,23 @@ function film(section: HTMLElement): () => void {
     annotsM.style.setProperty("--plate-w", String(W));
     annotsM.style.setProperty("--plate-h", String(H));
     measureDock();
+    measurePlan();
+  }
+  /** « Replier »: the plan sits in the page's flow just above the ateliers' head (thread, title, chapeau), which it
+   *  must never meet: its foot is written from the head's own place at the landing. `clearX` is the right edge of
+   *  what the window's leading edge must have passed before the ateliers' copy may rise (desktop). */
+  let clearX = 0;
+  function measurePlan() {
+    const gx = document.querySelector<HTMLElement>('[data-section="ateliers"]');
+    const gHead = gx?.querySelector<HTMLElement>(".gx-head"), gStage = gx?.querySelector<HTMLElement>(".gx-stage");
+    clearX = 0;
+    if (gHead && gStage && gHead.getClientRects().length) {
+      const hb = gHead.getBoundingClientRect(), sb = gStage.getBoundingClientRect();
+      // (the head's first line of text, not its box: the thread's own top)
+      const first = gHead.firstElementChild?.getBoundingClientRect() ?? hb;
+      setVar(planBox, "--plan-foot", `${Math.round(first.top - sb.top - (floors ? 40 : Math.max(56, H * 0.08)))}px`);
+      clearX = hb.right - sb.left + 24;
+    } else if (planBox) planBox.style.removeProperty("--plan-foot");
   }
   /** The title block's own content height (it is a centred box: the lines' bottom, not the box's). */
   function titleContentBottom() {
@@ -478,7 +509,7 @@ function film(section: HTMLElement): () => void {
 
     // ── Replier (p .88 → 1): the window folds into the ateliers window, the stand lands whole in it. The edge that faces
     // the ateliers' copy leads (desktop: the left edge; phones: the top edge): the window never passes over their text.
-    const g = glide(span(p, 0.88, 1)), lead = glide(span(p, 0.88, 0.925));
+    const g = glide(span(p, REPLI.from, 1)), lead = glide(span(p, REPLI.from, REPLI.lead));
     let R = R0;
     if (p > 0.88 && dockRect) {
       const D = dockRect;
@@ -661,13 +692,23 @@ function film(section: HTMLElement): () => void {
     const want = active && p < 0.999 ? ground : null;
     if (want !== groundForced) { groundForced = want; headerGround("seuil", want as "jour" | "nuit" | "laque" | null); }
 
+    // ── « Replier »: the plan of the stand draws itself on the page the window uncovers (never an empty screen), in
+    // its pen order: its first strokes as the window's edge passes, its labels once the edge has gone (a mask line
+    // never slices a word). It leaves with the page, under the top bar, and is gone before the landing.
+    if (planBox) {
+      const onP = p > REPLI.from && p < REPLI.planOut[1];
+      op(planBox, onP ? 1 - span(p, REPLI.planOut[0], REPLI.planOut[1]) : 0);
+      if (onP) planPilote.current?.progression(span(p, REPLI.plan[0], REPLI.plan[1]));
+    }
+
     // ── The dock: the real window takes over on the landing frame (same rect, same picture)
     const dockingNow = p > 0.88;
     if (dockingNow !== docking) {
       docking = dockingNow;
       if (docking) window.dispatchEvent(new CustomEvent("mm:dock", { detail: { target: mobile ? "ateliers-mobile" : "ateliers", phase: "start" } }));
     }
-    const clear = p >= 0.925;
+    // (desktop: the ateliers' copy may rise as soon as the window's leading edge has passed it)
+    const clear = p >= REPLI.lead || (!cardDock && clearX > 0 && p > REPLI.from && R.x >= clearX);
     if (clear !== cleared) {
       cleared = clear;
       window.dispatchEvent(new CustomEvent("mm:dock", { detail: { target: mobile ? "ateliers-mobile" : "ateliers", phase: clear ? "clear" : "cover" } }));

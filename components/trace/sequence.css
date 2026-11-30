@@ -146,6 +146,19 @@ html[data-intro-reveal] .seuil-in {
 .seuil-stage[data-landed] .seuil-window { opacity: 0; pointer-events: none; }
 .seuil-stage[data-landed] { pointer-events: none; }
 
+/* « Replier »: the plan of the stand (a house drawing, components/dessins) on the porcelain page under the film's
+   window, in the flow just above the ateliers' head: the film writes --plan-foot (its foot under the ateliers' top
+   edge) from that head's own place, draws it while the window folds away, and it leaves with the page. */
+.seuil-plan { display: none; }
+.seuil[data-film] .seuil-plan {
+  display: block; position: absolute; left: var(--margin); bottom: calc(100svh - var(--plan-foot, 12svh));
+  width: clamp(340px, 36vw, 600px); opacity: 0; visibility: hidden; pointer-events: none; color: var(--ink);
+}
+.seuil-plan .dessin { display: block; width: 100%; height: auto; --d-fond: var(--porcelain); }
+@media (max-width: 767px) {
+  .seuil[data-film] .seuil-plan { width: min(calc(100% - 2 * var(--margin)), 420px); }
+}
+
 /* « Le monde »: the world's canvas, moved here by components/trace/monde (it computes its own projection) */
 .seuil-scan { position: absolute; inset: 0; pointer-events: none; }
 
@@ -218,15 +231,16 @@ html[data-cookie-note] .seuil-cue { opacity: 0; }
 .seuil-gestes-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: color-mix(in srgb, currentColor 22%, transparent); }
 .seuil-gestes-bar i { position: absolute; inset: 0; background: currentColor; transform-origin: 0 50%; transform: scaleX(0); }
 .seuil-steps { display: grid; }
-/* §9.19: the thread sits 12 px above its title; the title 24 px above its text; the text 32 px above its action */
+/* §9.19 (line box to line box): the thread sits 14 px above its title (they are one heading); the title 32 px above
+   its text; the text 36 px above its action */
 .seuil-step { grid-area: 1 / 1; align-self: start; display: grid; gap: 12px; }
 .seuil-step :is(p, h2, h3) { margin: 0; }
-.seuil-step .seuil-step-p { margin-top: 16px; }
+.seuil-step .seuil-step-p { margin-top: 20px; }
 .seuil-column :is(.seuil-thread, .seuil-step-p) { color: var(--on-dark-2); }
 .seuil-column :is(.seuil-thread, .seuil-step-p)[data-lit] { color: var(--c2-day); }
 .seuil-step .t-title { margin-top: 2px; }
 .seuil-step-p { max-width: 36ch; text-wrap: pretty; }
-.seuil-step-go { margin-top: 20px !important; }
+.seuil-step-go { margin-top: 24px !important; }
 .seuil-step-go .link-go { color: inherit; }
 .seuil[data-film] .seuil-step { opacity: 0; pointer-events: none; }
 .seuil[data-film] .seuil-step[data-on] { pointer-events: auto; }
@@ -262,7 +276,7 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 .seuil[data-film] :is(.seuil-plate--jour, .seuil-plate--trait, .seuil-plate--trait-nuit, .seuil-plate--bati, .seuil-plane--avant) { opacity: 0; visibility: hidden; }
 
 /* ── Static mode (reduced motion, no script, a phone on its side): the hero still, then the stills ────── */
-.seuil:not([data-film]) :is(.seuil-sheen, .seuil-title, .seuil-column, .seuil-shortcut, .seuil-plane--avant, .seuil-turn, .seuil-dock, .seuil-annots, .seuil-cue, .seuil-scan, .seuil-floor, .seuil-fold-glow) { display: none; }
+.seuil:not([data-film]) :is(.seuil-sheen, .seuil-title, .seuil-column, .seuil-shortcut, .seuil-plane--avant, .seuil-turn, .seuil-dock, .seuil-annots, .seuil-cue, .seuil-scan, .seuil-floor, .seuil-fold-glow, .seuil-plan) { display: none; }
 .seuil:not([data-film]) .seuil-plate:not(.seuil-plate--rouge) { display: none; }
 .seuil-stills { color: var(--ink); }
 .seuil-stills-night { background: var(--night); color: var(--on-dark); padding: clamp(96px, 11vw, 160px) var(--margin) clamp(64px, 8vw, 128px); }
@@ -312,7 +326,10 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 @media (max-width: 767px), (max-width: 1023px) and (orientation: portrait) {
   /* two scrims, the night's and the paper's: the day rises through the floor behind the room's own fold (the same
      ellipse, --fold-* in the floor's px, written by the film), never a flip of half the screen */
-  .seuil-floor { display: block; position: absolute; left: 0; right: 0; bottom: 0; top: 50%; opacity: 0; visibility: hidden; }
+  /* the copy's floor: from 47 % of the height down, and never shorter than its tallest block needs (short phones:
+     the stand's floor gives way, the gaps of §9.19 do not) */
+  .seuil-stage { --floor-top: min(47%, calc(100% - 348px)); }
+  .seuil-floor { display: block; position: absolute; left: 0; right: 0; bottom: 0; top: var(--floor-top); opacity: 0; visibility: hidden; }
   .seuil-floor::before, .seuil-floor::after { content: ""; position: absolute; inset: 0; }
   .seuil-floor::before { background: linear-gradient(to bottom, rgb(14 14 16 / 0), rgb(14 14 16 / .92) 44px); }
   .seuil-floor::after { background: linear-gradient(to bottom, rgb(252 251 248 / 0), rgb(252 251 248 / .92) 44px); opacity: 0; }
@@ -328,12 +345,14 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
   .seuil-floor[data-tone="light"]::before { opacity: 0; }
   .seuil-floor[data-tone="light"]::after { opacity: 1; }
   .seuil-column {
-    left: var(--margin); right: var(--margin); width: auto; top: calc(50% + 28px); bottom: auto;
+    left: var(--margin); right: var(--margin); width: auto; top: calc(var(--floor-top) + 24px); bottom: auto;
   }
-  /* the copy's floor is short: its last line keeps 24 px above the letterbox's bottom bar */
+  /* §9.19 on the copy's floor (line box to line box): thread → title 10 px, title → text 16 px, text → the action's
+     label 32 px (its 44 px target included); the last line keeps 24 px and more above the letterbox's bottom bar */
   .seuil-gestes { margin-bottom: 16px; padding-bottom: 12px; }
-  .seuil-step .seuil-step-p { margin-top: 0; }
-  .seuil-step-go { margin-top: 0 !important; }
+  .seuil-step { gap: 10px; }
+  .seuil-step .seuil-step-p { margin-top: 6px; }
+  .seuil-step-go { margin-top: 8px !important; }
   .seuil-step .t-body { font-size: 16px; line-height: 1.55; }
   .seuil-step > * { max-width: 560px; }
   .seuil-shortcut { display: none; }

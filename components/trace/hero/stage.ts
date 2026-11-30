@@ -131,7 +131,9 @@ async function core(host: HTMLElement, o: {
   renderer.toneMapping = T.CustomToneMapping;
   const rig = LIGHT_RIGS[o.rig];
   renderer.toneMappingExposure = rig.exposure;
-  const stand = buildStand(T, null, { mPath: M_PATH });
+  // the red bounce of the portique (stand-v4 StandOptions.bleed) is left to the plates and the stills on phones and on
+  // the cheaper path: 96 uniform vectors less in four materials
+  const stand = buildStand(T, null, { mPath: M_PATH, bleed: !(o.light || matchMedia("(pointer: coarse)").matches) });
   const studio = createStudio(T, renderer, stand.materials, { shadowSize: o.light ? 1024 : 2048 });
   studio.apply(o.rig);
   studio.scene.add(stand.group);

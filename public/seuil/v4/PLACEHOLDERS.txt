@@ -15,3 +15,13 @@ in place, with the same names (set OUT=<folder> to stage a delivery before it go
   shadows), a 5 m key softbox, a warm card, a thin rim, travertine/plaster/brass micro-detail, a lens focused on the
   counter and the house grade (stand-v4 TONE_GLSL). Frame 0 of the turn is cut from jour-sujet itself (plates.py
   crop0). trait-*, laque-* and annotations-* are unchanged (same geometry, same camera).
+- Look « photographié », pass 2 (30 Nov, evening). Camera, framing, sizes, names and the turn's manifest are unchanged.
+  By day (matin, jour, the turn, the docks, the laboratoire) the key is a morning sun from the upper left for the room
+  and the stand alike (cast shadows that read); the lacquer mirrors the rig's own ivory studio with two black flags and
+  a polariser; the plinth grounds itself (contact occlusion on the floor, a faint floor mirror of the stand, a shadow
+  gap that is light, not paint); the floor and the wall of the studio separate softly at the cove. Every plate carries
+  halation, the lens' softness and grain; shadows keep the true hue of the room (the red room no longer prints brown).
+  rouge (hero, poster) keeps its light, its lacquer and its composition: only the grounding, the stone, the metal of
+  the M and the finish changed. flou is now the jour sujet defocused by depth (plates.py defocus). The jour sujet's
+  floor shadow fades out before the turn's crop, so « bâti » hands off to frame 0 (cut from the plate) without a cut.
+  trait-* is redrawn (the plinth's chamfer, the counter's niche); laque-* and annotations-* are unchanged.

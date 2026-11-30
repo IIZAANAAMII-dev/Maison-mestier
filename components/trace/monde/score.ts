@@ -34,8 +34,9 @@ export const SCORE = {
   /** « Un projet, trois gestes. » in the masthead's place */
   /* (it leaves on its own clock from 148: gone before the stand starts toward the column at 164) */
   title: w2(104, 148),
-  /** the portique's red hands over to the plot outline (one red per viewport) */
-  portiqueRed: w4(70, 108, 168, 186),
+  /** the lacquer of the portique keeps the Maison's red through the survey (the hologram's one colour: the plot
+   *  outline under it is drawn in the same red, they read as one thing); it leaves as the points condense */
+  portiqueRed: w4(70, 108, 244, 262),
   /** 01 Écouter: the scanner crosses the hall once; behind it floor, aisles and columns */
   scan: w2(174, 232),
   scanBand: w4(172, 180, 224, 236),
@@ -59,18 +60,25 @@ export const SCORE = {
   /** 03 Faire vivre: the built stand at FIT, a 1.5 % push */
   push: w2(410, 480),
   /** the column (numerals and progress line) and the copy: 03 is present from the fold's start, gone from .86 */
-  column: w4(174, 184, 504, 516),
+  /* (« Faire vivre » stays until the stand has nearly finished turning: it leaves just before « Replier » at .88,
+     so the stand is never long alone in the frame) */
+  column: w4(174, 184, 510, 522),
   /* (« Écouter » leaves from 230: its lines are gone before the lens comes close to the stand in the pass) */
-  steps: [w4(176, 184, 222, 230), w4(272, 282, 340, 350), w4(352, 362, 504, 516)] as const,
+  steps: [w4(176, 184, 222, 230), w4(276, 286, 340, 350), w4(352, 362, 510, 522)] as const,
   /** the gesture being read (numerals, mm:chapter): Écouter, Donner forme, Faire vivre */
   chapters: [w2(160, 270), w2(270, 350), w2(350, 528)] as const,
   /** the progress line runs continuously through the three gestures */
-  progress: w2(174, 516),
+  progress: w2(174, 522),
   /** « Aller aux ateliers » for hurried visitors */
   shortcut: [0.06, 0.09, 0.85, 0.87] as W4,
   /** the frame moves from the full stage to « Faire vivre »'s placement (beside the copy) during the pass */
   fit: w2(244, 276),
 } as const;
+
+/** « Replier » (p, not svh): the film's window folds into the first card of the ateliers. `from` → 1 is the fold;
+ *  the edge that faces the ateliers' copy leads and has cleared it by `lead`. Beside the leaving stand its plan draws
+ *  itself on the porcelain page (`plan`: the stroke, then it leaves with the page before the landing). */
+export const REPLI = { from: 0.88, lead: 0.92, plan: [0.893, 0.945] as W2, planOut: [0.955, 0.985] as W2 } as const;
 
 /** The hash anchors (#ecouter, #maison, #montage): composed stills inside their chapters. */
 export const ANCHORS_RELEVE = { ecouter: sv(204), maison: sv(326), montage: sv(456) } as const;
@@ -164,6 +172,9 @@ export function surveyAt(p: number) {
     lines: 1 - span(p, s.linesOut[0], s.linesOut[1]),
     // the survey's faint shimmer: only while it is a survey (never at rest on the drawing or the built stand)
     shimmer: win(p, [sv(90), sv(120), sv(236), sv(256)]),
+    // the hologram on the night: its glow (the additive halo) from the moment the points cool to ivory until they
+    // condense onto the drawing
+    halo: span(p, s.scanColour[0], s.scanColour[1]) * (1 - span(p, sv(240), sv(262))),
   };
 }
 export type Survey = ReturnType<typeof surveyAt>;

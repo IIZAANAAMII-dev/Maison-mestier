@@ -126,7 +126,7 @@ export default function Galerie() {
     let dead = false;
 
     /* ── Metrics (on refresh, never per frame) ──────────────────────────────────────────────────────────── */
-    let trackTop = 0, trackH = 1, stageH = 1, W = 1, H = 1, holdPx = 0;
+    let trackTop = 0, trackH = 1, stageH = 1, W = 1, H = 1, holdPx = 0, barH = 0, barClear = 0;
     const holdProbe = $(".gx-holdp");
     let door: GRect | null = null;
     let box: GRect = { x: 0, y: 0, w: 1, h: 1 };
@@ -142,12 +142,17 @@ export default function Galerie() {
       W = stage.clientWidth; H = stage.clientHeight;
       const sec = scope.getBoundingClientRect(), d = dockEl()?.getBoundingClientRect();
       door = d && d.width > 40 ? { x: d.left - sec.left, y: d.top - sec.top, w: d.width, h: d.height } : null;
-      // the ring's box: under the header's safe area (its height + 24 px), a quiet zone above the copy (§9.19); on
-      // desktop its sides may reach half way into the margins (the ring's flanks are seen edge-on)
+      // the ring's box: its far side rises to the header's safe area at most (its height + 24 px; on phones the far
+      // points may come 10 px under the capsules, never copy), the front card's foot stands on the box's bottom edge,
+      // a quiet zone above the copy's first line (§9.19: the foot's contact shadow and short reflection, then 24 px)
       const m = phoneMQ.matches ? Math.max(16, head.offsetLeft) : Math.max(24, head.offsetLeft * 0.5);
-      const top = headPx() + 24;
-      const bottom = band.offsetTop - (phoneMQ.matches ? 20 : 28);
+      const top = headPx() + (phoneMQ.matches ? 10 : 24);
+      const bottom = band.offsetTop - (parseFloat(getComputedStyle(scope).getPropertyValue("--gx-ring-gap")) || 48);
       box = { x: m, y: top, w: W - 2 * m, h: Math.max(120, bottom - top) };
+      // the letterbox: how far a bar may come up before it nears the copy's last line
+      const bar = document.querySelector<HTMLElement>(".cine .cine-bar--bas");
+      barH = bar ? bar.offsetHeight : 0;
+      barClear = Math.max(0, stageH - band.offsetTop - band.offsetHeight - (phoneMQ.matches ? 8 : 24));
     }
     /** Where the scroll is in the score (svh), and what it means. */
     function state() {
@@ -236,12 +241,13 @@ export default function Galerie() {
     function setRoomA11y(i: number) {
       R.forEach((r, k) => { const v = k === i; r.el.toggleAttribute("data-on", v); r.el.setAttribute("aria-hidden", String(!v)); r.el.inert = !v; });
     }
-    function showRoom(i: number) {
+    function showRoom(i: number, cut = false) {
       if (i === roomWant) return;
       roomWant = i;
       const prev = roomShown >= 0 ? R[roomShown] : null;
-      // a flick past several ateliers: a room still arriving is withdrawn at once (never two names crossing a third)
-      const hurried = performance.now() - roomAt < 520;
+      // a flick past several ateliers: a room still arriving is withdrawn at once (never two names crossing a third);
+      // so is the copy when a bar of the letterbox comes back toward it (never a line under a bar)
+      const hurried = cut || performance.now() - roomAt < 520;
       roomShown = i;
       roomAt = performance.now();
       setRoomA11y(i);
@@ -300,7 +306,7 @@ export default function Galerie() {
     let monde: Monde | null = null, stageHd: StageHandle | null = null, gl: GL | null = null, glReady = false;
     let mountG: typeof import("../monde/galerie").mountGalerie | null = null;
     let ac: AbortController | null = null, starting = false, inRange = false;
-    let hover = -1, press = -1, gone = -1;
+    let hover = -1, press = -1, gone = -1, tap = -1;
     const drawing = () => mode === "monde" && glReady && !!gl && !monde?.isFallback;
     function toPlat() {
       if (mode === "plat") return;
@@ -358,14 +364,28 @@ export default function Galerie() {
 
     /* ── One frame of the score ─────────────────────────────────────────────────────────────────────────── */
     let moving = false, lastSig = "";
+    // the letterbox's amount (passages/cinema.ts sends it on every change), read through its own ease
+    let cineLevel = 0;
+    const barEase = gsap.parseEase("mm-in-out") as (v: number) => number;
+    on(window, "mm:cinema", e => {
+      const v = clamp01((e as CustomEvent<{ level?: number }>).detail?.level ?? 0);
+      if (v === cineLevel) return;
+      const was = barEase(cineLevel) * barH > barClear;
+      cineLevel = v;
+      if (was !== barEase(v) * barH > barClear) frame();
+    });
     function frame() {
       if (mode !== "monde") return;
       const st = state();
-      // the head leaves as the ring forms; the copy of the front atelier and the index arrive when it has formed
+      // the head leaves as the ring forms; the copy of the front atelier and the index arrive when it has formed and
+      // the letterbox has all but left (a bar that comes back toward the copy's last line sends it away at once)
       const wantHead = st.e < 0.08;
       if (wantHead !== headIn) { headIn = wantHead; headPlay(); }
-      showRoom(st.e >= 0.62 && st.x < 0.1 ? st.active : -1);
-      scope.toggleAttribute("data-gx-ring", st.e >= 0.55 && st.x < 0.1);
+      // (a fast scroll: the title has gone before the first card crosses its lines, the copy before the ring moves)
+      if (st.e > 0.24 && !reduce && headTl.progress() > 0) headTl.pause(0);
+      const barred = barH > 0 && barEase(cineLevel) * barH > barClear;
+      showRoom(st.e >= 0.9 && st.x < 0.04 && !barred ? st.active : -1, barred || st.x > 0.16);
+      scope.toggleAttribute("data-gx-ring", st.e >= 0.55 && st.x < 0.04);
       setActive(st.active);
       // the progress hook (the cinematographer's bars and intertitle): the phase, entry, exit, the front atelier
       const phase = window.scrollY < trackTop - 2 ? "avant" : st.e < 1 ? "entree" : st.x <= 0 ? "anneau" : st.x < 1 ? "sortie" : "apres";
@@ -381,7 +401,7 @@ export default function Galerie() {
       const away = drawing() && st.e > 0.004;
       doorEl.toggleAttribute("data-away", away);
       if (gl && glReady && inRange && window.scrollY >= trackTop - 2) {
-        gl.draw({ u: st.u, entry: st.e, exit: st.x, out: st.out, door, box, hover, press, gone, active: st.active });
+        gl.draw({ u: st.u, entry: st.e, exit: st.x, out: st.out, door, box, hover, press, tap, grab: dragging, gone, active: st.active });
       }
     }
 
@@ -434,7 +454,7 @@ export default function Galerie() {
       if (mode !== "monde" || dragging || touching || glideTw) return;
       const st = state();
       if (st.e >= 0.55 && st.e < 1) { glideTo(yOf(0), 0.6); return; }
-      if (st.x > 0 && st.x < 0.1) { glideTo(yOf(N - 1), 0.55); return; }
+      if (st.x > 0 && st.x < 0.12) { glideTo(yOf(N - 1), 0.55); return; }
       if (st.e >= 1 && st.x <= 0) {
         const k = Math.round(st.ur);
         if (Math.abs(st.ur - k) > 0.012) glideTo(yOf(k), 0.5);
@@ -478,8 +498,11 @@ export default function Galerie() {
       glideTw?.kill(); glideTw = null;
       down = { x: ev.clientX, y: ev.clientY, t: performance.now(), y0: window.scrollY, id: gl!.pick(x, y), ur0: st.ur };
       vx = 0; lastX = ev.clientX; lastT = performance.now();
+      // the card under the finger answers the touch at once (it sinks a little and dims)
+      tap = down.id;
       // pressing the front card: it starts to unbend (the route's flight takes it from the hit link's rect)
-      if (down.id === st.active && hit.hasAttribute("data-on")) { press = st.active; frame(); }
+      if (down.id === st.active && hit.hasAttribute("data-on")) press = st.active;
+      if (tap >= 0 || press >= 0) frame();
     });
     on(window, "pointermove", e => {
       const ev = e as PointerEvent;
@@ -488,7 +511,7 @@ export default function Galerie() {
       if (!dragging) {
         if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
         dragging = true;
-        press = -1;
+        press = -1; tap = -1;
         scope.setAttribute("data-gx-drag", "");
         hit.removeAttribute("data-on");
       }
@@ -505,6 +528,7 @@ export default function Galerie() {
       const wasDrag = dragging;
       const d = down;
       down = null;
+      if (tap >= 0) { tap = -1; frame(); }
       if (!wasDrag) {
         // a press that does not become a route lets the card bend back
         if (press >= 0) window.setTimeout(() => { if (gone < 0 && press >= 0) { press = -1; frame(); } }, e.type === "pointercancel" ? 0 : 480);

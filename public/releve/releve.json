@@ -18,10 +18,10 @@
   "cloudCore": 24000,
   "cond": 14000,
   "condCore": 6000,
-  "linesMain": 1073,
-  "linesDetail": 22185,
-  "linesSilL": 443,
-  "linesSilP": 420
+  "linesMain": 1321,
+  "linesDetail": 21362,
+  "linesSilL": 363,
+  "linesSilP": 344
  },
  "core": {
   "cloudPos": [
@@ -41,36 +41,36 @@
   ],
   "linesMain": [
    216000,
-   6438,
+   7926,
    "Int16Array"
   ],
   "linesDetail": [
-   228876,
-   133110,
+   231852,
+   128172,
    "Int16Array"
   ],
   "linesSilL": [
-   495096,
-   2658,
+   488196,
+   2178,
    "Int16Array"
   ],
   "linesSilP": [
-   500412,
-   2520,
+   492552,
+   2064,
    "Int16Array"
   ],
   "cloudNor": [
-   505452,
+   496680,
    72000,
    "Int8Array"
   ],
   "cloudPart": [
-   577452,
+   568680,
    24000,
    "Uint8Array"
   ],
   "condPart": [
-   601452,
+   592680,
    6000,
    "Uint8Array"
   ]
@@ -108,7 +108,7 @@
   ]
  },
  "bytes": {
-  "core": 607452,
+  "core": 598680,
   "plus": 484000
  },
  "measures": {

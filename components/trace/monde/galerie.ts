@@ -50,6 +50,10 @@ export type GalerieFrame = {
   hover: number;
   /** Card unbending (pressed, before the route's flight) or −1. */
   press: number;
+  /** Card under the finger or the pointer's press (it sinks a little and dims: the touch's answer) or −1. */
+  tap?: number;
+  /** The ring is held (a drag or a swipe): it follows the hand itself, without the detents of the scroll. */
+  grab?: boolean;
   /** Card hidden (its image is flying to the atelier page) or −1. */
   gone: number;
   /** The atelier at the front (its hero texture). */
@@ -71,20 +75,27 @@ export type Galerie = {
 
 const N = 8;
 const STEP = (Math.PI * 2) / N;               // 45° between ateliers
-export const RING = {
-  /** photographs: radius, width (3:2), row height */
-  rP: 4, wP: 1.9, yP: 0.3,
-  /** drawings: a little inside the photographs' ring, between them, lower: the two rows really overlap, so the
-   *  ring is compact enough for its front photograph to reach about 36 % of the screen's width (§9.20) */
-  rD: 3.72, wD: 1.42, yD: -0.22,
-  /** the floor just under the ring and the soft contact shadow */
-  floorY: -0.82, shadowSigma: 0.3,
+/** The ring's measures (world units). y 0 is the ground line of the lowest card; every card floats a few centimetres
+ *  over a porcelain floor (`floorGap` under the lowest), which takes its contact shadow and a short reflection. */
+type RingSpec = {
+  /** photographs: radius, width (3:2) */
+  rP: number; wP: number;
+  /** drawings: a little inside the photographs' ring and between them, floating `liftD` higher: the two rows really
+   *  overlap (the front photograph stands in front of its two drawings) */
+  rD: number; wD: number; liftD: number;
+  floorGap: number;
 };
-// varied sizes and a gentle vertical stagger (as in the client's reference), never on card 0 (the door)
+/** Desktop and tablets: a compact ring, its front photograph at about 36 % of the screen's width (§9.20). */
+const RING_DESK: RingSpec = { rP: 4, wP: 1.9, rD: 3.72, wD: 1.42, liftD: 0.1, floorGap: 0.035 };
+/** Phones: the same cards on a wider ring seen closer, so the front photograph's two neighbours stand clear of it and
+ *  peek on both sides of the screen with their own rounded edge (never a card cut behind another). */
+const RING_PHONE: RingSpec = { rP: 4.8, wP: 1.9, rD: 4.55, wD: 1.38, liftD: 0.2, floorGap: 0.035 };
+// varied sizes and a gentle vertical stagger (as in the client's reference: some cards float a little higher); card 0
+// is the door's (never varied)
 const SP = [1, 0.95, 1.04, 0.97, 1.02, 0.95, 1.03, 0.98];
-const YP = [0, 0.05, -0.04, 0.035, -0.05, 0.04, -0.02, 0.025];
+const YP = [0, 0.03, 0.01, 0.02, 0, 0.03, 0.01, 0.02];
 const SD = [0.97, 1.04, 0.93, 1.0, 0.95, 1.03, 0.97, 0.94];
-const YD = [0, -0.045, 0.05, -0.03, 0.04, -0.05, 0.025, -0.02];
+const YD = [0.02, 0.07, 0, 0.05, 0.08, 0.01, 0.06, 0.03];
 
 /** Points → matière: a card is developed inside `a0` of the front and is a cloud of points beyond `a1`; between them
  *  the wave crosses it, from its edge nearest the front (`feather`: the wave's half width, in card widths). */
@@ -92,11 +103,16 @@ const DEV = { a0: (46 * Math.PI) / 180, a1: (92 * Math.PI) / 180, feather: 0.17,
 /** The lattice of points of a card (columns × rows; square cells on the 3:2 cards). */
 const LATTICE = { desk: { p: [54, 36], d: [42, 28] }, phone: { p: [42, 28], d: [30, 20] } } as const;
 
+/** A card: `y` is its centre (its bottom edge floats YP / liftD + YD above the ground line). */
 type Card = { id: number; kind: 0 | 1; k: number; alpha: number; r: number; y: number; w: number; h: number };
-const CARDS: Card[] = [
-  ...Array.from({ length: N }, (_, k) => ({ id: k, kind: 0 as const, k, alpha: k * STEP, r: RING.rP, y: RING.yP + YP[k], w: RING.wP * SP[k], h: (RING.wP * SP[k]) / 1.5 })),
-  ...Array.from({ length: N }, (_, k) => ({ id: N + k, kind: 1 as const, k, alpha: k * STEP + STEP / 2, r: RING.rD, y: RING.yD + YD[k], w: RING.wD * SD[k], h: (RING.wD * SD[k]) / 1.5 })),
-];
+type Ring = { spec: RingSpec; cards: Card[]; /** the highest photograph's top edge */ top: number };
+function ringOf(spec: RingSpec): Ring {
+  const cards: Card[] = [
+    ...Array.from({ length: N }, (_, k) => { const w = spec.wP * SP[k], h = w / 1.5; return { id: k, kind: 0 as const, k, alpha: k * STEP, r: spec.rP, y: YP[k] + h / 2, w, h }; }),
+    ...Array.from({ length: N }, (_, k) => { const w = spec.wD * SD[k], h = w / 1.5; return { id: N + k, kind: 1 as const, k, alpha: k * STEP + STEP / 2, r: spec.rD, y: spec.liftD + YD[k] + h / 2, w, h }; }),
+  ];
+  return { spec, cards, top: Math.max(...cards.filter(c => !c.kind).map(c => c.y + c.h / 2)) };
+}
 
 /* ── Easing (geometry inside a scrubbed scene: mm-glide) ────────────────────────────────────────────────────── */
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -124,6 +140,7 @@ in vec4 aCard;   // angle, radius, y, kind
 in vec4 aSize;   // w, h, tile, presence
 in vec4 aFx;     // bend, lift, sweep, zoom
 in vec4 aDev;    // wave (where the reveal's front stands on the card, 0 → 1 from its edge nearest the front), side, lattice columns, rows
+uniform float uMirror, uGap;   // the reflection pass: the card mirrored in the floor just under its own bottom edge
 flat out vec4 vDev;
 out vec2 vUv;
 out vec3 vN;
@@ -146,6 +163,7 @@ void main() {
   vec3 c = vec3(R * sin(th), aCard.z, R * cos(th));
   vec3 flatP = c + vec3(cos(th), 0., -sin(th)) * q.x + vec3(0., q.y, 0.);
   vec3 p = mix(flatP, bent, aFx.x);
+  if (uMirror > .5) p.y = 2. * (aCard.z - aSize.y * .5 - uGap) - p.y;
   vN = normalize(mix(vec3(sin(th), 0., cos(th)), vec3(sin(phi), 0., cos(phi)), aFx.x));
   vec4 w = modelMatrix * vec4(p, 1.);
   vW = w.xyz;
@@ -167,7 +185,7 @@ uniform float uHeroTile, uHeroMix;
 uniform float uRadius, uFocus, uBlurK, uBlurMax;
 uniform float uFogNear, uFogFar, uFogMax;
 uniform vec3 uFogColor, uPaper, uLight;
-uniform float uSheen, uFeather;
+uniform float uSheen, uFeather, uMirror, uReflect;
 in vec2 vUv; in vec3 vN; in vec3 vW; in float vDist;
 flat in float vKind; flat in float vTile; flat in float vPres; flat in float vSweep; flat in float vZoom; flat in vec2 vSize; flat in float vShift;
 flat in vec4 vDev;
@@ -185,6 +203,10 @@ void main() {
   float aa = max(fwidth(d), 1e-5) * .75;
   float mask = 1. - smoothstep(-aa, aa, d);
   if (mask < .02 || vPres < .002) discard;
+  // the reflection (§9.20): only the card's foot shows in the porcelain floor, gone within 12 % of its height (a
+  // glazed floor, never a mirror)
+  float refl = 1.;
+  if (uMirror > .5) { refl = 1. - smoothstep(0., .12, vUv.y); refl *= refl * uReflect; if (refl < .004) discard; }
   // points → matière (§9.17): behind the wave the card is its photograph; at the wave it is still a lattice of round
   // points that swell until they join; ahead of it there is no card yet, only the cloud (the points layer)
   float s = vDev.y > 0. ? vUv.x : 1. - vUv.x;
@@ -203,12 +225,12 @@ void main() {
   vec2 uv = vUv;
   // each point carries one colour of the picture; the picture's own detail comes as the points join
   uv = mix((floor(g) + .5) / vDev.zw, uv, smoothstep(.35, .9, dev));
-  bool back = !gl_FrontFacing;
+  bool back = (uMirror > .5) == gl_FrontFacing;   // (the mirrored card's winding is reversed)
   if (back) uv.x = 1. - uv.x;                     // the far side reads the right way round
   uv = (uv - .5) * vZoom + .5 + vec2(vShift * (1. - vZoom), 0.);
   uv = clamp(uv, .002, .998);
-  // the lens: the far side of the ring is softly out of focus (mip bias), the front is sharp
-  float bias = clamp((vDist - uFocus) * uBlurK, 0., uBlurMax);
+  // the lens: the far side of the ring is softly out of focus (mip bias), the front is sharp; a reflection is soft
+  float bias = clamp((vDist - uFocus) * uBlurK, 0., uBlurMax) + uMirror * 2.2;
   vec3 col;
   if (vKind < .5) {
     col = texture(uPhotos, tileUV(uv, vTile), bias).rgb;
@@ -241,7 +263,7 @@ void main() {
   float fog = smoothstep(uFogNear, uFogFar, vDist) * uFogMax;
   fog = 1. - (1. - fog) * vPres;
   col = mix(col, uFogColor, fog);
-  float a = mask * cover;
+  float a = mask * cover * refl;
   outColor = vec4(col * a, a);
 }`;
 
@@ -314,9 +336,13 @@ void main() {
   // the lattice's pitch on screen: the points nearly touch where the wave swells them, and shrink with depth
   float pitch = uFocal * (B.x / C.w) / max(dist, 1e-3);
   // (the sprite's soft rim leaves a disc of about three quarters of its size: the points nearly touch)
-  float css = pitch * (.98 + .14 * r2) * (1. + .3 * wave);
+  // (the far side of the ring is a finer cloud: smaller points with porcelain between them, never a grey halftone)
+  float deep = smoothstep(uRef + 1.5, uPFogFar - 2., dist);
+  float css = pitch * (.98 + .14 * r2) * (1. + .3 * wave) * mix(1., .7, deep);
   gl_PointSize = max(css * uMondeDpr, 1.6);
   a *= mondeDim(dist, uRef) * min(1., .72 * (1. + .6 * wave)) * (.9 + .1 * r1);
+  // a card seen edge-on is thin: its cloud thins out instead of piling its points into a dark seam
+  a *= mix(.3, 1., smoothstep(.06, .5, abs(dot(nor, normalize(cameraPosition - w.xyz)))));
   vFog = smoothstep(uPFogNear, uPFogFar, dist) * uPFogMax;
   vCol = col;
   vHolo = 1. - wave;
@@ -341,20 +367,41 @@ void main() {
 const FLOOR_VS = /* glsl */`
 out vec3 vW; out float vDist;
 void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vec4 mv = viewMatrix * w; vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
+/* The ground (§9.20 « a place, not a void »): a porcelain floor just under the ring. Each card lays a soft contact
+   shadow under its own foot (a tight core and a short penumbra, along its arc), and the window's light lies across
+   the floor from the upper left (a lift of the porcelain ≤ 3 %: light, never paint, §2.1). */
 const FLOOR_FS = /* glsl */`
 precision highp float;
-uniform float uR, uSigma, uStrength, uFogNear, uFogFar;
-uniform vec3 uInk;
+uniform vec4 uCA[16];      // angle, radius, y, kind
+uniform vec4 uCB[16];      // w, h, tile, wave
+uniform float uShade[16];  // how much each card weighs on the floor (little while it is only a cloud of points)
+uniform float uStrength, uPool, uFogNear, uFogFar;
+uniform vec3 uInk, uLightCol;
+uniform vec4 uWin;         // the window's light on the floor: its direction (x, z) and its centre (x, z)
 in vec3 vW; in float vDist;
 out vec4 outColor;
+const float PI = 3.14159265;
 void main() {
-  float r = length(vW.xz);
-  // a soft contact shadow under the ring (ambient occlusion on a porcelain floor), never a line
-  float s = exp(-pow((r - uR) / uSigma, 2.)) + .22 * exp(-pow((r - uR) / (uSigma * 2.4), 2.));
+  vec2 p = vW.xz;
+  float r = length(p), phi = atan(p.x, p.y);
+  float sh = 0.;
+  for (int i = 0; i < 16; i++) {
+    vec4 A = uCA[i];
+    float d = mod(phi - A.x + PI, 2. * PI) - PI;
+    float arc = abs(d) * A.y - uCB[i].x * .5;                  // past the card's end, along the ring
+    float dr = r - A.y;
+    sh += (1. - smoothstep(-.3, .04, arc)) * (.7 * exp(-dr * dr / .0032) + .3 * exp(-dr * dr / .022)) * uShade[i];
+  }
   float fog = smoothstep(uFogNear, uFogFar, vDist);
-  float a = clamp(s * uStrength * (1. - fog * .85), 0., .2);
-  if (a < .002) discard;
-  outColor = vec4(uInk * a, a);
+  float a = clamp(sh * uStrength, 0., .2) * (1. - fog * .8);
+  // the window light: one broad pool lying across the floor inside the ring, longer along the light's way, its
+  // centre toward the window (seen at this grazing angle, anything sharper would read as a band)
+  vec2 q = p - uWin.zw;
+  float u = dot(q, uWin.xy), v = dot(q, vec2(-uWin.y, uWin.x));
+  float light = exp(-(u * u / 22. + v * v / 7.)) * uPool * (1. - fog * .5);
+  float alpha = light * (1. - a) + a;
+  if (alpha < .002) discard;
+  outColor = vec4(uLightCol * light * (1. - a) + uInk * a, alpha);
 }`;
 
 /* ── Atlas: eight 3:2 tiles in two columns (padded, so the lens's mip levels never bleed) ─────────────────────── */
@@ -432,46 +479,37 @@ function drawTile(ctx: CanvasRenderingContext2D, spec: AtlasSpec, k: number, img
 const FOV = 34;
 type Shot = { eye: [number, number, number]; target: [number, number, number]; sx: number; sy: number; fov: number; lv?: number };
 
-/** The formed ring, fitted into `box` (stage px): the front photograph's top at the box top, the floor's shadow inside
- *  the box bottom. The ring is the subject (§9.20): its front photograph takes about 36 % of the width on desktop and
- *  about 78 % on phones, as far as the box's height allows; its flanks, seen edge-on, may pass the screen's edges. */
-function ringShot(W: number, H: number, box: GRect, phone: boolean, eyeY: number): Shot & { D: number } {
+/** The formed ring, fitted into `box` (stage px), as in the client's reference: seen from a little above with a level
+ *  camera (a shifted lens: every card stays upright, nothing tilts), so the far side of the ring rises behind the
+ *  front row, smaller and softer. The ring is the subject (§9.20): its front photograph takes about 36 % of the width
+ *  on desktop and about 75 % on phones, as far as the box's height allows; its foot stands on the box's bottom edge
+ *  (the copy sits directly under it) and its far side rises by about a third of the front card's height. `push` > 1
+ *  draws the camera back from the fit (the slow push while the ateliers pass ends on the fit). */
+function ringShot(W: number, H: number, box: GRect, phone: boolean, ring: Ring, push = 1): Shot & { D: number; E: number } {
   const F = H / 2 / Math.tan((FOV * Math.PI) / 360);
-  const { rP, wP, rD, floorY, shadowSigma } = RING;
-  const topY = Math.max(...CARDS.filter(c => !c.kind).map(c => c.y + c.h / 2)), a = topY - eyeY; // the highest photograph's top above the eye
-  const b = eyeY - floorY, rF = rP + shadowSigma * 0.9;                     // the shadow's near edge below the eye
-  const dLow = Math.min(...CARDS.filter(c => c.kind).map(c => c.y - c.h / 2)), c = eyeY - dLow, cd = rD * Math.cos(STEP / 2); // the lowest drawing's bottom
-  // (phones: the faint shadow may pass under the copy's band; the cards fill the box)
-  // (the floor's faint shadow may end a little under the box: only the cards must stand clear of the copy)
-  const spanV = (D: number) => F * a / (D - rP) + Math.max(phone ? 0 : F * b / (D - rF) - 40, F * c / (D - cd));
-  const halfW = (D: number) => F * (rP / Math.sqrt(Math.max(1e-3, D * D - rP * rP))) + F * (wP * 0.32) / D;
-  let lo = rP + 1.2, hi = 60;
-  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (spanV(m) > box.h) lo = m; else hi = m; }
-  let D = hi;
-  if (phone) {
-    // seen closer: the front photograph at up to ~78 % of the width, its neighbours peeking on both sides
-    const dW = rP + (F * wP) / (W * 0.78);
-    D = Math.max(D, dW);
-  } else {
-    // the front card at about 36 % of the width, and ≤ 640 CSS px: the 1 280 px pictures keep ≥ 1 × their density
-    // at DPR 2 (§2.8). Only on a very wide and short screen do the flanks have to stay inside twice the box.
-    // (an upright tablet has the height for a wider card: up to 58 % of its width)
-    const share = Math.min(0.58, Math.max(0.36, 0.36 + (H / W - 0.7) * 0.3));
-    D = Math.max(D, rP + (F * wP) / Math.min(640, W * share));
-    while (halfW(D) > box.w && D < 60) D += 0.05;
-  }
-  // the eye's horizon on screen: the ring centred in the box (the front photograph's top on the box top when it fills it)
-  const slack = Math.max(0, box.h - spanV(D));
-  const horizon = box.y + slack * (phone ? 0.35 : 0.5) + (F * a) / (D - rP);
-  const ty = horizon + (F * eyeY) / D;                                       // the target (0, 0, 0) on screen
+  const { rP, wP } = ring.spec, hP = wP / 1.5, top = ring.top;
+  // the front card at about 36 % of the width and ≤ 720 CSS px (the 1 280 px pictures keep ≥ .89 × their density at
+  // DPR 2, §7.1); an upright tablet has the height for a wider card (up to 58 % of its width)
+  const share = phone ? 0.75 : Math.min(0.58, Math.max(0.365, 0.365 + (H / W - 0.7) * 0.3));
+  let D = rP + (F * wP) / Math.min(720, W * share);
+  const RISE = phone ? 0.3 : 0.34, RISE_MIN = phone ? 0.16 : 0.18;
+  // on a short screen the ring draws back until its tallest front card and a low far side fit the box
+  const need = (d: number) => (F * (top + RISE_MIN * hP)) / (d - rP);
+  if (need(D) > box.h) D = rP + (F * (top + RISE_MIN * hP)) / box.h;
+  // the eye's height: the far photographs' tops stand `rise` px over the front ones'
+  const rise = Math.min(RISE * F * hP / (D - rP), box.h - (F * top) / (D - rP));
+  const E = top + rise / (F * (1 / (D - rP) - 1 / (D + rP)));
+  // the horizon on screen: the ground line under the front card on the box's bottom edge
+  const horizon = box.y + box.h - (F * E) / (D * push - rP);
+  const ty = horizon + (F * E) / (D * push);                                 // the target (0, 0, 0) on screen
   const cx = box.x + box.w / 2;
-  return { eye: [0, eyeY, D], target: [0, 0, 0], fov: FOV, sx: (2 * cx) / W - 1, sy: 1 - (2 * ty) / H, D };
+  return { eye: [0, E, D * push], target: [0, 0, 0], fov: FOV, sx: (2 * cx) / W - 1, sy: 1 - (2 * ty) / H, D: D * push, E };
 }
 
 /** Card 0 flat, filling the door (the stand's last view docked by « Replier »): a level camera in front of it. */
-function doorShot(W: number, H: number, door: GRect): Shot {
+function doorShot(W: number, H: number, door: GRect, ring: Ring): Shot {
   const F = H / 2 / Math.tan((FOV * Math.PI) / 360);
-  const c0 = CARDS[0];
+  const c0 = ring.cards[0];
   const d = (F * c0.w) / door.w;
   return {
     eye: [0, c0.y, c0.r + d], target: [0, c0.y, c0.r], fov: FOV,
@@ -489,6 +527,7 @@ const mixShot = (a: Shot, b: Shot, t: number): Shot => ({
 
 export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phone: boolean; signal?: AbortSignal }): Galerie {
   const { phone } = opts;
+  const ring = ringOf(phone ? RING_PHONE : RING_DESK), CARDS = ring.cards, RING = ring.spec;
   const renderer = monde.renderer;
   const root = new THREE.Group();
   root.name = "galerie";
@@ -509,6 +548,7 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
     uPaper: { value: new THREE.Vector3(paper.r, paper.g, paper.b) },
     uLight: { value: new THREE.Vector3(-0.42, 0.5, 1).normalize() },
     uSheen: { value: 0.09 }, uFeather: { value: DEV.feather },
+    uMirror: { value: 0 }, uGap: { value: RING.floorGap }, uReflect: { value: 0 },
   };
   const lat = phone ? LATTICE.phone : LATTICE.desk;
 
@@ -538,6 +578,17 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
   cards.frustumCulled = false;
   cards.renderOrder = 2;
   root.add(cards);
+  // the reflection in the floor: the same sixteen instances, mirrored under their own foot (one more draw call; only
+  // the developed cards near the front have a foot to show, and only its first 12 %)
+  const mirrorMat = new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3, vertexShader: CARD_VS, fragmentShader: CARD_FS, uniforms: { ...U, uMirror: { value: 1 } },
+    side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  });
+  const mirror = new THREE.Mesh(geo, mirrorMat);
+  mirror.frustumCulled = false;
+  mirror.renderOrder = 1.5;
+  root.add(mirror);
 
   /* the cloud: every card's lattice of points in ONE draw call (position: u − .5, v − .5, the card), shuffled so any
      prefix of it is uniform (the slow-frame degrade shows 60 % of them) */
@@ -580,11 +631,17 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
   const applyQuality = (q: Quality) => pGeo.setDrawRange(0, Math.round(nPts * Math.min(1, q.points)));
   applyQuality(monde.quality);
 
+  const shade = new Float32Array(16);
   const FU = {
-    uR: { value: RING.rP - 0.1 }, uSigma: { value: RING.shadowSigma }, uStrength: { value: 0 },
+    uCA: { value: cA }, uCB: { value: cB }, uShade: { value: shade },
+    uStrength: { value: 0 }, uPool: { value: 0 },
     uFogNear: { value: 8 }, uFogFar: { value: 22 }, uInk: { value: new THREE.Vector3(ink.r, ink.g, ink.b) },
+    uLightCol: { value: new THREE.Vector3(1, 1, 1) },
+    // the window's light runs from the far left to the near right (the film's light comes from the upper left)
+    uWin: { value: new THREE.Vector4(0.9, 0.436, -RING.rP * 0.28, -RING.rP * 0.12) },
   };
-  const floorGeo = new THREE.PlaneGeometry(RING.rP * 4, RING.rP * 4, 1, 1);
+  // a disc a little wider than the ring (the floor inside the ring is seen from above)
+  const floorGeo = new THREE.CircleGeometry(RING.rP * 1.75, 64);
   floorGeo.rotateX(-Math.PI / 2);
   const floorMat = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: FLOOR_VS, fragmentShader: FLOOR_FS, uniforms: FU,
@@ -592,7 +649,7 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   });
   const floor = new THREE.Mesh(floorGeo, floorMat);
-  floor.position.y = RING.floorY;
+  floor.position.y = -RING.floorGap;
   floor.renderOrder = 1;
   floor.frustumCulled = false;
   root.add(floor);
@@ -640,7 +697,7 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
 
   /* live state (time-based: hover, sweep, unbend, the hero's fade) */
   let last: GalerieFrame | null = null;
-  const lift = new Float32Array(16), press = new Float32Array(16), sweep = new Float32Array(16).fill(-1);
+  const lift = new Float32Array(16), press = new Float32Array(16), sweep = new Float32Array(16).fill(-1), tap = new Float32Array(16);
   let hovered = -1;
   let heroMix = 0;
   let shotD = 10, focus = 6;
@@ -648,6 +705,10 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
   const theta = new Float32Array(16), pres = new Float32Array(16), bend = new Float32Array(16), zoom = new Float32Array(16), depth = new Float32Array(16);
   const wave = new Float32Array(16), side = new Float32Array(16).fill(1), cloudA = new Float32Array(16);
   const pos = new THREE.Vector3();
+  // the ring's mass: its angle follows the score through two equal lags (a critically damped follower: an average of
+  // where the score has been, so it eases off and on with weight and can never pass its target: no wobble)
+  let rho = 0, rhoMid = 0, rhoTo = 0, rhoAt = -1, grab = 0;
+  const MASS = 15;                                                    // per second (settled within about .3 s)
 
   function apply(dt: number): boolean {
     const f = last;
@@ -657,28 +718,43 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
     const e = clamp01(f.entry), x = clamp01(f.exit);
 
     /* the camera: from the door to the ring, a slow push while the ateliers pass, then away */
-    const eyeY = phone ? -0.3 : -0.38;
-    const ring = ringShot(W, H, f.box, phone, eyeY);
     const pass = clamp01(f.u / (N - 1));
-    const push = 1.035 - 0.035 * pass;                                 // a 3–4 % push: never a dead hold (the fit is its end)
-    const away = glide(x);
-    // the exit: the camera rises over the ring and looks down on it (a survey's view of the eight ateliers) while the
-    // ring returns to its points and settles lower in the frame: it stays the subject until the next chapter has
-    // risen over it (never an empty screen)
+    const fit = ringShot(W, H, f.box, phone, ring, 1.025 - 0.025 * pass); // a 2.5 % push: never a dead hold (the fit is its end)
+    const away = glide(span(x, 0.14, 1));
+    // the exit: the camera rises higher over the ring and looks down on it (a survey's view of the eight ateliers)
+    // while the ring returns to its points and settles lower in the frame: it stays the subject until the next
+    // chapter has risen over it (never an empty screen)
+    // (phones: the ring is wider than the screen, so the camera cranes much further back until the whole crown of
+    // points stands in the frame)
     const R: Shot = {
-      ...ring,
-      eye: [0, eyeY + (phone ? 4.2 : 4.8) * away, ring.D * push * (1 + (phone ? 0.1 : 0.18) * away)],
-      sy: lerp(ring.sy, phone ? -0.04 : -0.06, away),
+      ...fit,
+      eye: [0, lerp(fit.E, phone ? 9.5 : 5.05, away), fit.D * (1 + (phone ? 1.5 : 0.18) * away)],
+      target: [0, 0.3 * away, 0],
+      sy: lerp(fit.sy, phone ? -0.14 : -0.06, away),
       lv: 1 - 0.9 * away,
     };
     let shot: Shot = R;
     const ce = glide(span(e, 0, 0.86));
-    if (f.door && ce < 1) shot = mixShot(doorShot(W, H, f.door), R, ce);
+    if (f.door && ce < 1) shot = mixShot(doorShot(W, H, f.door, ring), R, ce);
     monde.place(shot as MondeShot);
     shotD = shot.eye[2];
 
-    /* the ring's turn: rests at each atelier (detent), keeps turning the same way as it leaves */
-    const rho = -STEP * detent(f.u) - STEP * 0.6 * glide(x) - STEP * 0.5 * clamp01(f.out ?? 0);
+    /* the ring's turn: rests at each atelier (a detent under the scroll; under the hand it follows the drag itself),
+       keeps turning the same way as it leaves */
+    const gk = 1 - Math.exp(-dt / 0.09);
+    grab += ((f.grab ? 1 : 0) - grab) * gk;
+    if (Math.abs((f.grab ? 1 : 0) - grab) > 0.004) anim = true; else grab = f.grab ? 1 : 0;
+    const uc = Math.min(N - 1, Math.max(0, f.u));
+    rhoTo = -STEP * lerp(detent(f.u), uc, grab) - STEP * 0.6 * away - STEP * 0.5 * clamp01(f.out ?? 0);
+    const now = performance.now();
+    if (rhoAt < 0 || now - rhoAt > 400 || e < 1) rho = rhoMid = rhoTo;  // a first frame, a return, the entry: no catching up
+    else {
+      const k = 1 - Math.exp(-Math.min(dt, 0.064) * MASS);
+      rhoMid += (rhoTo - rhoMid) * k;
+      rho += (rhoMid - rho) * k;
+      if (Math.abs(rhoTo - rho) < 2.5e-4 && Math.abs(rhoTo - rhoMid) < 2.5e-4) rho = rhoMid = rhoTo; else anim = true;
+    }
+    rhoAt = now;
 
     // card 0 bends onto the ring as the camera leaves the door
     const b0 = glide(span(e, 0.04, 0.72));
@@ -697,12 +773,19 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
       }
       // leaving: the ring returns to its points, the sides first, the front atelier last
       const fr = 1 - ang / Math.PI;
-      dv *= 1 - smooth(0.02 + 0.3 * fr, 0.46 + 0.4 * fr, x);
+      dv *= 1 - smooth(0.12 + 0.28 * fr, 0.5 + 0.38 * fr, x);
       wave[i] = lerp(-2 * DEV.feather, 1 + 2.5 * DEV.feather, dv);
       // the wave runs from the card's edge nearest the front
       side[i] = theta[i] >= 0 ? 1 : -1;
       cloudA[i] = i === f.gone ? 0 : ca;
-      pres[i] = i === f.gone ? 0 : 1;
+      // a card under the finger (or the pointer's press) answers at once: it sinks a little and dims 5 %
+      const tw = i === f.tap ? 1 : 0, tk = 1 - Math.exp(-dt / (tw ? 0.05 : 0.14));
+      const nt = tap[i] + (tw - tap[i]) * tk;
+      if (Math.abs(nt - tap[i]) > 1e-4) anim = true;
+      tap[i] = Math.abs(tw - nt) < 2e-3 ? tw : nt;
+      pres[i] = i === f.gone ? 0 : 1 - 0.05 * tap[i];
+      // what the card weighs on the floor (its contact shadow): a developed card fully, a cloud of points a little
+      shade[i] = i === f.gone ? 0 : ca * (0.3 + 0.7 * dv) * (i === 0 && f.door ? smooth(0.3, 0.8, e) : 1);
       const bb = i === 0 ? (f.door ? b0 : 1) : 1;
       // pressed: the card unbends to flat (the route's flight takes it from there)
       const want = i === f.press ? 1 : 0;
@@ -720,7 +803,8 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
       hovered = f.hover;
     }
     for (let i = 0; i < 16; i++) {
-      const want = i === hovered ? 0.02 * Math.max(1, shotD - CARDS[i].r) : 0;
+      const reach = Math.max(1, shotD - CARDS[i].r);
+      const want = (i === hovered ? 0.02 * reach : 0) - 0.012 * reach * tap[i];
       const k = 1 - Math.exp(-dt / 0.16);
       const nl = lift[i] + (want - lift[i]) * k;
       if (Math.abs(nl - lift[i]) > 1e-4) anim = true;
@@ -783,10 +867,16 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
     PU.uRef.value = front;
     // the cloud keeps more of its presence in the porcelain than the cards do (the far side stays a legible hologram)
     PU.uPFogNear.value = front + 1.2; PU.uPFogFar.value = U.uFogFar.value + 1; PU.uPFogMax.value = 0.5 - 0.2 * away;
-    FU.uStrength.value = 0.05 * smooth(0.35, 1, f.door ? e : 1) * (1 - 0.7 * away);
-    FU.uFogNear.value = front + 1;
-    FU.uFogFar.value = shot.eye[2] + RING.rP * 2.5;
-    floor.visible = FU.uStrength.value > 0.001;
+    // the ground: contact shadows, the short reflection and the window's light come with the ring (none on the
+    // landing frame: the door's hand-off stays pixel-true) and thin out as the camera rises over it
+    const place = smooth(0.3, 0.95, f.door ? e : 1);
+    FU.uStrength.value = 0.15 * place * (1 - 0.55 * away);
+    FU.uPool.value = (phone ? 0.4 : 0.5) * place * (1 - 0.4 * away);
+    FU.uFogNear.value = front + 2;
+    FU.uFogFar.value = shot.eye[2] + RING.rP * 2.6;
+    floor.visible = place > 0.002;
+    U.uReflect.value = 0.13 * place * (1 - away);
+    mirror.visible = U.uReflect.value > 0.002;
     // the world's shared fog: the porcelain space (written directly: setFog would ask for another frame)
     const MU = monde.uniforms;
     MU.uFogColor.value.copy(U.uFogColor.value); MU.uFogNear.value = U.uFogNear.value; MU.uFogFar.value = U.uFogFar.value; MU.uFogOn.value = 1;
@@ -855,7 +945,8 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
     const cd = CARDS[id];
     if (!cd || !last) return null;
     const { W, H } = monde.size;
-    const r = cd.r + lift[id], th = theta[id];
+    // (where the card rests: the ring's mass may still be settling its last fraction of a degree)
+    const r = cd.r + lift[id], th = wrap(cd.alpha + rhoTo);
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) {
       corner.set(r * Math.sin(th) + Math.cos(th) * sx * cd.w, cd.y + sy * cd.h, r * Math.cos(th) - Math.sin(th) * sx * cd.w).project(monde.camera);
@@ -870,7 +961,7 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
   function teardown() {
     if (disposed) return;
     disposed = true;
-    geo.dispose(); plane.dispose(); mat.dispose(); floorGeo.dispose(); floorMat.dispose(); pGeo.dispose(); pMat.dispose();
+    geo.dispose(); plane.dispose(); mat.dispose(); mirrorMat.dispose(); floorGeo.dispose(); floorMat.dispose(); pGeo.dispose(); pMat.dispose();
     photos.tex.dispose(); drawings.tex.dispose();
     heroCache.forEach(r => monde.releaseTexture(r.url));
     heroCache.clear();

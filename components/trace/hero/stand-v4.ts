@@ -26,8 +26,18 @@ export const PLINTH = {
   /** Travertine slab thickness, its rounded top chamfer (one continuous line of light along the front edge),
    *  the recessed shadow gap below it. */
   slab: 0.14, chamfer: 0.008, gap: 0.04, gapInset: 0.06,
-  /** 2 mm joints, every 0.9 m along x (slabs run front to back), on the top face only. */
-  joint: 0.002, pitch: 0.9,
+  /** 5 mm joints, every 0.9 m along x (slabs run front to back), on the top face and down the slab's edge: the
+   *  module grid is the scale ruler of the photograph. */
+  joint: 0.005, pitch: 0.9,
+} as const;
+
+/** The portique's feet (stand-photo pass 2): brushed-brass shoes that seat the band on the travertine, one under the
+ *  leg, one under the loop's contact (the loop stands on its edge there). Plan centre, length along the band, width
+ *  across it, thickness, chamfer. */
+export const SHOES = {
+  leg: { at: [-2.607, 0, 0.489] as Vec3, along: [-0.13, 0, 0.991] as Vec3, l: 0.8, w: 0.105, t: 0.012 },
+  loop: { at: [2.13, 0, -1.622] as Vec3, along: [0.959, 0, -0.284] as Vec3, l: 0.46, w: 0.1, t: 0.012 },
+  chamfer: 0.002,
 } as const;
 
 export const COUNTER = {
@@ -40,15 +50,15 @@ export const COUNTER = {
    *  the front, wrap the two front corners and the sides, and stop at a flat reveal around the central band. */
   reed: { r: 0.014, pitch: 0.032, top: 0.06, bottom: 0.05, back: 0.06, reveal: 0.016 },
   /** The smooth central band (10 mm proud) and the niche cut into it (8 mm deep pocket), holding the brushed-brass M. */
-  panel: { w: 0.42, h: 0.52, r: 0.012, band: 0.04, proud: 0.01, m: 0.24 },
+  panel: { w: 0.42, h: 0.52, r: 0.012, band: 0.04, proud: 0.032, m: 0.24 },
 } as const;
 
 export const WALL = {
   cx: -0.2, cz: -1.95, w: 3.5, t: 0.07, bottom: Y0 + 0.028, top: 2.8,
   /** Champagne frame profile (20 × 20 mm), flush with the stretched fabric. */
   frame: 0.02,
-  /** Polished champagne M, left of centre. */
-  m: { x: -0.95, y: 2.02, h: 0.78, depth: 0.014 },
+  /** Polished champagne M, left of centre: a flat face, a 1.5 mm chamfer, standing 5 mm off the fabric. */
+  m: { x: -0.95, y: 2.02, h: 0.78, depth: 0.014, standoff: 0.005 },
 } as const;
 
 export const BENCH = { cx: 0.56, cz: -1.3, w: 1.1, d: 0.46, seat: 0.43 } as const;
@@ -76,36 +86,63 @@ export const MATERIALS = {
   /** Satin-deep lacquer under a clearcoat (stand-photo pass): the coat mirrors the studio's own sources, the key softbox
    *  as one long soft band, the warm card and the thin rim (LACQUER_ENV); a two-scale orange peel breaks the edges of
    *  those reflections the way a sprayed coat does. */
+  /** The Maison lacquer, as the hero shows it (unchanged in pass 2). By day the coat mirrors the rig's own ivory studio
+   *  (rig.lacquerEnv) and a polariser on the lens holds its grazing mirror (rig.coat): the red keeps its body. */
   lacquer: { color: "#A51E12", roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.055, specularIntensity: 0.28, ior: 1.5, peel: { f: 140, a: 0.0006 }, peelFine: { f: 420, a: 0.0003 } },
   /** Kept for the contract (v4 first delivery); both faces of the portique are now `lacquer`. */
   lacquerUnder: { color: "#A51E12", roughness: 0.44, specularIntensity: 0.5, specularColor: "#FF9C8C" },
   /** Brushed brass: anisotropic (streaks along the piece), a satin lobe. */
-  champagne: { color: "#D8C3A0", metalness: 1, roughness: 0.32, brush: 0.35, anisotropy: 0.72 },
-  champagnePolished: { color: "#E6D3B0", metalness: 1, roughness: 0.16 },
+  champagne: { color: "#D8C3A0", metalness: 1, roughness: 0.3, brush: 0.35, anisotropy: 0.72 },
+  champagnePolished: { color: "#E6D3B0", metalness: 1, roughness: 0.13 },
   /** The 6 mm edge of the portique: champagne satin, unbrushed (a brushed streak at that scale sparkles). */
   fillet: { color: "#E8D4AE", metalness: 1, roughness: 0.26 },
-  /** Honed travertine: horizontal beds (they read on the slab's edge), clouds on the honed top, open pores elongated
-   *  along the beds, one tone per slab. */
-  stone: { color: "#E9E2D6", roughness: 0.56, specularIntensity: 0.5, travertine: { a: 0.075, beds: 40, pores: 0.32, slab: 0.022 } },
-  ivoryPlaster: { color: "#EFE8DC", roughness: 0.66, specularIntensity: 0.42, mottle: { f: 2.2, a: 0.014 }, mottle2: { f: 11, a: 0.01 }, grain: { f: 210, a: 0.006 } },
+  /** Honed travertine, vein cut: bands along the slabs on the top (front to back) and horizontal beds on the edge, open
+   *  pores elongated along them (half of them filled, lighter), one tone per slab. */
+  stone: { color: "#E9E2D6", roughness: 0.56, specularIntensity: 0.5, travertine: { a: 0.085, beds: 40, pores: 0.34, slab: 0.05 } },
+  ivoryPlaster: { color: "#EFE8DC", roughness: 0.66, specularIntensity: 0.42, mottle: { f: 2.2, a: 0.022 }, mottle2: { f: 11, a: 0.012 }, grain: { f: 210, a: 0.006 } },
   fabric: { color: "#E6DED0", roughness: 0.88, sheen: 0.4, sheenRoughness: 0.8, sheenColor: "#FFF6E8", weave: { f: 320, a: 0.035 } },
   boucle: { color: "#EAE2D5", roughness: 0.95, sheen: 1, sheenRoughness: 0.7, sheenColor: "#FFF1DF" },
-  reveal: { color: "#1B1513", roughness: 0.55 },
-  /** The counter's recessed toe: dark, matte, read as shadow. */
-  shade: { color: "#2A2320", roughness: 0.8 },
-  cyclo: { color: "#E9E6E0", roughness: 0.95, specularIntensity: 0.1 },
+  /** Recesses are light, not paint (pass 2): a mid matte; occlusion makes them dark. */
+  reveal: { color: "#4A423A", roughness: 0.85 },
+  /** The counter's recessed toe: the same mid matte, read as shadow. */
+  shade: { color: "#4A423A", roughness: 0.85 },
+  /** The back of the counter's niche: the plaster a shade deeper (the brass M sits in a pocket, not on a label). */
+  niche: { color: "#D9D0C2", roughness: 0.7 },
+  /** The studio: honed microcement floor and plaster sweep, with a slow mottle (the floor is a surface, not a void). */
+  cyclo: { color: "#E9E7E4", roughness: 0.9, specularIntensity: 0.18 },
 } as const;
 
 export type MaterialName = keyof typeof MATERIALS;
 export type StandMaterials = Record<MaterialName, THREE.MeshPhysicalMaterial>;
 
 
-/** Shared uniforms of the procedural detail (one set per build). */
-type DetailUniforms = { uEnvDiffuse: { value: number } };
+/** Shared uniforms of the procedural detail (one set per build). The procedural detail lives in the stand's own frame
+ *  (uStandInv: world → stand), so the travertine, the plaster and the brush stay on the pieces when the stand turns. */
+type DetailUniforms = {
+  uEnvDiffuse: { value: number };
+  /** The portique's red bounce (one-bounce GI, stand-photo pass 2): the band as BLEED_N small emitters (xyz + area,
+   *  normal), in the stand's frame; uBleed scales their radiance (the lit lacquer), uBleedColor is the lacquer albedo. */
+  uBleed: { value: number }; uBleedColor: { value: THREE.Vector3 };
+  /** World direction to the key: a face of the band bounces what it receives (the key, or only the ambient). */
+  uBleedKey: { value: THREE.Vector3 };
+  uEmit: { value: THREE.Vector4[] }; uEmitN: { value: THREE.Vector4[] };
+  uStandInv: { value: THREE.Matrix4 };
+  /** The plinth's occlusion of the studio floor (the cyclo only): strength, and world → stand. */
+  uGround: { value: number }; uGroundInv: { value: THREE.Matrix4 };
+  /** The sweep's own inter-reflection: light the lit floor sends to the cove and the wall, falling off up the wall (the
+   *  cyclo only). */
+  uWall: { value: THREE.Vector3 };
+  /** A gain on the sweep (the one-pass render: the room under the stand's key). */
+  uRoom: { value: number };
+  /** Grazing reflectance of the lacquer's coat (1 = bare lens; a polariser holds it lower). */
+  uCoatF90: { value: number };
+};
+export const BLEED_N = 48;
 
 const NOISE = /* glsl */`
 varying vec3 vMsWorld;
 uniform float uEnvDiffuse;
+uniform mat4 uStandInv;
 float msHash(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float msNoise(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(msHash(i), msHash(i + vec3(1,0,0)), f.x), mix(msHash(i + vec3(0,1,0)), msHash(i + vec3(1,1,0)), f.x), f.y),
@@ -113,14 +150,16 @@ float msNoise(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 
 float msFbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++){ s += a * msNoise(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= .5; } return s; }
 vec3 msGrad(vec3 p){ float e = .07; float c = msNoise(p);
   return vec3(msNoise(p + vec3(e,0,0)) - c, msNoise(p + vec3(0,e,0)) - c, msNoise(p + vec3(0,0,e)) - c) / e; }
-vec3 msBump(vec3 n, vec3 g, float amp){ vec3 v = (viewMatrix * vec4(g, 0.)).xyz; return normalize(n - amp * (v - dot(v, n) * n)); }
+// g is a gradient in the stand's frame: back to world, then to view
+vec3 msBump(vec3 n, vec3 g, float amp){ vec3 v = (viewMatrix * vec4(transpose(mat3(uStandInv)) * g, 0.)).xyz; return normalize(n - amp * (v - dot(v, n) * n)); }
 `;
 
 type DetailOptions = {
   peel?: { f: number; a: number };
   /** A second, finer orange peel (the spray's own texture). */
   peelFine?: { f: number; a: number };
-  /** Honed travertine (beds, clouds, pores, slab tone); `slabs` gives the slab pitch and origin along x. */
+  /** Honed travertine, vein cut (bands on the top, beds on the edge, pores, slab tone); `slabs` gives the slab pitch
+   *  and origin along x. */
   travertine?: { a: number; beds: number; pores: number; slab: number };
   slabs?: { pitch: number; origin: number };
   /** A second, finer mottle (plaster: the trowel's passes). */
@@ -133,22 +172,53 @@ type DetailOptions = {
   /** Share of the punctual lights' specular (glossy pieces reflect the softboxes of the environment
    *  instead: a jittered point light in a mirror-like coat would print a pattern of dots). */
   directSpec?: number;
-  /** Joints between slabs, drawn only above `top` (world y): the top face, never the chamfered edge. */
+  /** Joints between slabs: on the top face and (edge) down the slab's edge. */
   joints?: { pitch: number; width: number; origin: number; top?: number };
+  /** Receives the portique's red bounce. */
+  bleed?: boolean;
+  /** The clearcoat's grazing reflectance follows uCoatF90 (a polariser on the lens, set by the rig). */
+  coat?: boolean;
+  /** The studio floor: the plinth occludes it (contact occlusion round the slab and under its shadow gap). */
+  ground?: boolean;
+  /** Contact occlusion on a top face round a piece standing on it (stand frame, metres): under the counter's body and
+   *  a few centimetres round its foot, where no light is left (the toe's recess reads as one shadow, with no sliver). */
+  contact?: { cx: number; cz: number; w: number; d: number; r: number; y: number };
+  /** Routed reeds: each one a touch different in value (hand-finished plaster, ±2 %). */
+  reeds?: number;
+  /** Stretched fabric in its frame (stand frame, metres): a 3 mm dark reveal at the frame and the tension's pillow. */
+  pillow?: { x0: number; x1: number; y0: number; y1: number; reveal: number };
 };
 
 const fx = (n: number) => n.toFixed(5);
 
-/** World-space procedural detail (the pieces carry no UVs), and image-based light whose diffuse part
- *  is scaled by uEnvDiffuse: reflections stay whole, soft shadowed light comes from the real lights. */
+/** Procedural detail in the stand's frame (the pieces carry no UVs), image-based light whose diffuse part is scaled by
+ *  uEnvDiffuse (reflections stay whole, soft shadowed light comes from the real lights), and the portique's red bounce. */
 function detail(material: THREE.MeshPhysicalMaterial, o: DetailOptions, u: DetailUniforms) {
   material.userData.envDiffuse = u.uEnvDiffuse;
   material.onBeforeCompile = shader => {
     shader.uniforms.uEnvDiffuse = u.uEnvDiffuse;
+    shader.uniforms.uStandInv = u.uStandInv;
+    if (o.bleed) Object.assign(shader.uniforms, { uBleed: u.uBleed, uBleedColor: u.uBleedColor, uBleedKey: u.uBleedKey, uEmit: u.uEmit, uEmitN: u.uEmitN });
+    if (o.ground) Object.assign(shader.uniforms, { uGround: u.uGround, uGroundInv: u.uGroundInv, uWall: u.uWall, uRoom: u.uRoom });
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vMsWorld;")
-      .replace("#include <project_vertex>", "#include <project_vertex>\nvMsWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-    let f = shader.fragmentShader.replace("#include <common>", "#include <common>\nfloat msSpecGate = 1.0;\n" + NOISE);
+      .replace("#include <common>", "#include <common>\nvarying vec3 vMsWorld;\nuniform mat4 uStandInv;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvMsWorld = (uStandInv * modelMatrix * vec4(transformed, 1.0)).xyz;");
+    let f = shader.fragmentShader.replace("#include <common>", "#include <common>\nfloat msSpecGate = 1.0;\n" + NOISE +
+      (o.bleed ? `uniform float uBleed; uniform vec3 uBleedColor, uBleedKey; uniform vec4 uEmit[${BLEED_N}]; uniform vec4 uEmitN[${BLEED_N}];\n` : "") +
+      (o.ground ? "uniform float uGround, uRoom; uniform mat4 uGroundInv; uniform vec3 uWall;\n" : ""));
+    // the plinth grounds itself: a slab of height h hides, from a floor point at distance d of its edge, the share
+    // ½ (1 − d / √(d² + h²)) of the sky; under the slab's overhang the floor is in its shadow gap
+    if (o.ground) {
+      const G = PLINTH;
+      f = f.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+      reflectedLight.indirectDiffuse += uWall * (.5 - .5 * inverseTransformDirection(normal, viewMatrix).y) * (1. - .3 * smoothstep(1., 12., vMsWorld.y)) * BRDF_Lambert(material.diffuseColor);`);
+      f = f.replace("#include <opaque_fragment>", `{ vec3 gp = (uGroundInv * vec4(vMsWorld, 1.)).xyz;
+      vec2 q = abs(gp.xz - vec2(${fx(G.cx)}, ${fx(G.cz)})) - vec2(${fx(G.w / 2 - G.r)}, ${fx(G.d / 2 - G.r)});
+      float gd = (q.x > 0. && q.y > 0.) ? pow(q.x * q.x * q.x * q.x + q.y * q.y * q.y * q.y, .25) - ${fx(G.r)} : max(q.x, q.y) - ${fx(G.r)};
+      float occ = gd > 0. ? .5 * (1. - gd / sqrt(gd * gd + ${fx(0.2 * 0.2)})) : .5 + .4 * smoothstep(0., .05, -gd);
+      outgoingLight *= uRoom * (1. - uGround * occ * (1. - smoothstep(0., .05, gp.y))); }
+#include <opaque_fragment>`);
+    }
     // punctual specular: scaled by directSpec, and gated off for a directional light that comes from below (the floor
     // bounce is a matte travertine floor: it lights, it does not glint; a punctual glint from below printed fireflies)
     const ds = fx(o.directSpec ?? 1);
@@ -161,47 +231,78 @@ function detail(material: THREE.MeshPhysicalMaterial, o: DetailOptions, u: Detai
         "getDirectionalLightInfo( directionalLight, directLight );\n\t\tmsSpecGate = ( vec4( directLight.direction, 0.0 ) * viewMatrix ).y < -0.02 ? 0.0 : 1.0;"));
     f = f.replace("#include <lights_fragment_maps>", THREE.ShaderChunk.lights_fragment_maps
       .replace("iblIrradiance += getIBLIrradiance( geometryNormal );", "iblIrradiance += uEnvDiffuse * getIBLIrradiance( geometryNormal );"));
+    // the red bounce: unshadowed form factors of the band's emitters (the near field is what reads: the plinth under
+    // the loop, the wall beside the twist, the counter's flank facing the leg)
+    if (o.bleed) f = f.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+    { vec3 nS = normalize(mat3(uStandInv) * inverseTransformDirection(normal, viewMatrix)); float F = 0.;
+      vec3 kS = normalize(mat3(uStandInv) * uBleedKey);
+      for (int i = 0; i < ${BLEED_N}; i++) { vec3 v = uEmit[i].xyz - vMsWorld; float d2 = max(dot(v, v), 1e-4); vec3 w = v * inversesqrt(d2);
+        float c = dot(uEmitN[i].xyz, w); vec3 nf = c > 0. ? -uEmitN[i].xyz : uEmitN[i].xyz;
+        F += (.12 + .88 * max(dot(nf, kS), 0.)) * uEmit[i].w * max(dot(nS, w), 0.) * abs(c) / (3.14159 * d2 + uEmit[i].w); }
+      reflectedLight.indirectDiffuse += uBleed * F * uBleedColor * material.diffuseColor; }`);
+    if (o.coat) {
+      shader.uniforms.uCoatF90 = u.uCoatF90;
+      f = f.replace("#include <lights_physical_fragment>", THREE.ShaderChunk.lights_physical_fragment
+        .replace("material.clearcoatF90 = 1.0;", "material.clearcoatF90 = uCoatF90;")).replace("float msSpecGate = 1.0;", "float msSpecGate = 1.0;\nuniform float uCoatF90;");
+    }
     let color = "";
     if (o.mottle) color += `diffuseColor.rgb *= 1.0 + ${fx(o.mottle.a)} * (msFbm(vMsWorld * ${fx(o.mottle.f)}) - .5) * 2.0;\n`;
     if (o.mottle2) color += `diffuseColor.rgb *= 1.0 + ${fx(o.mottle2.a)} * (msFbm(vMsWorld * vec3(${fx(o.mottle2.f)}, ${fx(o.mottle2.f * 0.55)}, ${fx(o.mottle2.f)}) + 5.3) - .5) * 2.0;\n`;
-    // Travertine: horizontal beds gently waving (about 2 cm apart: they read on the slab's 14 cm edge), clouds on the honed
-    // top, a tone per slab, open pores elongated along the beds (dark, a little warm), the darker beds honey-coloured.
+    if (o.contact) {
+      const k = o.contact;
+      color += `{ vec2 cq = abs(vMsWorld.xz - vec2(${fx(k.cx)}, ${fx(k.cz)})) - vec2(${fx(k.w / 2 - k.r)}, ${fx(k.d / 2 - k.r)});
+      float cd = length(max(cq, 0.)) + min(max(cq.x, cq.y), 0.) - ${fx(k.r)};
+      diffuseColor.rgb *= 1. - .72 * (1. - smoothstep(-.005, .04, cd)) * (1. - smoothstep(.0, .012, abs(vMsWorld.y - ${fx(k.y)}))); }\n`;
+    }
+    if (o.reeds) color += `diffuseColor.rgb *= 1.0 + ${fx(o.reeds)} * (msNoise(vec3((vMsWorld.x + vMsWorld.z) * 29.0, 1.3, 2.7)) - .5) * 2.0;\n`;
+    if (o.pillow) {
+      const p = o.pillow;
+      color += `{ float d = min(min(vMsWorld.x - ${fx(p.x0)}, ${fx(p.x1)} - vMsWorld.x), min(vMsWorld.y - ${fx(p.y0)}, ${fx(p.y1)} - vMsWorld.y));
+      if (d > -0.001) { diffuseColor.rgb *= mix(.5, 1., smoothstep(${fx(p.reveal * 0.5)}, ${fx(p.reveal)}, d)) * (1. - .035 * exp(-max(d, 0.) / .09)); } }\n`;
+    }
+    // Travertine, vein cut: bands run along the slabs (front to back) on the top and lie as horizontal beds on the
+    // slab's edge, gently waving; clouds; a tone per slab; open pores elongated along the bands, half of them filled
+    // (lighter); the darker bands honey-coloured.
     if (o.travertine) {
       const t = o.travertine, sl = o.slabs ?? { pitch: 0.9, origin: 0 };
       color += `{ vec3 p = vMsWorld;
+      vec3 gN = normalize(mat3(uStandInv) * inverseTransformDirection(normalize(vNormal), viewMatrix));
+      float top = smoothstep(.55, .85, gN.y);
       float warp = msFbm(p * vec3(1.1, .5, 1.1)) - .5;
-      float tb = p.y * ${fx(t.beds)} + warp * 2.4 + (msFbm(p * vec3(.35, 2.5, .35) + 7.1) - .5) * 1.6;
-      float bed = (msNoise(vec3(tb, .37, .61)) - .5) + .5 * (msNoise(vec3(tb * 2.9 + 11.0, 1.3, .2)) - .5);
-      float cloud = msFbm(p * vec3(2.2, 2.2, 1.1) + 3.3) - .5;
       float sid = floor((p.x - ${fx(sl.origin)}) / ${fx(sl.pitch)});
+      float tbE = p.y * ${fx(t.beds)} + warp * 2.4 + (msFbm(p * vec3(.35, 2.5, .35) + 7.1) - .5) * 1.6;
+      float tbT = p.x * 9.0 + warp * 4.5 + (msFbm(p * vec3(2.4, .3, .5) + 3.7) - .5) * 3.4 + sid * 3.7;
+      float tb = mix(tbE, tbT, top);
+      float bed = (msNoise(vec3(tb, .37, .61)) - .5) + .5 * (msNoise(vec3(tb * 2.9 + 11.0, 1.3, .2)) - .5) + .25 * (msNoise(vec3(tb * 7.3, 4.1, .9)) - .5);
+      float cloud = msFbm(p * vec3(2.2, 2.2, 1.1) + 3.3) - .5;
       float slab = fract(sin(sid * 91.73 + 7.0) * 4375.85) - .5;
-      // thin darker lines where the beds part (contours of the bed noise)
-      float seam = 1.0 - smoothstep(.0, .06, abs(msNoise(vec3(tb * 1.4, 2.1, .4)) - .5));
-      diffuseColor.rgb *= 1.0 + ${fx(t.a)} * (bed * 1.6 + cloud * .9 - seam * .9) + ${fx(t.slab)} * slab;
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.025, .99, .925), clamp(-bed * 2.2 + .1, 0., 1.) * .55);
-      // pores: few, elongated along the beds (x on the edge, x and z on the top), in clusters (travertine's voids)
-      float cl = smoothstep(.52, .7, msFbm(p * vec3(3.0, 9.0, 2.0) + 2.0));
-      float pn = msNoise(p * vec3(26.0, 160.0, 15.0));
-      float pore = smoothstep(.80, .88, pn) * cl;
-      float pn2 = msNoise(p * vec3(70.0, 320.0, 40.0) + 4.0);
-      pore = max(pore, .6 * smoothstep(.83, .9, pn2) * (.35 + .65 * cl));
-      diffuseColor.rgb *= 1.0 - ${fx(t.pores)} * pore * vec3(.95, 1.0, 1.08); }\n`;
+      float seam = 1.0 - smoothstep(.0, .05, abs(msNoise(vec3(tb * 1.4, 2.1, .4)) - .5));
+      diffuseColor.rgb *= 1.0 + ${fx(t.a)} * (bed * mix(1.7, 1.15, top) + cloud * mix(.7, 1.3, top) - seam * .8) + ${fx(t.slab)} * slab;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.03, .985, .9), clamp(-bed * 2.4 + .1, 0., 1.) * .6);
+      // pores, elongated along the bands (x on the edge, z on the top), in clusters
+      vec3 ps = mix(vec3(26.0, 150.0, 15.0), vec3(120.0, 40.0, 24.0), top);
+      float cl = smoothstep(.5, .7, msFbm(p * mix(vec3(3.0, 9.0, 2.0), vec3(8.0, 3.0, 1.5), top) + 2.0));
+      float pn = msNoise(p * ps);
+      float pore = smoothstep(.78, .86, pn) * cl;
+      float pn2 = msNoise(p * ps * 2.3 + 4.0);
+      float filled = smoothstep(.8, .87, pn2) * (.3 + .7 * cl);
+      diffuseColor.rgb *= 1.0 - ${fx(t.pores)} * pore * vec3(.95, 1.0, 1.08);
+      diffuseColor.rgb *= 1.0 + .05 * filled; }\n`;
     }
-    // Travertine: banded veins running front to back (slabs are cut along z), and open pores.
     if (o.veins) color += `{ float v = msFbm(vec3(vMsWorld.x * ${fx(o.veins.f * 1.7)}, vMsWorld.y * ${fx(o.veins.f * 6.0)}, vMsWorld.z * ${fx(o.veins.f * .22)}));
       float w = msFbm(vMsWorld * ${fx(o.veins.f * .6)} + 4.1);
       diffuseColor.rgb *= 1.0 + ${fx(o.veins.a)} * ((v - .5) * 2.0 + .6 * (w - .5));
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.012, 1.0, .975), smoothstep(.45, .7, w)); }\n`;
     if (o.pores) color += `{ float p = smoothstep(.80, .9, msNoise(vMsWorld * ${fx(o.pores.f)})) * smoothstep(.3, .6, msNoise(vMsWorld * ${fx(o.pores.f * .13)}));
       diffuseColor.rgb *= 1.0 - ${fx(o.pores.a * 7.0)} * p; }\n`;
+    // joints: 3 mm, a touch darker than the stone (a filled joint, not a black line), on the top and down the edge
     if (o.joints) color += `{ float jw = ${fx(o.joints.width)}; float jx = (vMsWorld.x - ${fx(o.joints.origin)}) / ${fx(o.joints.pitch)};
       float jd = abs(fract(jx + .5) - .5) * ${fx(o.joints.pitch)}; float jf = max(fwidth(vMsWorld.x), 1e-4);
       float jm = 1.0 - smoothstep(jw * .5 - jf * .5, jw * .5 + jf * .5, jd);
-      jm *= ${o.joints.top !== undefined ? `smoothstep(${fx(o.joints.top - 0.0015)}, ${fx(o.joints.top)}, vMsWorld.y)` : "1.0"};
       diffuseColor.rgb *= 1.0 - .5 * jm * min(1.0, jw / jf + .25); }\n`;
     if (color) f = f.replace("#include <color_fragment>", "#include <color_fragment>\n" + color);
     if (o.brush) f = f.replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-      roughnessFactor = clamp(roughnessFactor * (1.0 + ${fx(o.brush)} * (msNoise(vec3(vMsWorld.x * 260., vMsWorld.y * 3., vMsWorld.z * 260.)) - .5) * 2.0), .22, 1.);`);
+      roughnessFactor = clamp(roughnessFactor * (1.0 + ${fx(o.brush)} * (msNoise(vec3(vMsWorld.x * 260., vMsWorld.y * 3., vMsWorld.z * 260.)) - .5) * 2.0), .2, 1.);`);
     let normal = "";
     if (o.bump) normal += `normal = msBump(normal, msGrad(vMsWorld * ${fx(o.bump.f)}), ${fx(o.bump.a)});\n`;
     if (o.pores) normal += `normal = msBump(normal, msGrad(vMsWorld * ${fx(o.pores.f)}), ${fx(o.pores.a)});\n`;
@@ -212,21 +313,38 @@ function detail(material: THREE.MeshPhysicalMaterial, o: DetailOptions, u: Detai
       (o.peelFine ? `\n      clearcoatNormal = msBump(clearcoatNormal, msGrad(vMsWorld * ${fx(o.peelFine.f)} + 3.7), ${fx(o.peelFine.a)});` : ""));
     shader.fragmentShader = f;
   };
-  const key = "ms5" + JSON.stringify(o);
+  const key = "ms6" + JSON.stringify(o);
   material.customProgramCacheKey = () => key;
   return material;
 }
 
-export function makeMaterials(three: Three = THREE, envDiffuse = { value: 0.18 }): { materials: StandMaterials; uniforms: DetailUniforms } {
+/** Fresh detail uniforms (the stand's frame is the world until a turn moves it). */
+export function detailUniforms(three: Three = THREE, envDiffuse = { value: 0.18 }): DetailUniforms {
   const T = three;
-  const u: DetailUniforms = { uEnvDiffuse: envDiffuse };
+  return {
+    uEnvDiffuse: envDiffuse, uBleed: { value: 0 }, uBleedColor: { value: new T.Vector3(0.33, 0.017, 0.009) }, uBleedKey: { value: new T.Vector3(-0.2, 0.9, 0.4) },
+    uEmit: { value: Array.from({ length: BLEED_N }, () => new T.Vector4(0, -50, 0, 0)) },
+    uEmitN: { value: Array.from({ length: BLEED_N }, () => new T.Vector4(0, 1, 0, 0)) },
+    uStandInv: { value: new T.Matrix4() },
+    uGround: { value: 0.85 }, uGroundInv: { value: new T.Matrix4() }, uCoatF90: { value: 1 }, uWall: { value: new T.Vector3() }, uRoom: { value: 1 },
+  };
+}
+
+export function makeMaterials(three: Three = THREE, envDiffuse = { value: 0.18 }, options: { bleed?: boolean } = {}): { materials: StandMaterials; uniforms: DetailUniforms } {
+  const T = three;
+  const bleed = options.bleed !== false;
+  const u = detailUniforms(T, envDiffuse);
   const M = MATERIALS;
   const P = (p: THREE.MeshPhysicalMaterialParameters) => new T.MeshPhysicalMaterial(p);
   const c = (hex: string) => new T.Color(hex);
+  const lac = new T.Color(M.lacquer.color);
+  u.uBleedColor.value.set(lac.r, lac.g, lac.b);
+  const W = WALL, wf = W.frame;
+  const cy = detailUniforms(T, { value: 0.3 });
   const materials: StandMaterials = {
     lacquer: detail(P({ name: "Laque Maison", color: c(M.lacquer.color), roughness: M.lacquer.roughness, metalness: 0,
       clearcoat: M.lacquer.clearcoat, clearcoatRoughness: M.lacquer.clearcoatRoughness, specularIntensity: M.lacquer.specularIntensity, ior: M.lacquer.ior }),
-      { peel: M.lacquer.peel, peelFine: M.lacquer.peelFine, directSpec: 0 }, u),
+      { peel: M.lacquer.peel, peelFine: M.lacquer.peelFine, directSpec: 0, coat: true }, u),
     lacquerUnder: detail(P({ name: "Laque Maison satinée", color: c(M.lacquerUnder.color), roughness: M.lacquerUnder.roughness, metalness: 0,
       specularIntensity: M.lacquerUnder.specularIntensity, specularColor: c(M.lacquerUnder.specularColor) }), { directSpec: 0.15 }, u),
     // brushed: an anisotropic lobe along the piece (u of the extrusions: horizontal on the M and the frame's rails); its
@@ -237,19 +355,29 @@ export function makeMaterials(three: Three = THREE, envDiffuse = { value: 0.18 }
     fillet: detail(P({ name: "Filet champagne", color: c(M.fillet.color), metalness: 1, roughness: M.fillet.roughness }), { directSpec: 1 }, u),
     champagnePolished: detail(P({ name: "Champagne poli", color: c(M.champagnePolished.color), metalness: 1, roughness: M.champagnePolished.roughness }), { directSpec: 0 }, u),
     stone: detail(P({ name: "Travertin adouci", color: c(M.stone.color), roughness: M.stone.roughness, metalness: 0, specularIntensity: M.stone.specularIntensity }),
-      { travertine: M.stone.travertine, slabs: { pitch: PLINTH.pitch, origin: 0 }, joints: { pitch: PLINTH.pitch, width: PLINTH.joint, origin: 0, top: Y0 - 0.001 } }, u),
+      { travertine: M.stone.travertine, slabs: { pitch: PLINTH.pitch, origin: 0 }, joints: { pitch: PLINTH.pitch, width: PLINTH.joint, origin: 0 }, bleed,
+        contact: { cx: COUNTER.cx, cz: COUNTER.cz, w: COUNTER.w, d: COUNTER.d, r: COUNTER.r, y: Y0 } }, u),
     ivoryPlaster: detail(P({ name: "Plâtre ivoire", color: c(M.ivoryPlaster.color), roughness: M.ivoryPlaster.roughness, metalness: 0,
-      specularIntensity: M.ivoryPlaster.specularIntensity }), { mottle: M.ivoryPlaster.mottle, mottle2: M.ivoryPlaster.mottle2, bump: M.ivoryPlaster.grain }, u),
+      specularIntensity: M.ivoryPlaster.specularIntensity }), { mottle: M.ivoryPlaster.mottle, mottle2: M.ivoryPlaster.mottle2, bump: M.ivoryPlaster.grain, reeds: 0.02, bleed }, u),
+    niche: detail(P({ name: "Fond de niche", color: c(M.niche.color), roughness: M.niche.roughness, metalness: 0, specularIntensity: 0.35 }),
+      { mottle: M.ivoryPlaster.mottle, bleed }, u),
     fabric: detail(P({ name: "Toile tendue", color: c(M.fabric.color), roughness: M.fabric.roughness, sheen: M.fabric.sheen,
-      sheenRoughness: M.fabric.sheenRoughness, sheenColor: c(M.fabric.sheenColor) }), { bump: M.fabric.weave, mottle: { f: 1.4, a: 0.012 } }, u),
+      sheenRoughness: M.fabric.sheenRoughness, sheenColor: c(M.fabric.sheenColor) }),
+      { bump: M.fabric.weave, mottle: { f: 1.4, a: 0.014 }, bleed,
+        pillow: { x0: W.cx - W.w / 2 + wf, x1: W.cx + W.w / 2 - wf, y0: W.bottom + wf, y1: W.top - wf, reveal: 0.003 } }, u),
     boucle: detail(P({ name: "Bouclette laine", color: c(M.boucle.color), roughness: M.boucle.roughness, sheen: M.boucle.sheen,
       sheenRoughness: M.boucle.sheenRoughness, sheenColor: c(M.boucle.sheenColor) }), { bump: { f: 90, a: 0.08 }, mottle: { f: 30, a: 0.03 } }, u),
     reveal: detail(P({ name: "Creux d’ombre", color: c(M.reveal.color), roughness: M.reveal.roughness }), {}, u),
     shade: detail(P({ name: "Retrait du comptoir", color: c(M.shade.color), roughness: M.shade.roughness, specularIntensity: 0.3 }), {}, u),
+    // the studio floor: honed microcement, a slow mottle at 0.5–1.5 m and a finer one (the sweep is not a void)
     cyclo: detail(P({ name: "Cyclo plâtre", color: c(M.cyclo.color), roughness: M.cyclo.roughness, specularIntensity: M.cyclo.specularIntensity }),
-      { mottle: { f: 0.3, a: 0.007 }, mottle2: { f: 1.6, a: 0.004 } },
-      { uEnvDiffuse: { value: 0.3 } }),
+      { mottle: { f: 0.8, a: 0.02 }, mottle2: { f: 4.5, a: 0.007 }, ground: true },
+      cy),
   };
+  materials.cyclo.userData.ground = cy.uGround;
+  materials.cyclo.userData.wall = cy.uWall;
+  materials.cyclo.userData.room = cy.uRoom;
+  materials.cyclo.userData.groundInv = cy.uGroundInv;
   return { materials, uniforms: u };
 }
 
@@ -311,7 +439,7 @@ export function svgShapes(T: Three, d: string): THREE.Shape[] {
 }
 
 /** The script M as a relief: extruded along +z, `height` metres tall, centred on the origin. */
-export function monogramGeometry(T: Three, mPath: string, height: number, depth: number, bevel: number) {
+export function monogramGeometry(T: Three, mPath: string, height: number, depth: number, bevel: number, segments = 3) {
   const shapes = svgShapes(T, mPath);
   // build in SVG units, then scale (SVG y points down)
   const probe = new T.ShapeGeometry(shapes);
@@ -321,7 +449,7 @@ export function monogramGeometry(T: Three, mPath: string, height: number, depth:
   const k = height / (b.max.y - b.min.y);
   const g = new T.ExtrudeGeometry(shapes, {
     depth: Math.max(1e-4, depth - 2 * bevel) / k, bevelEnabled: true, bevelThickness: bevel / k, bevelSize: bevel / k,
-    bevelOffset: -bevel / k, bevelSegments: 3, curveSegments: 10,
+    bevelOffset: -bevel / k, bevelSegments: segments, curveSegments: 10,
   });
   g.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, bevel / k);
   g.scale(k, -k, k);
@@ -346,12 +474,28 @@ function buildPlinth(T: Three, m: StandMaterials) {
   group.name = "socle";
   const P = PLINTH;
   const outline = squircleRect(P.w, P.d, P.r, P.n, 22);
-  const slab = new T.Mesh(slabFrom(T, shapeOf(T, outline, P.cx, -P.cz), P.gap, P.slab, P.chamfer, 3), m.stone);
+  // a crisp 45° chamfer (one segment): one fine line of light along the top edge, a stone fabrication, not a bullnose
+  const slab = new T.Mesh(slabFrom(T, shapeOf(T, outline, P.cx, -P.cz), P.gap, P.slab, P.chamfer, 1), m.stone);
   slab.name = "socle-dalle";
   const inner = squircleRect(P.w - 2 * P.gapInset, P.d - 2 * P.gapInset, P.r - P.gapInset, P.n, 22);
   const gap = new T.Mesh(slabFrom(T, shapeOf(T, inner, P.cx, -P.cz), 0, P.gap + 0.004, 0.002, 1), m.reveal);
   gap.name = "socle-creux";
   group.add(slab, gap);
+  return group;
+}
+
+/** The portique's brushed-brass shoes (SHOES): chamfered plates on the travertine that seat the band. */
+function buildShoes(T: Three, m: StandMaterials) {
+  const group = new T.Group();
+  group.name = "portique-pieds";
+  for (const s of [SHOES.leg, SHOES.loop]) {
+    const g = new RoundedBoxGeometry(s.l, s.t, s.w, 2, SHOES.chamfer);
+    const mesh = new T.Mesh(g, m.champagne);
+    mesh.position.set(s.at[0], Y0 + s.t / 2 - 0.0005, s.at[2]);
+    mesh.rotation.y = Math.atan2(-s.along[2], s.along[0]);
+    mesh.name = "portique-pied";
+    group.add(mesh);
+  }
   return group;
 }
 
@@ -526,7 +670,11 @@ function buildCounter(T: Three, m: StandMaterials, mPath: string) {
   mg.translate(C.cx, panelY, front - 0.0004);
   const mark = new T.Mesh(mg, m.champagne);
   mark.name = "comptoir-monogramme";
-  group.add(body, toe, top, band, mark);
+  // the niche's back, a shade deeper than the body (the pocket reads by its light: occlusion and the top's shadow)
+  const nb = new T.Mesh(new T.ShapeGeometry(new T.Shape(roundedRectPath(new T.Path(), Pn.w + 0.004, Pn.h + 0.004, Pn.r).getPoints(12))), m.niche);
+  nb.position.set(C.cx, panelY, front - 0.0008);
+  nb.name = "comptoir-niche";
+  group.add(body, toe, top, band, mark, nb);
   return { group, panelY, front };
 }
 
@@ -565,8 +713,8 @@ function buildWall(T: Three, m: StandMaterials, mPath: string) {
   const base = new T.Mesh(new T.BoxGeometry(W.w - 0.03, W.bottom - Y0 + 0.004, W.t - 0.03), m.reveal);
   base.position.set(W.cx, (Y0 + W.bottom) / 2, W.cz);
   base.name = "mur-socle";
-  const mg = monogramGeometry(T, mPath, W.m.h, W.m.depth, 0.003);
-  mg.translate(W.m.x, W.m.y, front);
+  const mg = monogramGeometry(T, mPath, W.m.h, W.m.depth, 0.006, 2);
+  mg.translate(W.m.x, W.m.y, front + W.m.standoff);
   const mark = new T.Mesh(mg, m.champagnePolished);
   mark.name = "mur-monogramme";
   group.add(body, frame, base, mark);
@@ -784,7 +932,14 @@ function buildRibbon(T: Three, m: StandMaterials, spec: typeof RIBBON = RIBBON) 
       if (p.y > crownY) { crownY = p.y; crown = f.points[i]; }
     }
   }
-  return { group, frames: f, crown: crown.clone(), crownY, at, half, axes };
+  // the red bounce's emitters: 24 along the band × 2 across, in the stand's frame (the group is at the origin)
+  const emit: { p: THREE.Vector3; n: THREE.Vector3; area: number }[] = [];
+  const ALONG = BLEED_N / 2;
+  for (let k = 0; k < ALONG; k++) {
+    const i = Math.round(((k + 0.5) / ALONG) * N);
+    for (const j of [-0.5, 0.5]) emit.push({ p: at(i, j * half[i], 0), n: axes[i].n.clone(), area: (f.length / ALONG) * half[i] });
+  }
+  return { group, frames: f, crown: crown.clone(), crownY, at, half, axes, emit };
 }
 
 // ───────────────────────────────────────── the whole stand ─────────────────────────────────────────
@@ -812,6 +967,12 @@ export type StandBuild = {
   /** IBL diffuse share on the stand (lookdev §4). */
   envDiffuse: { value: number };
   cycloEnvDiffuse: { value: number };
+  /** The portique's red bounce on the ivory pieces (radiance scale; a rig sets it through Studio.apply). */
+  bleed: { value: number };
+  /** The plinth's contact occlusion on the studio floor (0 = the bare room, for the plates' fond pass). */
+  ground: { value: number };
+  /** Call after moving the stand (the turn): the procedural detail, the red bounce and the floor's occlusion follow. */
+  syncFrame: () => void;
   measures: StandMeasures;
   dispose: () => void;
 };
@@ -821,6 +982,9 @@ export type StandOptions = {
   mPath: string;
   /** Show the bench (default false: deleted in the v4 finish, §9.4 — the counter gives the scale). */
   bench?: boolean;
+  /** The portique's red bounce on the ivory pieces (default true). It costs 96 uniform vectors and a 48-step loop in
+   *  four materials: the live laboratoire turns it off on phones (the plates and the stills keep it). */
+  bleed?: boolean;
 };
 
 export const metres = (v: number) => v.toFixed(2).replace(".", ",") + " m";
@@ -832,7 +996,7 @@ export const metres = (v: number) => v.toFixed(2).replace(".", ",") + " m";
 export function buildStand(three: Three, glb: unknown, options: StandOptions): StandBuild {
   void glb;
   const T = three;
-  const { materials, uniforms } = makeMaterials(T);
+  const { materials, uniforms } = makeMaterials(T, undefined, { bleed: options.bleed });
   const group = new T.Group();
   group.name = "stand-v4";
   const socle = buildPlinth(T, materials);
@@ -840,6 +1004,12 @@ export function buildStand(three: Three, glb: unknown, options: StandOptions): S
   const wall = buildWall(T, materials, options.mPath);
   const bench = buildBench(T, materials);
   const ribbon = buildRibbon(T, materials);
+  ribbon.group.add(buildShoes(T, materials));
+  ribbon.emit.forEach((e, i) => {
+    if (i >= BLEED_N) return;
+    uniforms.uEmit.value[i].set(e.p.x, e.p.y, e.p.z, e.area);
+    uniforms.uEmitN.value[i].set(e.n.x, e.n.y, e.n.z, 0);
+  });
   const parts = { socle, comptoir: counter.group, mur: wall.group, banquette: bench, portique: ribbon.group };
   group.add(socle, counter.group, wall.group, ribbon.group);
   if (options.bench === true) group.add(bench);
@@ -878,13 +1048,21 @@ export function buildStand(three: Three, glb: unknown, options: StandOptions): S
     group.traverse(o => { if (o instanceof T.Mesh) o.geometry.dispose(); });
     for (const mat of Object.values(materials)) mat.dispose();
   };
-  return { group, parts, materials, envDiffuse: uniforms.uEnvDiffuse, cycloEnvDiffuse: materials.cyclo.userData.envDiffuse as { value: number }, measures, dispose };
+  const syncFrame = () => {
+    group.updateMatrixWorld(true); uniforms.uStandInv.value.copy(group.matrixWorld).invert();
+    (materials.cyclo.userData.groundInv as { value: THREE.Matrix4 }).value.copy(uniforms.uStandInv.value);
+  };
+  materials.lacquer.userData.bleed = uniforms.uBleed;
+  materials.lacquer.userData.bleedKey = uniforms.uBleedKey;
+  materials.lacquer.userData.coat = uniforms.uCoatF90;
+  return { group, parts, materials, envDiffuse: uniforms.uEnvDiffuse, cycloEnvDiffuse: materials.cyclo.userData.envDiffuse as { value: number },
+    bleed: uniforms.uBleed, ground: materials.cyclo.userData.ground as { value: number }, syncFrame, measures, dispose };
 }
 
 // ───────────────────────────────────────── the studio ─────────────────────────────────────────
 
-/** Seamless studio sweep: floor, a 7 m cove, a back wall. Profile in (z, y), swept along x. */
-export function cycloramaGeometry(three: Three = THREE, { width = 90, front = 45, wall = -10, radius = 7, height = 40 } = {}) {
+/** Studio sweep: floor, a 3.2 m cove (pass 2: the horizon of a real studio reads, softly), a back wall. Profile in (z, y), swept along x. */
+export function cycloramaGeometry(three: Three = THREE, { width = 90, front = 45, wall = -10, radius = 3.2, height = 40 } = {}) {
   const T = three;
   const prof: [number, number][] = [];
   const zc = wall + radius;
@@ -957,21 +1135,20 @@ export function studioEnvironment(three: Three, renderer: THREE.WebGLRenderer, e
   return rt.texture;
 }
 
-/** The daylight window gobo: a semicircle over a rectangle, no mullions. A real window light is sharper near its
- *  head than along its sides (design « La fenêtre en arc »): the feather is 8 / 1 024 at the crown of the arch and
- *  widens to 30 / 1 024 down the sides and at the sill. */
+/** The daylight window gobo: a semicircle over a rectangle, no mullions. Its penumbra grows with height, as a real
+ *  window's patch does (pass 2): 8 / 1 024 at the sill, 30 / 1 024 at the crown. */
 export function archTexture(three: Three = THREE, size = 1024) {
   const T = three;
   const data = new Uint8Array(size * size * 4);
-  const fHead = (8 / 1024) * size, fSide = (30 / 1024) * size;
+  const fSill = (8 / 1024) * size, fCrown = (30 / 1024) * size;
   // arch: width 0.44, total height 0.64 of the texture, centred, top at 0.18
   const w = 0.44 * size, top = 0.18 * size, bottom = 0.82 * size, cx = size / 2, r = w / 2, cy = top + r;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     // signed distance to the arch outline (negative inside)
-    let d: number, feather = fSide;
     const dx = Math.abs(x - cx);
-    if (y < cy) { d = Math.hypot(x - cx, y - cy) - r; const t = Math.min(1, dx / r); feather = fHead + (fSide - fHead) * t * t; }
-    else d = Math.max(dx - r, y - bottom);
+    const d = y < cy ? Math.hypot(x - cx, y - cy) - r : Math.max(dx - r, y - bottom);
+    const up = Math.min(1, Math.max(0, (bottom - y) / (bottom - top)));
+    const feather = fSill + (fCrown - fSill) * up;
     const v = 1 - Math.min(1, Math.max(0, (d + feather / 2) / feather));
     const s = v * v * (3 - 2 * v);
     const i = ((size - 1 - y) * size + x) * 4, c = Math.round(255 * s);
@@ -993,6 +1170,14 @@ export type Rig = {
   window: number; windowLow: number;
   /** Stand key, 4 300 K, on the stand and (keyFloor) on the sweep: the key is framed on the stand. */
   key: number; keyFloor: number;
+  /** Where the key stands: 0 = the evening softbox (LIGHTS.key, high, 5 m), 1 = the morning sun (LIGHTS.keyDay: far,
+   *  44° up from the upper left, a small source: shadows that read and say the hour). Default 0. */
+  keyAt?: number;
+  /** The studio floor's sheen: how much of the stand it mirrors at the plates' grazing view (plates only). */
+  sheen?: number;
+  /** The one-pass render (the laboratoire, its stills): the key's weight on the room and the stand together (default
+   *  keyFloor), and a gain on the sweep so the room keeps the plates' exposure under that key (default 1). */
+  keyAll?: number; roomAll?: number;
   /** A soft fill from the camera side, on the stand only (the evening room needs it to read the lacquer). */
   fill?: number;
   /** Rim light from behind the stand, on the stand only: draws the champagne edge against the room. */
@@ -1009,8 +1194,30 @@ export type Rig = {
   lacquer?: number;
   /** Colour of the floor bounce on the stand (default LIGHTS.bounce.color). */
   bounceColor?: string;
+  /** Colour of the sky dome on the stand (default domeColor): the room's ambient may be red, the stand's stays ivory. */
+  domeStandColor?: string;
+  /** What the lacquer and the metals mirror (default LACQUER_ENV, the dark room): the rig's own studio, flagged. */
+  lacquerEnv?: StudioEnv;
+  /** The portique's red bounce on the ivory pieces (radiance of the lit lacquer, default 0). */
+  bleed?: number;
+  /** A polariser on the lens: the grazing reflectance of the lacquer's coat (default 1, none). */
+  coat?: number;
+  /** The sweep's own inter-reflection (the lit floor lights the cove and the wall), on the cyclo only (default 0). */
+  wallBounce?: number;
+  /** The lacquer under this key's white balance, as a factor on its albedo (default none): under the evening's warm
+   *  balance the Maison red leans to orange; daylight shows it deeper, towards oxblood (never tomato). */
+  lacquerTint?: Vec3;
 };
 
+// two black flags, as a photographer sets them for lacquer and polished metal: a tall one at camera right, a long one
+// overhead behind; they give the reflections their dark lines (otherwise an ivory room mirrors as an ivory fog)
+const FLAGS: Panel[] = [
+  // a long grey card low in front of the stand: what the wall M's polished face looks at, from the hero view (camera
+  // left) through the turn (camera right); the face takes a deeper tone, its chamfers the key
+  { pos: [1.0, 0.2, 11.5], size: [22, 4.5], intensity: 0.42, color: "#9A8E7E", look: [-0.3, 2, -1.6] },
+  { pos: [15, 3.5, 1.5], size: [3.2, 10], intensity: 0, color: "#000000", look: [0, 1.5, -0.5] },
+  { pos: [-1, 14, -9], size: [14, 3.2], intensity: 0, color: "#000000", look: [0, 1.5, -0.5] },
+];
 const ENV_DAY: StudioEnv = {
   top: [1.0, 0.99, 0.97], horizon: [0.84, 0.82, 0.79], bottom: [0.46, 0.44, 0.41],
   panels: [
@@ -1018,6 +1225,7 @@ const ENV_DAY: StudioEnv = {
     { pos: [-16, 6, 8], size: [2.4, 14], intensity: 8, color: "#FFF6EC" },
     { pos: [15, 7, 12], size: [2.4, 14], intensity: 5, color: "#FFFFFF" },
     { pos: [6, 9, -16], size: [10, 3], intensity: 3.5, color: "#FFF8F0" },
+    ...FLAGS,
   ],
 };
 const ENV_RED: StudioEnv = {
@@ -1038,22 +1246,25 @@ const ENV_RED: StudioEnv = {
   ],
 };
 const lerp3 = (a: Vec3, b: Vec3, t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const envMix = (t: number): StudioEnv => ({
-  top: lerp3(ENV_RED.top, ENV_DAY.top, t), horizon: lerp3(ENV_RED.horizon, ENV_DAY.horizon, t), bottom: lerp3(ENV_RED.bottom, ENV_DAY.bottom, t),
-  panels: [...ENV_RED.panels.map(p => ({ ...p, intensity: p.intensity * (1 - t) })), ...ENV_DAY.panels.map(p => ({ ...p, intensity: p.intensity * t }))],
+const mixEnv = (A: StudioEnv, B: StudioEnv, t: number): StudioEnv => ({
+  top: lerp3(A.top, B.top, t), horizon: lerp3(A.horizon, B.horizon, t), bottom: lerp3(A.bottom, B.bottom, t),
+  // the flags stay black at any mix (one set, from B)
+  panels: [...A.panels.filter(p => p.intensity > 0).map(p => ({ ...p, intensity: p.intensity * (1 - t) })),
+    ...B.panels.map(p => ({ ...p, intensity: p.intensity * (p.intensity > 0 ? t : 1) }))],
 });
+const envMix = (t: number): StudioEnv => mixEnv(ENV_RED, ENV_DAY, t);
 const ENV_DAWN = envMix(0.45);
 const ENV_MORNING = envMix(0.75);
 
-/** The lacquer's reflections only (design « La laque vraie », stand-photo pass): the studio as a photographer flags it
- *  for lacquer. A dark warm room; the key softbox itself (same place and size as LIGHTS.key) as the one large, soft
- *  source, so the crown carries its long soft band; a dimmer overhead bandeau for the length of the ribbon; the warm
- *  bounce card at camera right; the thin rim strip behind; and, low behind the stand, the pale image wall the
- *  counter's top mirrors. Soft-edged panels (softboxTexture): reflections fade, never cut. */
+/** The lacquer's reflections in the evening (design « La laque vraie »): the studio as a photographer flags it for
+ *  lacquer. A dark warm room; the key's diffusion frame as the one large, soft source, so the crown carries a long soft
+ *  band; a dimmer overhead bandeau for the length of the ribbon; the warm bounce card at camera right; the thin rim
+ *  strip behind; low behind the stand, the pale image wall the counter's top mirrors; and below, the lit travertine of
+ *  the plinth (the undersides of the band mirror it: they are never black). Soft-edged panels: reflections fade. */
 export const LACQUER_ENV: StudioEnv = {
   top: [0.03, 0.029, 0.027], horizon: [0.042, 0.04, 0.037], bottom: [0.016, 0.015, 0.014],
   panels: [
-    // the key softbox (LIGHTS.key: a 5 m box at (−4, 17, 7)), its diffusion seen a little larger than the light's box
+    // the key softbox (LIGHTS.key: a box at (−4, 17, 7)), its diffusion seen a little larger than the light's box
     { pos: [-4, 17, 7], size: [8, 6], intensity: 8, color: "#FFF5EA", look: [0, 1.3, -0.5] },
     // a long dim bandeau overhead: the crown's length
     { pos: [1, 19, 0], size: [24, 3], intensity: 2.6, color: "#FFF6EC", look: [0, 1.5, -0.5] },
@@ -1069,27 +1280,52 @@ export const LACQUER_ENV: StudioEnv = {
     { pos: [0, 18, -1], size: [14, 10], intensity: 0.9, color: "#FFF8F0", look: [0, 0, -0.5] },
   ],
 };
+/** The lacquer's reflections by day (pass 2): the rig's own ivory studio (its walls, its floor, the plinth), the key's
+ *  diffusion frame 2.5 × brighter than the room, and the two black flags that draw the dark lines. In daylight the red
+ *  is never lit as a void. */
+export const LACQUER_DAY: StudioEnv = {
+  top: [0.42, 0.4, 0.37], horizon: [0.44, 0.405, 0.365], bottom: [0.34, 0.31, 0.275],
+  panels: [
+    // the sun's diffusion frame (LIGHTS.keyDay's direction), 2.5 × the room
+    { pos: [-9.2, 14.4, 10.6], size: [9, 6], intensity: 1.15, color: "#FFF6EC", look: [0, 1.3, -0.5] },
+    // the lit travertine of the plinth, below
+    { pos: [0, -6, 0], size: [16, 12], intensity: 0.6, color: "#F2E9DB", look: [0, 1.2, 0] },
+    // black flags: camera right, overhead behind, low behind right
+    { pos: [15, 3.5, 1.5], size: [3.2, 10], intensity: 0, color: "#000000", look: [0, 1.5, -0.5] },
+    { pos: [-1, 14, -9], size: [14, 3.2], intensity: 0, color: "#000000", look: [0, 1.5, -0.5] },
+    { pos: [6, 2.5, -15], size: [6, 4], intensity: 0, color: "#000000", look: [0, 1.5, -0.5] },
+  ],
+};
 
 /** Four keys of one sunrise. `aube` and `matin` are real in-between rigs (not blends of plates): the room
- *  brightens monotonically from the evening red to the day, warm on the way (a sunrise, never grey or mauve). */
+ *  brightens monotonically from the evening red to the day, warm on the way (a sunrise, never grey or mauve).
+ *  Pass 2: the evening keeps its high softbox (keyAt 0); by day the key is a morning sun from the upper left (keyAt 1),
+ *  for the stand and the room alike, so shadows read and say the hour; the ambient is shadowed (sky dome, floor
+ *  bounce: occlusion and contact shadows), with little unshadowed fill. */
 export const LIGHT_RIGS: Record<"rouge" | "aube" | "matin" | "jour", Rig> = {
   rouge: { washes: 1, window: 0, windowLow: 1, key: 1, keyFloor: 0.05, dome: 0.012, domeStand: 0.3, bounce: 1.0, bounceCyclo: 0, fill: 1, rim: 1,
-    envIntensity: 1, envDiffuse: 0.1, cycloEnvDiffuse: 0.03, env: ENV_RED, exposure: 1.0, vignette: 0.16, lacquer: 1 },
-  aube: { washes: 1, window: 0.5, windowLow: 1, key: 1.2, keyFloor: 0.1, dome: 0.035, domeStand: 0.45, bounce: 0.9, bounceCyclo: 0.03, fill: 0.85, rim: 0.85,
+    envIntensity: 1, envDiffuse: 0.1, cycloEnvDiffuse: 0.03, env: ENV_RED, exposure: 1.0, vignette: 0.16, lacquer: 1,
+    keyAt: 0, lacquerEnv: LACQUER_ENV, bleed: 0.8, sheen: 0.045, keyAll: 0.8, roomAll: 1 },
+  aube: { washes: 1, window: 0.9, windowLow: 1, key: 1.2, keyFloor: 0.1, dome: 0.035, domeStand: 0.45, bounce: 0.9, bounceCyclo: 0.03, fill: 0.85, rim: 0.85,
     envIntensity: 1, envDiffuse: 0.11, cycloEnvDiffuse: 0.04, env: ENV_DAWN, exposure: 1.0, vignette: 0.13,
-    domeColor: "#FFD9BC", windowColor: "#FFE6CC", lacquer: 1 },
-  matin: { washes: 0.34, window: 0.95, windowLow: 0.05, key: 1.7, keyFloor: 1.15, dome: 0.9, domeStand: 0.9, bounce: 0.7, bounceCyclo: 0.45, fill: 0.3, rim: 0.25,
-    envIntensity: 1, envDiffuse: 0.06, cycloEnvDiffuse: 0.85, env: ENV_MORNING, exposure: 1.16, vignette: 0.07,
-    domeColor: "#FFEBD8", windowColor: "#FFF0DE", lacquer: 1 },
-  jour: { washes: 0, window: 1, windowLow: 0, key: 1.9, keyFloor: 1.6, dome: 1.3, domeStand: 1.0, bounce: 0.7, bounceCyclo: 0.6, fill: 0.2, rim: 0,
-    envIntensity: 1, envDiffuse: 0.06, cycloEnvDiffuse: 1.0, env: ENV_DAY, exposure: 1.18, vignette: 0.04, lacquer: 1 },
+    domeColor: "#FFD9BC", windowColor: "#FFE6CC", lacquer: 1, keyAt: 0.2, lacquerEnv: mixEnv(LACQUER_ENV, LACQUER_DAY, 0.3), bleed: 0.9, sheen: 0.05, coat: 0.9, keyAll: 0.96, roomAll: 1 },
+  matin: { washes: 0.34, window: 0.95, windowLow: 0.05, key: 1.05, keyFloor: 0.5, dome: 0.5, domeStand: 0.5, bounce: 1.0, bounceCyclo: 0.45, fill: 0.15, rim: 0.25,
+    envIntensity: 1, envDiffuse: 0.05, cycloEnvDiffuse: 0.42, env: ENV_MORNING, exposure: 1.16, vignette: 0.07,
+    domeColor: "#FFEBD8", windowColor: "#FFF0DE", lacquer: 1, keyAt: 0.8, lacquerEnv: mixEnv(LACQUER_ENV, LACQUER_DAY, 0.8), bleed: 1.1, sheen: 0.065, domeStandColor: "#FFEBD8", coat: 0.6, wallBounce: 2.95, lacquerTint: [1.0, 1.28, 2.4] as Vec3, keyAll: 1.05, roomAll: 0.7 },
+  jour: { washes: 0, window: 1.25, windowLow: 0, key: 1.15, keyFloor: 0.68, dome: 0.6, domeStand: 0.55, bounce: 1.2, bounceCyclo: 0.6, fill: 0.1, rim: 0,
+    envIntensity: 1, envDiffuse: 0.05, cycloEnvDiffuse: 0.5, env: ENV_DAY, exposure: 1.18, vignette: 0.04, lacquer: 1,
+    keyAt: 1, lacquerEnv: LACQUER_DAY, bleed: 1.2, sheen: 0.07, domeStandColor: "#FFF3E4", coat: 0.5, wallBounce: 5.0, lacquerTint: [1.05, 1.45, 3.3] as Vec3, keyAll: 1.15, roomAll: 0.7 },
 };
 export type RigName = keyof typeof LIGHT_RIGS;
 
 /** Fixed light positions shared by every rig. */
 export const LIGHTS = {
-  /** 4 300 K under the evening white balance (it reads ivory, never peach), a soft 2.5 m box, framed on the stand. */
-  key: { color: "#FFF5EC", cd: 1350, pos: [-4, 17, 7] as Vec3, target: [-0.5, 0.7, -0.3] as Vec3, angle: 0.4, penumbra: 0.8, size: 5 },
+  /** 4 300 K under the evening white balance (it reads ivory, never peach), a soft 4.4 m box, framed on the stand. */
+  key: { color: "#FFF5EC", cd: 1350, pos: [-4, 17, 7] as Vec3, target: [-0.5, 0.7, -0.3] as Vec3, angle: 0.4, penumbra: 0.8, size: 4.4 },
+  /** The morning sun (pass 2, rig.keyAt = 1): the same light far away (34 m: no pool, no falloff across the room), 44° up
+   *  from the upper left, a 2.6 m source (≈ 4.4°: penumbrae of 8 cm per metre), wide enough for the whole sweep;
+   *  `focus` keeps its shadow map on the stand. Same illuminance on the stand as the evening box at rig.key = 1. */
+  keyDay: { cd: 4705, pos: [-16.0, 24.5, 18.3] as Vec3, target: [-0.3, 0.9, -0.4] as Vec3, angle: 0.9, penumbra: 0.5, size: 2.6, focus: 0.27 },
   /** Red-gel washes, aimed at the sweep only (the stand is flagged): a long soft pool behind the stand
    *  falling to oxblood at the edges and the top, a fill on the left, a floor wash in front. */
   washes: [
@@ -1150,7 +1386,8 @@ export function createStudio(three: Three, renderer: THREE.WebGLRenderer, materi
   key.position.set(...L.key.pos); key.target.position.set(...L.key.target);
   key.castShadow = true;
   key.shadow.mapSize.set(ms, ms);
-  key.shadow.bias = -0.00015; key.shadow.normalBias = 0.008; key.shadow.radius = 2;
+  // attached shadows (pass 2): a small bias, no peter-panning at the counter's toe or under the plinth
+  key.shadow.bias = -0.0001; key.shadow.normalBias = 0.006; key.shadow.radius = 2;
   key.shadow.camera.near = 6; key.shadow.camera.far = 40;
   const washes = L.washes.map(w => {
     const s = new T.SpotLight(L.washColor, w.cd, 0, w.angle, w.penumbra, 2);
@@ -1189,11 +1426,15 @@ export function createStudio(three: Three, renderer: THREE.WebGLRenderer, materi
   for (const l of [key, dome, win]) l.shadow.camera.layers.enable(1);
   scene.add(key, key.target, win, win.target, dome, dome.target, bounce, fill, fill.target, rim, rim.target, floor, floor.target);
 
+  const _k = new T.Vector3(), _c = new T.Color();
   let envTex: THREE.Texture | null = null, envKey = "";
-  // the lacquer reflects its own dark strip room (LACQUER_ENV), in every rig
-  const lacquerEnv = studioEnvironment(T, renderer, LACQUER_ENV);
-  materials.lacquer.envMap = lacquerEnv;
+  // the lacquer mirrors the rig's own flagged studio (LACQUER_ENV in the evening, LACQUER_DAY by day)
+  let lacquerEnv: THREE.Texture | null = null, lacKey = "";
   const winBase = new T.Vector3(...L.window.pos);
+  const keyC = new T.Vector3(...L.key.pos);
+  let keySize: number = L.key.size;
+  const E0 = L.key.cd / new T.Vector3(...L.key.pos).distanceToSquared(new T.Vector3(...L.key.target));
+  const E1 = L.keyDay.cd / new T.Vector3(...L.keyDay.pos).distanceToSquared(new T.Vector3(...L.keyDay.target));
   let current: Rig = LIGHT_RIGS.jour;
   let standOnly = false, allPass = true;
   const apply = (r: Rig | RigName) => {
@@ -1201,14 +1442,41 @@ export function createStudio(three: Three, renderer: THREE.WebGLRenderer, materi
     current = rig;
     const k = JSON.stringify(rig.env);
     if (k !== envKey) { envTex?.dispose(); envTex = studioEnvironment(T, renderer, rig.env); envKey = k; scene.environment = envTex; }
+    const lk = JSON.stringify(rig.lacquerEnv ?? LACQUER_ENV);
+    if (lk !== lacKey) {
+      lacquerEnv?.dispose(); lacquerEnv = studioEnvironment(T, renderer, rig.lacquerEnv ?? LACQUER_ENV); lacKey = lk;
+      materials.lacquer.envMap = lacquerEnv;
+    }
+    const bleed = materials.lacquer.userData.bleed as { value: number } | undefined;
+    if (bleed) bleed.value = rig.bleed ?? 0;
+    const wall = materials.cyclo.userData.wall as { value: THREE.Vector3 } | undefined;
+    if (wall) { _c.set(L.bounce.color); wall.value.set(_c.r, _c.g, _c.b).multiplyScalar(rig.wallBounce ?? 0); }
+    const lt = rig.lacquerTint ?? [1, 1, 1];
+    for (const m of [materials.lacquer, materials.lacquerUnder]) { m.color.set(MATERIALS.lacquer.color); m.color.r *= lt[0]; m.color.g *= lt[1]; m.color.b *= lt[2]; }
+    const coat = materials.lacquer.userData.coat as { value: number } | undefined;
+    if (coat) coat.value = rig.coat ?? 1;
     scene.environmentIntensity = rig.envIntensity;
     (materials.cyclo.userData.envDiffuse as { value: number }).value = rig.cycloEnvDiffuse;
     (materials.stone.userData.envDiffuse as { value: number }).value = rig.envDiffuse;
-    key.intensity = L.key.cd * (standOnly ? rig.key : rig.keyFloor);
+    // the key between its evening box and the morning sun (same illuminance on the stand at equal rig.key)
+    const ka = Math.min(1, Math.max(0, rig.keyAt ?? 0)), mixn = (a: number, b: number) => a + (b - a) * ka;
+    keyC.set(...L.key.pos).lerp(_k.set(...L.keyDay.pos), ka);
+    key.target.position.set(...L.key.target).lerp(_k.set(...L.keyDay.target), ka);
+    keySize = mixn(L.key.size, L.keyDay.size);
+    const kd = keyC.distanceTo(key.target.position);
+    key.position.copy(keyC);
+    (materials.lacquer.userData.bleedKey as { value: THREE.Vector3 } | undefined)?.value.copy(keyC).sub(key.target.position).normalize();
+    key.angle = mixn(L.key.angle, L.keyDay.angle); key.penumbra = mixn(L.key.penumbra, L.keyDay.penumbra);
+    key.shadow.focus = mixn(1, L.keyDay.focus);
+    key.shadow.camera.near = Math.max(4, kd - 13); key.shadow.camera.far = kd + 18;
+    key.shadow.camera.updateProjectionMatrix();
+    key.intensity = mixn(E0, E1) * kd * kd * (standOnly ? rig.key : allPass ? (rig.keyAll ?? rig.keyFloor) : rig.keyFloor);
+    const room = materials.cyclo.userData.room as { value: number } | undefined;
+    if (room) room.value = allPass ? (rig.roomAll ?? 1) : 1;
     washes.forEach((w, i) => { w.intensity = standOnly ? 0 : L.washes[i].cd * rig.washes; });
     win.intensity = L.window.cd * rig.window;
     win.color.set(rig.windowColor ?? L.window.color);
-    dome.color.set(rig.domeColor ?? L.dome.color);
+    dome.color.set(standOnly ? (rig.domeStandColor ?? rig.domeColor ?? L.dome.color) : (rig.domeColor ?? L.dome.color));
     materials.lacquer.envMapIntensity = rig.lacquer ?? 1;
     win.target.position.copy(new T.Vector3(...L.window.high).lerp(new T.Vector3(...L.window.low), rig.windowLow));
     winBase.set(...L.window.pos).lerp(new T.Vector3(...L.window.posLow), rig.windowLow);
@@ -1225,11 +1493,11 @@ export function createStudio(three: Three, renderer: THREE.WebGLRenderer, materi
   };
   const _v = new T.Vector3(), _u = new T.Vector3(), _w = new T.Vector3(), up = new T.Vector3(0, 1, 0);
   const jitter = (s: number, n: number) => {
-    const c = new T.Vector3(...L.key.pos);
+    const c = keyC;
     const dir = _v.copy(key.target.position).sub(c).normalize();
     _u.crossVectors(dir, up).normalize(); _w.crossVectors(_u, dir).normalize();
     const a = n > 1 ? halton(s + 1, 2) - 0.5 : 0, b = n > 1 ? halton(s + 1, 3) - 0.5 : 0;
-    key.position.copy(c).addScaledVector(_u, a * L.key.size).addScaledVector(_w, b * L.key.size);
+    key.position.copy(c).addScaledVector(_u, a * keySize).addScaledVector(_w, b * keySize);
     const t = n > 1 ? (s + 0.5) / n : 0.5, minY = L.dome.minY;
     const y = Math.sqrt(minY * minY + (1 - minY * minY) * (1 - t));
     const rr = Math.sqrt(Math.max(0, 1 - y * y)), ph = s * 2.39996323 + 0.7;
@@ -1254,7 +1522,7 @@ export function createStudio(three: Three, renderer: THREE.WebGLRenderer, materi
   // and the stand share one pass
   const standPass = (on: boolean | "all") => { standOnly = on === true; allPass = on === "all"; apply(current); };
   const dispose = () => {
-    envTex?.dispose(); lacquerEnv.dispose(); win.map?.dispose(); cyclo.geometry.dispose();
+    envTex?.dispose(); lacquerEnv?.dispose(); win.map?.dispose(); cyclo.geometry.dispose();
     for (const l of [key, win, dome, fill, floor]) l.shadow.dispose();
   };
   apply("jour");
@@ -1296,9 +1564,9 @@ export const CAMERAS = {
   /** Hero, landscape (frame Maison, centred). Overscan plates use `overscan(…, 1.1)`. The lens (stand-photo pass): a
    *  0.05 m pupil focused on the counter (26.3 m): the stand stays sharp front to back, as a real stand would at this
    *  distance, while the sweep behind it softens a little (≈ 2 px on the wall, 7 px on the back of the cyclo). */
-  heroL: { eye: [12.6, 4.9, 22.8], target: [-0.1, 1.3, -0.45], fov: 15.434, sx: 0, sy: -0.0873, aperture: 0.05, focus: 26.3 } as Shot,
+  heroL: { eye: [12.6, 4.9, 22.8], target: [-0.1, 1.3, -0.45], fov: 15.434, sx: 0, sy: -0.0873, aperture: 0.07, focus: 26.3 } as Shot,
   /** Hero, portrait: same target, the stand in the middle band, room for the masthead above. */
-  heroP: { eye: [12.2, 10, 25.5], target: [-0.1, 1.3, -0.45], fov: 35.242, sx: -0.0192, sy: 0.0902, aperture: 0.045, focus: 29.6 } as Shot,
+  heroP: { eye: [12.2, 10, 25.5], target: [-0.1, 1.3, -0.45], fov: 35.242, sx: -0.0192, sy: 0.0902, aperture: 0.06, focus: 29.6 } as Shot,
   /** Laboratoire presets (« Ensemble · Matières · Accueil »), orbit target and distances. */
   labo: {
     ensemble: { target: [0, 1.35, -0.45] as Vec3, azimuth: 0.5, polar: 1.36, distance: 23, fov: 18 },
