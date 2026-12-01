@@ -157,8 +157,16 @@ async function runCheck(script, workdir, resultDir, timeoutMs) {
 async function takeScreenshot(page, resultDir, report, filename, label) {
   if (report.screenshots.length >= MAX_SCREENSHOTS) return;
   const path = `screenshots/${filename}.png`;
-  await page.screenshot({ path: join(resultDir, path), fullPage: false, timeout: 15_000 });
-  report.screenshots.push({ path, label });
+  try {
+    // Software WebGL and recording share the runner's CPU. Allow a bounded
+    // capture deadline without freezing animations or changing the viewport.
+    await page.screenshot({ path: join(resultDir, path), fullPage: false, timeout: 45_000 });
+    report.screenshots.push({ path, label });
+  } catch (error) {
+    // A failed capture is still a failed check, but must not prevent the
+    // independent title, resource, JavaScript and menu checks from running.
+    report.checks.push({ name: `${label} : capture`, passed: false, detail: errorSummary(error) });
+  }
 }
 
 async function scrollToProgress(page, progress) {
@@ -177,6 +185,29 @@ function uniqueSummary(items) { return [...new Set(items)].slice(0, 12).join(' ;
 function errorSummary(error) {
   const message = String(error.message ?? error);
   return message.length <= 1500 ? message : `${message.slice(0, 200)}\n[…]\n${message.slice(-1200)}`;
+}
+
+async function inspectMenu(page, label, timeoutMs = 10_000) {
+  const toggle = page.locator('button[data-menu-toggle]');
+  if (!await toggle.isVisible().catch(() => false)) return null;
+  const dialog = page.locator('#sommaire[role="dialog"][aria-label="Menu"]');
+  let opened = false;
+  try {
+    await toggle.click();
+    await dialog.waitFor({ state: 'visible', timeout: timeoutMs });
+    // HeaderClient marks the actual end of its GSAP opening timeline. A
+    // visible sheet can still be opening, especially on a busy cloud CPU.
+    await page.locator('#sommaire[data-state="open"]').waitFor({ state: 'visible', timeout: timeoutMs });
+    opened = true;
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden', timeout: timeoutMs });
+    return { name: `${label} : menu`, passed: true, detail: 'Ouverture terminée, fermeture Échap confirmée par la disparition du dialogue.' };
+  } catch (error) {
+    return {
+      name: `${label} : menu`, passed: false,
+      detail: `${opened ? 'Fermeture Échap' : 'Ouverture'} non confirmée dans le délai de ${timeoutMs / 1000} s. ${errorSummary(error)}`,
+    };
+  }
 }
 
 async function inspectPage(browser, origin, route, device, resultDir, report, index) {
@@ -249,16 +280,9 @@ async function inspectPage(browser, origin, route, device, resultDir, report, in
     );
     if (firstRoute && !device.reduced) {
       await scrollToProgress(page, 0);
-      const menu = page.locator('button[data-menu-toggle]');
-      if (await menu.isVisible().catch(() => false)) {
-        await menu.click();
-        await page.waitForTimeout(1000);
-        const opened = await page.locator('[role="dialog"][aria-label="Menu"]').isVisible().catch(() => false);
-        await page.keyboard.press('Escape');
-        await page.waitForTimeout(1000);
-        const closed = !await page.locator('[role="dialog"][aria-label="Menu"]').isVisible().catch(() => false);
-        report.checks.push({ name: `${label} : menu`, passed: opened && closed, detail: `Ouverture ${opened ? 'OK' : 'échouée'}, fermeture Échap ${closed ? 'OK' : 'échouée'}.` });
-      } else report.notes.push(`${label} : aucun bouton de menu identifié, interaction non testée.`);
+      const menuCheck = await inspectMenu(page, label);
+      if (menuCheck) report.checks.push(menuCheck);
+      else report.notes.push(`${label} : aucun bouton de menu identifié, interaction non testée.`);
     }
     if (firstRoute && device.name === 'desktop') {
       const urls = [...new Set(metrics.links.map(href => new URL(href).pathname))].slice(0, 20);
