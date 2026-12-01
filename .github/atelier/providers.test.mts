@@ -47,12 +47,20 @@ test("OpenAI replays complete output and matching tool IDs without exposing reas
   } }), budget, { env, fetchImpl: mock.fetchImpl });
   assert.deepEqual(result, { text: "Finished.", turns: 2 });
   assert.deepEqual(executed, [{ name: "read_file", args: { path: "app/page.tsx" } }]);
-  assert.deepEqual((mock.calls[3].body.input as unknown[]).slice(1, 3), [reasoning, call]);
-  assert.deepEqual((mock.calls[3].body.input as unknown[])[3], { type: "function_call_output", call_id: "call_1", output: '{"value":"safe [REDACTED]"}' });
+  const initialInput = mock.calls[1].body.input as unknown[];
+  const continuedInput = mock.calls[3].body.input as unknown[];
+  assert.deepEqual(initialInput[0], { role: "user", content: [{ type: "input_text", text: request("openai").prompt }] });
+  assert.deepEqual(continuedInput.slice(0, initialInput.length), initialInput);
+  assert.deepEqual(continuedInput.slice(initialInput.length, initialInput.length + 2), [reasoning, call]);
+  assert.deepEqual(continuedInput[initialInput.length + 2], { type: "function_call_output", call_id: "call_1", output: '{"value":"safe [REDACTED]"}' });
   assert.deepEqual(mock.calls[2].body.input, mock.calls[3].body.input);
   assert.equal(mock.calls[1].body.store, false);
   assert.deepEqual(mock.calls[1].body.include, ["reasoning.encrypted_content"]);
-  for (const call of mock.calls) assert.deepEqual(call.body.reasoning, { effort: "high" });
+  for (const call of mock.calls) {
+    assert.deepEqual(call.body.reasoning, { effort: "high" });
+    assert.equal(call.body.instructions, request("openai").instructions);
+    assert.deepEqual(call.body.tools, mock.calls[0].body.tools);
+  }
   const schema = ((mock.calls[1].body.tools as Record<string, unknown>[])[0].parameters as Record<string, unknown>);
   assert.deepEqual(schema.required, ["path"]);
   assert.equal(schema.additionalProperties, false);
@@ -63,7 +71,7 @@ test("OpenAI replays complete output and matching tool IDs without exposing reas
 
 test("Claude preserves thinking signatures and sends all tool results immediately", async () => {
   const blocks = [
-    { type: "thinking", thinking: "private reasoning", signature: "signed-state" },
+    { type: "thinking", thinking: "", signature: "signed-state" },
     { type: "text", text: "Inspecting the two files." },
     { type: "tool_use", id: "tool_1", name: "read_file", input: { path: "app/page.tsx" } },
     { type: "tool_use", id: "tool_2", name: "read_file", input: { path: "app/layout.tsx" } },
@@ -71,9 +79,12 @@ test("Claude preserves thinking signatures and sends all tool results immediatel
   const mock = mockFetch([count(), { stop_reason: "tool_use", content: blocks, usage: { input_tokens: 100, output_tokens: 50 } }, count(250), claudeFinal()]);
   const result = await runAgent(request("anthropic", { effort: "high" }), ledger(), { env: { ...env, ANTHROPIC_WORKSPACE_ID: "wrkspc_example" }, fetchImpl: mock.fetchImpl });
   assert.deepEqual(result, { text: "Finished.", turns: 2 });
+  const initialMessages = mock.calls[1].body.messages as Array<Record<string, unknown>>;
   const messages = mock.calls[3].body.messages as Array<Record<string, unknown>>;
-  assert.deepEqual(messages[1], { role: "assistant", content: blocks });
-  assert.deepEqual((messages[2].content as Array<Record<string, unknown>>).map((item) => ({ type: item.type, id: item.tool_use_id })), [
+  assert.deepEqual(initialMessages[0], { role: "user", content: [{ type: "text", text: request("anthropic").prompt }] });
+  assert.deepEqual(messages.slice(0, initialMessages.length), initialMessages);
+  assert.deepEqual(messages[initialMessages.length], { role: "assistant", content: blocks });
+  assert.deepEqual((messages[initialMessages.length + 1].content as Array<Record<string, unknown>>).map((item) => ({ type: item.type, id: item.tool_use_id })), [
     { type: "tool_result", id: "tool_1" }, { type: "tool_result", id: "tool_2" },
   ]);
   const headers = mock.calls[0].init.headers as Record<string, string>;
@@ -87,7 +98,72 @@ test("Claude preserves thinking signatures and sends all tool results immediatel
   for (const call of mock.calls) {
     assert.deepEqual(call.body.output_config, { effort: "high" });
     assert.deepEqual(call.body.thinking, { type: "adaptive" });
+    assert.equal(call.body.system, request("anthropic").instructions);
+    assert.deepEqual(call.body.tools, mock.calls[0].body.tools);
   }
+});
+
+for (const provider of ["openai", "anthropic"] as const) {
+  test(`${provider} appends turn and remaining budget notices and disables tools on the final turn`, async () => {
+    const call = provider === "openai"
+      ? { type: "function_call", call_id: "one", name: "read_file", arguments: '{"path":"app/page.tsx"}' }
+      : { type: "tool_use", id: "one", name: "read_file", input: { path: "app/page.tsx" } };
+    const intermediate = provider === "openai"
+      ? { status: "completed", output: [call], usage: { input_tokens: 100, output_tokens: 30 } }
+      : { stop_reason: "tool_use", content: [call], usage: { input_tokens: 100, output_tokens: 30 } };
+    const mock = mockFetch([count(), intermediate, count(200), provider === "openai" ? openaiFinal() : claudeFinal()]);
+    const budget = ledger();
+    let executed = 0;
+    const result = await runAgent(request(provider, { maxTurns: 2, onTool: async () => { executed++; return "component source"; } }), budget, { env, fetchImpl: mock.fetchImpl });
+    assert.deepEqual(result, { text: "Finished.", turns: 2 });
+    assert.equal(executed, 1);
+    const field = provider === "openai" ? "input" : "messages";
+    const first = mock.calls[1].body[field] as Array<Record<string, unknown>>;
+    const last = mock.calls[3].body[field] as Array<Record<string, unknown>>;
+    assert.deepEqual(last.slice(0, first.length), first, "existing history must remain an exact prefix");
+    const notice = (items: Array<Record<string, unknown>>) => (items.at(-1)!.content as Array<{ text: string }>)[0].text;
+    assert.match(notice(first), /tour 1\/2/);
+    assert.match(notice(first), /10000\/10000 tokens et 8\/8 générations/);
+    assert.match(notice(last), /tour 2\/2/);
+    assert.match(notice(last), /9870\/10000 tokens et 7\/8 générations/);
+    assert.match(notice(last), /Dernier tour/);
+    assert.deepEqual(mock.calls[2].body.tool_choice, provider === "openai" ? "none" : { type: "none" });
+    assert.deepEqual(mock.calls[3].body.tool_choice, mock.calls[2].body.tool_choice);
+    assert.deepEqual(mock.calls[3].body.tools, mock.calls[1].body.tools, "tools must not be removed or rewritten");
+    for (const [counted, generated] of [[mock.calls[0], mock.calls[1]], [mock.calls[2], mock.calls[3]]]) {
+      const common = { ...generated.body };
+      for (const key of ["store", "include", "max_output_tokens", "max_tokens"]) delete common[key];
+      assert.deepEqual(counted.body, common, "count and generation must share the exact context and choices");
+    }
+  });
+}
+
+test("Claude server context editing shares the counted policy and accounts compacted input and actual usage once", async () => {
+  const mock = mockFetch([
+    { input_tokens: 120, context_management: { original_input_tokens: 60_000 } },
+    { ...claudeFinal(), usage: { input_tokens: 110, output_tokens: 20, cache_creation_input_tokens: 5, cache_read_input_tokens: 5 },
+      context_management: { applied_edits: [{ type: "clear_tool_uses_20250919", cleared_tool_uses: 10, cleared_input_tokens: 59_880 }] } },
+  ]);
+  const budget = new TokenLedger({ maxTokens: 1_000, maxRequests: 4 });
+  await runAgent(request("anthropic"), budget, { env, fetchImpl: mock.fetchImpl });
+  const policy = { edits: [{
+    type: "clear_tool_uses_20250919", trigger: { type: "input_tokens", value: 30_000 },
+    keep: { type: "tool_uses", value: 6 }, clear_at_least: { type: "input_tokens", value: 5_000 },
+    exclude_tools: ["replace_text", "create_file"], clear_tool_inputs: false,
+  }] };
+  for (const call of mock.calls) {
+    assert.equal((call.init.headers as Record<string, string>)["anthropic-beta"], "context-management-2025-06-27");
+    assert.deepEqual(call.body.context_management, policy);
+  }
+  const snapshot = budget.snapshot();
+  assert.equal(mock.calls.length, 2);
+  assert.equal(snapshot.requests, 1);
+  assert.equal(snapshot.entries[0].estimatedInputTokens, 120);
+  assert.equal(snapshot.inputTokens, 120);
+  assert.equal(snapshot.outputTokens, 20);
+  assert.equal(snapshot.actualTokens, 140);
+  assert.equal(snapshot.remainingTokens, 860);
+  assert.equal(snapshot.reservedTokens, 0);
 });
 
 for (const provider of ["openai", "anthropic"] as const) {
@@ -253,12 +329,18 @@ test("unexpected provider token drift stops the mission after recording actual u
   assert.equal(budget.snapshot().reservedTokens, 0);
 });
 
-test("turn exhaustion does not execute new mutations that cannot be followed up", async () => {
-  let executed = 0;
-  const mock = mockFetch([count(), { status: "completed", output: [{ type: "function_call", name: "read_file", call_id: "last", arguments: "{}" }], usage: { input_tokens: 100, output_tokens: 20 } }]);
-  await assert.rejects(runAgent(request("openai", { maxTurns: 1, onTool: async () => { executed++; } }), ledger(), { env, fetchImpl: mock.fetchImpl }), hasCode("TURN_LIMIT"));
-  assert.equal(executed, 0);
-});
+for (const provider of ["openai", "anthropic"] as const) {
+  test(`${provider} refuses any tool returned despite the final-turn prohibition`, async () => {
+    let executed = 0;
+    const response = provider === "openai"
+      ? { status: "completed", output: [{ type: "function_call", name: "read_file", call_id: "last", arguments: "{}" }], usage: { input_tokens: 100, output_tokens: 20 } }
+      : { stop_reason: "tool_use", content: [{ type: "tool_use", name: "read_file", id: "last", input: {} }], usage: { input_tokens: 100, output_tokens: 20 } };
+    const mock = mockFetch([count(), response]);
+    await assert.rejects(runAgent(request(provider, { maxTurns: 1, onTool: async () => { executed++; } }), ledger(), { env, fetchImpl: mock.fetchImpl }), hasCode("TURN_LIMIT"));
+    assert.equal(executed, 0);
+    for (const call of mock.calls) assert.deepEqual(call.body.tool_choice, provider === "openai" ? "none" : { type: "none" });
+  });
+}
 
 test("duplicate tool call IDs are rejected before any callback is run", async () => {
   let executed = 0;
@@ -272,7 +354,7 @@ test("tool errors are linked to the correct call and redact known credentials", 
   const call = { type: "tool_use", id: "failed-tool", name: "read_file", input: { path: "app/page.tsx" } };
   const mock = mockFetch([count(), { stop_reason: "tool_use", content: [call], usage: { input_tokens: 100, output_tokens: 20 } }, count(), claudeFinal()]);
   await runAgent(request("anthropic", { onTool: async () => { throw new Error(`Access refused: ${env.ANTHROPIC_API_KEY}`); } }), ledger(), { env, fetchImpl: mock.fetchImpl });
-  const result = ((mock.calls[3].body.messages as Array<Record<string, unknown>>)[2].content as Array<Record<string, unknown>>)[0];
+  const result = (mock.calls[3].body.messages as Array<{ content: Array<Record<string, unknown>> }>).flatMap(message => message.content).find(block => block.type === "tool_result")!;
   assert.equal(result.tool_use_id, "failed-tool");
   assert.equal(result.is_error, true);
   assert.match(String(result.content), /Access refused/);

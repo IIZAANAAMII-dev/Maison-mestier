@@ -161,6 +161,18 @@ const ENDPOINTS = {
 const REQUEST_TIMEOUT_MS = 120_000;
 const MAX_TOOL_RESULT_CHARS = 120_000;
 const MAX_RESPONSE_CHARS = 16 * 1024 * 1024;
+// The server clears old tool results without changing the signed client history.
+// https://platform.claude.com/docs/en/build-with-claude/context-editing
+const ANTHROPIC_CONTEXT_MANAGEMENT = {
+  edits: [{
+    type: "clear_tool_uses_20250919",
+    trigger: { type: "input_tokens", value: 30_000 },
+    keep: { type: "tool_uses", value: 6 },
+    clear_at_least: { type: "input_tokens", value: 5_000 },
+    exclude_tools: ["replace_text", "create_file"],
+    clear_tool_inputs: false,
+  }],
+};
 
 function object(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -329,6 +341,13 @@ function checkCallIds(calls: JsonObject[], key: string, seen: Set<string>, provi
   for (const id of batch) seen.add(id);
 }
 
+function turnNotice(request: AgentRequest, turn: number, ledger: TokenLedger): string {
+  const budget = ledger.snapshot();
+  return `État du contrôleur avant génération : tour ${turn}/${request.maxTurns}. Budget restant de la mission : ${budget.remainingTokens}/${budget.maxTokens} tokens et ${budget.maxRequests - budget.requests}/${budget.maxRequests} générations. Ce budget est partagé avec les étapes suivantes. ${turn === request.maxTurns
+    ? "Dernier tour : aucun nouvel outil. Fournis le compte rendu des travaux réellement effectués et indique ce qui reste à faire, sans prétendre avoir passé des contrôles non fournis."
+    : "Regroupe les actions utiles et réserve le dernier tour au compte rendu."}`;
+}
+
 async function runOpenAI(
   request: AgentRequest, ledger: TokenLedger, headers: Record<string, string>,
   fetchImpl: typeof fetch, redact: (value: string) => string,
@@ -341,12 +360,15 @@ async function runOpenAI(
   const tools = request.tools.map((tool) => ({ type: "function", name: tool.name, description: tool.description, parameters: strictSchema(tool.parameters), strict: true }));
   const seen = new Set<string>();
   for (let turn = 1; turn <= request.maxTurns; turn++) {
+    // Updates are append-only: changing the original prompt or previous tool
+    // results can invalidate reasoning bound to that prefix.
+    input.push({ role: "user", content: [{ type: "input_text", text: turnNotice(request, turn, ledger) }] });
     const countBody: JsonObject = {
       model: request.model, instructions: request.instructions, input,
       ...(request.effort ? { reasoning: { effort: request.effort } } : {}),
       // Several tool requests may share one generation. Execution below stays
       // sequential, so dependent edits never race and permissions stay unchanged.
-      ...(tools.length ? { tools, parallel_tool_calls: true } : {}),
+      ...(tools.length ? { tools, parallel_tool_calls: true, ...(turn === request.maxTurns ? { tool_choice: "none" } : {}) } : {}),
     };
     const response = await accountedRequest("openai", request.model, countBody, {
       ...countBody, store: false, include: ["reasoning.encrypted_content"], max_output_tokens: request.maxOutputTokens,
@@ -396,10 +418,17 @@ async function runAnthropic(
   const tools = request.tools.map((tool) => ({ name: tool.name, description: tool.description, input_schema: strictSchema(tool.parameters) }));
   const seen = new Set<string>();
   for (let turn = 1; turn <= request.maxTurns; turn++) {
+    // All tool results stay immediately after their assistant turn; the notice
+    // follows them in a new message and is never rewritten on a later turn.
+    messages.push({ role: "user", content: [{ type: "text", text: turnNotice(request, turn, ledger) }] });
     const countBody: JsonObject = {
       model: request.model, system: request.instructions, messages,
       ...(request.effort ? { output_config: { effort: request.effort }, thinking: { type: "adaptive" } } : {}),
-      ...(tools.length ? { tools, tool_choice: { type: "auto", disable_parallel_tool_use: false } } : {}),
+      ...(tools.length ? {
+        tools,
+        tool_choice: turn === request.maxTurns ? { type: "none" } : { type: "auto", disable_parallel_tool_use: false },
+        context_management: ANTHROPIC_CONTEXT_MANAGEMENT,
+      } : {}),
     };
     const response = await accountedRequest("anthropic", request.model, countBody, {
       ...countBody, max_tokens: request.maxOutputTokens,
@@ -442,6 +471,7 @@ export async function runAgent(request: AgentRequest, ledger: TokenLedger, optio
   const headers: Record<string, string> = { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" };
   if (request.provider === "anthropic") {
     headers["anthropic-version"] = "2026-10-21";
+    if (request.tools.length) headers["anthropic-beta"] = "context-management-2025-06-27";
     if (env.ANTHROPIC_WORKSPACE_ID?.trim()) {
       if (/[\r\n]/.test(env.ANTHROPIC_WORKSPACE_ID)) throw new AgentError("INVALID_WORKSPACE", "The Anthropic workspace identifier is invalid.", "anthropic");
       headers["anthropic-workspace-id"] = env.ANTHROPIC_WORKSPACE_ID.trim();

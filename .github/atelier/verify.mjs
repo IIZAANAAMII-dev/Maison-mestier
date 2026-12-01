@@ -210,6 +210,161 @@ async function inspectMenu(page, label, timeoutMs = 10_000) {
   }
 }
 
+// This function runs in the page. Read rendered DOM only, never app debug hooks,
+// input values, storage, or credentials. The same snapshot explains a failed wait.
+function navigationDom({ kind, wait = false, requireHeader = true }) {
+  const visible = el => {
+    if (!el || el.hidden) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) return false;
+    for (let n = el; n instanceof Element; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) < 0.05) return false;
+    }
+    return true;
+  };
+  const text = el => (el?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  const href = el => el?.getAttribute('href') ? new URL(el.getAttribute('href'), location.href).pathname : '';
+  const dialog = document.querySelector('#sommaire[role="dialog"]');
+  const dialogRect = dialog?.getBoundingClientRect();
+  const main = document.querySelector('main');
+  const covers = [...document.querySelectorAll('.mm-route__panel, .mm-route__veil, .mm-route__flight, .mm-route__dim, .mm-fen-flight, .mm-sommaire-veil')]
+    .filter(visible).map(el => el.className).slice(0, 8);
+  const locks = ['data-scroll-locked', 'data-menu-open', 'data-route', 'data-curtain', 'data-vt']
+    .filter(name => document.documentElement.hasAttribute(name));
+  const inert = [...document.querySelectorAll('main, body > footer')].some(el => el.closest('[inert]'));
+  const toggle = document.querySelector('button[data-menu-toggle]');
+  const header = toggle?.closest('header');
+  const headerMenu = Boolean(header?.hasAttribute('data-menu'));
+  const headerReleased = Boolean(toggle && !toggle.disabled && !headerMenu && toggle.getAttribute('aria-expanded') !== 'true');
+  const state = {
+    url: location.pathname + location.hash, viewport: [innerWidth, innerHeight, document.documentElement.clientWidth],
+    // A sheet translated off-screen or faded to zero is still a dialog until
+    // its layout/visibility is actually removed (the same contract as waitFor hidden).
+    scrollY: Math.round(scrollY), dialogVisible: Boolean(dialog && !dialog.hidden && dialogRect.width > 0 && dialogRect.height > 0
+      && getComputedStyle(dialog).display !== 'none' && getComputedStyle(dialog).visibility !== 'hidden'), dialogState: dialog?.getAttribute('data-state') ?? null,
+    route: document.documentElement.getAttribute('data-route'), curtain: document.documentElement.getAttribute('data-curtain'),
+    locks, inert, covers, headerVisible: visible(toggle), headerAway: Boolean(header?.hasAttribute('data-away')), headerMenu, headerReleased,
+    title: '', titleVisible: false, cardVisible: false, ctaVisible: false, coherent: false,
+  };
+  let contentReady = false;
+  if (kind === 'home') {
+    const gallery = document.querySelector('section[data-section="ateliers"]');
+    const room = gallery?.querySelector('.gx-room[data-on]');
+    if (gallery?.getAttribute('data-gx') === 'monde') {
+      const title = document.getElementById(room?.getAttribute('aria-labelledby') ?? '');
+      const cta = room?.querySelector('.gx-room-go a');
+      const card = gallery.querySelector('.gx-hit[data-on]');
+      const canvas = gallery.querySelector('.gx-canvas canvas');
+      state.title = text(title);
+      state.titleVisible = visible(title);
+      state.cardVisible = visible(card) && visible(canvas) && canvas.width > 0 && canvas.height > 0;
+      state.ctaVisible = visible(cta) && room?.getAttribute('aria-hidden') !== 'true';
+      state.coherent = Boolean(href(cta) && href(cta) === href(card));
+      contentReady = state.titleVisible && Boolean(state.title) && state.cardVisible && state.ctaVisible && state.coherent;
+    } else {
+      // The static/no-WebGL layout uses real image links in place of the canvas.
+      const card = [...(gallery?.querySelectorAll('.gx-card, .gx-door') ?? [])].find(visible);
+      const img = card?.querySelector('img');
+      const title = card?.querySelector('.t-title') ?? gallery?.querySelector('#gx-title');
+      state.title = text(title);
+      state.titleVisible = visible(title);
+      state.cardVisible = visible(img) && img.complete && img.naturalWidth > 0;
+      state.ctaVisible = visible(card) && Boolean(href(card));
+      state.coherent = /^\/ateliers\/[^/]+\/?$/.test(href(card));
+      contentReady = state.titleVisible && Boolean(state.title) && state.cardVisible && state.ctaVisible && state.coherent;
+    }
+  } else {
+    const title = main?.querySelector('h1');
+    state.title = text(title);
+    state.titleVisible = visible(title);
+    contentReady = state.titleVisible && /^Huit ateliers\.?$/u.test(state.title);
+  }
+  const correctUrl = kind === 'home' ? location.pathname === '/' && location.hash === '#ateliers'
+    : /^\/ateliers\/?$/.test(location.pathname) && !location.hash;
+  state.ready = correctUrl && Boolean(main) && !state.dialogVisible && !locks.length && !inert && !covers.length
+    && headerReleased && (!requireHeader || state.headerVisible) && contentReady;
+  return wait ? state.ready : state;
+}
+
+/** One deadline covers the clicks and all arrival conditions, not ten seconds per wait. */
+export async function inspectNavigation(page, kind, { label = 'Navigation', timeoutMs = 10_000 } = {}) {
+  if (!['home', 'breadcrumb'].includes(kind) || !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 10_000) throw new Error('Contrôle de navigation invalide.');
+  const started = Date.now(), deadline = started + timeoutMs;
+  const remaining = () => {
+    const time = deadline - Date.now();
+    if (time <= 0) throw new Error('Délai global de navigation atteint.');
+    return time;
+  };
+  const name = `${label} : ${kind === 'home' ? 'Menu → Huit ateliers' : 'fil d’Ariane → Les ateliers'}`;
+  try {
+    if (kind === 'home') {
+      await page.locator('button[data-menu-toggle]').click({ timeout: remaining() });
+      const dialog = page.locator('#sommaire[role="dialog"][aria-label="Menu"]');
+      await page.locator('#sommaire[data-state="open"]').waitFor({ state: 'visible', timeout: remaining() });
+      await dialog.getByRole('link', { name: 'Huit ateliers', exact: true }).click({ timeout: remaining() });
+    } else {
+      await page.locator('main nav[aria-label="Fil d’Ariane"]').getByRole('link', { name: 'Les ateliers', exact: true }).click({ timeout: remaining() });
+    }
+    await page.waitForFunction(navigationDom, { kind, wait: true, requireHeader: false }, { polling: 100, timeout: remaining() });
+    // The header intentionally retreats after scrolling down. Prove it can be
+    // recalled by the public pointer interaction instead of requiring it to stay visible.
+    // Cross the top-band boundary even if the pointer was previously near the top.
+    remaining();
+    await page.mouse.move(8, 120);
+    await page.mouse.move(8, 16);
+    await page.waitForFunction(navigationDom, { kind, wait: true, requireHeader: true }, { polling: 100, timeout: remaining() });
+    const elapsedMs = Date.now() - started;
+    remaining();
+    return { name, passed: true, detail: `Arrivée utilisable en ${elapsedMs} ms : destination, contenu visible, dialogue et couvertures retirés, inertie et verrous nettoyés, commandes du header accessibles au rappel du pointeur.`, elapsedMs };
+  } catch (error) {
+    const elapsedMs = Date.now() - started;
+    // Capture diagnostics before a screenshot, which may finish after the UI recovers.
+    // The failed result stays failed even when an animation completes afterwards.
+    let timer;
+    const state = await Promise.race([
+      page.evaluate(navigationDom, { kind }).catch(() => ({ unavailable: true })),
+      new Promise(resolveState => { timer = setTimeout(() => resolveState({ unavailable: true }), 1000); }),
+    ]).finally(() => clearTimeout(timer));
+    return { name, passed: false, elapsedMs, detail: `Arrivée non confirmée dans le délai global de ${timeoutMs / 1000} s (${elapsedMs} ms). DOM : ${JSON.stringify(state)}. ${errorSummary(error)}` };
+  }
+}
+
+async function inspectNavigationJourney(browser, origin, kind, resultDir, report) {
+  // Independent contexts prevent a stuck menu/route from contaminating the next journey.
+  // This wide desktop reproduces the reported viewport; normal 1440px/mobile checks remain.
+  const context = await browser.newContext({ viewport: { width: 1920, height: 855 }, deviceScaleFactor: 1,
+    locale: 'fr-FR', reducedMotion: 'no-preference', serviceWorkers: 'block' });
+  const label = `Bureau 1920×855 · ${kind === 'home' ? '/' : '/ateliers/stands-salons/'}`;
+  const pageErrors = [];
+  let page;
+  try {
+    await context.route('**/*', async route => {
+      const request = route.request(), url = new URL(request.url());
+      if ((url.origin !== origin && !['data:', 'blob:'].includes(url.protocol)) || !['GET', 'HEAD'].includes(request.method())) {
+        await route.abort('blockedbyclient'); return;
+      }
+      await route.continue();
+    });
+    page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    page.on('pageerror', error => { if (pageErrors.length < 12) pageErrors.push(error.message.slice(0, 500)); });
+    const response = await page.goto(`${origin}${kind === 'home' ? '/' : '/ateliers/stands-salons/'}`, { waitUntil: 'load', timeout: 30_000 });
+    if (response?.status() !== 200) throw new Error(`Page de départ indisponible (HTTP ${response?.status() ?? 'absent'}).`);
+    await page.waitForTimeout(1800);
+    const skip = page.locator('button.trait-skip');
+    if (await skip.isVisible().catch(() => false)) { await skip.click(); await page.waitForTimeout(1000); }
+    const check = await inspectNavigation(page, kind, { label });
+    report.checks.push(check);
+    await takeScreenshot(page, resultDir, report, `navigation-${kind}`, `${label} · ${check.passed ? 'arrivée confirmée' : 'état après échec, voir diagnostic au délai'}`);
+  } catch (error) {
+    report.checks.push({ name: `${label} : préparation du parcours`, passed: false, detail: errorSummary(error) });
+  } finally {
+    if (pageErrors.length) report.checks.push({ name: `${label} : JavaScript du parcours`, passed: false, detail: uniqueSummary(pageErrors) });
+    await context.close();
+  }
+}
+
 async function inspectPage(browser, origin, route, device, resultDir, report, index) {
   const firstRoute = index === 0;
   const slug = `${index}-${device.name}`;
@@ -348,6 +503,8 @@ export async function verify({ workdir = process.env.ATELIER_WORKSPACE || '/work
         args: ['--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
       });
       report.notes.push(`Versions de vérification : Node ${process.version}, Chromium ${browser.version()}.`);
+      report.notes.push('Deux navigations réelles en bureau 1920×855 : menu de l’accueil vers #ateliers, puis fiche Stands de salon vers /ateliers/. Délai global de 10 s par interaction, contextes indépendants. Les captures de ces arrivées sont prioritaires dans la limite existante de huit images.');
+      for (const kind of ['home', 'breadcrumb']) await inspectNavigationJourney(browser, origin, kind, resultDir, report);
       const devices = [
         { name: 'desktop', viewport: { width: 1440, height: 900 }, mobile: false, reduced: false },
         { name: 'mobile', viewport: { width: 390, height: 844 }, mobile: true, reduced: false },
