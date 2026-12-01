@@ -492,6 +492,9 @@ function navigationDom({ kind, wait = false, requireHeader = true }) {
 export async function inspectNavigation(page, kind, { label = 'Navigation', timeoutMs = 10_000 } = {}) {
   if (!['home', 'breadcrumb'].includes(kind) || !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 10_000) throw new Error('Contrôle de navigation invalide.');
   const started = Date.now(), deadline = started + timeoutMs;
+  const timings = {};
+  const stamp = step => { timings[step] = Date.now() - started; };
+  let stage = 'déclenchement';
   const remaining = () => {
     const time = deadline - Date.now();
     if (time <= 0) throw new Error('Délai global de navigation atteint.');
@@ -500,24 +503,34 @@ export async function inspectNavigation(page, kind, { label = 'Navigation', time
   const name = `${label} : ${kind === 'home' ? 'Menu → Huit ateliers' : 'fil d’Ariane → Les ateliers'}`;
   try {
     if (kind === 'home') {
+      stage = 'clic du menu';
       await page.locator('button[data-menu-toggle]').click({ timeout: remaining() });
+      stamp('menuClickMs');
       const dialog = page.locator('#sommaire[role="dialog"][aria-label="Menu"]');
+      stage = 'ouverture complète du menu';
       await page.locator('#sommaire[data-state="open"]').waitFor({ state: 'visible', timeout: remaining() });
+      stamp('menuOpenMs');
+      stage = 'clic Huit ateliers';
       await dialog.getByRole('link', { name: 'Huit ateliers', exact: true }).click({ timeout: remaining() });
     } else {
+      stage = 'clic du fil d’Ariane';
       await page.locator('main nav[aria-label="Fil d’Ariane"]').getByRole('link', { name: 'Les ateliers', exact: true }).click({ timeout: remaining() });
     }
+    stamp('destinationClickMs');
+    stage = 'contenu et couches de destination';
     await page.waitForFunction(navigationDom, { kind, wait: true, requireHeader: false }, { polling: 100, timeout: remaining() });
+    stamp('contentReadyMs');
     // The header intentionally retreats after scrolling down. Prove it can be
     // recalled by the public pointer interaction instead of requiring it to stay visible.
     // Cross the top-band boundary even if the pointer was previously near the top.
     remaining();
+    stage = 'rappel du header';
     await page.mouse.move(8, 120);
     await page.mouse.move(8, 16);
     await page.waitForFunction(navigationDom, { kind, wait: true, requireHeader: true }, { polling: 100, timeout: remaining() });
     const elapsedMs = Date.now() - started;
     remaining();
-    return { name, passed: true, detail: `Arrivée utilisable en ${elapsedMs} ms : destination, contenu visible, dialogue et couvertures retirés, inertie et verrous nettoyés, commandes du header accessibles au rappel du pointeur.`, elapsedMs };
+    return { name, passed: true, detail: `Arrivée utilisable en ${elapsedMs} ms : destination, contenu visible, dialogue et couvertures retirés, inertie et verrous nettoyés, commandes du header accessibles au rappel du pointeur. Jalons depuis le début : ${JSON.stringify(timings)}.`, elapsedMs, timings };
   } catch (error) {
     const elapsedMs = Date.now() - started;
     // Capture diagnostics before a screenshot, which may finish after the UI recovers.
@@ -527,7 +540,7 @@ export async function inspectNavigation(page, kind, { label = 'Navigation', time
       page.evaluate(navigationDom, { kind }).catch(() => ({ unavailable: true })),
       new Promise(resolveState => { timer = setTimeout(() => resolveState({ unavailable: true }), 1000); }),
     ]).finally(() => clearTimeout(timer));
-    return { name, passed: false, elapsedMs, detail: `Arrivée non confirmée dans le délai global de ${timeoutMs / 1000} s (${elapsedMs} ms). DOM : ${JSON.stringify(state)}. ${errorSummary(error)}` };
+    return { name, passed: false, elapsedMs, timings, detail: `Arrivée non confirmée dans le délai global de ${timeoutMs / 1000} s (${elapsedMs} ms). Étape : ${stage}. Jalons depuis le début : ${JSON.stringify(timings)}. DOM : ${JSON.stringify(state)}. ${errorSummary(error)}` };
   }
 }
 
