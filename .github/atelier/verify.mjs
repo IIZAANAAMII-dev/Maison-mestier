@@ -218,7 +218,7 @@ async function inspectPage(browser, origin, route, device, resultDir, report, in
     isMobile: device.mobile, hasTouch: device.mobile,
     reducedMotion: device.reduced ? 'reduce' : 'no-preference',
     locale: 'fr-FR', serviceWorkers: 'block',
-    ...(firstRoute ? { recordVideo: { dir: join(resultDir, 'videos'), size: device.viewport } } : {}),
+    ...(firstRoute ? { recordVideo: { dir: join(resultDir, 'videos'), size: device.name === 'desktop' ? { width: 720, height: 450 } : device.viewport } } : {}),
   });
   const failures = [], pageErrors = [], consoleErrors = [], blocked = new Set();
   let abortedMedia = 0;
@@ -316,6 +316,7 @@ export async function verify({ workdir = process.env.ATELIER_WORKSPACE || '/work
     passed: false, checks: [], screenshots: [], videos: [],
     notes: [
       'Chromium automatisé : bureau 1440×900, mobile 390×844, puis mobile avec mouvement réduit.',
+      'La vidéo de bureau est enregistrée en 720×450 pour limiter l’encodage ; le viewport et les captures restent en 1440×900.',
       'L’émulation mobile ne mesure pas les performances GPU d’un vrai iPhone ; aucune garantie de fluidité matérielle n’est déduite des captures.',
       'Vérification hors réseau : formulaires non soumis, liens externes non consultés.',
     ],

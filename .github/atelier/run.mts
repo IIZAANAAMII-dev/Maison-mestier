@@ -94,7 +94,7 @@ export const verifyDocker: Verify = async (repo, output, routes, image) => {
   if (!/^[a-z0-9][a-z0-9._/:@-]+$/u.test(image)) throw new Error('Nom de l’image Docker invalide.');
   const name = `mestier-check-${process.pid}-${Date.now()}`;
   const args = ['run', '--rm', '--init', '--name', name, '--network', 'none', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
-    '--pids-limit', '512', '--memory', '5g', '--cpus', '2', '--read-only', '--shm-size', '1g', '--tmpfs', '/tmp:rw,nosuid,size=1g',
+    '--pids-limit', '512', '--memory', '5g', '--cpus', '4', '--read-only', '--shm-size', '1g', '--tmpfs', '/tmp:rw,nosuid,size=1g',
     '--user', `${process.getuid?.() ?? 1001}:${process.getgid?.() ?? 1001}`,
     '--mount', `type=bind,source=${repo},target=/workspace`,
     '--mount', `type=bind,source=${join(repo, '.git')},target=/workspace/.git,readonly`,
