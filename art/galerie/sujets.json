@@ -1,0 +1,13 @@
+{
+  "_": "Bake settings of art/galerie/profondeur.py. box = the subject (x0, y0, x1, y1 as fractions of the 3:2 crop): its median depth is the pivot, the plane that stays still. gain and cap go to public/galerie/profondeur/profondeur.json.",
+  "cards": [
+    { "slug": "stands-salons", "box": [0.30, 0.30, 0.70, 0.78], "gain": 1.0, "cap": 0.015, "what": "the stand: wall and counter" },
+    { "slug": "evenement",     "box": [0.16, 0.50, 0.32, 0.80], "gain": 1.0, "cap": 0.015, "what": "the vase on the table" },
+    { "slug": "ephemere",      "box": [0.23, 0.62, 0.82, 0.92], "gain": 1.0, "cap": 0.015, "what": "the red counter" },
+    { "slug": "intendance",    "box": [0.18, 0.10, 0.72, 0.98], "gain": 0.7, "cap": 0.015, "what": "the sheet" },
+    { "slug": "identite",      "box": [0.22, 0.12, 0.70, 0.60], "gain": 1.0, "cap": 0.015, "what": "the standing card" },
+    { "slug": "contenu",       "box": [0.02, 0.05, 0.42, 0.95], "gain": 1.0, "cap": 0.015, "what": "the photographer" },
+    { "slug": "digital",       "pivot": 0.60,                  "gain": 1.0, "cap": 0.025, "what": "the browser window (hand-made planes)" },
+    { "slug": "visibilite",    "box": [0.12, 0.06, 0.80, 0.95], "gain": 0.7, "cap": 0.015, "what": "the notebook" }
+  ]
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- « Sites et applications »: the hand-made depth of public/metiers/v4/digital.webp (1280 × 853, the 3:2 crop is the
+     whole picture). Three rigid planes, white = near; the value of each plane is its data-z (0 … 1), drawn in order.
+     Rasterised by art/galerie/profondeur.py (which reads only <rect>: x, y, width, height, rx, data-z), then softened
+     σ 2 px at the 312 × 208 cell. The fill is only for viewing the file. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 853" width="1280" height="853">
+  <!-- the ground: the porcelain page -->
+  <rect id="sol" x="0" y="0" width="1280" height="853" rx="0" data-z="0.25" fill="#404040"/>
+  <!-- the browser window (its soft shadow stays on the ground) -->
+  <rect id="navigateur" x="375" y="65" width="619" height="411" rx="17" data-z="0.60" fill="#999999"/>
+  <!-- the phone, over the window -->
+  <rect id="telephone" x="290" y="395" width="173" height="370" rx="28" data-z="0.85" fill="#d9d9d9"/>
+</svg>
