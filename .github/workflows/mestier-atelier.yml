@@ -20,6 +20,12 @@ on:
         required: true
         default: diagnostic
         options: [diagnostic, audit, modifier]
+      implementer:
+        description: IA chargée des modifications ; l’autre assure la revue
+        type: choice
+        required: true
+        default: claude
+        options: [claude, gpt]
       repair_rounds:
         description: Nombre maximal de corrections après la première revue
         type: choice
@@ -72,6 +78,7 @@ jobs:
       ATELIER_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'diagnostic' }}
       ATELIER_TASK: ${{ inputs.task || 'Vérifier le projet Maison Mestier' }}
       ATELIER_MAX_TOKENS: ${{ inputs.max_tokens || '120000' }}
+      ATELIER_IMPLEMENTER: ${{ inputs.implementer || 'claude' }}
       ATELIER_REPAIR_ROUNDS: ${{ inputs.repair_rounds || '1' }}
       ATELIER_CHECKPOINT: ${{ inputs.checkpoint || '' }}
       ATELIER_PATHS: ${{ inputs.paths || '["/"]' }}

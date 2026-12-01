@@ -2,7 +2,7 @@
 
 L’Atelier fait travailler GPT et Claude sur le dépôt existant, depuis les machines hébergées de GitHub Actions. Tu le pilotes dans ton navigateur ; ton ordinateur peut être éteint pendant l’exécution.
 
-GPT propose les idées et prépare le plan ; Claude écrit les changements en mode `modifier`, puis le projet passe ses vérifications dans un conteneur isolé. GPT relit le résultat et les captures disponibles. Claude peut ensuite effectuer une correction supplémentaire à partir de cette revue. Chaque exécution fournit un rapport, les résultats des vérifications et, en mode modification, un patch consultable.
+GPT propose les idées et prépare le plan. Le champ **implementer — IA chargée des modifications ; l’autre assure la revue** choisit ensuite le rédacteur : `claude` par défaut, ou `gpt`. Le rédacteur réalise les changements en mode `modifier`, puis le projet passe ses vérifications dans un conteneur isolé. L’autre IA relit le résultat et les captures disponibles ; le rédacteur peut ensuite effectuer une correction supplémentaire à partir de cette revue. Chaque exécution fournit un rapport, les résultats des vérifications et, en mode modification, un patch consultable.
 
 ## Première utilisation
 
@@ -38,16 +38,16 @@ Le modèle choisi doit être accessible à ton compte API. Tu peux changer ces v
 
 ## Rôles et efforts
 
-L’orchestrateur envoie explicitement les réglages suivants aux API :
+L’orchestrateur valide `ATELIER_IMPLEMENTER` (`claude` ou `gpt`, `claude` par défaut) avant toute opération. GPT utilise `OPENAI_MODEL` et Claude utilise `ANTHROPIC_MODEL`, quel que soit leur rôle. Les deux clés restent nécessaires. Les réglages envoyés aux API sont explicites :
 
-| Étape | Modèle | Effort | Sortie maximale par appel |
-| --- | --- | --- | --- |
-| Idées et plan | GPT | `medium` | 4 000 tokens |
-| Réalisation ou audit | Claude | `high`, réflexion adaptative | 8 000 tokens |
-| Revue du résultat et des captures | GPT | `high` | 8 000 tokens |
-| Correction demandée par la revue | Claude | `high`, réflexion adaptative | 8 000 tokens |
+| Étape | Avec `implementer=claude` | Avec `implementer=gpt` | Effort | Sortie maximale par appel |
+| --- | --- | --- | --- | --- |
+| Idées et plan | GPT | GPT | `medium` | 4 000 tokens |
+| Réalisation ou audit | Claude | GPT | `high` | 16 000 tokens |
+| Revue du résultat et des captures | GPT | Claude | `high` | 8 000 tokens |
+| Correction demandée par la revue | Claude | GPT | `high` | 16 000 tokens |
 
-L’effort guide la profondeur du travail ; il est distinct du budget de **120 000 tokens cumulés** par défaut pour toute la mission. Les plafonds de sortie incluent le raisonnement et la réponse. En mode `audit`, Claude examine le code sans le modifier ; GPT prépare le plan puis relit les constats.
+L’effort guide la profondeur du travail ; il est distinct du budget de **120 000 tokens cumulés** par défaut pour toute la mission. Les plafonds de sortie incluent le raisonnement et la réponse. Claude conserve sa réflexion adaptative. En mode `audit`, le rédacteur choisi examine le code sans le modifier ; l’autre IA relit les constats. Le relecteur reçoit les mêmes images et résultats, sans outil d’édition ni autre outil. Les limites restent de 3 tours pour le plan, 14 pour une réalisation neuve, 6 pour une reprise depuis un checkpoint et 9 pour une correction ; chaque revue tient en un appel.
 
 Les modèles peuvent regrouper plusieurs demandes d’outils dans une même réponse afin de limiter les allers-retours et la répétition du contexte. Le contrôleur exécute toujours ces actions dans l’ordre, avec les mêmes restrictions sur les fichiers. Un journal `activity.jsonl` indique les outils et chemins utilisés, sans enregistrer leurs contenus ni les raisonnements privés. Si une mission s’arrête, les modifications partielles autorisées restent consultables dans le rapport, mais ne peuvent pas être appliquées sans les vérifications et la revue requises.
 
@@ -61,7 +61,7 @@ La lecture reste limitée à Awwwards, sans compte ni authentification, avec un 
 
 Le champ **verification_profile** conserve `standard` par défaut. Le profil `essentiels` ajoute les trois couples texte–dessin du chapitre en bureau 1440×900, mobile étroit 360×844 et mouvement réduit 320×844. Il conserve tous les contrôles standard, notamment les deux parcours de navigation, le build et les erreurs JavaScript.
 
-Ses neuf captures ciblées sont prioritaires dans la revue GPT, puis viennent les arrivées de navigation et une vue générale, dans une limite de **12 images**, **5 Mo par image** et **15 Mo cumulés**. Les captures ciblées utilisent un JPEG de qualité 82. Un couple mobile dépassant un écran est capturé comme élément entier jusqu’à 1 800 px de hauteur, avec cette limite signalée dans le rapport ; cela ne prouve pas qu’il tient dans un seul écran.
+Ses neuf captures ciblées sont prioritaires dans la revue indépendante, puis viennent les arrivées de navigation et une vue générale, dans une limite de **12 images**, **5 Mo par image** et **15 Mo cumulés**. Les captures ciblées utilisent un JPEG de qualité 82. Un couple mobile dépassant un écran est capturé comme élément entier jusqu’à 1 800 px de hauteur, avec cette limite signalée dans le rapport ; cela ne prouve pas qu’il tient dans un seul écran.
 
 Le vérificateur contrôle les textes et dessins rendus, les traits complets en mouvement réduit, une pause de 700 ms après stabilisation, puis le retour aux états attendus lors des franchissements progressifs et rapides sur bureau. Une vidéo conserve ces passages. Il ne déduit pas une fluidité matérielle de ces observations. Le profil ajoute un peu de temps de navigateur, sans appel de modèle supplémentaire.
 
@@ -71,7 +71,7 @@ Avant tout appel aux modèles, des pages synthétiques testent les contrôles UI
 
 ## Reprendre une correction interrompue
 
-Un point de reprise dans `docs/atelier/checkpoints/` peut conserver les fichiers produits par une mission, son plan et sa revue. L’empreinte du contenu de départ de chaque fichier doit encore correspondre au site courant. L’Atelier précharge alors ce travail dans sa copie isolée et demande à Claude de traiter les points restants, avant une nouvelle vérification et une nouvelle revue GPT. Il réutilise le plan précédent pour éviter de refaire l’exploration.
+Un point de reprise dans `docs/atelier/checkpoints/` peut conserver les fichiers produits par une mission, son plan et sa revue. L’empreinte du contenu de départ de chaque fichier doit encore correspondre au site courant. L’Atelier précharge alors ce travail dans sa copie isolée et demande au rédacteur choisi de traiter les points restants, avant une nouvelle vérification et une revue par l’autre IA. Il réutilise le plan précédent pour éviter de refaire l’exploration.
 
 Ce mécanisme n’applique rien sur `main` et ne transforme pas une proposition bloquée en proposition approuvée. Les règles de périmètre, les limites de taille et les conditions du workflow d’application restent les mêmes. Un point de reprise dont les sources ont changé est refusé avant toute écriture.
 

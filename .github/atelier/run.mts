@@ -18,6 +18,7 @@ export type Verification = {
 export type Review = { verdict: 'approved' | 'changes_requested'; summary: string; issues: Array<{ severity: 'blocking' | 'major' | 'minor'; path: string; detail: string }> };
 type Mode = 'diagnostic' | 'audit' | 'modifier';
 export type VerificationProfile = 'standard' | 'essentiels' | 'contact';
+export type Implementer = 'claude' | 'gpt';
 type Env = Record<string, string | undefined>;
 type Verify = (repo: string, output: string, routes: string[], image: string, profile: VerificationProfile) => Promise<Verification>;
 type ActivityPhase = 'plan' | 'implementation' | 'review' | 'repair';
@@ -57,6 +58,12 @@ export function parseRoutes(value: string | undefined): string[] {
 export function parseVerificationProfile(value: string | undefined): VerificationProfile {
   if (value === undefined) return 'standard';
   if (value !== 'standard' && value !== 'essentiels' && value !== 'contact') throw new Error('Profil de vérification invalide : standard, essentiels ou contact.');
+  return value;
+}
+
+export function parseImplementer(value: string | undefined): Implementer {
+  if (value === undefined) return 'claude';
+  if (value !== 'claude' && value !== 'gpt') throw new Error('IA chargée des modifications invalide : claude ou gpt.');
   return value;
 }
 
@@ -197,6 +204,9 @@ function diagnostics(folder: string): string {
 
 export async function execute(options: { env?: Env; agent?: typeof runAgent; verify?: Verify } = {}): Promise<{ success: boolean; verdict: string }> {
   const env = options.env ?? process.env;
+  const implementer = parseImplementer(env.ATELIER_IMPLEMENTER);
+  const writerName = implementer === 'gpt' ? 'GPT' : 'Claude';
+  const reviewerName = implementer === 'gpt' ? 'Claude' : 'GPT';
   const agent = options.agent ?? runAgent;
   const verify = options.verify ?? verifyDocker;
   const output = resolve(env.ATELIER_OUTPUT || '/tmp/mestier-result');
@@ -244,9 +254,13 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
     ledger = new TokenLedger({ maxTokens: integer(env.ATELIER_MAX_TOKENS, 120_000, 20_000, 500_000, 'Le budget de tokens'), maxRequests: 24 });
     const openai = env.OPENAI_MODEL || 'gpt-6.2-sol';
     const claude = env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
+    const writer: Pick<AgentRequest, 'provider' | 'model'> = implementer === 'gpt'
+      ? { provider: 'openai', model: openai } : { provider: 'anthropic', model: claude };
+    const reviewer: Pick<AgentRequest, 'provider' | 'model'> = implementer === 'gpt'
+      ? { provider: 'anthropic', model: claude } : { provider: 'openai', model: openai };
     if (mode !== 'diagnostic' && (!env.OPENAI_API_KEY?.trim() || !env.ANTHROPIC_API_KEY?.trim())) throw new Error('Ajoute les secrets OPENAI_API_KEY et ANTHROPIC_API_KEY dans les réglages Actions du dépôt, puis relance la mission. Le mode diagnostic fonctionne sans clé.');
     // The trusted HEAD and clean worktree were checked above. Restoration changes only
-    // this isolated candidate; its entire diff still needs fresh checks and GPT approval.
+    // this isolated candidate; its entire diff still needs fresh checks and independent model approval.
     const checkpoint = checkpointPath ? await restoreCheckpoint(repo, checkpointPath) : undefined;
     if (checkpoint) {
       plan = checkpoint.plan;
@@ -276,9 +290,9 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
         plan = await call('plan', { provider: 'openai', model: openai, effort: 'medium', instructions: `${RULES}\nTu es responsable du cadrage. Propose un plan concret et bref, les fichiers concernés et les critères vérifiables. Au maximum deux tours d’inspection : regroupe les lectures indépendantes dans chaque réponse. Le dernier tour est réservé au plan.`, prompt: `Mission : ${task}\nMode : ${mode}\n\n${shared}`, tools: readTools, onTool: createFileTools(repo, false), maxTurns: 3, maxOutputTokens: 4_000 });
       }
       save('plan.md', plan);
-      log(checkpoint ? 'Claude reprend le code déjà restauré et traite la revue précédente.' : mode === 'modifier' ? 'Claude réalise la mission dans la copie de travail.' : 'Claude examine le code en lecture seule.');
+      log(checkpoint ? `${writerName} reprend le code déjà restauré et traite la revue précédente.` : mode === 'modifier' ? `${writerName} réalise la mission dans la copie de travail.` : `${writerName} examine le code en lecture seule.`);
       const resume = checkpoint ? `REPRISE CIBLÉE : le code de la mission ${checkpoint.sourceRunId} est DÉJÀ présent dans la copie isolée. Ne réapplique pas le patch et ne recommence pas le plan. Lis uniquement les portions nécessaires puis corrige les problèmes concrets de la revue et de la mission. Chaque demande read_file doit couvrir au maximum 200 lignes inclusives. Fais des remplacements courts : ne remplace pas une longue fonction entière quand quelques fragments suffisent. Le checkpoint ne constitue aucune approbation ; les vérifications et la revue seront réexécutées.\nFichiers restaurés : ${checkpoint.changedFiles.join(', ')}\nRevue précédente :\n${checkpoint.review}\n\n` : '';
-      implementation = await call('implementation', { provider: 'anthropic', model: claude, effort: 'high', instructions: `${RULES}\n${mode === 'modifier' ? 'Tu réalises les modifications minimales utiles à la mission avec les outils fichiers. Regroupe les lectures indépendantes dans une même réponse, puis regroupe les remplacements prêts ; le contrôleur exécute toujours les outils séquentiellement. Relis les portions utiles et effectue les premières modifications dès que leur contexte est suffisant. Découpe les changements en remplacements ciblés par fonction, de taille raisonnable. Évite les blocs old_text/new_text massifs ; réutilise le contexte déjà lu sans multiplier les relectures. Ne réécris pas des fichiers entiers sans nécessité. Réserve le dernier tour au compte rendu des changements effectués.' : 'Tu réalises un audit concret en lecture seule. Regroupe les lectures indépendantes dans une même réponse. Décris les corrections prioritaires et leurs fichiers, sans prétendre les avoir appliquées.'}`, prompt: `${resume}Mission : ${task}\n\nPlan GPT :\n${plan}\n\n${shared}`, tools: mode === 'modifier' ? editTools : readTools, onTool: createFileTools(repo, mode === 'modifier'), maxTurns: checkpoint ? 6 : 14, maxOutputTokens: 16_000 });
+      implementation = await call('implementation', { ...writer, effort: 'high', instructions: `${RULES}\n${mode === 'modifier' ? 'Tu réalises les modifications minimales utiles à la mission avec les outils fichiers. Regroupe les lectures indépendantes dans une même réponse, puis regroupe les remplacements prêts ; le contrôleur exécute toujours les outils séquentiellement. Relis les portions utiles et effectue les premières modifications dès que leur contexte est suffisant. Découpe les changements en remplacements ciblés par fonction, de taille raisonnable. Évite les blocs old_text/new_text massifs ; réutilise le contexte déjà lu sans multiplier les relectures. Ne réécris pas des fichiers entiers sans nécessité. Réserve le dernier tour au compte rendu des changements effectués.' : 'Tu réalises un audit concret en lecture seule. Regroupe les lectures indépendantes dans une même réponse. Décris les corrections prioritaires et leurs fichiers, sans prétendre les avoir appliquées.'}`, prompt: `${resume}Mission : ${task}\n\nPlan GPT :\n${plan}\n\n${shared}`, tools: mode === 'modifier' ? editTools : readTools, onTool: createFileTools(repo, mode === 'modifier'), maxTurns: checkpoint ? 6 : 14, maxOutputTokens: 16_000 });
       save('implementation.md', implementation);
     }
     for (let round = 0; round <= (mode === 'modifier' ? repairs : 0); round++) {
@@ -294,15 +308,15 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
       changedFiles = validateCandidateChanges(repo);
       if (candidatePatch(repo) !== patch) throw new Error('La vérification a modifié les sources. Cette proposition doit être examinée avant toute application.');
       if (mode === 'diagnostic') { verdict = report.passed ? 'diagnostic_passed' : 'diagnostic_failed'; success = report.passed; break; }
-      log('GPT examine les changements, les contrôles et les captures.');
+      log(`${reviewerName} examine les changements, les contrôles et les captures.`);
       const visual = reviewImages(lastFolder, report, profile);
       const checkLogs = report.passed ? '' : clean(diagnostics(lastFolder), env);
-      const response = await call('review', { provider: 'openai', model: openai, effort: 'high', instructions: `${RULES}\nTu es le relecteur indépendant. Compare la mission au code, aux vrais résultats et aux images dans l’ordre indiqué. Un build réussi ne prouve pas la qualité visuelle. Ne demande des corrections que pour des problèmes concrets liés à la mission. Ne valide pas un contrôle en échec. Réponds EXCLUSIVEMENT par un objet JSON de cette forme : {"verdict":"approved" ou "changes_requested","summary":"constat en français","issues":[{"severity":"blocking" ou "major" ou "minor","path":"chemin ou page","detail":"problème précis et correction attendue"}]}.`, prompt: `Mission : ${task}\nMode : ${mode}\nPlan : ${plan}\nRéalisation/audit : ${implementation}\n\nDIFF COMPLET :\n${patch || '(aucune modification)'}\n\nCONTRÔLES :\n${JSON.stringify(report)}\n\nDIAGNOSTICS :\n${checkLogs}\n\nSeules les captures de cette liste sont jointes, dans cet ordre : ${JSON.stringify(visual.selected)}. Les autres captures du rapport ne sont pas jointes. Pour un audit, évalue l’état actuel.`, tools: [], onTool: async () => { throw new Error('Aucun outil dans cette étape.'); }, images: visual.images, maxTurns: 1, maxOutputTokens: 8_000 });
+      const response = await call('review', { ...reviewer, effort: 'high', instructions: `${RULES}\nTu es le relecteur indépendant. Compare la mission au code, aux vrais résultats et aux images dans l’ordre indiqué. Un build réussi ne prouve pas la qualité visuelle. Ne demande des corrections que pour des problèmes concrets liés à la mission. Ne valide pas un contrôle en échec. Réponds EXCLUSIVEMENT par un objet JSON de cette forme : {"verdict":"approved" ou "changes_requested","summary":"constat en français","issues":[{"severity":"blocking" ou "major" ou "minor","path":"chemin ou page","detail":"problème précis et correction attendue"}]}.`, prompt: `Mission : ${task}\nMode : ${mode}\nPlan : ${plan}\nRéalisation/audit : ${implementation}\n\nDIFF COMPLET :\n${patch || '(aucune modification)'}\n\nCONTRÔLES :\n${JSON.stringify(report)}\n\nDIAGNOSTICS :\n${checkLogs}\n\nSeules les captures de cette liste sont jointes, dans cet ordre : ${JSON.stringify(visual.selected)}. Les autres captures du rapport ne sont pas jointes. Pour un audit, évalue l’état actuel.`, tools: [], onTool: async () => { throw new Error('Aucun outil dans cette étape.'); }, images: visual.images, maxTurns: 1, maxOutputTokens: 8_000 });
       review = parseReview(response, report.passed);
       save(`review-${round}.json`, JSON.stringify(review, null, 2));
       if (review.verdict === 'approved' || mode !== 'modifier' || round === repairs) break;
-      log('Claude traite les corrections demandées, dans la limite restante.');
-      implementation += '\n\n' + await call('repair', { provider: 'anthropic', model: claude, effort: 'high', instructions: `${RULES}\nCorrige uniquement les problèmes concrets du rapport. Regroupe les lectures indépendantes puis les remplacements prêts dans une même réponse ; les outils restent exécutés séquentiellement. Découpe les changements en remplacements ciblés par fonction, de taille raisonnable. Évite les blocs old_text/new_text massifs ; réutilise le contexte déjà lu sans multiplier les relectures. Réserve le dernier tour au compte rendu. Le contrôleur réexécutera les vérifications.`, prompt: `Mission : ${task}\n\nRevue :\n${JSON.stringify(review)}\n\nContrôles :\n${JSON.stringify(report)}\n\nDiagnostics :\n${checkLogs}\n\nDiff actuel :\n${patch}`, tools: editTools, onTool: createFileTools(repo, true), maxTurns: 9, maxOutputTokens: 16_000 });
+      log(`${writerName} traite les corrections demandées, dans la limite restante.`);
+      implementation += '\n\n' + await call('repair', { ...writer, effort: 'high', instructions: `${RULES}\nCorrige uniquement les problèmes concrets du rapport. Regroupe les lectures indépendantes puis les remplacements prêts dans une même réponse ; les outils restent exécutés séquentiellement. Découpe les changements en remplacements ciblés par fonction, de taille raisonnable. Évite les blocs old_text/new_text massifs ; réutilise le contexte déjà lu sans multiplier les relectures. Réserve le dernier tour au compte rendu. Le contrôleur réexécutera les vérifications.`, prompt: `Mission : ${task}\n\nRevue :\n${JSON.stringify(review)}\n\nContrôles :\n${JSON.stringify(report)}\n\nDiagnostics :\n${checkLogs}\n\nDiff actuel :\n${patch}`, tools: editTools, onTool: createFileTools(repo, true), maxTurns: 9, maxOutputTokens: 16_000 });
       save('implementation.md', implementation);
     }
     if (mode === 'audit') { verdict = 'audited'; success = true; }
@@ -349,8 +363,9 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
       '# Maison Mestier — rapport de l’atelier', '', `**Mode :** ${mode}  `, `**Résultat :** ${verdict}  `, `**Base :** ${baseSha || 'indisponible'}`, '',
       '## Mission', '', clean(task, env) || 'Diagnostic de l’installation.', '',
       '## Connexions', '', `OpenAI : ${env.ATELIER_OPENAI_CONFIGURED === 'true' || Boolean(env.OPENAI_API_KEY) ? 'secret configuré' : 'secret à renseigner'}. Claude : ${env.ATELIER_ANTHROPIC_CONFIGURED === 'true' || Boolean(env.ANTHROPIC_API_KEY) ? 'secret configuré' : 'secret à renseigner'}. Le diagnostic n’appelle aucun modèle.`, '',
+      ...(mode !== 'diagnostic' ? ['## Rôles API', '', `Plan : GPT. Réalisation et correction : ${writerName}. Revue indépendante : ${reviewerName}.`, ''] : []),
       ...(errorMessage ? ['## Point bloquant', '', errorMessage, ''] : []),
-      ...(review ? ['## Revue GPT', '', review.summary, '', ...review.issues.map(i => `- **${i.severity}** — ${i.path} : ${i.detail}`), ''] : []),
+      ...(review ? [`## Revue ${reviewerName}`, '', review.summary, '', ...review.issues.map(i => `- **${i.severity}** — ${i.path} : ${i.detail}`), ''] : []),
       '## Contrôles exécutés', '', '| Résultat | Contrôle | Détail |', '|---|---|---|', checks, '',
       '## Modifications', '',
       ...(verdict === 'blocked' ? ['Aucune correction validée. Les modifications partielles récupérées sont destinées à la revue et ne peuvent pas être appliquées automatiquement.', ''] : []),

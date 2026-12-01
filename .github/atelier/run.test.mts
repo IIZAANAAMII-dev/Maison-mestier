@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync, chmodSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { execute, parseReview, parseRoutes, parseVerificationProfile, reviewImages, verifyDocker, type Verification } from './run.mts';
+import { execute, parseReview, parseRoutes, parseVerificationProfile, parseImplementer, reviewImages, verifyDocker, type Verification } from './run.mts';
 import { prepareStaticPreview } from './deploy.mts';
 import type { AgentRequest } from './providers.mts';
 
@@ -102,15 +102,30 @@ function checkpointFixture(f: ReturnType<typeof fixture>) {
   return { path, plan, review, baseSha, before };
 }
 
-test('la reprise restaure le candidat avant Claude, conserve la base et exige vérification puis nouvelle revue GPT', async t => {
+test('le rédacteur est une enum fermée, refusée avant création de résultats, restauration ou API', async t => {
+  assert.equal(parseImplementer(undefined), 'claude');
+  assert.equal(parseImplementer('claude'), 'claude');
+  assert.equal(parseImplementer('gpt'), 'gpt');
+  const f = fixture(t), checkpoint = checkpointFixture(f);
+  for (const invalid of ['', 'GPT', 'gpt\n', 'openai', '--env=SECRET']) {
+    assert.throws(() => parseImplementer(invalid), /IA chargée des modifications invalide/);
+    await assert.rejects(execute({ env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'modifier', ATELIER_CHECKPOINT: checkpoint.path, ATELIER_IMPLEMENTER: invalid },
+      agent: async () => assert.fail('Aucun appel API'), verify: async () => assert.fail('Aucune vérification') }), /IA chargée des modifications invalide/);
+    assert.equal(existsSync(f.output), false);
+    assert.equal(readFileSync(join(f.repo, 'app/page.tsx'), 'utf8'), checkpoint.before);
+  }
+});
+
+for (const implementer of [undefined, 'gpt'] as const) test(`la reprise conserve la base et exige vérification puis revue indépendante (${implementer ?? 'défaut'})`, async t => {
   const f = fixture(t);
   const checkpoint = checkpointFixture(f);
   const sequence: string[] = [];
   const result = await execute({
-    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'modifier', ATELIER_CHECKPOINT: checkpoint.path, ATELIER_TASK: 'Terminer le texte de la reprise', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude' },
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'modifier', ATELIER_IMPLEMENTER: implementer, ATELIER_CHECKPOINT: checkpoint.path, ATELIER_TASK: 'Terminer le texte de la reprise', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude' },
     agent: async request => {
-      if (request.provider === 'anthropic') {
-        sequence.push('claude');
+      if (request.tools.some(tool => tool.name === 'replace_text')) {
+        sequence.push('writer');
+        assert.equal(request.provider, implementer === 'gpt' ? 'openai' : 'anthropic');
         assert.match(readFileSync(join(f.repo, 'app/page.tsx'), 'utf8'), /Mestier.*À finir/);
         assert.match(request.prompt, /REPRISE CIBLÉE.*DÉJÀ présent/s);
         assert.ok(request.prompt.includes(checkpoint.review));
@@ -121,7 +136,9 @@ test('la reprise restaure le candidat avant Claude, conserve la base et exige v�
         await request.onTool('replace_text', { path: 'app/page.tsx', old_text: 'À finir', new_text: 'Vérifié' });
         return { text: 'Reprise terminée.', turns: 1 };
       }
-      sequence.push('gpt-review');
+      sequence.push('review');
+      assert.equal(request.provider, implementer === 'gpt' ? 'anthropic' : 'openai');
+      assert.deepEqual(request.tools, []);
       assert.ok(request.images);
       assert.equal(request.effort, 'high');
       assert.match(request.prompt, /DIFF COMPLET[\s\S]*Mestier[\s\S]*Vérifié/);
@@ -134,7 +151,7 @@ test('la reprise restaure le candidat avant Claude, conserve la base et exige v�
     },
   });
   assert.deepEqual(result, { success: true, verdict: 'approved' });
-  assert.deepEqual(sequence, ['claude', 'verify', 'gpt-review']);
+  assert.deepEqual(sequence, ['writer', 'verify', 'review']);
   const candidate = JSON.parse(readFileSync(join(f.output, 'candidate.json'), 'utf8'));
   assert.equal(candidate.baseSha, checkpoint.baseSha);
   assert.deepEqual(candidate.changedFiles, ['app/page.tsx']);
@@ -230,18 +247,28 @@ test('un candidat réellement vérifié produit un patch applicable', async t =>
   assert.match(readFileSync(join(f.output, 'candidate.patch'), 'utf8'), /\+export.*Mestier/);
 });
 
-test('efforts et sorties explicites du plan à la seconde revue, sans élargir les droits ni les budgets', async t => {
+for (const implementer of [undefined, 'claude', 'gpt'] as const) test(`efforts et rôles du plan à la seconde revue, droits et budgets conservés (${implementer ?? 'défaut'})`, async t => {
   const f = fixture(t);
-  const calls: Array<Pick<AgentRequest, 'provider' | 'effort' | 'maxOutputTokens' | 'maxTurns'> & { canEdit: boolean }> = [];
+  const calls: Array<Pick<AgentRequest, 'provider' | 'model' | 'effort' | 'maxOutputTokens' | 'maxTurns'> & { canEdit: boolean }> = [];
+  const writerProvider = implementer === 'gpt' ? 'openai' : 'anthropic';
+  const reviewerProvider = implementer === 'gpt' ? 'anthropic' : 'openai';
+  const writerModel = implementer === 'gpt' ? 'gpt-fixture' : 'claude-fixture';
+  const reviewerModel = implementer === 'gpt' ? 'claude-fixture' : 'gpt-fixture';
+  const expectedImages = [{ mimeType: 'image/png', data: Buffer.from('image fixture').toString('base64') }];
   let edits = 0;
   let reviews = 0;
   let verifications = 0;
   const result = await execute({
-    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'modifier', ATELIER_REPAIR_ROUNDS: '1', ATELIER_TASK: 'Renommer le titre en Maison Mestier', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude' },
-    verify: async () => { verifications++; return verification(); },
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'modifier', ATELIER_IMPLEMENTER: implementer, OPENAI_MODEL: 'gpt-fixture', ANTHROPIC_MODEL: 'claude-fixture', ATELIER_REPAIR_ROUNDS: '1', ATELIER_TASK: 'Renommer le titre en Maison Mestier', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude' },
+    verify: async (_repo, output) => {
+      verifications++;
+      mkdirSync(join(output, 'screenshots'), { recursive: true });
+      writeFileSync(join(output, 'screenshots/check.png'), 'image fixture');
+      return { ...verification(), screenshots: [{ path: 'screenshots/check.png', label: 'Résultat vérifié' }] };
+    },
     agent: async request => {
-      calls.push({ provider: request.provider, effort: request.effort, maxOutputTokens: request.maxOutputTokens, maxTurns: request.maxTurns, canEdit: request.tools.some(tool => tool.name === 'replace_text') });
-      if (request.provider === 'anthropic') {
+      calls.push({ provider: request.provider, model: request.model, effort: request.effort, maxOutputTokens: request.maxOutputTokens, maxTurns: request.maxTurns, canEdit: request.tools.some(tool => tool.name === 'replace_text') });
+      if (request.tools.some(tool => tool.name === 'replace_text')) {
         assert.match(request.instructions, /remplacements ciblés par fonction, de taille raisonnable/);
         assert.match(request.instructions, /sans multiplier les relectures/);
         await request.onTool('read_file', { path: 'app/page.tsx', start_line: 1, end_line: 2 });
@@ -250,6 +277,9 @@ test('efforts et sorties explicites du plan à la seconde revue, sans élargir l
         return { text: 'Titre modifié.', turns: 1 };
       }
       if (!request.images) return { text: 'Conserver le nom complet Maison Mestier.', turns: 1 };
+      assert.deepEqual(request.tools, []);
+      assert.deepEqual(request.images, expectedImages);
+      await assert.rejects(request.onTool('replace_text', {}), /Aucun outil/);
       reviews++;
       return { text: reviews === 1
         ? '{"verdict":"changes_requested","summary":"Le titre est incomplet.","issues":[{"severity":"major","path":"app/page.tsx","detail":"Utiliser le nom complet Maison Mestier."}]}'
@@ -258,12 +288,15 @@ test('efforts et sorties explicites du plan à la seconde revue, sans élargir l
   });
   assert.equal(result.verdict, 'approved');
   assert.equal(verifications, 2);
+  const report = readFileSync(join(f.output, 'report.md'), 'utf8');
+  assert.ok(report.includes(`## Revue ${implementer === 'gpt' ? 'Claude' : 'GPT'}`));
+  assert.ok(report.includes(`Réalisation et correction : ${implementer === 'gpt' ? 'GPT' : 'Claude'}`));
   assert.deepEqual(calls, [
-    { provider: 'openai', effort: 'medium', maxOutputTokens: 4_000, maxTurns: 3, canEdit: false },
-    { provider: 'anthropic', effort: 'high', maxOutputTokens: 16_000, maxTurns: 14, canEdit: true },
-    { provider: 'openai', effort: 'high', maxOutputTokens: 8_000, maxTurns: 1, canEdit: false },
-    { provider: 'anthropic', effort: 'high', maxOutputTokens: 16_000, maxTurns: 9, canEdit: true },
-    { provider: 'openai', effort: 'high', maxOutputTokens: 8_000, maxTurns: 1, canEdit: false },
+    { provider: 'openai', model: 'gpt-fixture', effort: 'medium', maxOutputTokens: 4_000, maxTurns: 3, canEdit: false },
+    { provider: writerProvider, model: writerModel, effort: 'high', maxOutputTokens: 16_000, maxTurns: 14, canEdit: true },
+    { provider: reviewerProvider, model: reviewerModel, effort: 'high', maxOutputTokens: 8_000, maxTurns: 1, canEdit: false },
+    { provider: writerProvider, model: writerModel, effort: 'high', maxOutputTokens: 16_000, maxTurns: 9, canEdit: true },
+    { provider: reviewerProvider, model: reviewerModel, effort: 'high', maxOutputTokens: 8_000, maxTurns: 1, canEdit: false },
   ]);
   const usage = JSON.parse(readFileSync(join(f.output, 'usage.json'), 'utf8'));
   assert.equal(usage.maxTokens, 120_000);
