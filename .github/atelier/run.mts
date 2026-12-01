@@ -339,6 +339,8 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
       '## Modifications', '',
       ...(verdict === 'blocked' ? ['Aucune correction validée. Les modifications partielles récupérées sont destinées à la revue et ne peuvent pas être appliquées automatiquement.', ''] : []),
       ...(changedFiles.length ? changedFiles.map(p => `- ${p}`) : [changesInspected ? 'Aucun fichier du site modifié dans la copie inspectée.' : 'L’état des fichiers n’a pas pu être confirmé.']), '',
+      '## Diff proposé', '', `SHA-256 du patch : ${createHash('sha256').update(clean(patch, env)).digest('hex')}`, '',
+      ...(patch ? ['<details><summary>Afficher le diff complet</summary>', '', '````diff', patch, '````', '', '</details>', ''] : ['Aucun diff.', '']),
       '## Activité', '', 'activity.jsonl consigne la phase, l’outil, sa cible et son résultat, sans contenu des fichiers ni raisonnement des modèles.', '',
       '## Consommation', '', `Générations API : ${usage.requests}. Tokens réels comptabilisés : ${usage.actualTokens}. Réservations non réconciliées : ${usage.reservedTokens}.`, '',
       'Le budget porte sur les tokens et le nombre d’appels. Le comptage comporte une marge ; ce n’est pas un plafond monétaire garanti. Les API et le stockage éventuel sont facturés selon les comptes concernés.', '',
