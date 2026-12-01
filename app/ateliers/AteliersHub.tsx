@@ -22,7 +22,6 @@ import { MQ, isRouteRunning, useMotion } from "../../lib/motion";
 import { Pill, TextLink, UiIcon } from "../../components/global/ui";
 import { Dessin } from "../../components/dessins/Dessin";
 import { PLAN_HUIT_ATELIERS } from "../../components/dessins/HuitAteliersUnInterlocuteur";
-import { planStable } from "../la-maison/plan-stable";
 import { Crumbs, Porte, useArrival } from "../_salles/Salle";
 import { atelierCopy } from "../_salles/text";
 import "./hub.css";
@@ -31,8 +30,8 @@ const ALL = atelierFamilies.flatMap(f => f.slugs);
 const HEADLINE: Record<string, string> = Object.fromEntries(ALL.map(slug => [slug, atelierCopy(slug).headline]));
 // The Intendance atelier’s own invitation (ateliers.json « cta »): the right sentence for « plusieurs ateliers ».
 const INVITATION = atelierCopy("intendance").cta;
-/** « Un interlocuteur unique » and the eight ateliers (HuitAteliersUnInterlocuteur), its labels rounded (plan-stable.ts). */
-const HUIT_ATELIERS = planStable(PLAN_HUIT_ATELIERS);
+/** « Un interlocuteur unique » and the eight ateliers (HuitAteliersUnInterlocuteur; the library rounds its labels itself). */
+const HUIT_ATELIERS = PLAN_HUIT_ATELIERS;
 
 export default function AteliersHub() {
   const root = useRef<HTMLElement>(null);

@@ -35,7 +35,7 @@ function plan(): PlanDessin {
   p.repere([m.large.c[0] + m.large.r * 0.7, m.large.c[1] - m.large.r * 0.7], [m.large.c[0] + 70, 30], "Épaisseur maximale", 6);
   return {
     id: "construction-m", w: 640, h: 470,
-    label: "La construction du monogramme : la ligne de tête et la ligne de base, les quatre traits de plume dans leur ordre, le cercle de l’épaisseur maximale, puis le contour du M.",
+    label: "La construction du monogramme : la ligne de tête et la ligne de base, les quatre traits de plume dans leur ordre, le cercle de l’épaisseur maximale, puis le contour du M.",
     traits: p.traits, legendes: p.legendes,
   };
 }

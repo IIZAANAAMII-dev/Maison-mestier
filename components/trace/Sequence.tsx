@@ -180,10 +180,6 @@ export default function Sequence() {
       <span className="seuil-anchor" id="montage" style={{ "--at": ANCHORS_RELEVE.montage } as CSSProperties} aria-hidden="true"/>
       <span className="seuil-hour" data-hour="nuit" style={hourAt(sv(72))} aria-hidden="true"/>
       <span className="seuil-hour" data-hour="jour" style={hourAt(sv(384))} aria-hidden="true"/>
-      {/* « Replier » (§9.11, §9.17: never an empty screen): while the photographed stand folds away into the first
-          card of the ateliers, its measured plan draws itself where it stood, on the porcelain page under the film's
-          window (in the flow, just above the ateliers' title: it leaves with the page as that title arrives) */}
-      <div className="seuil-plan"><PlanDuStand/></div>
       <div className="seuil-stage" data-chrome-ground="" data-ground="laque" suppressHydrationWarning>
         <div className="seuil-window" suppressHydrationWarning>
           {/* the graphite night of the survey (the études' night): one warm light from the upper left */}
@@ -241,6 +237,11 @@ export default function Sequence() {
             <img data-src={`${URL_BASE}/dock-l.webp`} alt="" width={1600} height={1066} decoding="async"/>
           </picture>}
         </div>
+
+        {/* « Replier » (§9.11, §9.17: never an empty screen): when « Faire vivre » has left, the stand's measured plan
+            draws itself in its place; as the photographed stand folds away into the first card of the ateliers, the
+            plan rides up with the page, just above the ateliers' title, and leaves as that title arrives */}
+        <div className="seuil-plan"><PlanDuStand/></div>
 
         {/* P0 · reading copy: never inside a clipped or scaled layer; one block at a time */}
         <div className="seuil-copy">

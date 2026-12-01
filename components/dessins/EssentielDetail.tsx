@@ -24,7 +24,7 @@ function plan(): PlanDessin {
   p.t(prof, "accent", 3, true);
   return {
     id: "essentiel-detail", w: 120, h: 120,
-    label: "Le dernier détail : l’angle du comptoir et son arrondi, agrandis.",
+    label: "Le dernier détail : l’angle du comptoir et son arrondi, agrandis.",
     traits: p.traits, legendes: p.legendes,
   };
 }

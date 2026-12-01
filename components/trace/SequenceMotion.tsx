@@ -4,9 +4,13 @@
 // the planes with explicit values (the depth engine's « pin » mode, done here because every value is choreographed),
 // the pointer drift (fine pointers, translation only, ≤ 4 px), « le souffle des plans », and « Le relevé »:
 //   hero (the rouge plates, the LCP) → the scan front: the photograph lifts into its points (« Le monde », WebGL) and the
-//   red room dims to the night → « Un projet, trois gestes. » → 01 Écouter (the survey of the hall) → the pass through
-//   the portique → 02 Donner forme (the drawing and its measured cotes) → the house fold raises the day → 03 Faire vivre
-//   (the built stand develops from its points, on the drawing's pixels) → from p .80 « Le stand tourne » and « Replier ».
+//   red room dims to the night → « Un projet, trois gestes. » → 01 Écouter (the survey of the hall) → the survey
+//   condenses, in place, onto the stand's edges → 02 Donner forme (the drawing and its measured cotes) → the house fold
+//   raises the day → 03 Faire vivre (the built stand develops from its points, on the drawing's pixels) → from p .80
+//   « Le stand tourne » and « Replier ».
+// The camera never makes a round trip (client review, §9.21 A): the world's camera is the hero's, still; the film's one
+// move is this stage's frame, a slow pull-back and slide from the full stage to the stand's place beside the copy, and
+// on into the first card of the ateliers. The stand's apparent size never grows (the scales below only step down).
 // The film plays in letterbox from the dissolve's end to « Faire vivre », then again while « Replier » folds it into
 // the ring (components/trace/passages: CinemaBars reads this stage's progress; the header's ground goes through its
 // arbiter, and the shortcut « Aller aux ateliers » moves to the bottom bar's credit line while the bars are in).
@@ -274,16 +278,17 @@ function film(section: HTMLElement): () => void {
     // « Un projet, trois gestes. »: the stand steps down and back under the title (text never on the subject)
     const titleBottom = tb.top - s.top + titleContentBottom();
     const bottomMax = floors ? H - 72 : H - 64;
-    const sT = Math.min(floors ? 0.92 : 0.88, (bottomMax - titleBottom - 24) / SB.h);
-    Atitle = placeStand(Math.max(0.5, sT), titleBottom + 24 + (floors ? 8 : 16));
+    // (§9.21 A: the three placements only ever step down in scale, sT ≥ sTop, sSv ≥ F: the stand never grows)
+    const sT = Math.max(0.5, Math.min(floors ? 0.92 : 0.88, (bottomMax - titleBottom - 24) / SB.h));
+    Atitle = placeStand(sT, titleBottom + 24 + (floors ? 8 : 16));
     // phones: « Écouter » lifts the stand into the top floor (the copy lives on the bottom floor, whose top edge is
     // set in the stylesheet: the stand's floor ends a little under it, inside the scrim's soft edge)
     const split = floors ? floorTop + H * 0.02 : H * 0.52;
     const band = { top: head + 20, bottom: split - 12 };
-    const sTop = Math.min(0.95, (band.bottom - band.top) / SB.h);
+    const sTop = Math.min(sT, 0.95, (band.bottom - band.top) / SB.h);
     Atop = placeStand(sTop, band.top + Math.max(0, (band.bottom - band.top - SB.h * sTop) / 2));
     // desktop: « Écouter » sets the stand right of the column, the hall's floor opening in front of it
-    const sSv = Math.min(0.92, ((W - copyRight - 48) * 0.92) / SB.w);
+    const sSv = Math.min(sT, 0.92, ((W - copyRight - 48) * 0.92) / SB.w);
     Asurvey = placeStand(sSv, H * 0.3, copyRight + (W - copyRight) * 0.5);
     // « Faire vivre »: the stand whole and clear of the copy. Desktop: beside the column, under the header, above the
     // shortcut. Two floors: the top floor, the copy below.
@@ -294,27 +299,33 @@ function film(section: HTMLElement): () => void {
       const x0 = col.right - s.left + Math.max(32, W * 0.03), x1 = W - Math.max(24, W * 0.04);
       region = { x: x0, y: head + 24, w: x1 - x0, h: H - 104 - head - 24 };
     }
-    F = placeIn(SBturn, region, floors ? 1.1 : 1.12);
+    F = placeIn(SBturn, region, floors ? sTop : sSv);
     annotsM.style.setProperty("--plate-w", String(W));
     annotsM.style.setProperty("--plate-h", String(H));
     measureDock();
     measurePlan();
   }
-  /** « Replier »: the plan sits in the page's flow just above the ateliers' head (thread, title, chapeau), which it
-   *  must never meet: its foot is written from the head's own place at the landing. `clearX` is the right edge of
-   *  what the window's leading edge must have passed before the ateliers' copy may rise (desktop). */
-  let clearX = 0;
+  /** « Replier »: the plan rides up with the page just above the ateliers' head (thread, title, chapeau), which it
+   *  must never meet: `planFoot` is its foot at the landing, from that head's own place. `clearX` is the right edge
+   *  of what the window's leading edge must have passed before the ateliers' copy may rise (desktop). `planSafe`:
+   *  under this line (the letterbox's top bar, the header) its labels have left. */
+  let clearX = 0, planFoot = 0, planH = 0, planSafe = 0;
   function measurePlan() {
     const gx = document.querySelector<HTMLElement>('[data-section="ateliers"]');
     const gHead = gx?.querySelector<HTMLElement>(".gx-head"), gStage = gx?.querySelector<HTMLElement>(".gx-stage");
     clearX = 0;
+    planFoot = H * 0.12;
     if (gHead && gStage && gHead.getClientRects().length) {
       const hb = gHead.getBoundingClientRect(), sb = gStage.getBoundingClientRect();
       // (the head's first line of text, not its box: the thread's own top)
       const first = gHead.firstElementChild?.getBoundingClientRect() ?? hb;
-      setVar(planBox, "--plan-foot", `${Math.round(first.top - sb.top - (floors ? 40 : Math.max(56, H * 0.08)))}px`);
+      planFoot = first.top - sb.top - (cardDock ? 40 : Math.max(56, H * 0.08));
       clearX = hb.right - sb.left + 24;
-    } else if (planBox) planBox.style.removeProperty("--plan-foot");
+    }
+    planH = planBox?.offsetHeight ?? 0;
+    // the letterbox's bar (cinema.css --cine-h) or the header, whichever comes lower
+    const bar = mobile || portrait ? Math.max(0.05 * H, 32) : Math.min(0.11 * H, Math.max(0.09 * H, (H - W / 2.2) / 2));
+    planSafe = Math.max(bar, head) + 8;
   }
   /** The title block's own content height (it is a centred box: the lines' bottom, not the box's). */
   function titleContentBottom() {
@@ -402,8 +413,7 @@ function film(section: HTMLElement): () => void {
       const done = () => { leaving = false; b.el.removeAttribute("data-on"); if (b.el === heroBox) { heroBox.setAttribute("data-away", ""); dirty = true; } cur = null; director(); };
       if (b.tl.progress() === 0) { done(); return; }
       b.tl.eventCallback("onReverseComplete", done);
-      // (the title and the gestures leave faster than they came: the stand, then the lens, are about to pass
-      // where their lines stood)
+      // (the title and the gestures leave faster than they came: the stand is about to pass where their lines stood)
       b.tl.timeScale(cur === "hero" ? 1.6 : 2.2).reverse();
     } else if (target) {
       cur = target;
@@ -418,7 +428,12 @@ function film(section: HTMLElement): () => void {
   /* ── State ──────────────────────────────────────────────────────────────────────────────────────── */
   let p = 0, dirty = true, landed = false, docking = false, cleared = false, groundForced: string | null = null, active = false;
   let lastChapter = -2, turnArmed = false;
+  // the plates' film: whether the front wiped the photograph into its drawing, or the drawing arrived late (a fade)
+  let wiped = false, lateTween: gsap.core.Tween | null = null;
+  const late = { v: 0 };
   let turnFrom: number = TURN[0];
+  /** the stand's scale on screen (the plate frame's): QA reads it, it must never grow from the title on (§9.21 A) */
+  let standScale = 1;
   let px = 0, py = 0, tpx = 0, tpy = 0;
   // « le souffle des plans » (§9.4): smoothed scroll positions of the far planes (P−3, P−2, P−1)
   const TAU = [160, 110, 60], CAP = [8, 6, 4];
@@ -430,16 +445,17 @@ function film(section: HTMLElement): () => void {
     return about(1 + 0.02 * t * half, W / 2, H / 2, 0, -36 * t * half);
   };
   /** The plate frame's place on the stage (the DOM planes and the world's projection share it): at rest for the hero
-   *  and the scan front; then the stand steps under the title; phones lift it into the top floor for « Écouter »;
-   *  during the pass it settles beside the copy (`F`), then a 1.5 % push. */
+   *  and the scan front; then the stand steps back under the title; phones lift it into the top floor for « Écouter »;
+   *  while the survey condenses it settles beside the copy (`F`). Under these placements runs the film's one move: a
+   *  slow pull-back of 3 % in all, from the title to « Faire vivre » (never a push: the scale only goes down). */
   const frameMap = (q: number): Affine => {
     let m = lerpAffine(IDENT, Atitle, glide(span(q, sv(86), sv(106))));
     // (only once the title has left: the stand never rises into its lines)
     m = lerpAffine(m, floors ? Atop : Asurvey, glide(span(q, sv(164), sv(182))));
     const tf = glide(span(q, SCORE.fit[0], SCORE.fit[1]));
     if (tf > 0) m = lerpAffine(m, F, tf);
-    const ps = span(q, SCORE.push[0], SCORE.push[1]);
-    if (ps > 0) { const c = applyRect(m, SBturn); m = compose(about(1 + 0.015 * ps, c.x + c.w / 2, c.y + c.h / 2), m); }
+    const pl = span(q, SCORE.pull[0], SCORE.pull[1]);
+    if (pl > 0) { const c = applyRect(m, SBturn); m = compose(about(1 - 0.03 * pl, c.x + c.w / 2, c.y + c.h / 2), m); }
     return m;
   };
   /** Keeps a full-bleed plate covering `box` (its frame never shows an edge). */
@@ -520,12 +536,18 @@ function film(section: HTMLElement): () => void {
     let mf = cover(fondMap(pre), R0, floors ? 1 : 3), ms = frameMap(pre);
     if (p > 0.88) {
       const C = coverInto(W, H, R);
-      const L = fitInto(seqReady && turnArmed ? SBend : SB, R, 0.08);
+      // (the stand lands whole in the card; on the way it is never larger than it was when the fold began)
+      const box = seqReady && turnArmed ? SBend : SB, fit = fitInto(box, R, 0.08), sL = Math.min(fit.s, ms.s);
+      const L: Affine = { s: sL, x: R.x + R.w / 2 - sL * (box.x + box.w / 2), y: R.y + R.h / 2 - sL * (box.y + box.h / 2) };
       mf = lerpAffine(compose(C, mf), L, lead);
-      ms = lerpAffine(compose(C, ms), L, lead);
+      // (the stand travels with the window but keeps its own scale until the card asks for less: its size only
+      // ever goes down, §9.21 A; the room behind it cover-fits the window as before)
+      const src = compose(C, ms), cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+      ms = lerpAffine({ s: ms.s, x: src.s * cx + src.x - ms.s * cx, y: src.s * cy + src.y - ms.s * cy }, L, lead);
     }
     plane.fond.style.transform = css(mf);
     plane.sujet.style.transform = css(ms);
+    standScale = ms.s;
     drift.fond.style.transform = dr(1, lag[0]);
     drift.sujet.style.transform = dr(3, lag[2]);
     if (p > 0.88 && dockRect) win_.style.clipPath = insetFromRect({ left: R.x, top: R.y, width: R.w, height: R.h }, g * radiusL(), W, H);
@@ -562,15 +584,22 @@ function film(section: HTMLElement): () => void {
       op(sujet.rouge, ws.front < 1 ? 1 : 0);
       op(sujet.traitNuit, 0); op(sujet.trait, 0);
     } else {
-      // plates: the photograph stays through « Écouter »; the pass wipes it into the drawing (ivory on the night)
-      const pass = span(pre, sv(244), sv(268));
-      const traitOn = has("trait-nuit") && pass > 0;
-      flag(sujet.rouge, "data-front", traitOn && pass < 1);
-      flag(sujet.traitNuit, "data-front-in", traitOn && pass < 1);
-      if (traitOn && pass < 1) { const t = `${frontT(o, pass).toFixed(3)}%`; setVar(sujet.rouge, "--front", t); setVar(sujet.traitNuit, "--front", t); }
-      op(sujet.rouge, traitOn && pass >= 1 ? 0 : 1);
+      // plates: the scan front itself wipes the photograph into its drawing, ivory on the night, while the room
+      // dims (the same line, the same moment as the world's points): the room-lit photograph never stands on the
+      // graphite, and nothing changes scale (§9.21 A). The drawing is a sketch through « Écouter », whole for
+      // « Donner forme ». A drawing that arrives late (after the front) comes in by a short fade, never a pop.
+      const traitOn = has("trait-nuit") && ws.front > 0;
+      if (traitOn && ws.front >= 1 && !wiped && late.v === 0 && !lateTween) lateTween = gsap.to(late, { v: 1, duration: 0.5, ease: "mm-ui", onUpdate: () => { dirty = true; } });
+      if (traitOn && ws.front < 1) { wiped = true; late.v = 1; }
+      if (ws.front <= 0) { wiped = false; if (!lateTween) late.v = 0; }
+      const wiping = traitOn && ws.front < 1;
+      flag(sujet.rouge, "data-front", wiping);
+      flag(sujet.traitNuit, "data-front-in", wiping);
+      if (wiping) { const t = `${frontT(o, ws.front).toFixed(3)}%`; setVar(sujet.rouge, "--front", t); setVar(sujet.traitNuit, "--front", t); }
+      op(sujet.rouge, traitOn ? (ws.front >= 1 ? 1 - late.v : 1) : 1);
+      const sketch = 1 - 0.38 * win(pre, [sv(150), sv(176), sv(236), sv(262)]);
       const linesO = u.lines;
-      op(sujet.traitNuit, traitOn ? linesO : 0);
+      op(sujet.traitNuit, traitOn ? linesO * sketch * (ws.front >= 1 ? late.v : 1) : 0);
       // ink where the day has risen: the same fold, in the sujet frame's own px
       const inkOn = has("trait") && r > 0 && traitOn;
       op(sujet.trait, inkOn ? linesO : 0);
@@ -590,7 +619,9 @@ function film(section: HTMLElement): () => void {
     const turning = seqReady && turnArmed && !!seq;
     const c = turning ? span(p, TURN[0], TURN[0] + 0.012) : 0;
     if (sujet.bati) {
-      op(sujet.bati, b > 0 ? 1 - c : 0);
+      // (the plate stays whole under the first frame while it comes in: two half-transparent pictures of the same
+      // stand let the room through, and the stand went pale mid-way)
+      op(sujet.bati, b > 0 && c < 1 ? 1 : 0);
       flag(sujet.bati, "data-wipe", b > 0 && b < 1);
       if (b > 0 && b < 1) setVar(sujet.bati, "--edge", mix(bottomE, topE, b).toFixed(4));
     }
@@ -695,10 +726,22 @@ function film(section: HTMLElement): () => void {
     // ── « Replier »: the plan of the stand draws itself on the page the window uncovers (never an empty screen), in
     // its pen order: its first strokes as the window's edge passes, its labels once the edge has gone (a mask line
     // never slices a word). It leaves with the page, under the top bar, and is gone before the landing.
-    if (planBox) {
-      const onP = p > REPLI.from && p < REPLI.planOut[1];
-      op(planBox, onP ? 1 - span(p, REPLI.planOut[0], REPLI.planOut[1]) : 0);
-      if (onP) planPilote.current?.progression(span(p, REPLI.plan[0], REPLI.plan[1]));
+    if (planBox && planH) {
+      // (desktop: drawn where the copy stood, still until the fold begins; then it rides the page, like the ateliers'
+      // head under it. Phones: the same ride, shown above the window's top edge only)
+      const draw = cardDock ? REPLI.planM : REPLI.plan, t0 = cardDock ? REPLI.from : REPLI.planIn[0];
+      const onP = p > t0 && p < REPLI.planOut[1];
+      const top = (1 - Math.max(p, REPLI.from)) * travel() + planFoot - planH;
+      // (under the letterbox its lines slide under the top bar; without the bars, the plate film on a weak device,
+      // it has faded before it would pass under the header)
+      const clearOfHeader = cinemaLevel() > 0.6 ? 1 : span(top, planSafe - 8, planSafe + 48);
+      op(planBox, onP ? (cardDock ? 1 : span(p, REPLI.planIn[0], REPLI.planIn[1])) * (1 - span(p, REPLI.planOut[0], REPLI.planOut[1])) * clearOfHeader : 0);
+      if (onP) {
+        planBox.style.transform = `translate3d(0, ${top.toFixed(1)}px, 0)`;
+        planBox.style.clipPath = cardDock && p > REPLI.from ? `inset(0 0 ${Math.max(0, top + planH - R.y).toFixed(1)}px 0)` : "";
+        flag(planBox, "data-nu", top < planSafe + 40);
+        planPilote.current?.progression(span(p, draw[0], draw[1]));
+      }
     }
 
     // ── The dock: the real window takes over on the landing frame (same rect, same picture)
@@ -824,7 +867,7 @@ function film(section: HTMLElement): () => void {
         window.scrollTo(0, st.start + x * (st.end - st.start)); ScrollTrigger.update(); p = x;
         smooth.fill(window.scrollY); lag.fill(0); dirty = true; render();
       },
-      state: () => ({ p, ready: [...ready], seqReady, dockRect, landed, turn: !!seq, F, floors, world: worldOn(), armed, releve: releve?.state() ?? null, monde: document.documentElement.getAttribute("data-monde"), cur, target }),
+      state: () => ({ p, ready: [...ready], seqReady, dockRect, landed, turn: !!seq, F, floors, world: worldOn(), armed, releve: releve?.state() ?? null, monde: document.documentElement.getAttribute("data-monde"), cur, target, scale: standScale }),
     };
     wnd.__releve = {
       still: async (kind: "points" | "traits", w: number, h: number) => { if (!releve) return null; const c = await releve.still(kind, w, h); dirty = true; return c.toDataURL("image/png"); },
@@ -845,6 +888,7 @@ function film(section: HTMLElement): () => void {
     gsap.ticker.remove(tick);
     mq.portrait.removeEventListener("change", onPortrait);
     mq.floors.removeEventListener("change", onFloors);
+    lateTween?.kill();
     Object.values(blocks).forEach(b => b.tl.kill());
     splits.forEach(s => s.revert());
     gsap.set([heroBox, cue, titleBox, ...steps], { clearProps: "opacity,transform,visibility" });
@@ -856,7 +900,8 @@ function film(section: HTMLElement): () => void {
     stage.removeAttribute("data-landed");
     section.removeAttribute("data-world");
     if (groundForced) headerGround("seuil", null);
-    for (const el of [plane.fond, plane.sujet, plane.mast, plane.avant, drift.fond, drift.sujet, drift.mast, drift.avant]) if (el) el.style.transform = "";
+    for (const el of [plane.fond, plane.sujet, plane.mast, plane.avant, drift.fond, drift.sujet, drift.mast, drift.avant, planBox]) if (el) el.style.transform = "";
+    if (planBox) { planBox.style.clipPath = ""; planBox.removeAttribute("data-nu"); }
     win_.style.clipPath = "";
     delete wnd.__seuil; delete wnd.__releve;
   };

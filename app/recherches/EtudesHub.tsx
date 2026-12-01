@@ -105,7 +105,7 @@ export default function EtudesHub() {
       </ol>
 
       <div className="salle-grid eh-honest-wrap">
-        <ul ref={croquis} className="eh-croquis" role="list">
+        <ul ref={croquis} className="eh-croquis" role="list" data-dessin-set="">
           {ORDER.map((slug, i) => {
             const Croquis = DESSINS_ETUDES[slug];
             const s = studies.find(x => x.slug === slug)!;

@@ -36,7 +36,7 @@ function plan(): PlanDessin {
   p.l(C[2][0] + 6, y + 12, "Un chef de projet sur place", 5, "start", "haut");
   return {
     id: "atelier-intendance", w: 600, h: 400,
-    label: "Le parcours d’un stand : la fabrication à l’atelier, le transport, le montage sur le salon, puis l’ouverture ; un chef de projet est sur place dès le montage.",
+    label: "Le parcours d’un stand : la fabrication à l’atelier, le transport, le montage sur le salon, puis l’ouverture ; un chef de projet est sur place dès le montage.",
     traits: p.traits, legendes: p.legendes,
   };
 }

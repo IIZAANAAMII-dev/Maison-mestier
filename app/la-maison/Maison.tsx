@@ -48,7 +48,6 @@ import { EssentielDirection } from "../../components/dessins/EssentielDirection"
 import { EssentielDetail } from "../../components/dessins/EssentielDetail";
 import { Dessin } from "../../components/dessins/Dessin";
 import { PLAN_HUIT_ATELIERS } from "../../components/dessins/HuitAteliersUnInterlocuteur";
-import { planStable } from "./plan-stable";
 import { Pill, TextLink, UiIcon } from "../../components/global/ui";
 import { Crumbs, useArrival, useLines, useStickyFade } from "../_salles/Salle";
 import { NNBSP, atelierCopy } from "../_salles/text";
@@ -117,8 +116,8 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 /** The gestures’ and the essentials’ signs, in order (the library’s DESSINS_GESTES and DESSINS_ESSENTIELS). */
 const SIGNES_GESTES: ComponentType<DessinProps>[] = [GesteEcouter, GesteDonnerForme, GesteFaireVivre];
 const SIGNES_ESSENTIELS: ComponentType<DessinProps>[] = [EssentielInterlocuteur, EssentielDirection, EssentielDetail];
-/** « Un interlocuteur unique » and the eight ateliers (HuitAteliersUnInterlocuteur), its labels rounded (plan-stable.ts). */
-const HUIT_ATELIERS = planStable(PLAN_HUIT_ATELIERS);
+/** « Un interlocuteur unique » and the eight ateliers (HuitAteliersUnInterlocuteur; the library rounds its labels itself). */
+const HUIT_ATELIERS = PLAN_HUIT_ATELIERS;
 type Pilotes = MutableRefObject<Pilote | null>[];
 
 /**
@@ -567,7 +566,7 @@ export default function Maison() {
             <h2 className="t-statement lm-ess__title" id="maison-ess" data-lines="">Nos essentiels.</h2>
           </header>
           <p className="t-lead lm-ess__lead" data-reveal="rise">Ce que comprend chaque projet, quel que soit l’atelier.</p>
-          <ol className="lm-ess__list" role="list">
+          <ol className="lm-ess__list" role="list" data-dessin-set="">
             {ESSENTIELS.map((text, i) => <li key={i} className="lm-ess__item">
               <span className="lm-ess__signe" aria-hidden="true">
                 {(() => { const Signe = SIGNES_ESSENTIELS[i]; return <Signe size="100%" tone="ivory" decorative progress={0} pilote={pEssentiels[i]} />; })()}

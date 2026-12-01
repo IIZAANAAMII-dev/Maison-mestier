@@ -14,8 +14,9 @@
 //     of the portique in the Maison's red, and a bloom BY CONSTRUCTION: one point in five (one in ten on phones)
 //     also draws a wide, faint, additive halo (one more draw call, no post-process, off at quality level 1). At
 //     rest the wave still lives in the points: a slow ring of light leaves the stand and crosses them, a few sparkle;
-//   · the pass through the portique: points stream past the lens at bokeh size (≤ 48 px, alpha ≤ .35, ≤ .2 behind
-//     the copy), out onto the drawing;
+//   · NO pass through the portique any more (client review, §9.21 A): the camera is the hero's and never moves (no
+//     dive, no round trip, the points and the drawing register with the plates at every p); « Écouter » → « Donner
+//     forme » happens in place, the survey's points travelling onto the edges; no sprite is larger than 6 css px;
 //   · the drawing: one 1.25 px line per silhouette with round caps, hidden lines dashed 6/4 at 18 %, detail ≤ 30 %,
 //     and the lines turn ink exactly where the house fold has brought the day (per pixel);
 //   · « Faire vivre »: the built stand develops from its points (the same reveal, §9.17): ahead of the plate's rising
@@ -91,32 +92,14 @@ type PKey = { at: number; d: number; az: number; el: number; fov: number; sx: nu
 type WKey = { at: number; eye: V3; target: V3; fov: number; sx: number; sy: number; lv: number; hold?: boolean };
 type Key = PKey | WKey;
 const H0 = { d: 1, az: 0, el: 0, fov: 1, sx: 0, sy: 0, lv: 1 };
+// §9.21 A (client review): the camera never makes a round trip. The world's camera is the hero's own, from the first
+// frame to the last: the survey, the drawing and the built photograph are one view of one stand, registered with the
+// plates at every p. The film's one move is the frame's slow pull-back and slide (SequenceMotion `frameMap`); depth
+// comes from the planes' parallax and the pointer's drift, never from a dive. (The key machinery stays: a future
+// move must be one-way and end on the hero's camera before the day rises, or the plates no longer register.)
 const KEYS: Record<ReleveOrientation, Key[]> = {
-  l: [
-    { at: 0, ...H0, hold: true }, { at: 52, ...H0, hold: true },
-    { at: 104, d: 0.985, az: 2.4, el: 0.9, fov: 1, sx: 0, sy: 0, lv: 1 },
-    { at: 158, d: 0.962, az: 3.2, el: 1.2, fov: 1, sx: 0, sy: 0, lv: 1 },
-    { at: 198, d: 1.2, az: 6, el: 5, fov: 1.04, sx: 0, sy: 0, lv: 0.72 },
-    { at: 236, d: 1.3, az: 8, el: 7, fov: 1.06, sx: 0, sy: 0, lv: 0.62 },
-    { at: 252, eye: [1.2, 2.05, 5.4], target: [-0.7, 2.0, -1.95], fov: 27, sx: 0, sy: 0, lv: 1 },
-    // (a breath on the M of the wall, in bokeh: the lens arrives and leaves gently, so the way out is no whip)
-    { at: 262, eye: [-0.32, 2.28, 0.3], target: [-0.95, 2.1, -1.95], fov: 31, sx: 0, sy: 0, lv: 1, hold: true },
-    { at: 284, d: 1.1, az: -3, el: 1.5, fov: 1, sx: 0, sy: 0, lv: 1 },
-    { at: 330, d: 1.03, az: -1, el: 0.5, fov: 1, sx: 0, sy: 0, lv: 1 },
-    { at: 362, ...H0, hold: true }, { at: 600, ...H0, hold: true },
-  ],
-  p: [
-    { at: 0, ...H0, hold: true }, { at: 52, ...H0, hold: true },
-    { at: 104, d: 0.99, az: 2, el: 0.5, fov: 1, sx: 0, sy: 0, lv: 1 },
-    { at: 158, d: 0.975, az: 2.6, el: 0.8, fov: 1, sx: 0, sy: 0, lv: 1 },
-    { at: 198, d: 1.14, az: 5, el: 3, fov: 1.02, sx: 0, sy: 0, lv: 0.8 },
-    { at: 236, d: 1.24, az: 7, el: 4.5, fov: 1.04, sx: 0, sy: 0, lv: 0.72 },
-    { at: 252, eye: [1.0, 2.1, 5.8], target: [-0.7, 1.9, -1.95], fov: 44, sx: 0, sy: 0, lv: 1 },
-    { at: 262, eye: [-0.32, 2.28, 0.3], target: [-0.9, 2.1, -1.95], fov: 50, sx: 0, sy: 0, lv: 1, hold: true },
-    { at: 284, d: 1.08, az: -3, el: 1, fov: 1, sx: 0, sy: 0, lv: 1 },
-    { at: 330, d: 1.02, az: -1, el: 0.3, fov: 1, sx: 0, sy: 0, lv: 1 },
-    { at: 362, ...H0, hold: true }, { at: 600, ...H0, hold: true },
-  ],
+  l: [{ at: 0, ...H0, hold: true }, { at: 600, ...H0, hold: true }],
+  p: [{ at: 0, ...H0, hold: true }, { at: 600, ...H0, hold: true }],
 };
 type Resolved = { at: number; v: number[]; hold: boolean }; // eye xyz, target xyz, fov, sx, sy, lv
 function resolveKeys(o: ReleveOrientation): Resolved[] {
@@ -267,7 +250,9 @@ void main() {
 #ifdef HALL
   // floor .5, aisles .85, the plot (drawn in the one red), columns
   bool plot = aPart > 1.5 && aPart < 2.5;
-  float base = aPart < .5 ? .62 : aPart < 1.5 ? .86 : plot ? 1. : .66;
+  // (seen from the hero's own camera the floor is grazed: its plots and aisles are drawn a little stronger, so the
+  // hall still reads as a place around the stand)
+  float base = aPart < .5 ? .7 : aPart < 1.5 ? 1. : plot ? 1. : .8;
   float rad = length((p.xz - uScanC.xz) * vec2(1., 1.15));
   float fade = 1. - smoothstep(14., 26., rad);
   // found by the wave: each point appears as the front reaches it, brighter (× 1.6) and larger (× 1.3) while it
@@ -279,7 +264,7 @@ void main() {
   a *= 1. + .7 * ring;
   col = mix(col, mix(WARM, SIGNAL, warmTo * .5), min(.5 * ring, 1.));
   if (plot) { float drawn = step(aT, uPlot); a = uHall * drawn * .9; col = SIGNAL; }
-  size = uPx * (aPart < .5 ? 1.15 : aPart < 2.5 ? 1.2 : .95) * (1. + .3 * band + .2 * ring);
+  size = uPx * (aPart < .5 ? 1.2 : aPart < 1.5 ? 1.5 : plot ? 1.6 : 1.1) * (1. + .3 * band + .2 * ring);
   wv = plot ? 0. : max(band, ring);
 #endif
 #ifdef COND
@@ -295,9 +280,14 @@ void main() {
   vec4 clip = projectionMatrix * mv;
   clip.xy += uDrift * clamp(uRef / dist, .5, 1.6) * clip.w;
   gl_Position = clip;
-  // round sprites, smaller and dimmer with depth; at the lens (the pass) they open into bokeh, capped at 48 css px
+  // round sprites, smaller and dimmer with depth, never larger than 6 css px (§9.21 A: no bokeh, nothing streams
+  // past the lens); only the hologram's halo is wider, and it is a faint glow, not a sprite one reads
   float css = size * uDense * clamp(uRef / max(dist, 1e-3), .5, uHi) * (.82 + .36 * r2);
-  css = min(css, 48.);
+#ifdef HALO
+  css = min(css, 18.);
+#else
+  css = min(css, 6.);
+#endif
   gl_PointSize = max(css * uMondeDpr, 1.);
   float big = smoothstep(5., 18., css);
   a *= mix(mondeDim(dist, uRef), 1., big);
@@ -308,6 +298,10 @@ void main() {
   float inCopy = 1. - smoothstep(uCopyX - 48., uCopyX + 72., sx);
   a = min(a, mix(1., mix(1., .2, big), inCopy));
   a *= mix(1., .42, inCopy * smoothstep(2.6, 7., css));
+#ifdef HALL
+  // the hall's floor thins out under the copy column: the text is read on the night, not on a field of dots
+  a *= 1. - .82 * inCopy;
+#endif
 #ifdef STAND
   // the wall's frame is surveyed densely: seen from inside the stand it must stay a dotted edge, never a white bar
   if (aPart > 6.5 && aPart < 7.5) a *= mix(1., .4, smoothstep(3.2, 9., css));
@@ -659,9 +653,8 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     U.uFront.value = frontS(o, u.front <= 0 ? -0.2 : u.front);
     U.uScanCol.value = glide(u.scanCol);
     U.uRed.value = u.portiqueRed;
-    const condAway = span(inp.p, sv(256), sv(300));
-    // the pass: the survey thins as it streams past the lens (bokeh, never a wall of dots)
-    U.uStandA.value = (1 - condAway) * (1 - 0.4 * Math.sin(Math.PI * u.pass));
+    // the survey's cloud gives way as its points arrive on the edges (in place: nothing streams past the lens)
+    U.uStandA.value = 1 - u.standOut;
     U.uGhost.value = u.ghost;
     U.uXray.value = 0.3 + 0.25 * u.ghost;
     U.uScanD.value = G.scanRange[0] + (G.scanRange[1] - G.scanRange[0]) * u.scan;
@@ -672,15 +665,14 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     U.uShimmer.value = u.shimmer;
     // the hologram at rest: the ring of light and the sparkle (only while the survey is a survey), and its bloom
     U.uRip.value = u.shimmer * glide(u.scanCol);
-    U.uHalo.value = haloOn ? u.halo * (1 - 0.6 * Math.sin(Math.PI * u.pass)) : 0;
+    U.uHalo.value = haloOn ? u.halo : 0;
     // « Faire vivre »: the built plate's rising edge, in plate fraction (the DOM mask's own edge), and the points'
     // presence ahead of it (in with the first centimetres, gone as the stand stands whole)
     const bE = glide(u.build);
     U.uBuildE.value = (geo.standBox[3] / geo.frame[1] + 0.06) + ((geo.standBox[1] / geo.frame[1] - 0.06) - (geo.standBox[3] / geo.frame[1] + 0.06)) * bE;
     U.uBuildA.value = u.build > 0 && u.build < 1 ? Math.min(1, u.build / 0.05, (1 - u.build) / 0.08) : 0;
     U.uHolo.value = Math.max(u.shimmer, u.band, U.uBuildA.value);
-    // the pass: sprites may open to bokeh size near the lens
-    U.uHi.value = 1.6 + 30 * Math.sin(Math.PI * u.pass);
+    U.uHi.value = 1.6;
     U.uRes.value.set(W, H);
     U.uCopyX.value = inp.copyRight;
     U.uTopY.value = inp.topFade;

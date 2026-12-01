@@ -12,7 +12,7 @@ function plan(): PlanDessin {
   p.t(ligne([80, 62], [80, 110]), "accent", 1, true);
   return {
     id: "geste-ecouter", w: 160, h: 120,
-    label: "Écouter : deux voix se rejoignent et repartent en une seule ligne.",
+    label: "Écouter : deux voix se rejoignent et repartent en une seule ligne.",
     traits: p.traits, legendes: p.legendes,
   };
 }

@@ -59,8 +59,11 @@ The full list (passage, technique, scroll length, eases, reduced motion) is kept
 
 1. Intro → hero: unchanged (the M's pen opens the door).
 2. Hero → « Le relevé »: the scan front lifts the photograph into its points; lights down; the bars come in.
-3. « Écouter » → « Donner forme » → « Faire vivre »: one camera; the wave lives in the points (no bar); the pass
-   through the portique; the fold raises the day; the stand develops from its points.
+3. « Écouter » → « Donner forme » → « Faire vivre »: the camera never makes a round trip (client review, §9.21 A):
+   the world's camera is the hero's, still, and the one move is the frame's slow pull-back and slide to the stand's
+   place beside the copy (its apparent size only goes down, on into the first card of the ateliers). There is no dive
+   into the stand: the survey condenses in place onto the edges and becomes the drawing; the wave lives in the points
+   (no bar); the fold raises the day; the stand develops from its points.
 4. « Replier » → the ring: the film's window folds into the first card, which bends onto the ring. Beside the
    leaving stand its measured plan (the house drawing `StandEnPlan`, ink) draws itself on the porcelain page the
    window uncovers, then leaves with the page as « Huit ateliers. » arrives: the frame always has a subject.

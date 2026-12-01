@@ -79,6 +79,11 @@ Since the client's review of §9.17 (the cinematographer pass):
 
 - **No scanning bar.** The scanner's mesh is gone. The pass of « Écouter » is a wave in the points themselves (a front about 3 m deep): they brighten (× 1.6), swell (× 1.3) and warm toward ivory and, for a few, Maison red, then settle; a soft glow trails behind (≤ 12 %). The point fragment shader adds a faint interlace (2 px in 4, ≤ 4 %) and a hint of chromatic offset at each sprite's rim, driven by `uHolo`.
 - **« Faire vivre » develops from its points.** `releve.setBuildPlate(img)` gives the built photograph (the « bati » sujet plate); while the plate's edge rises (`buildAt`), the stand's points reappear just ahead of it in that photograph's colours (`uBuildE`, the DOM mask's own edge in plate fraction; `uBuildA`), the wave living in them. The plate fallback keeps its soft rising edge.
+- **No dive, no round trip (client review, §9.21 A).** The camera keys are the hero's camera from p 0 to 1: the
+  « pass through the portique » and its bokeh are gone, no sprite is larger than 6 css px, and the survey, the
+  drawing and the plates register at every p. The film's one move is the frame's (`SequenceMotion.tsx` `frameMap`):
+  three placements whose scales only step down, under a slow 3 % pull-back. « Écouter » → « Donner forme » happens
+  in place (`cond`, `standOut`, `draw` in `score.ts`). The gallery still reads `monde.shot` to start its ring.
 - **The hologram glows (finishing pass).** The survey's points are lit rather than shaded (a warm-white core), the
   portique's lacquer keeps the Maison's red until the points condense, and the bloom is made by construction: one
   point in five (one in ten on phones) is drawn once more as a wide, faint, additive halo (`#define HALO`, one more

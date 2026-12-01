@@ -21,7 +21,7 @@ function plan(): PlanDessin {
   });
   return {
     id: "cahier-cgv", w: 260, h: 204, petit: 0.8,
-    label: "Les étapes d’un projet dans les conditions générales : devis et commande, conception et validations, stands, événements et montage, délais.",
+    label: "Les étapes d’un projet dans les conditions générales : devis et commande, conception et validations, stands, événements et montage, délais.",
     traits: p.traits, legendes: p.legendes,
   };
 }

@@ -46,7 +46,7 @@ function plan(): PlanDessin {
   p.l(x0, 312, "Réseaux sociaux", 5, "start", "haut");
   return {
     id: "atelier-visibilite", w: 600, h: 340,
-    label: "Visibilité : une page de résultats de recherche, le premier résultat marqué d’un trait, et une grille de publications sur les réseaux sociaux.",
+    label: "Visibilité : une page de résultats de recherche, le premier résultat marqué d’un trait, et une grille de publications sur les réseaux sociaux.",
     traits: p.traits, legendes: p.legendes,
   };
 }

@@ -52,7 +52,7 @@ function plan(): PlanDessin {
   p.repere([302, 64], [270, 22], "Laiton", 5);
   return {
     id: "etude-empreinte", w: RELEVE.w, h: RELEVE.h,
-    label: "Croquis de L’empreinte relevé sur la photographie : le monogramme gaufré sur le papier, tracé dans l’ordre de la plume, et la matrice de laiton qui porte le même signe en relief.",
+    label: "Croquis de L’empreinte relevé sur la photographie : le monogramme gaufré sur le papier, tracé dans l’ordre de la plume, et la matrice de laiton qui porte le même signe en relief.",
     traits: p.traits, legendes: p.legendes,
   };
 }

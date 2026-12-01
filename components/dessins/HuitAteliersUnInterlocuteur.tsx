@@ -63,7 +63,7 @@ function plan(): PlanDessin {
   const noms = ordre.map(s => atelierPlate[s]?.name ?? s).join(", ");
   return {
     id: "huit-ateliers", w: 600, h: 400, petit: 0.8,
-    label: `Un interlocuteur unique au centre, relié aux huit ateliers : ${noms}.`,
+    label: `Un interlocuteur unique au centre, relié aux huit ateliers : ${noms}.`,
     traits: p.traits, legendes: p.legendes,
   };
 }

@@ -232,17 +232,22 @@ export function repere(at: Pt, to: Pt, texte: string, o: number): { trait: Trait
   return { trait: { d, k: "cote", o, l: true }, legende };
 }
 
+const r2l = (v: number) => { const r = Math.round(v * 100) / 100; return Object.is(r, -0) ? 0 : r; };
+const stable = (g: Legende): Legende => ({ ...g, x: r2l(g.x), y: r2l(g.y), ...(g.rot ? { rot: r2l(g.rot) } : {}) });
+
 /** Collects strokes and labels while a drawing is built. */
 export class Planche {
   traits: Trait[] = [];
   legendes: Legende[] = [];
   t(d: string, k: Trait["k"], o: number, r?: boolean) { if (d) this.traits.push(r ? { d, k, o, r } : { d, k, o }); return this; }
+  /** A label. Its place is rounded to .01 unit like every label of the library (stable markup: a place computed with
+      sin/cos differs in its last digit between the server and the browser, which React reports at hydration). */
   l(x: number, y: number, t: string, o: number, a?: Legende["a"], v?: Legende["v"], rot?: number) {
-    const g: Legende = { x, y, t, o };
-    if (a) g.a = a; if (v) g.v = v; if (rot) g.rot = rot;
+    const g: Legende = { x: r2l(x), y: r2l(y), t, o };
+    if (a) g.a = a; if (v) g.v = v; if (rot) g.rot = r2l(rot);
     this.legendes.push(g);
     return this;
   }
-  mesure(...args: Parameters<typeof mesure>) { const m = mesure(...args); this.traits.push(m.trait); this.legendes.push(m.legende); return this; }
-  repere(...args: Parameters<typeof repere>) { const m = repere(...args); this.traits.push(m.trait); this.legendes.push(m.legende); return this; }
+  mesure(...args: Parameters<typeof mesure>) { const m = mesure(...args); this.traits.push(m.trait); this.legendes.push(stable(m.legende)); return this; }
+  repere(...args: Parameters<typeof repere>) { const m = repere(...args); this.traits.push(m.trait); this.legendes.push(stable(m.legende)); return this; }
 }

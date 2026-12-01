@@ -18,7 +18,7 @@ function plan(): PlanDessin {
   p.t(ligne([21, 19], [58, 60]) + ligne([21, 19], [82, 54]) + ligne([21, 19], [106, 58]) + ligne([21, 19], [130, 70]), "guide", 2);
   return {
     id: "geste-faire-vivre", w: 160, h: 120,
-    label: "Faire vivre : le stand le jour J, éclairé.",
+    label: "Faire vivre : le stand le jour J, éclairé.",
     traits: p.traits, legendes: p.legendes,
   };
 }

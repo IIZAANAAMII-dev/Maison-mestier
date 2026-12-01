@@ -6,8 +6,15 @@
 // the beats in svh of desktop travel; `sv` turns them into p (p = svh ÷ 600). « Le stand tourne » and « Replier »
 // keep their own score from p .80 (seuil/film.ts TURN, the fold at .88).
 //
-//   hero 0–40 · dissolve 40–100 · title 100–160 · 01 Écouter 160–240 · the pass 240–270 · 02 Donner forme 270–350
-//   · daylight 350–410 · 03 Faire vivre 410–480 · (« Le stand tourne » 480–528 · « Replier » 528–600)
+//   hero 0–40 · dissolve 40–100 · title 100–160 · 01 Écouter 160–236 · the survey condenses 236–262 · 02 Donner
+//   forme 262–350 · daylight 350–410 · 03 Faire vivre 410–480 · (« Le stand tourne » 480–528 · « Replier » 528–600)
+//
+// Client review, §9.21 A: there is NO dive into the stand any more (the « pass through the portique » is removed),
+// and the camera never makes a round trip. The world's camera is the hero's, still, from the first frame to the last
+// (so the points, the drawing and the plates register at every p); the one move of the film is the frame's: a slow
+// pull-back and slide from the full stage to the stand's place beside the copy (SequenceMotion `frameMap`), in one
+// direction: the stand's apparent size never grows. « Écouter » → « Donner forme » happens in place: the survey's
+// points travel onto the stand's edges and condense into the drawing.
 
 import { clamp01, span, win } from "../seuil/film";
 
@@ -36,49 +43,55 @@ export const SCORE = {
   title: w2(104, 148),
   /** the lacquer of the portique keeps the Maison's red through the survey (the hologram's one colour: the plot
    *  outline under it is drawn in the same red, they read as one thing); it leaves as the points condense */
-  portiqueRed: w4(70, 108, 244, 262),
+  portiqueRed: w4(70, 108, 238, 262),
   /** 01 Écouter: the scanner crosses the hall once; behind it floor, aisles and columns */
   scan: w2(174, 232),
   scanBand: w4(172, 180, 224, 236),
-  hall: w4(172, 182, 236, 262),
-  plot: w4(188, 224, 236, 258),
+  hall: w4(172, 182, 240, 266),
+  plot: w4(188, 224, 240, 262),
   ghost: w2(170, 184),
-  /** the pass through the portique (the signature): bokeh points streaming past the lens */
-  pass: w2(240, 270),
-  /** 02 Donner forme: the survey condenses onto the edges, the pen draws from the floor up, the cotes */
-  cond: w2(242, 300),
-  condA: w4(242, 256, 300, 330),
-  draw: w2(262, 322),
-  detail: w2(286, 334),
-  hidden: w4(300, 330, 380, 400),
-  cotes: w4(306, 332, 352, 364),
+  /** « Écouter » → « Donner forme », in place (§9.21 A): the survey's points travel onto the stand's edges and
+   *  condense into the drawing; the stand's own cloud gives way as they arrive (`standOut`) */
+  cond: w2(236, 288),
+  condA: w4(236, 250, 292, 322),
+  standOut: w2(248, 292),
+  /** 02 Donner forme: the pen draws from the floor up, then the details, the hidden lines, the cotes */
+  draw: w2(252, 316),
+  detail: w2(280, 330),
+  hidden: w4(296, 326, 380, 400),
+  cotes: w4(304, 330, 352, 364),
   /** daylight: the house fold sweeps the jour fond up from the floor (no gradient); the jour sujet builds on the
    *  drawing's pixels from the floor up */
   rise: w2(350, 410),
   build: w2(372, 420),
   linesOut: w2(398, 426),
-  /** 03 Faire vivre: the built stand at FIT, a 1.5 % push */
-  push: w2(410, 480),
   /** the column (numerals and progress line) and the copy: 03 is present from the fold's start, gone from .86 */
   /* (« Faire vivre » stays until the stand has nearly finished turning: it leaves just before « Replier » at .88,
      so the stand is never long alone in the frame) */
   column: w4(174, 184, 510, 522),
-  /* (« Écouter » leaves from 230: its lines are gone before the lens comes close to the stand in the pass) */
-  steps: [w4(176, 184, 222, 230), w4(276, 286, 340, 350), w4(352, 362, 510, 522)] as const,
+  /* (« Écouter » leaves from 222: the survey then condenses with no copy beside it; « Donner forme » arrives as
+     the first strokes are drawn) */
+  steps: [w4(176, 184, 222, 230), w4(262, 272, 340, 350), w4(352, 362, 510, 522)] as const,
   /** the gesture being read (numerals, mm:chapter): Écouter, Donner forme, Faire vivre */
-  chapters: [w2(160, 270), w2(270, 350), w2(350, 528)] as const,
+  chapters: [w2(160, 262), w2(262, 350), w2(350, 528)] as const,
   /** the progress line runs continuously through the three gestures */
   progress: w2(174, 522),
   /** « Aller aux ateliers » for hurried visitors */
   shortcut: [0.06, 0.09, 0.85, 0.87] as W4,
-  /** the frame moves from the full stage to « Faire vivre »'s placement (beside the copy) during the pass */
-  fit: w2(244, 276),
+  /** the frame settles from « Écouter »'s placement to « Faire vivre »'s (beside the copy) while the survey condenses */
+  fit: w2(236, 272),
+  /** the one move of the film (§9.21 A): a slow pull-back, a few percent in all, from the title to « Faire vivre » */
+  pull: w2(100, 480),
 } as const;
 
 /** « Replier » (p, not svh): the film's window folds into the first card of the ateliers. `from` → 1 is the fold;
- *  the edge that faces the ateliers' copy leads and has cleared it by `lead`. Beside the leaving stand its plan draws
- *  itself on the porcelain page (`plan`: the stroke, then it leaves with the page before the landing). */
-export const REPLI = { from: 0.88, lead: 0.92, plan: [0.893, 0.945] as W2, planOut: [0.955, 0.985] as W2 } as const;
+ *  the edge that faces the ateliers' copy leads and has cleared it by `lead`. The stand's plan draws itself in the
+ *  place « Faire vivre » has left (`planIn`, `plan`: its strokes), rides up with the page from `from`, and is gone
+ *  before the landing (`planOut`). Phones (`planM`): it draws on the page the window's top edge uncovers. */
+export const REPLI = {
+  from: 0.88, lead: 0.92,
+  planIn: [0.868, 0.878] as W2, plan: [0.872, 0.928] as W2, planM: [0.893, 0.945] as W2, planOut: [0.955, 0.985] as W2,
+} as const;
 
 /** The hash anchors (#ecouter, #maison, #montage): composed stills inside their chapters. */
 export const ANCHORS_RELEVE = { ecouter: sv(204), maison: sv(326), montage: sv(456) } as const;
@@ -159,8 +172,8 @@ export function surveyAt(p: number) {
     plot: span(p, s.plot[0], s.plot[1]) * (1 - span(p, s.plot[2], s.plot[3])),
     plotDraw: span(p, s.plot[0], s.plot[1]),
     ghost: span(p, s.ghost[0], s.ghost[1]),
-    pass: span(p, s.pass[0], s.pass[1]),
     cond: span(p, s.cond[0], s.cond[1]),
+    standOut: span(p, s.standOut[0], s.standOut[1]),
     condA: win(p, s.condA),
     draw: span(p, s.draw[0], s.draw[1]),
     detail: span(p, s.detail[0], s.detail[1]),
@@ -171,10 +184,10 @@ export function surveyAt(p: number) {
     build: buildAt(p),
     lines: 1 - span(p, s.linesOut[0], s.linesOut[1]),
     // the survey's faint shimmer: only while it is a survey (never at rest on the drawing or the built stand)
-    shimmer: win(p, [sv(90), sv(120), sv(236), sv(256)]),
+    shimmer: win(p, [sv(90), sv(120), sv(240), sv(262)]),
     // the hologram on the night: its glow (the additive halo) from the moment the points cool to ivory until they
     // condense onto the drawing
-    halo: span(p, s.scanColour[0], s.scanColour[1]) * (1 - span(p, sv(240), sv(262))),
+    halo: span(p, s.scanColour[0], s.scanColour[1]) * (1 - span(p, sv(238), sv(268))),
   };
 }
 export type Survey = ReturnType<typeof surveyAt>;

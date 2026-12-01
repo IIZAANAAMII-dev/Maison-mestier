@@ -23,7 +23,7 @@ function plan(): PlanDessin {
   p.l(130, 168, "Ce que garde votre navigateur", 5, "middle", "haut");
   return {
     id: "cahier-cookies", w: 260, h: 190, petit: 0.8,
-    label: "Un navigateur et son tiroir : ce que garde votre navigateur.",
+    label: "Un navigateur et son tiroir : ce que garde votre navigateur.",
     traits: p.traits, legendes: p.legendes,
   };
 }

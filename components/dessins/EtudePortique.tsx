@@ -39,7 +39,7 @@ function plan(): PlanDessin {
   p.repere([300, 276], [322, 330], "Pierre", 6);
   return {
     id: "etude-portique", w: RELEVE.w, h: RELEVE.h,
-    label: "Croquis du portique relevé sur la maquette : le toit de papier plié, ses deux fines tiges de laiton, le comptoir central et le socle de pierre.",
+    label: "Croquis du portique relevé sur la maquette : le toit de papier plié, ses deux fines tiges de laiton, le comptoir central et le socle de pierre.",
     traits: p.traits, legendes: p.legendes,
   };
 }

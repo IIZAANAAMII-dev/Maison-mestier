@@ -32,7 +32,7 @@ export function standPlan(): PlanDessin {
   p.l(A.plinthBackLeft[0], 24, `Plan coupé à ${metres(M.cut)}`, 6, "start", "milieu");
   return {
     id: "stand-plan", w: V.w, h: V.h,
-    label: `Plan du stand : un socle de ${metres(M.plinthWidth)} sur ${metres(M.plinthDepth)}, le mur d’image au fond, le comptoir d’accueil devant, le portique laqué en surplomb.`,
+    label: `Plan du stand : un socle de ${metres(M.plinthWidth)} sur ${metres(M.plinthDepth)}, le mur d’image au fond, le comptoir d’accueil devant, le portique laqué en surplomb.`,
     traits: p.traits, legendes: p.legendes,
   };
 }
@@ -55,7 +55,7 @@ export function standElevation(): PlanDessin {
   p.repere([A.wallTopLeft[0] + 18, A.wallTopLeft[1] + 20], [A.wallTopLeft[0] + 46, A.wallTopLeft[1] + 20], "Mur d’image", 6);
   return {
     id: "stand-elevation", w: V.w, h: V.h,
-    label: `Élévation du stand : ${metres(M.plinthWidth)} de socle, le portique laqué culmine à ${metres(M.portiqueHeight)} ; devant le mur d’image, le comptoir d’accueil.`,
+    label: `Élévation du stand : ${metres(M.plinthWidth)} de socle, le portique laqué culmine à ${metres(M.portiqueHeight)} ; devant le mur d’image, le comptoir d’accueil.`,
     traits: p.traits, legendes: p.legendes,
   };
 }
@@ -73,7 +73,7 @@ export function standAxonometrie(): PlanDessin {
   p.repere([A.counterRightFront[0] - 30, A.counterRightFront[1] - 6], [A.counterRightFront[0] + 22, 372], "Comptoir d’accueil", 6);
   return {
     id: "stand-axonometrie", w: V.w, h: V.h,
-    label: `Axonométrie du stand : le socle de ${metres(M.plinthWidth)}, le portique laqué de ${metres(M.portiqueHeight)}, le mur d’image et le comptoir d’accueil.`,
+    label: `Axonométrie du stand : le socle de ${metres(M.plinthWidth)}, le portique laqué de ${metres(M.portiqueHeight)}, le mur d’image et le comptoir d’accueil.`,
     traits: p.traits, legendes: p.legendes,
   };
 }

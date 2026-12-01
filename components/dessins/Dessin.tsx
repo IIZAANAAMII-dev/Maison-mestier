@@ -21,6 +21,7 @@ export function Dessin({
   externe.current = piloteExterne;
   const initial = useRef(progress);
   initial.current = progress;
+  const applique = useRef(progress);
   const mode = progress !== undefined ? "progression" : animate ? "entree" : "fixe";
   const toujours = animate === "toujours";
 
@@ -28,6 +29,7 @@ export function Dessin({
     const el = ref.current;
     if (!el) return;
     const p = animerDessin(el, { mode, progression: initial.current, survol: hover, duree: duration, toujours });
+    applique.current = initial.current;
     pilote.current = p;
     const ext = externe.current;
     if (ext) ext.current = p;
@@ -38,8 +40,12 @@ export function Dessin({
     };
   }, [mode, hover, duration, toujours, plan.id]);
 
+  // Only when the prop changes: the pilot already holds the progress it was armed with, and an owner may have moved
+  // it through `pilote` while the drawing mounted (re-applying the prop here undid that: a blank drawing).
   useEffect(() => {
-    if (progress !== undefined) pilote.current?.progression(progress);
+    if (progress === undefined || applique.current === progress) return;
+    applique.current = progress;
+    pilote.current?.progression(progress);
   }, [progress]);
 
   const css: CSSProperties & Record<string, string | number | undefined> = { ...style };

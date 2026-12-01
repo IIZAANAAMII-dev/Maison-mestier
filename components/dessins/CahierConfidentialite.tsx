@@ -23,7 +23,7 @@ function plan(): PlanDessin {
   p.l(250, 192, "Votre messagerie", 4, "end", "haut");
   return {
     id: "cahier-confidentialite", w: 260, h: 208, petit: 0.8,
-    label: "Le formulaire, dans votre navigateur, prépare un message que votre messagerie ouvre : rien ne passe par un serveur.",
+    label: "Le formulaire, dans votre navigateur, prépare un message que votre messagerie ouvre : rien ne passe par un serveur.",
     traits: p.traits, legendes: p.legendes,
   };
 }

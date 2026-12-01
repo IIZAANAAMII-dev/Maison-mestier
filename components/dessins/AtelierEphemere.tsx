@@ -41,7 +41,7 @@ function plan(): PlanDessin {
   p.repere([270, 300], [300, 382], "Vitrine", 5);
   return {
     id: "atelier-ephemere", w: 620, h: 400,
-    label: "Élévation d’une boutique éphémère sur rue : l’enseigne au monogramme, la vitrine et son mobilier, la porte, et l’enseigne en drapeau.",
+    label: "Élévation d’une boutique éphémère sur rue : l’enseigne au monogramme, la vitrine et son mobilier, la porte, et l’enseigne en drapeau.",
     traits: p.traits, legendes: p.legendes,
   };
 }

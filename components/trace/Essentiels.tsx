@@ -221,6 +221,8 @@ function partAt(t: number, W: number, H: number, yf: number) {
     drop: go * (H - yf + 0.02 * H),
     /** the upper lip's height at the middle of the screen, once lifted (for the header's ground) */
     midY: (uL + uR) / 2 - uBow * 0.6 - go * (yf + 0.04 * H),
+    /** how far the lip has opened at its leading corner, px */
+    bow: B,
   };
 }
 
@@ -512,7 +514,8 @@ export default function Essentiels() {
         if (showTens !== hadTens) {
           kill([tens]);
           gsap.fromTo(tens, { yPercent: showTens ? (dir > 0 ? 115 : -115) : 0 }, {
-            yPercent: showTens ? 0 : (dir > 0 ? -115 : 115), duration: (showTens ? 0.9 : 0.34) * d, ease: showTens ? EASE.out : EASE.in, delay: showTens ? 0.12 * d : 0,
+            // (after the title card, the numeral waits for the title's lines to have left: they rise through its place)
+            yPercent: showTens ? 0 : (dir > 0 ? -115 : 115), duration: (showTens ? 0.9 : 0.34) * d, ease: showTens ? EASE.out : EASE.in, delay: showTens ? (from === 0 ? 0.4 : 0.12) * d : 0,
           });
         }
         if (from > 0) {
@@ -523,7 +526,7 @@ export default function Essentiels() {
         if (to > 0) {
           const n = units[to - 1];
           kill([n]);
-          gsap.fromTo(n, { yPercent: dir > 0 ? 115 : -115 }, { yPercent: 0, duration: 0.9 * d, ease: EASE.out, delay: 0.12 * d });
+          gsap.fromTo(n, { yPercent: dir > 0 ? 115 : -115 }, { yPercent: 0, duration: 0.9 * d, ease: EASE.out, delay: (from === 0 ? 0.4 : 0.12) * d });
         }
       };
 
@@ -793,9 +796,10 @@ export default function Essentiels() {
         const down = g(span(e, SORTIE.crane[0], SORTIE.crane[1])) * crane;
         sFil.style.transform = `translate3d(0, ${down.toFixed(2)}px, 0)`;
         filNow = yf + down;
-        let ground = "laque";
+        let ground = "laque", bow = 0;
         if (out) {
           const part = partAt(g(span(e, SORTIE.part[0], SORTIE.part[1])), W, H, yf);
+          bow = part.bow;
           setClip(sHaut, part.haut);
           sHaut.style.transform = `translate3d(0, ${(-part.lift).toFixed(2)}px, 0)`;
           sHautEdge.setAttribute("d", part.hautEdge);
@@ -805,7 +809,8 @@ export default function Essentiels() {
           if (part.midY < 32) ground = "nuit";
         }
         if (sHaut.dataset.ground !== ground) sHaut.dataset.ground = ground;
-        recap.toggleAttribute("data-out", e > 0.04);
+        // (the three names leave as the lacquer starts to open, not before: the red is never left bare, §9.17)
+        recap.toggleAttribute("data-out", bow > 2);
         const cine: Cine = out && (activeNow || pRecap < 1) ? { on: Math.min(span(e, SORTIE.barsIn[0], SORTIE.barsIn[1]), 1 - span(e, SORTIE.barsOut[0], SORTIE.barsOut[1])), progress: e } : NO_CINE;
         publish({ mode: "flux", approche: 1, p: pRecap, phase: out ? "sortie" : svh > 0 ? "tenue" : "flux", actif: 3, filY: Math.round(filNow), cine });
       };

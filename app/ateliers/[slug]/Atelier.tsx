@@ -90,18 +90,21 @@ function pointsOnEntry(frame: HTMLElement, img: HTMLImageElement) {
 const PAPER = { "--d-fond": "var(--paper)" } as CSSProperties;
 const LACQUER = { "--d-fond": "var(--maison)" } as CSSProperties;
 
-function Picture({ v, priority }: { v: WindowView; priority?: boolean }) {
+function Picture({ v, priority, souffle }: { v: WindowView; priority?: boolean; souffle?: boolean }) {
   return <picture>
     <source media="(max-width: 767px)" type="image/avif" srcSet={v.avifM} />
     <source media="(max-width: 767px)" srcSet={v.webpM} />
     <source type="image/avif" srcSet={v.avif} />
     <img src={v.webp} alt={v.alt} width={v.width} height={v.height} loading={priority ? "eager" : "lazy"}
-      fetchPriority={priority ? "high" : "auto"} decoding={priority ? "sync" : "async"} />
+      fetchPriority={priority ? "high" : "auto"} decoding={priority ? "sync" : "async"} data-souffle={souffle ? "" : undefined} />
   </picture>;
 }
 
 /** The window: one frame, its views stacked inside a plane, the atelier’s drawing on paper above them, a caption under it. */
 function Window({ views, shared, priority, className, trait }: { views: WindowView[]; shared?: string; priority?: boolean; className?: string; trait?: ReactNode }) {
+  // « Le repos » (lib/motion/repos) leaves a whole frame alone when one of its views carries cotes (the drawn stand):
+  // the other views of that window (the photographs) are marked here, so the Stands de salon window breathes too.
+  const cotes = views.some(v => v.cotes);
   return <div className={"ws-win" + (className ? " " + className : "")}>
     <figure className="ws-window sq" data-shared={shared}>
       <div className="ws-window__plane">
@@ -109,7 +112,7 @@ function Window({ views, shared, priority, className, trait }: { views: WindowVi
           <div className="ws-window__settle">
             {views.map((v, k) => <div key={v.webp} className="ws-view" data-view={k} data-on={k === 0 || undefined}>
               <div className="ws-view__box">
-                <Picture v={v} priority={priority && k === 0} />
+                <Picture v={v} priority={priority && k === 0} souffle={cotes && !v.cotes} />
                 {v.cotes && <div className="ws-cotes" style={{ ["--plate-w" as string]: standFrame[0], ["--plate-h" as string]: standFrame[1] }} aria-hidden="true">
                   {v.cotes.map(c => <Annotation key={c.label} kind="cote" from={c.from} to={c.to} label={c.label} side={c.side} drawn={false} />)}
                 </div>}

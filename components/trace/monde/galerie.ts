@@ -2,8 +2,12 @@
 // ONE world (./monde.ts): the eight ateliers as sixteen rounded cards, each atelier's photograph (matière) and its
 // house drawing (traits, ink on paper), truly bent on a large cylinder in the vertex shader, in two staggered rows
 // with varied sizes, floating in the porcelain space with fog, depth-dimmed colour and a lens that softens the far
-// side, seen slightly from below the ring's equator so its curve reads. A faint contact shadow on the floor gives
-// the ring a place. One key light from the upper left draws a soft sheen across each card as it turns under it.
+// side. As in the client's reference (§9.20), the ring is seen from a little above with a level camera (a shifted
+// lens: every card stays upright, nothing tilts): the far side rises behind the front row, smaller and softer. The
+// ring stands in a place: a porcelain floor just under it takes each card's contact shadow, a short reflection of
+// the front cards (gone within 12 % of their height) and the window's light. One key light from the upper left
+// draws a soft sheen across each card as it turns under it. The ring has mass: its angle follows the score through
+// a critically damped lag (no overshoot by construction), and follows the hand itself under a drag.
 //
 // The home's signature reveal, points → matière (§9.17): every card is first a cloud of points of its own picture's
 // colours (the world's shared round sprites, lifted a few centimetres off the cylinder), and develops into its
@@ -15,8 +19,8 @@
 //   g.draw(frame);                                      // the score position (u, entry, exit), the door, the ring box
 //   g.pick(x, y) → card id | -1; g.cardRect(id) → its flat rect on the stage (the hit link, the route's flight)
 //
-// Budgets (§9.13.4): three draw calls (the 16 cards are ONE instanced mesh; their points ONE cloud, 25 k on desktop
-// and 14 k on phones; the floor), two atlas textures (1 280 / 960 px) plus one or two full-resolution heroes for the
+// Budgets (§9.13.4): four draw calls (the floor; the reflection pass; the 16 cards as ONE instanced mesh; their points
+// as ONE cloud, 25 k on desktop and 14 k on phones), two atlas textures (1 280 / 960 px) plus one or two full-resolution heroes for the
 // front card (≤ 4 resident), nothing at rest (the reveal is a function of the ring's angle: no clock).
 import * as THREE from "three";
 import { MONDE_GLSL, type Monde, type MondeShot, type Quality } from "./monde";
@@ -68,6 +72,9 @@ export type Galerie = {
   pick(x: number, y: number): number;
   /** The card's rect on the stage if it lay flat where it is (CSS px), with its corner radius. */
   cardRect(id: number): (GRect & { r: number }) | null;
+  /** The height (stage px) the formed ring takes in `box`, from its far side's top to the ground line under the
+   *  front card: what is left of the box is air the stage may share out above the ring and under the copy. */
+  span(W: number, H: number, box: GRect): number;
   dispose(): void;
 };
 
@@ -86,20 +93,23 @@ type RingSpec = {
   floorGap: number;
 };
 /** Desktop and tablets: a compact ring, its front photograph at about 36 % of the screen's width (§9.20). */
-const RING_DESK: RingSpec = { rP: 4, wP: 1.9, rD: 3.72, wD: 1.42, liftD: 0.1, floorGap: 0.035 };
+const RING_DESK: RingSpec = { rP: 4, wP: 1.9, rD: 3.72, wD: 1.42, liftD: 0.1, floorGap: 0.022 };
 /** Phones: the same cards on a wider ring seen closer, so the front photograph's two neighbours stand clear of it and
  *  peek on both sides of the screen with their own rounded edge (never a card cut behind another). */
-const RING_PHONE: RingSpec = { rP: 4.8, wP: 1.9, rD: 4.55, wD: 1.38, liftD: 0.2, floorGap: 0.035 };
+const RING_PHONE: RingSpec = { rP: 4.8, wP: 1.9, rD: 4.55, wD: 1.38, liftD: 0.2, floorGap: 0.022 };
 // varied sizes and a gentle vertical stagger (as in the client's reference: some cards float a little higher); card 0
 // is the door's (never varied)
-const SP = [1, 0.95, 1.04, 0.97, 1.02, 0.95, 1.03, 0.98];
+const SP = [1, 0.96, 1.04, 0.97, 1.02, 0.96, 1.03, 0.98];
 const YP = [0, 0.03, 0.01, 0.02, 0, 0.03, 0.01, 0.02];
 const SD = [0.97, 1.04, 0.93, 1.0, 0.95, 1.03, 0.97, 0.94];
 const YD = [0.02, 0.07, 0, 0.05, 0.08, 0.01, 0.06, 0.03];
 
 /** Points → matière: a card is developed inside `a0` of the front and is a cloud of points beyond `a1`; between them
- *  the wave crosses it, from its edge nearest the front (`feather`: the wave's half width, in card widths). */
-const DEV = { a0: (46 * Math.PI) / 180, a1: (92 * Math.PI) / 180, feather: 0.17, lift: 0.07 };
+ *  the wave crosses it, from its edge nearest the front (`feather`: the wave's half width, in card widths). The
+ *  window is where the eye sees it (§9.20): a card coming round develops while it crosses the screen's side, face
+ *  on enough to be read, and at rest the two photographs beside the front row keep their outer edge in points: the
+ *  ring goes from matière at the front to a hologram at the back without a seam. */
+const DEV = { a0: (34 * Math.PI) / 180, a1: (72 * Math.PI) / 180, feather: 0.17, lift: 0.07 };
 /** The lattice of points of a card (columns × rows; square cells on the 3:2 cards). */
 const LATTICE = { desk: { p: [54, 36], d: [42, 28] }, phone: { p: [42, 28], d: [30, 20] } } as const;
 
@@ -206,7 +216,7 @@ void main() {
   // the reflection (§9.20): only the card's foot shows in the porcelain floor, gone within 12 % of its height (a
   // glazed floor, never a mirror)
   float refl = 1.;
-  if (uMirror > .5) { refl = 1. - smoothstep(0., .12, vUv.y); refl *= refl * uReflect; if (refl < .004) discard; }
+  if (uMirror > .5) { refl = 1. - smoothstep(0., .12, vUv.y); refl *= refl * refl * uReflect; if (refl < .004) discard; }
   // points → matière (§9.17): behind the wave the card is its photograph; at the wave it is still a lattice of round
   // points that swell until they join; ahead of it there is no card yet, only the cloud (the points layer)
   float s = vDev.y > 0. ? vUv.x : 1. - vUv.x;
@@ -390,7 +400,7 @@ void main() {
     float d = mod(phi - A.x + PI, 2. * PI) - PI;
     float arc = abs(d) * A.y - uCB[i].x * .5;                  // past the card's end, along the ring
     float dr = r - A.y;
-    sh += (1. - smoothstep(-.3, .04, arc)) * (.7 * exp(-dr * dr / .0032) + .3 * exp(-dr * dr / .022)) * uShade[i];
+    sh += (1. - smoothstep(-.3, .04, arc)) * (.7 * exp(-dr * dr / .0032) + .3 * exp(-dr * dr / .014)) * uShade[i];
   }
   float fog = smoothstep(uFogNear, uFogFar, vDist);
   float a = clamp(sh * uStrength, 0., .2) * (1. - fog * .8);
@@ -485,14 +495,14 @@ type Shot = { eye: [number, number, number]; target: [number, number, number]; s
  *  on desktop and about 75 % on phones, as far as the box's height allows; its foot stands on the box's bottom edge
  *  (the copy sits directly under it) and its far side rises by about a third of the front card's height. `push` > 1
  *  draws the camera back from the fit (the slow push while the ateliers pass ends on the fit). */
-function ringShot(W: number, H: number, box: GRect, phone: boolean, ring: Ring, push = 1): Shot & { D: number; E: number } {
+function ringShot(W: number, H: number, box: GRect, phone: boolean, ring: Ring, push = 1): Shot & { D: number; E: number; span: number } {
   const F = H / 2 / Math.tan((FOV * Math.PI) / 360);
   const { rP, wP } = ring.spec, hP = wP / 1.5, top = ring.top;
   // the front card at about 36 % of the width and ≤ 720 CSS px (the 1 280 px pictures keep ≥ .89 × their density at
   // DPR 2, §7.1); an upright tablet has the height for a wider card (up to 58 % of its width)
-  const share = phone ? 0.75 : Math.min(0.58, Math.max(0.365, 0.365 + (H / W - 0.7) * 0.3));
+  const share = phone ? 0.75 : Math.min(0.58, Math.max(0.372, 0.372 + (H / W - 0.7) * 0.3));
   let D = rP + (F * wP) / Math.min(720, W * share);
-  const RISE = phone ? 0.3 : 0.34, RISE_MIN = phone ? 0.16 : 0.18;
+  const RISE = phone ? 0.3 : 0.34, RISE_MIN = phone ? 0.16 : 0.12;
   // on a short screen the ring draws back until its tallest front card and a low far side fit the box
   const need = (d: number) => (F * (top + RISE_MIN * hP)) / (d - rP);
   if (need(D) > box.h) D = rP + (F * (top + RISE_MIN * hP)) / box.h;
@@ -503,7 +513,7 @@ function ringShot(W: number, H: number, box: GRect, phone: boolean, ring: Ring, 
   const horizon = box.y + box.h - (F * E) / (D * push - rP);
   const ty = horizon + (F * E) / (D * push);                                 // the target (0, 0, 0) on screen
   const cx = box.x + box.w / 2;
-  return { eye: [0, E, D * push], target: [0, 0, 0], fov: FOV, sx: (2 * cx) / W - 1, sy: 1 - (2 * ty) / H, D: D * push, E };
+  return { eye: [0, E, D * push], target: [0, 0, 0], fov: FOV, sx: (2 * cx) / W - 1, sy: 1 - (2 * ty) / H, D: D * push, E, span: (F * top) / (D - rP) + rise };
 }
 
 /** Card 0 flat, filling the door (the stand's last view docked by « Replier »): a level camera in front of it. */
@@ -719,7 +729,7 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
 
     /* the camera: from the door to the ring, a slow push while the ateliers pass, then away */
     const pass = clamp01(f.u / (N - 1));
-    const fit = ringShot(W, H, f.box, phone, ring, 1.025 - 0.025 * pass); // a 2.5 % push: never a dead hold (the fit is its end)
+    const fit = ringShot(W, H, f.box, phone, ring, 1.02 - 0.02 * pass);   // a 2 % push: never a dead hold (the fit is its end)
     const away = glide(span(x, 0.14, 1));
     // the exit: the camera rises higher over the ring and looks down on it (a survey's view of the eight ateliers)
     // while the ring returns to its points and settles lower in the frame: it stays the subject until the next
@@ -958,9 +968,14 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, r: U.uRadius.value * px };
   }
 
+  // (development: the ring's angle and its target, for the motion probes)
+  type Probe = { __gxRing?: { readonly rho: number; readonly to: number } };
+  if (process.env.NODE_ENV !== "production") (window as unknown as Probe).__gxRing = { get rho() { return rho; }, get to() { return rhoTo; } };
+
   function teardown() {
     if (disposed) return;
     disposed = true;
+    if (process.env.NODE_ENV !== "production") delete (window as unknown as Probe).__gxRing;
     geo.dispose(); plane.dispose(); mat.dispose(); mirrorMat.dispose(); floorGeo.dispose(); floorMat.dispose(); pGeo.dispose(); pMat.dispose();
     photos.tex.dispose(); drawings.tex.dispose();
     heroCache.forEach(r => monde.releaseTexture(r.url));
@@ -973,6 +988,7 @@ export function mountGalerie(monde: Monde, opts: { cards: GalerieCardSrc[]; phon
     draw(f) { last = f; monde.invalidate(); },
     pick,
     cardRect,
+    span: (W, H, box) => ringShot(W, H, box, phone, ring).span,
     dispose() { removeLayer(); },
   };
 }

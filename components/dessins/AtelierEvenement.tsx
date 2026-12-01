@@ -48,7 +48,7 @@ function plan(): PlanDessin {
   p.l(515, 92, "Traiteur", 5, "middle", "haut");
   return {
     id: "atelier-evenement", w: 600, h: 400,
-    label: "Plan d’une soirée : l’entrée, l’accueil, une grande table et deux tables rondes, le service du traiteur, et le parcours d’un invité de l’accueil jusqu’à sa place.",
+    label: "Plan d’une soirée : l’entrée, l’accueil, une grande table et deux tables rondes, le service du traiteur, et le parcours d’un invité de l’accueil jusqu’à sa place.",
     traits: p.traits, legendes: p.legendes,
   };
 }

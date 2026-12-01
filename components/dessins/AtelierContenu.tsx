@@ -38,7 +38,7 @@ function plan(): PlanDessin {
   ["Plan large", "Plan rapproché", "Détail"].forEach((t, i) => p.l(X[i], fy + fh + 14, t, 5, "start", "haut"));
   return {
     id: "atelier-contenu", w: 600, h: 300,
-    label: "Storyboard en trois plans : le stand dans le hall encore vide, le comptoir en plan rapproché, le monogramme du mur en détail.",
+    label: "Storyboard en trois plans : le stand dans le hall encore vide, le comptoir en plan rapproché, le monogramme du mur en détail.",
     traits: p.traits, legendes: p.legendes,
   };
 }

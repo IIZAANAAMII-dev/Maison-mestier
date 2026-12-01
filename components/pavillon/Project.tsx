@@ -974,7 +974,7 @@ export function ProjectDesk({ entries }: { entries: Entry[] }) {
           </button>
         </div>
         {/* the three gestures, named and drawn (§9.14); a step already done can be reopened */}
-        <ol className="brief-gestes" aria-label="Étapes du projet">
+        <ol className="brief-gestes" aria-label="Étapes du projet" data-dessin-set="">
           {GESTES.map((g, k) => {
             const state = k < step ? "done" : k === step ? "current" : "next";
             const inner = <>

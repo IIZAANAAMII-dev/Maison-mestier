@@ -55,7 +55,7 @@ function plan(): PlanDessin {
   p.repere([312, 246], [264, 332], "Lumière", 6);
   return {
     id: "etude-entracte", w: RELEVE.w, h: RELEVE.h,
-    label: "Croquis de L’entracte relevé sur la maquette : la tenture écartée, les parois de papier, le portique courbe en laiton et ses points de lumière, l’arche dorée, le socle.",
+    label: "Croquis de L’entracte relevé sur la maquette : la tenture écartée, les parois de papier, le portique courbe en laiton et ses points de lumière, l’arche dorée, le socle.",
     traits: p.traits, legendes: p.legendes,
   };
 }

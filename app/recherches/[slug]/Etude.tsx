@@ -378,7 +378,8 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
                 <source media="(max-width: 767px)" type="image/avif" srcSet={door.avifMobile} />
                 <source media="(max-width: 767px)" srcSet={door.srcMobile} />
                 <source type="image/avif" srcSet={door.avif} />
-                <img className="etude-door__img" src={door.src} alt="" width={door.width} height={door.height} loading="lazy" decoding="async" />
+                {/* data-souffle: at rest the opened picture breathes (globals « le repos »: 1.2 % on `scale`, from its own origin, so no edge shows) */}
+                <img className="etude-door__img" src={door.src} alt="" width={door.width} height={door.height} loading="lazy" decoding="async" data-souffle="" />
               </picture>
               <span className="etude-door__scrim" />
             </div>

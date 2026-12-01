@@ -39,7 +39,7 @@ function plan(): PlanDessin {
   p.repere([x + w / 3, y + 14], [x + w / 3 + 12, y - 40], "Grille de construction", 5);
   return {
     id: "atelier-identite", w: 600, h: 400,
-    label: "Identité visuelle : le monogramme construit sur sa grille, posé sur une carte de visite, et le papier à en-tête.",
+    label: "Identité visuelle : le monogramme construit sur sa grille, posé sur une carte de visite, et le papier à en-tête.",
     traits: p.traits, legendes: p.legendes,
   };
 }

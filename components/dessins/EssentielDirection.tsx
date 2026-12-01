@@ -14,7 +14,7 @@ function plan(): PlanDessin {
   p.t(ligne([4, y], [116, y]), "accent", 2, true);
   return {
     id: "essentiel-direction", w: 120, h: 120,
-    label: "Une direction commune : une carte, un écran et un stand portent la même marque, sur une même ligne.",
+    label: "Une direction commune : une carte, un écran et un stand portent la même marque, sur une même ligne.",
     traits: p.traits, legendes: p.legendes,
   };
 }

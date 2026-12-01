@@ -45,7 +45,7 @@ function plan(): PlanDessin {
   p.repere([comptoir[0] + 4, comptoir[1] - 2], [comptoir[0] + 26, comptoir[1] - 28], "Accueil", 6);
   return {
     id: "atelier-stands", w: 600, h: 400,
-    label: `Plan d’un hall de salon : votre stand de ${metres(M.plinthWidth)} sur ${metres(M.plinthDepth)} à l’angle de deux allées, et le parcours du visiteur depuis l’allée jusqu’au comptoir d’accueil.`,
+    label: `Plan d’un hall de salon : votre stand de ${metres(M.plinthWidth)} sur ${metres(M.plinthDepth)} à l’angle de deux allées, et le parcours du visiteur depuis l’allée jusqu’au comptoir d’accueil.`,
     traits: p.traits, legendes: p.legendes,
   };
 }

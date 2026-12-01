@@ -44,7 +44,7 @@ function plan(): PlanDessin {
   p.l(504, 368, "Application", 5, "middle", "haut");
   return {
     id: "atelier-digital", w: 600, h: 400,
-    label: "Sites et applications : la page d’accueil d’un site dans un navigateur, et les écrans d’une application sur téléphone.",
+    label: "Sites et applications : la page d’accueil d’un site dans un navigateur, et les écrans d’une application sur téléphone.",
     traits: p.traits, legendes: p.legendes,
   };
 }

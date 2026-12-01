@@ -34,7 +34,9 @@ const SCROLLED_AT = 40;
 /** Pointer intent on the rooms: a room takes the window when the hand rests on it (dwell, slow). */
 const INTENT_MS = 120;
 const SLOW = 0.32; // px per ms: faster than this, the hand is crossing on its way to the sub-index
-const CHAPTER_IDS = ["seuil", "ecouter", "maison", "montage", "ateliers", "etudes", "offre-web", "projet"];
+// « essentiels » has no entry in the menu’s sub-index: while the visitor is there, no chapter is marked « vous êtes ici »
+// (it used to read as « Huit ateliers », the chapter before it).
+const CHAPTER_IDS = ["seuil", "ecouter", "maison", "montage", "ateliers", "essentiels", "etudes", "offre-web", "projet"];
 const COVER_PAGES = new Set(["cahier", "perdu", "reperages", "kit"]);
 
 const route = (pathname: string) => {

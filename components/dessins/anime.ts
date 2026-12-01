@@ -141,8 +141,11 @@ export function animerDessin(svg: SVGSVGElement, o: OptionsDessin): Pilote {
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
     const change = mesurer();
     if (!change || reduce) return;
-    // non-scaling strokes change length with the drawing's size: re-measure a scrubbed drawing
-    if (o.mode === "progression" && tl) construire().progress(p);
+    // non-scaling strokes change length with the drawing's size: re-measure a scrubbed drawing, and let one that
+    // was playing by itself (rejouer) resume where it was instead of staying blank at its owner's last progress
+    if (!tl) return;
+    if (joue) { const ou = tl.progress(); const t = construire(); t.eventCallback("onComplete", fini); t.progress(ou).play(); }
+    else if (o.mode === "progression") construire().progress(p);
   }) : null;
   ro?.observe(svg);
   mesurer();

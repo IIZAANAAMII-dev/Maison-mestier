@@ -53,7 +53,7 @@ function plan(): PlanDessin {
   p.t(poly([[c[0] + 10, c[1] - 8], [x0 - 10, back + 6]]), "cote", 7);
   return {
     id: "comptoir-cannelures", w: 660, h: 400,
-    label: `Le comptoir d’accueil en élévation, ${metres(C.w)} de large et ${metres(C.h)} de haut : plateau laqué, monogramme en relief dans sa niche, cannelures en demi-rond de ${millimetres(C.reed.r)} de rayon au pas de ${millimetres(C.reed.pitch)}.`,
+    label: `Le comptoir d’accueil en élévation, ${metres(C.w)} de large et ${metres(C.h)} de haut : plateau laqué, monogramme en relief dans sa niche, cannelures en demi-rond de ${millimetres(C.reed.r)} de rayon au pas de ${millimetres(C.reed.pitch)}.`,
     traits: p.traits, legendes: p.legendes,
   };
 }

@@ -22,7 +22,7 @@ function plan(): PlanDessin {
   p.t(pointilles([[62, 66], [70, 58], [90, 52], [118, 46], [134, 40], [142, 30]], 3, 2.5), "guide", 3);
   return {
     id: "geste-donner-forme", w: 160, h: 120,
-    label: "Donner forme : le trait d’un crayon se redresse et devient le plan du stand.",
+    label: "Donner forme : le trait d’un crayon se redresse et devient le plan du stand.",
     traits: p.traits, legendes: p.legendes,
   };
 }

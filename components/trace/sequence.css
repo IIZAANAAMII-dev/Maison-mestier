@@ -146,17 +146,20 @@ html[data-intro-reveal] .seuil-in {
 .seuil-stage[data-landed] .seuil-window { opacity: 0; pointer-events: none; }
 .seuil-stage[data-landed] { pointer-events: none; }
 
-/* « Replier »: the plan of the stand (a house drawing, components/dessins) on the porcelain page under the film's
-   window, in the flow just above the ateliers' head: the film writes --plan-foot (its foot under the ateliers' top
-   edge) from that head's own place, draws it while the window folds away, and it leaves with the page. */
+/* « Replier »: the plan of the stand (a house drawing, components/dessins), on the stage above the film's window.
+   The film places it (transform): in the place « Faire vivre » has just left, then riding up with the page, just above
+   the ateliers' head, while the window folds away. Its labels leave before it meets the letterbox ([data-nu]): a bar
+   may crop lines, never a word. Phones: it is shown only where the window's leading edge has uncovered the page. */
 .seuil-plan { display: none; }
 .seuil[data-film] .seuil-plan {
-  display: block; position: absolute; left: var(--margin); bottom: calc(100svh - var(--plan-foot, 12svh));
-  width: clamp(340px, 36vw, 600px); opacity: 0; visibility: hidden; pointer-events: none; color: var(--ink);
+  display: block; position: absolute; z-index: 4; left: var(--margin); top: 0;
+  width: clamp(320px, 32cqw, 540px); opacity: 0; visibility: hidden; pointer-events: none; color: var(--ink); will-change: transform;
 }
 .seuil-plan .dessin { display: block; width: 100%; height: auto; --d-fond: var(--porcelain); }
+.seuil-plan .dessin :is(.d-legendes, [data-l]) { transition: opacity .3s var(--ease-ui); }
+.seuil-plan[data-nu] .dessin :is(.d-legendes, [data-l]) { opacity: 0 !important; }
 @media (max-width: 767px) {
-  .seuil[data-film] .seuil-plan { width: min(calc(100% - 2 * var(--margin)), 420px); }
+  .seuil[data-film] .seuil-plan { width: min(calc(100cqw - 2 * var(--margin)), 420px); }
 }
 
 /* « Le monde »: the world's canvas, moved here by components/trace/monde (it computes its own projection) */

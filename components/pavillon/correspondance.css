@@ -15,7 +15,8 @@
 
 /* ─────────────────────────────────────────────────────────────────────
    « Votre projet »: the lacquer sheet. Rises over the numérique (top corners, .sheet-rise), lifts off the
-   colophon (bottom corners, a static shadow cast down onto it). The only large red field of the site.
+   colophon (bottom corners, a static shadow cast down onto it). One of the site’s lacquer grounds (§9.17: the hero, « Nos essentiels »,
+   the ateliers’ action rooms and this one), never two on one screen.
    ───────────────────────────────────────────────────────────────────── */
 .projet {
   --r: var(--r-xl);
@@ -190,6 +191,13 @@
   transition: opacity .5s var(--ease-sheet), transform .5s var(--ease-sheet), visibility 0s;
 }
 html:is([data-brief-open], [data-menu-open], [data-modal]) .projet-bar { opacity: 0; visibility: hidden; transition: none; }
+/* A toast (« Message préparé ») lands above the bar, never on « Voir le récapitulatif » or « Préparer » (the bar is
+   64 to 72 px tall and sits one step above the safe area; one more step of air between the two). */
+@media (max-width: 1023px) {
+  html:has(.projet-bar[data-on]):not([data-brief-open], [data-menu-open], [data-modal]) .mm-toaster {
+    bottom: calc(2 * var(--s-3) + 72px + var(--safe-b) + var(--cookie-h, 0px));
+  }
+}
 .projet-bar__text { display: grid; gap: var(--s-1); min-width: 0; }
 .projet-bar__count { font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .projet-bar__recap { position: relative; justify-self: start; font-size: 13px; line-height: 1.38; font-weight: 500; color: var(--ink); }

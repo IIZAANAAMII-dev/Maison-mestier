@@ -23,7 +23,7 @@ import { useEffect, useId, useRef, type FocusEvent } from "react";
 import { usePathname } from "next/navigation";
 import { basePath, path } from "../../lib/maison";
 import { studioEmail } from "../../lib/pavillon";
-import { EASE, MQ, gsap, isRouteRunning, navigate, prefersReducedMotion, scrollToTarget, useMotion } from "../../lib/motion";
+import { EASE, MQ, gsap, isRouteRunning, navigate, prefersReducedMotion, reposLevel, respiration, scrollToTarget, useMotion } from "../../lib/motion";
 import { ATELIER_FAMILIES, fold, menuRooms, searchIndex } from "../../lib/motion/destinations";
 import { Icon, M_BOX, M_PATH, M_TRAIT, M_TRAIT_WIDTH, M_VIEWBOX } from "../graphics";
 import { CopyButton } from "../global/ui";
@@ -750,6 +750,24 @@ export default function Footer() {
       });
       return () => { tween.scrollTrigger?.kill(); tween.kill(); };
     });
+    // « Le souffle des plans » (lib/motion/repos, §9.4): the M is a far plane (P−2). Once the visitor rests on the
+    // colophon it breathes like every far plane of the site (3 px, phones 2.25, vertical only, 8 s, eased in from
+    // zero), on the `translate` property so it composes with the lift above. The last screen of every page is
+    // never a still picture; reduced motion never comes here.
+    const mark = scope.querySelector<HTMLElement>(".colophon-m");
+    const phone = window.matchMedia(MQ.mobile);
+    let seen = false, moved = false;
+    const io = mark && typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(([e]) => { seen = !!e?.isIntersecting; }) : null;
+    if (mark) io?.observe(mark);
+    const breathe = () => {
+      const level = seen && !scope.hasAttribute("data-asleep") ? reposLevel() : 0;
+      if (!level) { if (moved) { rise.style.removeProperty("translate"); moved = false; } return; }
+      rise.style.translate = `0 ${(level * respiration(-2, performance.now(), phone.matches)).toFixed(2)}px`;
+      moved = true;
+    };
+    gsap.ticker.add(breathe);
+    return () => { gsap.ticker.remove(breathe); io?.disconnect(); rise.style.removeProperty("translate"); };
   }, [pathname]);
 
   // A keyboard visitor never focuses a link the page still covers: uncover it, at once.

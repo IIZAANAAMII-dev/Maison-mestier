@@ -9,10 +9,11 @@
  *
  *   Landing   « Replier » folds the stand film into the door (the stand's last view, columns 7–12): the first card,
  *             flat, pixel for pixel. The thread, « Huit ateliers. » and the chapeau stand on the left.
- *   Entry     the door lets go: the card bends onto the ring, the camera draws back and comes down below the ring's
- *             equator; the other fifteen cards are found as clouds of points, nearest first (the home's signature
- *             reveal, §9.17), and those at the front develop into their pictures; the title leaves, the first
- *             atelier's copy and the index of the eight arrive.
+ *   Entry     the door lets go: the card bends onto the ring, the camera draws back and rises a little over it (the
+ *             far side of the ring appears behind the front row, as in the client's reference); the other fifteen
+ *             cards are found as clouds of points, nearest first (the home's signature reveal, §9.17), and those
+ *             at the front develop into their pictures; the title leaves; the first atelier's copy and the index
+ *             of the eight arrive once the ring has formed and the letterbox has all but left.
  *   Ring      one atelier at the front at a time (a detent between them): family and « n sur 8 », its name, its plain
  *             line and « Ouvrir l’atelier » (HTML, lines in masks on their own clock). A card coming round from the
  *             far side is a hologram of points and develops into its photograph as it reaches the front. Hover a
@@ -30,8 +31,9 @@
  * "apres"), data-gx-ring while the ring is formed, and --gx-entry / --gx-exit (0 → 1); the window event « mm:galerie »
  * { mode, phase, entry, exit, u, active } on every change (u the score position; active the front atelier, 0–7).
  * The passage is « entree » (64 svh on desktop, 44 on phones): the bars can come in on mm:dock « cover » and leave
- * over entry .85 → 1; between entry .1 and .62 the stage holds no copy (the intertitle's window). Every line of copy
- * stays inside the image area (12 % of the height free above and below). After the exit, « out » (0 → 1, also
+ * over entry .78 → 1; between entry .1 and .9 the stage holds no copy (the intertitle's window), and the copy steps
+ * aside at once whenever a bar comes within 24 px of its last line (« mm:cinema »). On the way out the copy leaves at
+ * exit .04, the camera holds until exit .14, then rises over the ring while it returns to its points. After the exit, « out » (0 → 1, also
  * --gx-out) follows the ring as it leaves the screen. To let the next chapter rise OVER the ring instead of after it,
  * set --gx-hold on .gx (for example 100svh: the stage stays pinned that much longer, the ring keeps turning slowly)
  * and pull the next section up by the same amount (margin-top: -100svh): nothing else changes here.
@@ -126,8 +128,8 @@ export default function Galerie() {
     let dead = false;
 
     /* ── Metrics (on refresh, never per frame) ──────────────────────────────────────────────────────────── */
-    let trackTop = 0, trackH = 1, stageH = 1, W = 1, H = 1, holdPx = 0, barH = 0, barClear = 0;
-    const holdProbe = $(".gx-holdp");
+    let trackTop = 0, trackH = 1, stageH = 1, W = 1, H = 1, holdPx = 0, barH = 0, barClear = 0, liftPx = 0;
+    const holdProbe = $(".gx-holdp"), gapProbe = $(".gx-gapp");
     let door: GRect | null = null;
     let box: GRect = { x: 0, y: 0, w: 1, h: 1 };
     const S = (): Score => (phoneMQ.matches ? SCORE.phone : SCORE.desk);
@@ -147,8 +149,15 @@ export default function Galerie() {
       // a quiet zone above the copy's first line (§9.19: the foot's contact shadow and short reflection, then 24 px)
       const m = phoneMQ.matches ? Math.max(16, head.offsetLeft) : Math.max(24, head.offsetLeft * 0.5);
       const top = headPx() + (phoneMQ.matches ? 10 : 24);
-      const bottom = band.offsetTop - (parseFloat(getComputedStyle(scope).getPropertyValue("--gx-ring-gap")) || 48);
+      const gap = gapProbe ? gapProbe.offsetHeight : 48;
+      // a tall screen: the ring and its copy stand together in the middle of the stage (the air left over is shared
+      // out above the ring and under the copy; the index and the chips keep the foot)
+      let bottom = band.offsetTop + liftPx - gap;
       box = { x: m, y: top, w: W - 2 * m, h: Math.max(120, bottom - top) };
+      const lift = gl && glReady ? Math.max(0, Math.round((box.h - gl.span(W, H, box)) * (phoneMQ.matches ? 0.4 : 0.5))) : liftPx;
+      if (lift !== liftPx) { liftPx = lift; scope.style.setProperty("--gx-lift", lift + "px"); }
+      bottom -= liftPx;
+      box.h = Math.max(120, bottom - top);
       // the letterbox: how far a bar may come up before it nears the copy's last line
       const bar = document.querySelector<HTMLElement>(".cine .cine-bar--bas");
       barH = bar ? bar.offsetHeight : 0;
@@ -259,7 +268,8 @@ export default function Galerie() {
         // out: the lines leave upward past the top of their masks (which open .45 em above for accents)
         prev.el.setAttribute("data-leaving", "");
         gsap.to(prev.name, { yPercent: -165, duration: 0.34, ease: "mm-in", overwrite: true, onComplete: () => prev.el.removeAttribute("data-leaving") });
-        gsap.to(prev.rest, { y: -10, opacity: 0, duration: 0.34, ease: "mm-in", overwrite: true, stagger: 0.02 });
+        // (the caption and the line go first, quickly: the name's lines pass their masks' tops without crossing them)
+        gsap.to(prev.rest, { y: -6, opacity: 0, duration: 0.16, ease: "mm-in", overwrite: true });
         // the pill leaves with the copy only when no room follows (the exit); otherwise it is handed over at once
         if (i < 0) gsap.to(prev.go, { y: -10, opacity: 0, duration: 0.34, ease: "mm-in", overwrite: true, delay: 0.04 });
         else gsap.set(prev.go, { y: 0, opacity: 0, overwrite: true });
@@ -314,6 +324,7 @@ export default function Galerie() {
       teardownWorld();
       scope.dataset.gx = "plat";
       scope.removeAttribute("data-gx-ready");
+      scope.style.removeProperty("--gx-lift"); liftPx = 0;
       setRoomA11y(-1);
       requestAnimationFrame(() => ScrollTrigger.refresh());
     }
@@ -337,6 +348,7 @@ export default function Galerie() {
         if (ctrl.signal.aborted || dead) return;
         glReady = true;
         scope.setAttribute("data-gx-ready", "");
+        measure();
         frame();
         idleSoon();
       }, () => toPlat());
@@ -384,7 +396,7 @@ export default function Galerie() {
       // (a fast scroll: the title has gone before the first card crosses its lines, the copy before the ring moves)
       if (st.e > 0.24 && !reduce && headTl.progress() > 0) headTl.pause(0);
       const barred = barH > 0 && barEase(cineLevel) * barH > barClear;
-      showRoom(st.e >= 0.9 && st.x < 0.04 && !barred ? st.active : -1, barred || st.x > 0.16);
+      showRoom(st.e >= 0.9 && st.x < 0.04 && !barred && drawing() ? st.active : -1, barred || st.x > 0.16);
       scope.toggleAttribute("data-gx-ring", st.e >= 0.55 && st.x < 0.04);
       setActive(st.active);
       // the progress hook (the cinematographer's bars and intertitle): the phase, entry, exit, the front atelier
@@ -641,7 +653,7 @@ export default function Galerie() {
       guarded.forEach(el => el.removeAttribute("data-veil"));
       doorEl.removeAttribute("data-docking"); doorEl.removeAttribute("data-away");
       scope.removeAttribute("data-gx-ready"); scope.removeAttribute("data-gx-ring");
-      scope.style.removeProperty("--gx-entry"); scope.style.removeProperty("--gx-exit"); scope.style.removeProperty("--gx-out");
+      scope.style.removeProperty("--gx-entry"); scope.style.removeProperty("--gx-exit"); scope.style.removeProperty("--gx-out"); scope.style.removeProperty("--gx-lift");
       delete scope.dataset.gx; delete scope.dataset.gxPhase;
     };
   }, []);
@@ -655,6 +667,8 @@ export default function Galerie() {
     <span className="gx-dock gx-dock--m" data-dock-target="ateliers-mobile" aria-hidden="true"/>
     {/* measures --gx-hold (the optional hold after the exit; see the header) */}
     <span className="gx-holdp" aria-hidden="true"/>
+    {/* measures --gx-ring-gap (the quiet zone between the front card's foot and the copy) */}
+    <span className="gx-gapp" aria-hidden="true"/>
 
     <div className="gx-track">
       <div className="gx-stage" suppressHydrationWarning>

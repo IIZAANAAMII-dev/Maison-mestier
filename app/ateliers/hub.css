@@ -23,7 +23,7 @@
 .hub-row { border-top: 1px solid var(--line); }
 .hub-link {
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto;
-  align-content: center; column-gap: 24px; row-gap: 8px;
+  align-content: center; column-gap: 24px; row-gap: var(--s-3);
   min-height: 104px; padding: 18px 0;
   color: var(--ink); text-decoration: none; border-radius: 14px;
   -webkit-tap-highlight-color: transparent;
@@ -57,18 +57,18 @@
 .hub-view picture, .hub-view img, .hub-thumb picture, .hub-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* The link shares the name’s baseline; the headline hangs under the name alone. */
 .hub-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-top: 14px; }
-.hub-cap__text { display: grid; gap: 2px; min-width: 0; }
+.hub-cap__text { display: grid; gap: var(--s-1); min-width: 0; }
 .hub-cap__name { color: var(--ink); }
 .hub-cap__line { color: var(--text-2); }
 .hub-cap .link-go { flex: none; font-size: 15px; }
 
-.hub-action { padding-top: 96px; }
+.hub-action { padding-top: var(--section); }
 /* placement P1: the invitation on columns 1–6, the eight ateliers around one interlocutor on 7–12 (≤ 560 px),
    its top on the invitation’s line */
 .hub-action__grid { grid-template-rows: auto auto 1fr; }
 .hub-action .salle-action__lead { grid-row: 1; }
 .hub-action .salle-action__pill { grid-column: 1 / span 6; grid-row: 2; }
-.hub-action__dessin { grid-column: 7 / span 6; grid-row: 1 / span 3; align-self: start; justify-self: end; width: min(560px, 100%); margin-top: -24px; }
+.hub-action__dessin { grid-column: 7 / span 6; grid-row: 1 / span 3; align-self: start; justify-self: end; width: min(560px, 100%); margin-top: 0; }
 .hub-action__dessin .dessin { display: block; }
 
 /* Tablets: the same composition on eight columns */
@@ -87,7 +87,7 @@
   .hub-aside { display: none; }
   .hub-index { margin-top: 40px; padding-bottom: 0; }
   .hub-family + .hub-family { margin-top: 40px; }
-  .hub-link { grid-template-columns: minmax(0, 1fr) 64px; column-gap: 16px; row-gap: 4px; min-height: 88px; padding: 12px 0; }
+  .hub-link { grid-template-columns: minmax(0, 1fr) 64px; column-gap: 16px; row-gap: var(--s-2); min-height: 88px; padding: 12px 0; }
   .hub-name { color: var(--ink); }
   .hub-go { display: none; }
   .hub-thumb {
