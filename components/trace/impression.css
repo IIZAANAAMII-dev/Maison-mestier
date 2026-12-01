@@ -41,6 +41,8 @@
 
 /* the ink: the pen (2 px on screen while it writes), the solid letter, the 1.25 px rim of the window */
 .trait-pen { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.2; stroke-dashoffset: 1; opacity: 0; }
+/* the weight of the ink behind the nib (written by the script: reach by the dash, width per layer) */
+.trait-lac { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.2; stroke-dashoffset: 1; opacity: 0; }
 .trait-fill { opacity: 0; }
 .trait-rim { fill: none; stroke: #B8463A; stroke-width: 1.25px; vector-effect: non-scaling-stroke; opacity: 0; }
 

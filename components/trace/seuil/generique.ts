@@ -20,6 +20,9 @@ const LAQUE = `<linearGradient id="trait-laque" gradientUnits="userSpaceOnUse" x
   + `<stop offset="0" class="trait-laque-0"/><stop offset=".34" class="trait-laque-1"/><stop offset=".47" class="trait-laque-2"/>`
   + `<stop offset=".6" class="trait-laque-1"/><stop offset="1" class="trait-laque-3"/></linearGradient>`;
 
+/** How many widths the ink climbs through from the hairline to the full letter (≈ 2.5 px a step at 1440 × 900). */
+const LAC_LAYERS = 24;
+
 const box = `viewBox="0 0 1440 900" preserveAspectRatio="none"`;
 
 /** The stage: field, dust, points, ink. aria-hidden by its wrapper. */
@@ -40,8 +43,14 @@ export const SCENE =
   + `<canvas class="trait-dust trait-dust--far"></canvas>`
   + `<canvas class="trait-points"></canvas>`
   + `<svg class="trait-scene trait-scene--ink" ${box} focusable="false">`
-  + `<defs>${LAQUE}<clipPath id="trait-outline"><path d="${M_PATH}"/></clipPath></defs>`
+  + `<defs>${LAQUE}<clipPath id="trait-outline"><path d="${M_PATH}"/></clipPath>`
+  + `<path id="trait-ligne" d="${M_TRAIT}" pathLength="1"/></defs>`
   + `<g class="trait-ink">`
+  // the weight of the ink: LAC_LAYERS strokes of the pen's line, each a little wider, each reaching a little less far
+  // behind the nib (the script sets their reach): stacked, a stroke that thickens continuously behind the pen
+  + `<g class="trait-lacs" clip-path="url(#trait-outline)" stroke="url(#trait-laque)">`
+  + `<use href="#trait-ligne" class="trait-lac"/>`.repeat(LAC_LAYERS)
+  + `</g>`
   + `<path class="trait-pen" d="${M_TRAIT}" pathLength="1" clip-path="url(#trait-outline)" stroke="url(#trait-laque)"/>`
   + `<path class="trait-fill" d="${M_PATH}" fill="url(#trait-laque)"/>`
   + `<path class="trait-rim" d="${M_PATH}"/>`

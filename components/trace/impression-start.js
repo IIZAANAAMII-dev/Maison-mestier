@@ -6,8 +6,9 @@
 // One real number drives the screen: p, the share of the first screen that has loaded (the two preloaded faces and
 // the two first plates of the hero, decoded, in the orientation actually used). The pen, the hairline and the
 // counter show the same p, followed by a hand that cannot write faster than a hand writes and never stops moving.
-// The type is staged by what has arrived. When p reaches 1 the letter fills, becomes a hole onto the live hero and
-// opens; the bars leave with it. Past 5.3 s the door opens with whatever has loaded (open by about 6 s).
+// The type is staged by what has arrived. The ink spreads behind the nib as it writes (a hairline at the pen's head,
+// the full weight of the letter behind it); when p reaches 1 the spreading catches up with the head along the writing
+// direction, the letter is full, becomes a hole onto the live hero and opens; the bars leave with it. Past 5.3 s the door opens with whatever has loaded (open by about 6 s).
 // QA: ?intro=revoir replays; &trait=1.45 freezes the frame at t = 1.45 s (a cached visit, deterministic).
 (() => {
   const d = document, w = window, html = d.documentElement;
@@ -54,7 +55,8 @@
   const PEN_START = 0.15;        // the survey leads the pen
   const PEN_SPEED = 1.05;        // the fastest the hand writes: the whole M in about a second
   const MIN_SHOW = 0.9;          // the title card is read before the letter fills
-  const SWELL = [0, 0.35];       // the line swells into the lacquer letter
+  const SWELL = [0, 0.35];       // the ink catches up with the nib: the letter is full lacquer at its end
+  const INK = 1.0;               // how long a point of the line takes to swell from the hairline to the full weight
   const CLEAR = [0.35, 0.5];     // the red clears: the window onto the red studio
   const OPEN = [0.5, 1.5];       // the door opens toward you; the bars leave with it
   const BARS = [0.5, 1.3];
@@ -87,6 +89,7 @@
   const span = (t, a, b) => clamp((t - a) / (b - a));
   const mix = (a, b, k) => a + (b - a) * k;
   const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+  const unsmooth = k => 0.5 - Math.sin(Math.asin(1 - 2 * clamp(k)) / 3);   // the inverse of smooth on [0, 1]
   const bell = x => Math.exp(-x * x);
   const seeded = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -103,6 +106,8 @@
   const count = $(".trait-count"), zero = $(".trait-zero"), num = $(".trait-num");
   const skipBtn = $(".trait-skip"), status = $("[role=status]");
   const M_PATH = fill.getAttribute("d");
+  const lacs = Array.from(dialog.querySelectorAll(".trait-lac"));
+  const LINE_LEN = pen.getTotalLength();   // the line in the letter's units (≈ 6 160)
   let zoomEl = null;
   const zoom = () => zoomEl || (zoomEl = d.getElementById("seuil-zoom"));
   // every write goes through a cache: a value that has not changed is not written again
@@ -254,8 +259,8 @@
   let interlace = null;
 
   // the points of light: gathering (b1: the wall clock), condensing toward the pen's line and taking its red (penP),
-  // covered by the lacquer (swell), gone with the window (gone)
-  function paintPoints(wall, penP, swell, gone, waiting) {
+  // drawn into the ink as it spreads past them and covered by it (inkNow: the ink's clock), gone with the window
+  function paintPoints(wall, penP, full, inkNow, gone, waiting) {
     const g = ctx;
     g.setTransform(pdpr, 0, 0, pdpr, 0, 0);
     g.clearRect(0, 0, pw, ph);
@@ -266,7 +271,7 @@
     // while a piece is awaited: the house is listening). A wavefront, never a bar: the front is crisp, the tail long.
     const WAVE0 = 0.55, PERIOD = waiting ? 1.15 : 1.4, WDUR = 1.0;
     const wq = ((wall - WAVE0) % PERIOD + PERIOD) % PERIOD / WDUR;
-    const wavePos = wall < WAVE0 || wq > 1 || swell > 0 ? -9 : -0.22 + 1.8 * wq;
+    const wavePos = wall < WAVE0 || wq > 1 || full ? -9 : -0.22 + 1.8 * wq;
     const writing = penP > 0 && penP < 1;
     gctx.setTransform(1, 0, 0, 1, 0, 0); gctx.globalCompositeOperation = "source-over"; gctx.globalAlpha = 1;
     gctx.clearRect(0, 0, glow.width, glow.height); gctx.globalCompositeOperation = "lighter";
@@ -279,7 +284,11 @@
       let uy = P.ty[i] + (P.oy[i] + P.ox[i] * curl) * (1 - e);
       // « Donner forme »: as the pen passes, the points near it condense toward the line and take the ink
       const c = penP <= 0 ? 0 : smooth((penP - P.ps[i] + 0.015) / 0.11);
-      if (c > 0) { ux += (P.nx[i] - ux) * c * 0.46; uy += (P.ny[i] - uy) * c * 0.46; }
+      // the weight of the ink where this point is (0 → 1, the same law as the layers): it draws the point into the
+      // swelling stroke, lights it as it goes under, then covers it
+      const wt = c > 0 ? smooth((inkNow - writtenAt(P.ps[i])) / INK) : 0;
+      const pull = c * (0.46 + 0.4 * wt);
+      if (c > 0) { ux += (P.nx[i] - ux) * pull; uy += (P.ny[i] - uy) * pull; }
       const x = ccx + (ux - CX) * s0, y = ccy + (uy - CY) * s0;
       if (x < 2 || y < 2 || x > pw - 2 || y > ph - 2) continue;
       const nxn = (P.tx[i] - BOX.x) / BOX.w + ((P.ty[i] - CY) / BOX.h) * -0.22;
@@ -287,8 +296,9 @@
       let hot = (wu > 0 ? bell(wu / 0.07) : tail * tail) * e * (1 - c * 0.6);
       if (writing) hot = Math.max(hot, bell((penP - P.ps[i]) / 0.06));
       if (a < 1) hot = Math.max(hot, bell((a - 0.86) / 0.12) * 0.7);   // the moment a point settles
+      if (wt > 0) hot = Math.max(hot, bell((wt - 0.4) / 0.3) * 0.75);   // condensing into the ink: a last flare
       const edgeFade = smooth(Math.min(x, pw - x, y, ph - y) / 44);
-      const cover = smooth((swell * 1.12 - P.pd[i] * 0.54) / 0.14);
+      const cover = smooth((wt * 1.12 - P.pd[i] * (1 - pull) * 0.9) / 0.14);
       let al = Math.min(1, P.alpha[i] * (1.5 - 0.5 * e)) * (1 - 0.3 * c) * (0.9 + 0.1 * Math.sin(wall * 2.3 + P.phase[i]));
       al = Math.min(1, al * (1 + 0.6 * hot) + 0.28 * hot) * edgeFade * (1 - cover) * (1 - gone);
       if (al < 0.04) continue;
@@ -327,7 +337,7 @@
     if (writing && LINE && gone <= 0) {
       const f = penP * (LINE.SN - 1), k = Math.min(LINE.SN - 2, f | 0), q = f - k;
       const x = ccx + (mix(LINE.lx[k], LINE.lx[k + 1], q) - CX) * s0, y = ccy + (mix(LINE.ly[k], LINE.ly[k + 1], q) - CY) * s0;
-      const breath = waiting ? 1 + 0.22 * Math.sin(wall * 5.2) : 1, out = 1 - smooth(swell / 0.3);
+      const breath = waiting ? 1 + 0.22 * Math.sin(wall * 5.2) : 1, out = full ? 0 : 1;
       g.fillStyle = `rgb(${SIGNAL})`;
       g.globalAlpha = 0.16 * out; g.beginPath(); g.arc(x, y, (phone ? 8 : 10) * breath, 0, 6.2832); g.fill();
       g.fillStyle = `rgb(${HOT})`;
@@ -355,6 +365,23 @@
   let noTitle = false, noSous = false, gOn = [0, 0, 0], skipped = false, focusMain = false;
   let raf = 0, last = 0, aperture = false, revealed = false, closed = false, announced = false;
   const startedAt = performance.now();
+  // the pen's history (score time, share of the line): when each part of the letter was written, so the ink can
+  // spread behind the nib by its age (it only ever grows: monotonic in time at every point of the line)
+  const hT = [0], hQ = [0];
+  function inkAt(t) {            // how far the pen had written at score time t
+    let lo = 0, hi = hT.length - 1;
+    if (t >= hT[hi]) return hQ[hi];
+    if (t <= 0) return 0;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (hT[m] <= t) lo = m; else hi = m; }
+    return mix(hQ[lo], hQ[hi], (t - hT[lo]) / (hT[hi] - hT[lo] || 1));
+  }
+  function writtenAt(q) {        // when the pen passed q (Infinity: not yet)
+    let lo = 0, hi = hQ.length - 1;
+    if (q > hQ[hi]) return Infinity;
+    if (q <= 0) return 0;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (hQ[m] < q) lo = m; else hi = m; }
+    return mix(hT[lo], hT[hi], (q - hQ[lo]) / (hQ[hi] - hQ[lo] || 1));
+  }
   let px = 0, py = 0, tpx = 0, tpy = 0;     // pointer drift (fine pointers only), eased
   const italicIn = { v: false };
 
@@ -392,6 +419,7 @@
     pq = skipped ? Math.min(1, Math.max(p, pq + 12 * dt)) : p;
     const read = forced || T0 === null || tw >= Math.max(T0 + MIN_SHOW, (T1 === null ? 0 : T1) + 0.6, (Ts === null ? 0 : Ts) + 0.4);
     if (tS === null && pq >= 0.9995 && (skipped || (ready && read))) { pq = 1; tS = tw; }
+    if (pq > hQ[hQ.length - 1]) { hT.push(tw); hQ.push(pq); }
     const go = ready || (skipped && now - skipAt >= SKIP_HOLD);
     if (tC === null && tS !== null && go && (p >= 0.9995 || skipped)) {
       tC = Math.max(tS, tw - SWELL[1]); if (tX === null) tX = tw;
@@ -417,12 +445,30 @@
     const tr = `translate(${(wx - WIDE.x * s).toFixed(2)} ${(wy - WIDE.y * s).toFixed(2)}) scale(${s.toFixed(5)})`;
     put(ink, "@transform", tr); put(hole, "@transform", tr);
 
-    // the pen: pq of the line, 2 px on screen; then it swells to cover the letter
-    const swell = mmInOut(span(us, SWELL[0], SWELL[1]));
+    // the pen: pq of the line, a 2 px hairline on screen at its head. Behind it the ink spreads with its age (smooth
+    // over INK s: like a brush's pressure, ink soaking the paper): each layer of the stack is one width, reaching as far
+    // as the line is old enough to be that wide. Near the end of the letter, and once it is complete, its ink ages
+    // faster (inkNow runs ahead of tw) until every part of it is full weight at the end of SWELL: the weight runs along the writing direction to the
+    // tail, one continuous gesture into the window.
+    // eased in: the newest ink, the thinnest and so the most to fill, is caught up gently, the rest faster
+    const swell = span(us, SWELL[0], SWELL[1]) ** 2;
+    // (INK − SWELL ahead: the newest ink is exactly full weight when the window cuts, never earlier, never a jump)
+    const inkNow = tw + (INK - SWELL[1]) * swell;
     const thin = (phone ? 1.75 : 2) / s0;
     put(pen, "strokeDashoffset", (1 - pq).toFixed(4));
-    put(pen, "strokeWidth", (thin + (G.swell - thin) * swell).toFixed(2));
+    put(pen, "strokeWidth", thin.toFixed(2));
     put(pen, "opacity", solid || pq <= 0 ? "0" : "1");
+    let area = 0;
+    for (let i = 0; i < lacs.length; i++) {
+      const k = (i + 1) / lacs.length, el = lacs[i];
+      const reach = solid ? 0 : Math.min(pq, inkAt(inkNow - INK * unsmooth(k)));
+      area += reach / lacs.length;
+      put(el, "opacity", reach > 0.0005 ? "1" : "0");
+      put(el, "strokeDashoffset", (1 - reach).toFixed(4));
+      // a layer is never wider than it is long (its round cap would show as a drop at the start of the line)
+      put(el, "strokeWidth", Math.min(thin + (G.swell - thin) * k, thin + reach * LINE_LEN * 0.7).toFixed(2));
+    }
+    if (solid) area = 1;
     // the solid letter, then the window: the red clears onto the studio, a fine lit line stays on the edge
     const clear = mmUi(span(u, CLEAR[0], CLEAR[1]));
     put(fill, "opacity", solid ? (1 - clear).toFixed(3) : "0");
@@ -432,17 +478,17 @@
     put(dialog, "@data-window", solid ? "" : null);
     put(rim, "opacity", solid ? clamp(1 - (S - 1.5) / 2.5).toFixed(3) : "0");
     // the red light of the lacquer on the night: it rises as the letter fills, leaves as the door opens
-    put(leak, "opacity", (smooth(span(us, 0, 0.5)) * (1 - span(u, OPEN[0], OPEN[0] + 0.5))).toFixed(3));
+    put(leak, "opacity", (smooth(area) * (1 - span(u, OPEN[0], OPEN[0] + 0.5))).toFixed(3));
 
     // the points and the dust (two planes in opposite drifts: depth without a camera move)
     const gone = span(us, 0.2, 0.42);
     const waiting = !ready && tS === null && now - lastEvt > 0.9 && p > 0.01;
-    if (gone < 1) paintPoints(now, pq, swell, gone, waiting);
+    if (gone < 1) paintPoints(now, pq, us >= 0, inkNow, gone, waiting);
     else if (canvas.style.visibility !== "hidden") { put(canvas, "visibility", "hidden"); }
     const dustOut = 1 - smooth(span(u, CLEAR[0], OPEN[0] + 0.3));
     const dustIn = 0.72 + 0.28 * smooth(now / 0.5);
     put(dustFar, "opacity", (dustIn * dustOut).toFixed(3));
-    put(dustNear, "opacity", (dustIn * dustOut * (1 - smooth(swell))).toFixed(3));
+    put(dustNear, "opacity", (dustIn * dustOut * (1 - smooth(area))).toFixed(3));
     put(dustFar, "transform", `translate3d(${(now * 2.4 - 8 - px * 3).toFixed(2)}px, ${(now * -1.1 - py * 2).toFixed(2)}px, 0)`);
     put(dustNear, "transform", `translate3d(${(now * -7 + 14 + px * 6).toFixed(2)}px, ${(now * 3 - 6 + py * 4).toFixed(2)}px, 0)`);
 
