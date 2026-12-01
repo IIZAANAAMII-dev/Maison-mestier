@@ -133,8 +133,7 @@ export default function Galerie() {
       const sec = scope.getBoundingClientRect(), d = dockEl()?.getBoundingClientRect();
       door = d && d.width > 40 ? { x: d.left - sec.left, y: d.top - sec.top, w: d.width, h: d.height } : null;
       const sr = stage.getBoundingClientRect();
-      // the ring's box (spec §9.2): from the name's baseline − 15 % of its x-height (the far points only graze its
-      // foot) down to the copy block − 48 px (32 on phones); the gutters at the sides
+      // the ring's box (spec §9.2): from just under the name's baseline down to the copy block − 48 px (32 on phones); the gutters at the sides
       const phone = phoneMQ.matches;
       const m = phone ? 12 : 24;
       const nom = names[0];
@@ -143,7 +142,8 @@ export default function Galerie() {
       const nb = noms.getBoundingClientRect();
       const lines = phone ? 2 : 1;
       const baseline = nb.top - sr.top + (lines - 1) * lh + lh / 2 + 0.34 * fs;
-      const top = baseline - 0.15 * 0.47 * fs;
+      // (client review, 1 Dec: air between the name and the front card, never the card touching the name)
+      const top = baseline + (phone ? 14 : 22);
       const gap = gapProbe ? gapProbe.offsetHeight : 48;
       const bottom = band.offsetTop - gap;
       box = { x: m, y: top, w: W - 2 * m, h: Math.max(120, bottom - top) };
@@ -237,12 +237,18 @@ export default function Galerie() {
       const prev = nameShown;
       nameShown = nameWant;
       names.forEach((el, k) => { el.toggleAttribute("data-on", k === nameShown); el.setAttribute("aria-hidden", String(k !== nameShown)); });
+      // never two readable names stacked (client review, 1 Dec): a name still leaving from an earlier change is cut
+      // at once; the outgoing one leaves in .30 s, and the incoming one starts rising only once it has gone
+      names.forEach((el, k) => {
+        if (k === prev || k === nameShown || !el.hasAttribute("data-leaving")) return;
+        gsap.killTweensOf(nameLines[k]); gsap.set(nameLines[k], { yPercent: 115 }); el.removeAttribute("data-leaving");
+      });
       if (prev >= 0) {
         const pl = nameLines[prev], pe = names[prev];
         pe.setAttribute("data-leaving", "");
-        gsap.to(pl, { yPercent: -105, duration: 0.34, ease: "mm-in", overwrite: true, onComplete: () => pe.removeAttribute("data-leaving") });
+        gsap.to(pl, { yPercent: -110, duration: 0.3, ease: "mm-in", overwrite: true, onComplete: () => pe.removeAttribute("data-leaving") });
       }
-      if (nameShown >= 0) gsap.fromTo(nameLines[nameShown], { yPercent: 115 }, { yPercent: 0, duration: 1.1, ease: "mm-out", delay: prev >= 0 ? 0.12 : 0, stagger: 0.05, overwrite: true });
+      if (nameShown >= 0) gsap.fromTo(nameLines[nameShown], { yPercent: 115 }, { yPercent: 0, duration: 1, ease: "mm-out", delay: prev >= 0 ? 0.32 : 0, stagger: 0.05, overwrite: true });
     }
 
     /* ── The rooms (family, line, pill) on the lacquer: out .16 s, in .9 s from .36 s; the pill is handed over ── */
@@ -416,8 +422,8 @@ export default function Galerie() {
       showRoom(st.e >= 0.93 && st.x < 0.04 && !barred && drawing() ? st.active : -1, barred || st.x > 0.16);
       scope.toggleAttribute("data-gx-ring", st.e >= 0.93 && st.x < 0.04);
       setActive(st.active);
-      // the header over the flood: capsules on red from x .70 until « Nos essentiels » has taken the screen
-      const ground = drawing() && st.x >= 0.7 && st.out < 0.9;
+      // the header over the sage the world paints before « Nos essentiels » shows: the essentials say their own ground
+      const ground = false;
       if (ground !== groundOn) { groundOn = ground; headerGround("galerie", ground ? "laque" : null); }
       const phase = window.scrollY < trackTop - 2 ? "avant" : st.e < 1 ? "entree" : st.x <= 0 ? "anneau" : st.x < 1 ? "sortie" : "apres";
       const sig = `${phase}|${st.e.toFixed(3)}|${st.x.toFixed(3)}|${st.u.toFixed(3)}|${st.out.toFixed(3)}`;

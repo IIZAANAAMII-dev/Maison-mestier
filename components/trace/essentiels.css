@@ -1,6 +1,6 @@
 /* « Nos essentiels » v3 (owner: ateliers; the cinematographer pass for the ground and its passages · direction §9.16,
-   §9.17, §9.19, §9.8.2, §9.14, §9.15). See Essentiels.tsx. Deep red lacquer, ivory type, ivory drawings, the fil in
-   ivory. Default (no script, reduced motion): in flow, the three essentials stacked with their drawings.
+   §9.17, §9.19, §9.8.2, §9.14, §9.15). See Essentiels.tsx. SAUGE (the brand sage; was red lacquer until 1 Dec), vergé type, vergé drawings, the fil in
+   vergé. Default (no script, reduced motion): in flow, the three essentials stacked with their drawings.
    [data-flux] (phones, short screens): the same, alive (the fold on the way in, the recap and the parting at the foot).
    [data-scene] (≥ 900 × 600): a sticky stage over 400 svh; the drawing window, the odometer, the horizontal fil.
    The section itself paints nothing: the lacquer is a sheet (.ne-feuille), so the fold can cut it and the night can
@@ -13,11 +13,22 @@
   --ne-floor: clamp(128px, 22svh, 220px);
   --ne-travel: 400svh;
   --ne-nfs: clamp(52px, 8vw, 116px);   /* .t-display, the numerals */
-  /* second voice on the lacquer: ≥ 4.5 : 1 under the lamp's highlight too */
-  --text-2: rgb(246 239 232 / .84);
-  --ne-fil: var(--on-red);
+  /* the chapter's ground (« Nos essentiels » is no longer on red, client review 1 Dec: see direction §9.22 G) and the
+     voice on it; the whole sheet is drawn from these five tokens */
+  --ne-sol: #5F6B60;            /* SAUGE (the brand sheet): a mid-value ground between the white rotonde and the night */
+  --ne-sol-low: #4A554C;        /* its falloff at the foot */
+  --ne-lumiere: rgb(242 238 230 / .07);
+  --ne-on: #F2EEE6;             /* VERGÉ: 4.8 : 1 on the sage (5.6 : 1 on its falloff); every reading line in full vergé */
+  --ne-accent: #F2EEE6;         /* the drawings' accent in vergé (CACHET red reads 1.5 : 1 on sage: not a line colour here) */
+  /* second voice on the ground: ≥ 4.5 : 1 under the lamp's highlight too */
+  --text-2: var(--ne-on);
+  --line: color-mix(in srgb, var(--ne-on) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--ne-on) 28%, transparent);
+  --focus: var(--ne-on);
+  color-scheme: dark;
+  --ne-fil: var(--ne-on);
   position: relative; z-index: var(--z-section);
-  color: var(--on-red);
+  color: var(--ne-on);
 }
 /* the lacquer rises over the ring of the ateliers, which holds behind it (Essentiels.tsx sets Galerie's --gx-hold) */
 .ne[data-leve] { margin-top: -100svh; }
@@ -31,7 +42,7 @@
 .ne[data-nuit-pilote] .ne-nuit { background: none; pointer-events: none !important; }
 .ne[data-nuit-pilote] .ne-points { display: none; }
 /* the fil parts with the lacquer: the two lips carry its light */
-.ne[data-nuit-pilote] :is(.ne-corps, .ne-sortie-stage)[data-sortie] :is(.ne-pli-haut, .ne-pli-bas) { stroke: rgb(246 239 232 / .82); }
+.ne[data-nuit-pilote] :is(.ne-corps, .ne-sortie-stage)[data-sortie] :is(.ne-pli-haut, .ne-pli-bas) { stroke: color-mix(in srgb, var(--ne-on) 82%, transparent); }
 
 .ne-track { position: relative; }
 .ne-stage { position: relative; }
@@ -47,18 +58,18 @@
 .ne-feuille { position: relative; isolation: isolate; }
 .ne-laque {
   position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
-  background: linear-gradient(90deg, rgb(255 206 186 / .07), transparent 62%), var(--maison);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ne-lumiere) 70%, transparent), transparent 62%), var(--ne-sol);
 }
 .ne[data-scene] .ne-laque {
   background:
-    radial-gradient(62% 54% at 14% -8%, rgb(255 206 186 / .1), transparent 62%),
-    radial-gradient(130% 95% at 50% 128%, var(--lacquer-low), transparent 64%),
-    var(--maison);
+    radial-gradient(62% 54% at 14% -8%, var(--ne-lumiere), transparent 62%),
+    radial-gradient(130% 95% at 50% 128%, var(--ne-sol-low), transparent 64%),
+    var(--ne-sol);
 }
 .ne-sortie .ne-laque {
   background:
-    radial-gradient(130% 70% at 50% 128%, var(--lacquer-low), transparent 64%),
-    linear-gradient(90deg, rgb(255 206 186 / .07), transparent 62%), var(--maison);
+    radial-gradient(130% 70% at 50% 128%, var(--ne-sol-low), transparent 64%),
+    linear-gradient(90deg, color-mix(in srgb, var(--ne-lumiere) 70%, transparent), transparent 62%), var(--ne-sol);
 }
 /* the slow specular band (§9.9), carried by the scroll */
 .ne[data-scene] .ne-laque::after {
@@ -69,7 +80,7 @@
 .ne-feuille--bas, .ne-nuit { display: none; }
 /* the fold's lit edge (a warm lift, never a band) */
 .ne-pli { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.ne-pli path { fill: none; stroke: rgb(255 232 212 / .3); stroke-width: 2px; opacity: 0; }
+.ne-pli path { fill: none; stroke: color-mix(in srgb, var(--ne-on) 30%, transparent); stroke-width: 2px; opacity: 0; }
 .ne-feuille[data-leve] .ne-pli-leve { opacity: 1; }
 :is(.ne-corps, .ne-sortie-stage)[data-sortie] :is(.ne-pli-haut, .ne-pli-bas) { opacity: 1; }
 
@@ -84,7 +95,7 @@
 .ne-acte {
   position: absolute; z-index: 1; left: var(--margin); top: 34svh; margin: 0; opacity: 0; pointer-events: none;
   font-family: "MM Serif", var(--font-serif); font-style: italic; font-weight: 400;
-  font-size: clamp(17px, 1.5vw, 22px); line-height: 1.3; letter-spacing: -.005em; color: rgb(246 239 232 / .92);
+  font-size: clamp(17px, 1.5vw, 22px); line-height: 1.3; letter-spacing: -.005em; color: color-mix(in srgb, var(--ne-on) 92%, transparent);
 }
 .ne-acte i { font-style: italic; }
 
@@ -95,7 +106,7 @@
 /* ── The title card ── */
 .ne-thread { margin: 0 0 var(--s-4); color: var(--text-2); }
 .ne-title { margin: 0; }
-.ne-lead { margin: var(--gap-title) 0 0; max-width: 30ch; color: var(--on-red); }
+.ne-lead { margin: var(--gap-title) 0 0; max-width: 30ch; color: var(--ne-on); }
 
 /* ── The three essentials ── */
 .ne-listwrap { position: relative; margin-top: var(--s-9); padding-left: 48px; }
@@ -108,15 +119,15 @@
 .ne-item + .ne-item { margin-top: var(--s-10); }
 .ne-n {
   grid-column: 1 / span 5; grid-row: 1; align-self: start;
-  display: block; color: var(--on-red); font-variant-numeric: tabular-nums lining-nums;
+  display: block; color: var(--ne-on); font-variant-numeric: tabular-nums lining-nums;
 }
 .ne-copy { grid-column: 1 / span 5; grid-row: 2; align-self: end; margin-top: var(--s-7); }
-.ne-statement { margin: 0; color: var(--on-red); }
-.ne-plain { margin: var(--gap-title) 0 0; max-width: 32em; color: var(--on-red); }
+.ne-statement { margin: 0; color: var(--ne-on); }
+.ne-plain { margin: var(--gap-title) 0 0; max-width: 32em; color: var(--ne-on); }
 .ne-fig { grid-column: 7 / span 6; grid-row: 1 / span 2; align-self: end; }
 .ne-fig .dessin { margin-inline: auto; }
 /* ivory drawings on the lacquer; their one accent in paper white; the label halo takes the lacquer */
-.ne .dessin { --d-fond: color-mix(in srgb, var(--maison) 90%, var(--lacquer-low)); --d-accent: var(--paper); }
+.ne .dessin[data-ton] { --d-c: var(--ne-on); --d-fond: color-mix(in srgb, var(--ne-sol) 90%, var(--ne-sol-low)); --d-accent: var(--ne-accent); }
 
 /* « Le fil » in flow: a hairline down the left, through the numerals' middles */
 .ne-vfil {
@@ -130,7 +141,7 @@
   background: var(--ne-fil); box-shadow: inset 0 0 0 1px var(--ne-fil);
   transition: background-color .45s var(--ease-ui), box-shadow .45s var(--ease-ui);
 }
-.ne[data-flux] .ne-item-node:not([data-on]) { background: var(--maison); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ne[data-flux] .ne-item-node:not([data-on]) { background: var(--ne-sol); box-shadow: inset 0 0 0 1px var(--line-strong); }
 
 /* scene-only and recap-only parts */
 .ne-run, .ne-roll, .ne-fil, .ne-sortie { display: none; }
@@ -159,15 +170,15 @@
   position: absolute; top: 0;
   left: calc(var(--margin) + (100% - 2 * var(--margin)) * var(--ne-i) / var(--ne-n, 3));
   width: 9px; height: 9px; margin: -4px 0 0 -4.5px; border-radius: 50%;
-  background: var(--maison); box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--ne-sol); box-shadow: inset 0 0 0 1px var(--line-strong);
   transition: background-color .45s var(--ease-ui), box-shadow .45s var(--ease-ui);
 }
-.ne-node[data-on] { background: var(--ne-fil); box-shadow: inset 0 0 0 1px var(--ne-fil), 0 0 0 5px rgb(246 239 232 / .07); }
+.ne-node[data-on] { background: var(--ne-fil); box-shadow: inset 0 0 0 1px var(--ne-fil), 0 0 0 5px color-mix(in srgb, var(--ne-on) 7%, transparent); }
 .ne-label {
-  position: absolute; top: 30px; left: 4.5px; white-space: nowrap; color: rgb(246 239 232 / .62);
+  position: absolute; top: 30px; left: 4.5px; white-space: nowrap; color: color-mix(in srgb, var(--ne-on) 74%, transparent);
   transition: color .45s var(--ease-ui), opacity .4s var(--ease-ui);
 }
-.ne-label[data-on] { color: var(--on-red); }
+.ne-label[data-on] { color: var(--ne-on); }
 .ne-fil[data-sortie] .ne-label { opacity: 0; transition: opacity .3s var(--ease-in); }
 /* the held beat: a light travels along the fil and breathes */
 .ne-fil-halo { position: absolute; left: 0; right: 0; top: -24px; height: 49px; overflow: hidden; opacity: 0; transition: opacity .5s var(--ease-ui); pointer-events: none; }
@@ -207,7 +218,7 @@
 /* the odometer sits just above the tallest copy, so it never moves between essentials */
 .ne[data-scene] .ne-roll {
   grid-column: 1 / span 5; grid-row: 1; align-self: end; justify-self: start; margin-bottom: var(--s-6);
-  display: inline-flex; line-height: 1; color: var(--on-red); font-variant-numeric: tabular-nums lining-nums;
+  display: inline-flex; line-height: 1; color: var(--ne-on); font-variant-numeric: tabular-nums lining-nums;
 }
 .ne-roll-m { display: inline-grid; clip-path: inset(-.06em -.25em -.1em -.25em); }
 .ne-roll-m > * { grid-area: 1 / 1; display: block; }
@@ -271,7 +282,7 @@
 .ne-recap[data-out] { opacity: 0; transform: translate3d(0, -10px, 0); transition: opacity .34s var(--ease-in), transform .34s var(--ease-in); }
 .ne-recap-t { margin: 0 0 var(--s-6); color: var(--text-2); }
 .ne-recap-l { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-5); }
-.ne-recap-l li { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); column-gap: var(--s-4); align-items: baseline; margin: 0; color: var(--on-red); }
+.ne-recap-l li { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); column-gap: var(--s-4); align-items: baseline; margin: 0; color: var(--ne-on); }
 .ne-recap-n { font-family: var(--font-sans); font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--text-2); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -282,3 +293,7 @@
   .ne { color: var(--ink); }
   .ne-laque { display: none; }
 }
+
+/* over the gallery (data-leve): the ground below is already this sage (the world's gooey arrival), so the
+   fold that rises on phones has no lit edge: the sheet comes up seamless, its words first */
+.ne[data-leve] .ne-pli-leve { opacity: 0 !important; }

@@ -13,7 +13,7 @@
   --gx-band-h: 186px;
   --gx-foot: max(var(--pin-air), calc(var(--safe-b) + 24px));
   /* the quiet zone between the front card's foot and the copy (the reflection fades within it) */
-  --gx-ring-gap: 48px;
+  --gx-ring-gap: 36px;
   /* the wall's foot (written from the world) and its cove (no line between the wall and the floor) */
   --gx-pied: 62%;
   --gx-gorge: 28px;
@@ -107,7 +107,10 @@
   pointer-events: none; text-align: center;
 }
 .gx-nom { position: absolute; left: 0; right: 0; top: 0; margin: 0; color: var(--ink); text-wrap: balance; }
-.gx[data-gx="monde"] .gx-noms { height: calc(.96 * clamp(52px, 8vw, 116px)); }
+/* (client review, 1 Dec: one subject, the front card; the name a step down, so it sits on the wall above the ring's
+   far points with air, never on the cards, and leaves the front card its 38–42 % of the width) */
+.gx[data-gx="monde"] .gx-noms { height: calc(.96 * clamp(46px, 5.4vw, 80px)); }
+.gx[data-gx="monde"] .gx-nom { font-size: clamp(46px, 5.4vw, 80px); }
 .gx[data-gx="monde"] .gx-nom:not([data-on]):not([data-leaving]) { visibility: hidden; }
 
 /* the band on the lacquer: ivory tokens (the world's red is under it from the moment it shows) */

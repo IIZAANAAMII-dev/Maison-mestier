@@ -132,6 +132,30 @@ vec4 mondeOut(vec3 col, float a, float fog) {
   a *= 1. - fog * (1. - uFogOn);
   return vec4(col * a, a);
 }`,
+  /** The hologram's palette (« Le relevé », §9.17), shared by every stage whose points carry the wave: vertex side. */
+  palette: /* glsl */`
+const vec3 IVORY = vec3(.953, .933, .902);
+const vec3 WARM = vec3(1., .972, .925);
+const vec3 SIGNAL = vec3(.878, .404, .353);
+const vec3 LAQUE = vec3(.86, .31, .26);           // the lacquer as light: between --maison-lit and --maison-signal
+const vec3 VIF = vec3(.431, .168, .137);          // the wave's ink on the day: deeper, warmer (--points-vif)`,
+  /** The hologram's finish (§9.17), after `fragment`: the point (a faint interlace, 2 px in 4, ≤ 4 %, and a hint of
+   *  chromatic offset at the sprite's rim, a little stronger where the wave passes) and its halo (a gaussian of light,
+   *  drawn one point in five by a second draw call). */
+  holo: /* glsl */`
+vec4 mondeHoloPoint(vec2 pc, vec3 c, float va, float fog, float holo, float wave) {
+  float a = mondeSprite(pc) * va;
+  if (a < .003) return vec4(0.);
+  float line = step(.5, fract(gl_FragCoord.y / (4. * uMondeDpr)));
+  a *= 1. - .04 * holo * line;
+  float rim = (pc.x - .5) * 2.;
+  vec3 col = c * vec3(1. + .16 * rim * holo * (.5 + wave), 1., 1. - .16 * rim * holo * (.5 + wave));
+  return mondeOut(col, a, fog);
+}
+float mondeHalo(vec2 pc, float va, float fog) {
+  float hr = length(pc - .5) * 2.;
+  return exp(-hr * hr * 3.4) * (1. - smoothstep(.78, 1., hr)) * va * (1. - fog);
+}`,
 };
 
 /* ── The world ────────────────────────────────────────────────────────────────────────────────────────────────── */

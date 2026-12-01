@@ -123,10 +123,10 @@ export default function CinemaBars() {
     const onGx = (e: Event) => {
       const d = (e as CustomEvent<{ entry?: number; exit?: number; out?: number; mode?: string }>).detail;
       gxEntry = typeof d?.entry === "number" ? d.entry : null;
-      // IV · the exit of the ring (spec « La galerie, un monde » §12): half bars come back with the next act over the
-      // lacquer's flood (x .35 → .80) and leave as « Nos essentiels » takes the screen (its owner may take them over)
+      // IV · the exit of the ring (direction §9.22 G): half bars come back with the next act while the points gather
+      // into the drawing (x .35 → .80), hold over the sage's arrival and leave as « Nos essentiels » shows
       const x = d?.exit ?? 0, o = d?.out ?? 0;
-      const on4 = d?.mode === "monde" && !reduce ? 0.4 * span(x, 0.35, 0.8) * (1 - span(o, 0, 0.3)) : 0;
+      const on4 = d?.mode === "monde" && !reduce ? 0.4 * span(x, 0.35, 0.8) * (1 - span(o, 0.3, 0.42)) : 0;
       cinema("ateliers-sortie", on4 > 0 ? { on: on4, act: ACTES.essentiels, progress: span(x, 0.35, 1) } : null);
       update();
     };

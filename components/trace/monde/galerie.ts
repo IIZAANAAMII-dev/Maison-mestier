@@ -24,6 +24,7 @@ import * as THREE from "three";
 import type { Monde, MondeShot, Quality } from "./monde";
 import { CARD_FS, CARD_VS, DOOR_FS, DUST_FS, DUST_VS, FLOOR_FS, FS_VS, POINT_FS, POINT_VS } from "./galerie-shaders";
 import { createViscous } from "./galerie-visqueux";
+import { PLAN_HUIT_ATELIERS } from "../../dessins/HuitAteliersUnInterlocuteur";
 
 /* ── Types ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -98,7 +99,7 @@ type RingSpec = { rP: number; wP: number; rD: number; wD: number; liftD: number;
 /** spec §6.1: the drawings a row inside, lifted (D8): the two rows truly overlap. */
 const RING_DESK: RingSpec = { rP: 4, wP: 1.9, rD: 3.5, wD: 1.42, liftD: 0.34, floorGap: 0.022 };
 const RING_PHONE: RingSpec = { rP: 4.8, wP: 1.9, rD: 4.35, wD: 1.38, liftD: 0.3, floorGap: 0.022 };
-const SP = [1, 0.96, 1.04, 0.97, 1.02, 0.96, 1.03, 0.98];
+const SP = [1, 0.98, 1.02, 0.98, 1.01, 0.98, 1.02, 0.99];
 const YP = [0, 0.03, 0.01, 0.02, 0, 0.03, 0.01, 0.02];
 const SD = [0.97, 1.04, 0.93, 1.0, 0.95, 1.03, 0.97, 0.94];
 const YD = [0.02, 0.09, 0, 0.06, 0.12, 0.01, 0.08, 0.04];
@@ -107,8 +108,51 @@ const RW = 24, EY0 = 1.5, WALK = 6.5;
 /** The door's slab: its distance from the first eye, its thickness. */
 const DOOR = { dw: 3.0, thick: 0.42 };
 
-const DEV = { a0: (34 * Math.PI) / 180, a1: (72 * Math.PI) / 180, feather: 0.17, lift: 0.07 };
-const LATTICE = { desk: { p: [54, 36], d: [42, 28] }, phone: { p: [42, 28], d: [30, 20] } } as const;
+// (client review, 1 Dec: one kind of card in the ring, the eight photographs; the near three developed, the far side
+// only points, never a card's back. The drawings' cards keep only their points, which join the exit's drawing.)
+const DEV = { a0: (50 * Math.PI) / 180, a1: (80 * Math.PI) / 180, feather: 0.17, lift: 0.07 };
+/** The survey's density per card (jittered cells: a scatter, never a lattice on screen). */
+const LATTICE = { desk: { p: [96, 64], d: [30, 20] }, phone: { p: [66, 44], d: [24, 16] } } as const;
+/** The drawing the points gather into on the way out: « 01 », eight ateliers around one interlocutor. */
+const PLAN = PLAN_HUIT_ATELIERS, PLAN_C: [number, number] = [300, 200];
+/** « Nos essentiels »' ground, SAUGE (essentiels.css --ne-sol, --ne-sol-low, --ne-lumiere) and its ink, VERGÉ (--ne-on). */
+const SOL = { sol: 0x5f6b60, low: 0x4a554c, lum: [242 / 255, 238 / 255, 230 / 255, 0.07] as const, on: 0xf2eee6 };
+
+/** Samples the drawing's lines (plan units): one place per point, uniform along the ink, x y and 1 on the accent. */
+function sampleDrawing(n: number): Float32Array {
+  const out = new Float32Array(n * 3);
+  if (typeof document === "undefined") return out;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
+  svg.style.cssText = "position:absolute;width:0;height:0;visibility:hidden";
+  document.body.appendChild(svg);
+  const segs: { el: SVGPathElement; len: number; acc: number; w: number }[] = [];
+  let total = 0;
+  for (const t of PLAN.traits) {
+    if (t.l) continue;
+    const w = t.k === "guide" ? 0.25 : t.k === "accent" ? 1.6 : t.k === "fin" ? 0.8 : 1;
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    el.setAttribute("d", t.d);
+    svg.appendChild(el);
+    let len = 0;
+    try { len = el.getTotalLength(); } catch { len = 0; }
+    if (!(len > 0)) continue;
+    segs.push({ el, len, acc: t.k === "accent" ? 1 : 0, w });
+    total += len * w;
+  }
+  let seed = 9001;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < n; i++) {
+    let u = rnd() * total, j = 0;
+    while (j < segs.length - 1 && u > segs[j].len * segs[j].w) { u -= segs[j].len * segs[j].w; j++; }
+    const sg = segs[j];
+    if (!sg) break;
+    const pt = sg.el.getPointAtLength(Math.min(sg.len, u / sg.w));
+    out[i * 3] = pt.x; out[i * 3 + 1] = pt.y; out[i * 3 + 2] = sg.acc;
+  }
+  svg.remove();
+  return out;
+}
 
 type Card = { id: number; kind: 0 | 1; k: number; alpha: number; r: number; y: number; w: number; h: number };
 type Ring = { spec: RingSpec; cards: Card[]; top: number };
@@ -232,9 +276,10 @@ type Fit = { D: number; E: number; sx: number; sy: number; span: number; F: numb
 function ringShot(W: number, H: number, box: GRect, phone: boolean, ring: Ring): Fit {
   const F = focal(H);
   const { rP, wP } = ring.spec, hP = wP / 1.5, top = ring.top;
-  const share = phone ? 0.765 : Math.min(0.58, Math.max(0.38, 0.38 + (H / W - 0.7) * 0.3));
+  const share = phone ? 0.765 : Math.min(0.58, Math.max(0.41, 0.41 + (H / W - 0.7) * 0.3));
   let D = rP + (F * wP) / Math.min(720, W * share);
-  const RISE = phone ? 0.3 : 0.34, RISE_MIN = phone ? 0.16 : 0.12;
+  // (the far side is points in the fog now: the ring needs less rise above the front row, the front card takes it)
+  const RISE = phone ? 0.24 : 0.26, RISE_MIN = phone ? 0.08 : 0.05;
   const need = (d: number) => (F * (top + RISE_MIN * hP)) / (d - rP);
   if (need(D) > box.h) D = rP + (F * (top + RISE_MIN * hP)) / box.h;
   const rise = Math.min(RISE * F * hP / (D - rP), box.h - (F * top) / (D - rP));
@@ -333,18 +378,37 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   }
   const pGeo = new THREE.BufferGeometry();
   pGeo.setAttribute("position", new THREE.BufferAttribute(pp, 3));
+  const tgt = new THREE.BufferAttribute(new Float32Array(nPts * 3), 3);
+  pGeo.setAttribute("aTarget", tgt);
   pGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 14);
   const cA = new Float32Array(64), cB = new Float32Array(64), cC = new Float32Array(64);
+  // the next chapter's ground arriving (the floor paints it, the points' ink turns where it has come)
+  const BU = { uBlob: { value: 0 }, uBlobC: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(1, 1) } };
   const PU = {
-    ...monde.uniforms,
+    ...monde.uniforms, ...BU, uOnSol: { value: V3(SOL.on) },
     uCA: { value: cA }, uCB: { value: cB }, uCC: { value: cC },
     uPhotos: U.uPhotos, uDrawings: U.uDrawings, uAtlas: U.uAtlas, uPad: U.uPad, uFeather: U.uFeather, uRadius: U.uRadius, uFlow: U.uFlow, uY0: U.uY0,
-    uFocal: { value: 1000 }, uRef: { value: 6 }, uPFogNear: { value: 7 }, uPFogFar: { value: 16 }, uPFogMax: { value: 0.5 }, uFall: { value: 0 }, uDrop: { value: 1 },
+    uFocal: { value: 1000 }, uRef: { value: 6 }, uPFogNear: { value: 7 }, uPFogFar: { value: 16 }, uPFogMax: { value: 0.5 }, uDrop: { value: 1 },
+    uPx: { value: phone ? 2.4 : 2.3 }, uHi: { value: 1.6 }, uDense: { value: 1 }, uHolo: { value: 0.8 },
+    uGather: { value: 0 }, uDraw: { value: new THREE.Vector4() }, uDrawA: { value: 1 },
   };
+  // the holographic points (« Le relevé »'s look, monde.ts MONDE_GLSL.palette / holo: round crisp sprites ≤ 6 px)
   const pMat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: POINT_VS, fragmentShader: POINT_FS, uniforms: PU, depthTest: true, depthWrite: false, ...blend });
   const cloud = new THREE.Points(pGeo, pMat);
   cloud.frustumCulled = false; cloud.renderOrder = 3;
   root.add(cloud);
+  // its bloom by construction (as the relevé's): one point in five also draws a wide, faint glow (off at level 1)
+  const hGeo = new THREE.BufferGeometry();
+  hGeo.setAttribute("position", pGeo.getAttribute("position"));
+  hGeo.setAttribute("aTarget", tgt);
+  hGeo.boundingSphere = pGeo.boundingSphere;
+  const hMat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: POINT_VS, fragmentShader: POINT_FS, uniforms: PU, defines: { HALO: 1 }, depthTest: true, depthWrite: false, ...blend });
+  const halo = new THREE.Points(hGeo, hMat);
+  halo.frustumCulled = false; halo.renderOrder = 2.9;
+  root.add(halo);
+  let haloOn = true;
+  // the drawing's places, once (after the first paint: the SVG measures the paths)
+  window.setTimeout(() => { if (disposed) return; (tgt.array as Float32Array).set(sampleDrawing(nPts)); tgt.needsUpdate = true; monde.invalidate(); }, 0);
 
   /* the room's floor: one full-screen triangle (spec §5.1) */
   const tri = new THREE.BufferGeometry();
@@ -357,6 +421,8 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     uTide: { value: 0 }, uLobe: { value: 0 }, uFlood: { value: 0 }, uPool: { value: 0 }, uBars: { value: phone ? 0 : 1 }, uShadowK: { value: 0.2 },
     uWake: { value: 0 }, uTurn: { value: 0 }, uFlow: U.uFlow, uConv: { value: 0 }, uExposure: U.uExposure, uScene: { value: 1 }, uCove: { value: 2.2 }, uOn: { value: 1 },
     uAspect: { value: new THREE.Vector2(1, 1) },
+    uWhite: { value: 0 }, uDrain: { value: 0 }, ...BU,
+    uSol: { value: V3(SOL.sol) }, uSolLow: { value: V3(SOL.low) }, uLum: { value: new THREE.Vector4(...SOL.lum) },
     uCA: { value: cA }, uCB: { value: cB }, uShade: { value: shade }, uLand: { value: land },
   };
   const floorMat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FS_VS, fragmentShader: FLOOR_FS, uniforms: FU, depthTest: false, depthWrite: false, ...blend });
@@ -420,6 +486,9 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   const applyQuality = (q: Quality) => {
     q1 = q.level === 1;
     pGeo.setDrawRange(0, Math.round(nPts * Math.min(1, q.points)));
+    hGeo.setDrawRange(0, Math.round(nPts * Math.min(1, q.points) * (phone ? 0.1 : 0.2)));
+    PU.uDense.value = 1 / Math.sqrt(Math.max(0.25, q.points));
+    haloOn = q.level === 0;
     U.uParIter.value = q1 || phone ? 1 : 2;
     U.uLiqFrag.value = q1 ? 0 : 1;
   };
@@ -515,6 +584,27 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   type Debug = { L?: number };
   const dbg: Debug = {};
 
+  /** Where the drawing of « 01 » lies on the stage (CSS px: its viewBox's top-left, px per plan unit). On desktop it
+   *  is the essentials' own drawing, measured (their stage holds still over this one while their ground arrives, so
+   *  the points land on its lines); on phones and in flow, centred, and it gives way as the essentials rise. */
+  let drawAt = 0, drawRec = { x: 0, y: 0, s: 1, scene: false };
+  function drawTarget(W: number, H: number) {
+    const now = performance.now();
+    if (now - drawAt < 250) return drawRec;
+    drawAt = now;
+    const ne = document.querySelector<HTMLElement>("#essentiels[data-scene][data-leve]");
+    const svg = ne?.querySelector<SVGSVGElement>(".ne-item svg.dessin"), st = ne?.querySelector<HTMLElement>(".ne-stage");
+    const gs = monde.canvas.parentElement?.getBoundingClientRect();
+    if (svg && st && gs) {
+      const r = svg.getBoundingClientRect(), sr = st.getBoundingClientRect();
+      // (the essentials' stage is held at the top of the screen from its first frame: see Essentiels.tsx « leve »)
+      if (r.width > 40) { drawRec = { x: r.left - sr.left, y: r.top - sr.top, s: r.width / PLAN.w, scene: true }; return drawRec; }
+    }
+    const w = Math.min(W * (phone ? 0.88 : 0.46), 660);
+    drawRec = { x: (W - w) / 2, y: H * (phone ? 0.44 : 0.5) - (w * PLAN.h) / PLAN.w / 2, s: w / PLAN.w, scene: false };
+    return drawRec;
+  }
+
   function apply(dt: number): boolean {
     const f = last;
     if (!f) return false;
@@ -540,8 +630,9 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       const sx0 = (2 * (f.door.x + f.door.w / 2)) / W - 1, sy0 = 1 - (2 * (f.door.y + f.door.h / 2)) / H;
       shot = { eye: [0, eyeY, eyeZ], target: [0, lerp(EY0, 0, t), lerp(Z0 - d0, 0, t)], fov: FOV, sx: lerp(sx0, fit.sx, t), sy: lerp(sy0, fit.sy, t), lv: 1 };
     } else {
-      eyeY = lerp(fit.E, phone ? 6 : 5, away);
-      shot = { eye: [0, eyeY, fit.D], target: [0, 0.3 * away, 0], fov: FOV, sx: fit.sx, sy: lerp(fit.sy, phone ? -0.14 : -0.06, away), lv: 1 - (phone ? 0.95 : 0.9) * away };
+      // out: the eye rises a little and looks down (z constant: never a round trip) while the ring becomes points
+      eyeY = lerp(fit.E, fit.E + (phone ? 1.6 : 1.3), away);
+      shot = { eye: [0, eyeY, fit.D], target: [0, 0.15 * away, 0], fov: FOV, sx: fit.sx, sy: lerp(fit.sy, fit.sy - 0.06, away), lv: 1 - 0.45 * away };
     }
     const cam = monde.place(shot);
     FU.uInvVP.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
@@ -587,8 +678,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     /* the cards */
     const b0 = glide(span(e, 0.33, 0.8));
     const develop = f.door ? span(e, 0.71, 0.93) : 1;
-    const xs = phone ? 0.2 : 0.32;
-    // opening an atelier: the fifteen others return to their points in about 320 ms, 20 ms apart by distance
+      // opening an atelier: the fifteen others return to their points in about 320 ms, 20 ms apart by distance
     const ok = ease(openK, f.open && f.press >= 0 ? 1 : 0, dt, 0.12);
     if (ok !== openK) anim = true;
     openK = ok;
@@ -610,7 +700,10 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       if (i === 0 && f.door && t < 1) { rr[i] = c0R; yy[i] = c0Y; dv = 1; }
       if (openK > 0 && i !== f.press) dv *= 1 - smooth(0.06 * Math.abs(theta[i]), 0.6 + 0.06 * Math.abs(theta[i]), openK);
       const fr = 1 - ang / Math.PI;
-      dv *= 1 - smooth(0.12 + 0.28 * fr, 0.5 + 0.38 * fr, x);
+      // the exit: the ring dissolves into its points, the far side first, the front card last (x .10 → .62)
+      dv *= 1 - smooth(0.1 + 0.26 * fr, 0.3 + 0.32 * fr, x);
+      // one kind of card: the drawings keep only their points, and only for the exit's drawing
+      if (cd.kind) { dv = 0; ca = 0; }
       wave[i] = lerp(-2 * DEV.feather, 1 + 2.5 * DEV.feather, dv);
       side[i] = theta[i] >= 0 ? 1 : -1;
       cloudA[i] = i === f.gone ? 0 : ca;
@@ -618,8 +711,8 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       const nt = ease(tap[i], tw, dt, tw ? 0.05 : 0.14);
       if (nt !== tap[i]) anim = true;
       tap[i] = nt;
-      pres[i] = i === f.gone ? 0 : 1 - 0.05 * tap[i];
-      shade[i] = i === f.gone ? 0 : ca * (cd.kind ? 0.3 : 1) * (0.3 + 0.7 * dv) * (i === 0 && f.door ? smooth(0.3, 0.8, e) : 1);
+      pres[i] = i === f.gone || cd.kind ? 0 : 1 - 0.05 * tap[i];
+      shade[i] = i === f.gone || cd.kind ? 0 : ca * (0.3 + 0.7 * dv) * (i === 0 && f.door ? smooth(0.3, 0.8, e) : 1);
       const bb = i === 0 && f.door ? b0 : 1;
       const want = i === f.press ? 1 : 0;
       const np = ease(press[i], want, dt, 0.07);
@@ -703,7 +796,20 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     PU.uFocal.value = F;
     PU.uRef.value = front;
     PU.uPFogNear.value = front + 1.2; PU.uPFogFar.value = U.uFogFar.value + 1; PU.uPFogMax.value = 0.5 - 0.2 * away;
-    PU.uFall.value = span(x, 0.3, 1);
+    // the exit (client review, 1 Dec): the points gather into the drawing of « 01 » (x .40 → 1), then the sage of
+    // « Nos essentiels » arrives from its centre (out .02 → .34, under the bars) and the essentials take the frame
+    const out = clamp01(f.out ?? 0);
+    PU.uGather.value = span(x, 0.4, 1);
+    const dr = drawTarget(W, H);
+    PU.uDraw.value.set((2 * dr.x) / W - 1, 1 - (2 * dr.y) / H, (2 * dr.s) / W, (-2 * dr.s) / H);
+    PU.uDrawA.value = dr.scene ? 1 : 1 - smooth(0.3, 0.48, out);
+    FU.uBlobC.value.set(dr.x + PLAN_C[0] * dr.s, dr.y + PLAN_C[1] * dr.s);
+    FU.uRes.value.set(W, H);
+    FU.uBlob.value = smooth(0.02, 0.34, out);
+    FU.uWhite.value = smooth(0.08, 0.5, x);
+    FU.uDrain.value = smooth(0.06, 0.4, x);
+    halo.visible = haloOn && PU.uGather.value < 1;
+    cloud.visible = !(dr.scene && out > 0.5);
     const MU = monde.uniforms;
     MU.uFogColor.value.copy(U.uFogColor.value); MU.uFogNear.value = U.uFogNear.value; MU.uFogFar.value = U.uFogFar.value; MU.uFogOn.value = 1;
 
@@ -721,14 +827,15 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       r1Rest = Math.max(phone ? 9.6 : 6.5, Math.min(14, need + 0.6));
     }
     const r0 = RING.rP - 0.07;
-    const spread = smooth(xs, 1, x);
+    const spread = 0;
     const tide = f.door ? smooth(0.36, 0.82, e) : 1;
     FU.uR0.value = r0 * (1 - smooth(0, 0.45, spread));
-    FU.uR1.value = lerp(r0, r1Rest, tide) + (90 - r1Rest) * spread * spread;
+    // (the track drains on the way out: it closes back onto the ring's foot)
+    FU.uR1.value = lerp(r0, r1Rest, tide * (1 - smooth(0.02, 0.36, x)));
     FU.uTide.value = tide > 0.002 && tide < 0.998 ? FU.uR1.value : 0;
     FU.uLobe.value = spread;
     FU.uFlood.value = spread;
-    FU.uConv.value = smooth(0.8, 1, x);
+    FU.uConv.value = 0;
     FU.uScene.value = W >= 900 && H >= 600 ? 1 : 0;
     U.uTrack.value.set(FU.uR0.value, FU.uR1.value);
     const pool = !f.door ? 0.9 : e < 0.71 ? 0.35 * smooth(0.1, 0.5, e) : lerp(0.35, 0.9, develop);
@@ -874,7 +981,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     offFrame();
     if (process.env.NODE_ENV !== "production") { delete (window as unknown as Probe).__gxRing; delete (window as unknown as Probe).__gxDebug; }
     geo.dispose(); plane.dispose(); mat.dispose(); mirrorMat.dispose(); tri.dispose(); floorMat.dispose(); doorMat.dispose();
-    pGeo.dispose(); pMat.dispose(); dGeo.dispose(); dustMat.dispose();
+    pGeo.dispose(); pMat.dispose(); hGeo.dispose(); hMat.dispose(); dGeo.dispose(); dustMat.dispose();
     photoTex?.dispose(); drawTex.dispose();
     photoCv.canvas.width = photoCv.canvas.height = 0; drawCv.canvas.width = drawCv.canvas.height = 0;
     heroCache.forEach(r => monde.releaseTexture(r.url));

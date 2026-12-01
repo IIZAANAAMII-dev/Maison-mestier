@@ -167,11 +167,7 @@ out float vFog;
 out float vWave;
 ${MONDE_GLSL.vertex}
 float h1(float n) { return fract(sin(n * 91.3458 + uSeed) * 47453.5453); }
-const vec3 IVORY = vec3(.953, .933, .902);
-const vec3 WARM = vec3(1., .972, .925);
-const vec3 SIGNAL = vec3(.878, .404, .353);
-const vec3 LAQUE = vec3(.86, .31, .26);           // the lacquer as light: between --maison-lit and --maison-signal
-const vec3 VIF = vec3(.431, .168, .137);          // the wave's ink on the day: deeper, warmer (--points-vif)
+${MONDE_GLSL.palette}
 float lin(float d) { float n = .1, f = 260.; float z = d * 2. - 1.; return 2. * n * f / (f + n - z * (f - n)); }
 void main() {
   float id = float(gl_VertexID);
@@ -320,24 +316,19 @@ in vec3 vCol; in float vA; in float vFog; in float vWave;
 uniform float uHolo;
 out vec4 outColor;
 ${MONDE_GLSL.fragment}
+${MONDE_GLSL.holo}
 void main() {
 #ifdef HALO
   // a gaussian of light, added to what is there (rgb only: the night under it is the page's own ground)
-  float hr = length(gl_PointCoord - .5) * 2.;
-  float ha = exp(-hr * hr * 3.4) * (1. - smoothstep(.78, 1., hr)) * vA * (1. - vFog);
+  float ha = mondeHalo(gl_PointCoord, vA, vFog);
   if (ha < .002) discard;
   outColor = vec4(vCol * ha, 0.);
   return;
 #endif
-  float a = mondeSprite(gl_PointCoord) * vA;
-  if (a < .003) discard;
-  // the hologram's finish, on the points only: a faint interlace (2 px in 4, ≤ 4 %) and a hint of chromatic offset
-  // at each sprite's rim (well under a pixel), a little stronger where the wave passes
-  float line = step(.5, fract(gl_FragCoord.y / (4. * uMondeDpr)));
-  a *= 1. - .04 * uHolo * line;
-  float rim = (gl_PointCoord.x - .5) * 2.;
-  vec3 col = vCol * vec3(1. + .16 * rim * uHolo * (.5 + vWave), 1., 1. - .16 * rim * uHolo * (.5 + vWave));
-  outColor = mondeOut(col, a, vFog);
+  // the hologram's finish, on the points only (monde.ts MONDE_GLSL.holo, shared with the gallery)
+  vec4 o = mondeHoloPoint(gl_PointCoord, vCol, vA, vFog, uHolo, vWave);
+  if (o.a <= 0.) discard;
+  outColor = o;
 }`;
 const SPLAT_VS = /* glsl */`
 uniform mat4 uHeroVP; uniform float uHero, uPx, uPush;

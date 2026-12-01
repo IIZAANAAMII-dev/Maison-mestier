@@ -3,7 +3,8 @@
 /*
  * « Nos essentiels » v3 (owner: ateliers; the cinematographer pass for the ground and its two passages · direction
  * §9.16, §9.17, §9.18, §9.19; §9.8.2, §9.9 #6, §9.14, §9.15). What every project with the Maison includes, told as one
- * chapter of the home's film on deep red lacquer: ivory type, ivory drawings, the fil in ivory.
+ * chapter of the home's film on SAUGE, the brand's sage (client review, 1 Dec; direction §9.22 G): vergé type, vergé
+ * drawings, the fil in vergé.
  *
  * In (act IV)  the lacquer rises over the ring of the ateliers, which holds behind it as points (Galerie's
  *              --gx-hold, set from here): its top edge is the house fold, a pen-stroke arc whose left side leads and
@@ -584,17 +585,25 @@ export default function Essentiels() {
       const setClip = (el: HTMLElement, v: string) => { if (el.style.clipPath !== v) { el.style.clipPath = v; el.style.setProperty("-webkit-clip-path", v); } };
       const render = () => {
         const a = approche, p = prog;
-        // ── the way in: the lacquer's top edge is the fold; the horizon draws, the frame settles
-        const lv = leveAt(a, W, H, H);
+        // ── the way in. Over the gallery (leve): this stage holds still at the top of the screen from its first frame
+        // and stays unseen while the ring's points gather into the drawing of « 01 » and the sage arrives from
+        // its centre (in the world, galerie.ts); it shows when the ground is whole (a .68 → .76), its drawing exactly
+        // where the points have drawn it. Without the world: the fold rises as before.
+        const lv = leve ? null : leveAt(a, W, H, H);
+        const hold = leve && a < 1 ? -(1 - a) * H : 0;
+        stage.style.transform = hold ? `translate3d(0, ${hold.toFixed(2)}px, 0)` : "";
+        const shown = leve ? span(a, 0.68, 0.76) : 1;
+        haut.style.opacity = shown < 1 ? shown.toFixed(3) : "";
+        fil.style.visibility = shown <= 0 ? "hidden" : "";
         const e = span(p, SCORE.exit, 1);
-        const base = g(span(a, 0.25, 0.9));
+        const base = g(leve ? span(a, 0.7, 1) : span(a, 0.25, 0.9));
         filBase.style.transform = `scaleX(${base.toFixed(4)})`;
-        const settle = (1 - g(a)) * 0.08 * H;
+        const settle = leve ? 0 : (1 - g(a)) * 0.08 * H;
         world.style.transform = `translate3d(0, ${settle.toFixed(2)}px, 0)`;
         const down = g(span(e, SORTIE.crane[0], SORTIE.crane[1])) * crane;
         fil.style.transform = `translate3d(0, ${(settle + down).toFixed(2)}px, 0)`;
         filNow = filTop + settle + down;
-        const ink = a < 1 ? nodeX[0] * g(span(a, 0.45, 1)) : inkAt(p);
+        const ink = a < 1 ? nodeX[0] * g(span(a, leve ? 0.8 : 0.45, 1)) : inkAt(p);
         filInk.style.transform = `scaleX(${(ink / W).toFixed(5)})`;
         nodes.forEach((n, i) => n.toggleAttribute("data-on", ink >= nodeX[i] - 0.5 && (a >= 1 || i === 0) && ink > 0.5));
         // the act's intertitle, written on the lacquer while it rises
@@ -602,7 +611,8 @@ export default function Essentiels() {
         // travels bare, §9.17)
         // (it stays until the title card has come up with the sheet, well under it: between the two the lacquer
         // would travel with nothing written on it)
-        acte.style.opacity = (span(a, 0.32, 0.44) * (1 - span(a, 0.84, 0.96))).toFixed(3);
+        // (over the gallery, the bars carry « IV · Ce que nous promettons »: the intertitle stays off)
+        acte.style.opacity = leve ? "0" : (span(a, 0.32, 0.44) * (1 - span(a, 0.84, 0.96))).toFixed(3);
         // the drawing window: the camera position along the three sheets
         let pos = 0;
         if (p > SCORE.glide[0][0]) pos = g(span(p, SCORE.glide[0][0], SCORE.glide[0][1]));
@@ -613,14 +623,16 @@ export default function Essentiels() {
           const push = 1 + 0.02 * span(p, SCORE.draw[i][0], SCORE.push[i]);
           f.style.transform = seen ? `translate3d(${dx.toFixed(2)}px, 0, 0) scale(${push.toFixed(4)})` : `translate3d(${(Math.sign(i - pos) * figStep).toFixed(0)}px, 0, 0)`;
           f.style.opacity = seen ? "" : "0";     // not visibility: the drawing keeps its accessible name
-          const raw = i === 0 && a < 1 ? SCORE.first * span(a, 0.3, 1)
-            : i === 0 ? SCORE.first + (1 - SCORE.first) * span(p, SCORE.draw[0][0], SCORE.draw[0][1])
+          // (over the gallery the points have drawn « 01 » whole: it is there, complete, as the stage shows)
+          const first = leve ? 1 : SCORE.first;
+          const raw = i === 0 && a < 1 ? first * (leve ? 1 : span(a, 0.3, 1))
+            : i === 0 ? first + (1 - first) * span(p, SCORE.draw[0][0], SCORE.draw[0][1])
             : span(p, SCORE.draw[i][0], SCORE.draw[i][1]);
           const d = Math.round(raw * 2000) / 2000;
           if (d !== drawn[i] && pilotes[i].current) { drawn[i] = d; pilotes[i].current!.progression(d); }
         });
         // the state (copy, numeral, names) changes at the nodes, on its own clock
-        const s = a < 0.66 ? -1 : p < SCORE.title ? 0 : p < SCORE.switch[0] ? 1 : p < SCORE.switch[1] ? 2 : p < SCORE.exit ? 3 : 4;
+        const s = a < (leve ? 0.8 : 0.66) ? -1 : p < SCORE.title ? 0 : p < SCORE.switch[0] ? 1 : p < SCORE.switch[1] ? 2 : p < SCORE.exit ? 3 : 4;
         setState(s);
         const tenue = p >= SCORE.hold && p < SCORE.exit;
         setLabels(s, tenue);
@@ -723,7 +735,8 @@ export default function Essentiels() {
           kill(all); gsap.set(all, { clearProps: "transform" });
         });
         figs.forEach(f => { f.style.removeProperty("transform"); f.style.removeProperty("opacity"); });
-        for (const el of [world, fil, filBase, filInk, filGlow, haut, bas]) el.style.removeProperty("transform");
+        for (const el of [world, fil, filBase, filInk, filGlow, haut, bas, stage]) el.style.removeProperty("transform");
+        haut.style.removeProperty("opacity"); fil.style.removeProperty("visibility");
         fil.style.removeProperty("opacity");
         rendreNuit();
         for (const el of [haut, bas]) { el.style.removeProperty("clip-path"); el.style.removeProperty("-webkit-clip-path"); }
@@ -875,7 +888,7 @@ export default function Essentiels() {
         setClip(fh, lv ? lv.clip : "");
         fh.toggleAttribute("data-leve", !!lv);
         if (lv) one<SVGPathElement>(".ne-pli-leve", fh).setAttribute("d", lv.edge);
-        acte.style.opacity = (span(a, 0.3, 0.46) * (1 - span(a, 0.8, 0.96))).toFixed(3);
+        acte.style.opacity = leve ? "0" : (span(a, 0.3, 0.46) * (1 - span(a, 0.8, 0.96))).toFixed(3);
       }
 
       return () => {
@@ -918,7 +931,7 @@ export default function Essentiels() {
   }, []);
 
   const fold = (cls: string) => <svg className="ne-pli" aria-hidden="true" focusable="false"><path className={cls}/></svg>;
-  return <section ref={root} id="essentiels" className="ne on-red" data-section="essentiels" aria-labelledby="ne-title">
+  return <section ref={root} id="essentiels" className="ne on-dark" data-section="essentiels" aria-labelledby="ne-title">
     <div className="ne-track">
       {/* the grounds behind the header, in flow, for the light watcher (the sheets say the exact frame to the header) */}
       <span className="ne-hour ne-hour--laque" data-hour="laque" aria-hidden="true"/>
