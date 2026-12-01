@@ -240,6 +240,8 @@ test('efforts et sorties explicites du plan à la seconde revue, sans élargir l
     agent: async request => {
       calls.push({ provider: request.provider, effort: request.effort, maxOutputTokens: request.maxOutputTokens, maxTurns: request.maxTurns, canEdit: request.tools.some(tool => tool.name === 'replace_text') });
       if (request.provider === 'anthropic') {
+        assert.match(request.instructions, /remplacements ciblés par fonction, de taille raisonnable/);
+        assert.match(request.instructions, /sans multiplier les relectures/);
         await request.onTool('read_file', { path: 'app/page.tsx', start_line: 1, end_line: 2 });
         await request.onTool('replace_text', { path: 'app/page.tsx', old_text: edits ? 'Mestier' : 'Maison', new_text: edits ? 'Maison Mestier' : 'Mestier' });
         edits++;
@@ -256,9 +258,9 @@ test('efforts et sorties explicites du plan à la seconde revue, sans élargir l
   assert.equal(verifications, 2);
   assert.deepEqual(calls, [
     { provider: 'openai', effort: 'medium', maxOutputTokens: 4_000, maxTurns: 3, canEdit: false },
-    { provider: 'anthropic', effort: 'high', maxOutputTokens: 8_000, maxTurns: 14, canEdit: true },
+    { provider: 'anthropic', effort: 'high', maxOutputTokens: 16_000, maxTurns: 14, canEdit: true },
     { provider: 'openai', effort: 'high', maxOutputTokens: 8_000, maxTurns: 1, canEdit: false },
-    { provider: 'anthropic', effort: 'high', maxOutputTokens: 8_000, maxTurns: 9, canEdit: true },
+    { provider: 'anthropic', effort: 'high', maxOutputTokens: 16_000, maxTurns: 9, canEdit: true },
     { provider: 'openai', effort: 'high', maxOutputTokens: 8_000, maxTurns: 1, canEdit: false },
   ]);
   const usage = JSON.parse(readFileSync(join(f.output, 'usage.json'), 'utf8'));
