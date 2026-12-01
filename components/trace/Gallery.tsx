@@ -10,6 +10,7 @@ import {
   revealRise, scrollToTarget, stageLight, surveyPoints, useMotion, type PointsField,
 } from "../../lib/motion";
 import { navigate } from "../../lib/motion/route";
+import { printFlight, type PrintFlight } from "./passages/empreinte";
 // The études' sketches (direction §9.11, placement E1–E3), imported by file on the home (never through index.ts).
 import { EtudePortique } from "../dessins/EtudePortique";
 import { EtudeEntracte } from "../dessins/EtudeEntracte";
@@ -98,7 +99,10 @@ const SCENE = {
   phone: { rest: 0.06, open: 0.34, hold: 0.75, copyIn: 0.23, copyOut: 0.73, scrimIn: [0.17, 0.27], reveal: 0.6, stagger: 0.05 },
 };
 /* The entrance of the night (the hook): where each beat sits on p, 0 → 1. */
-const ENTREE = { lamp: [0.05, 0.65], title: 0.28, titlePilote: 0.16, points: [0.42, 0.92] };
+// (driven by « L'horizon », Essentiels.tsx: p reaches .5 as the bars have reopened from the horizon, then 1 as its
+// stage has left; the title waits for the top bar to uncover its zone, the pools switch on just before it, and the
+// first photograph forms from its points while the stage leaves)
+const ENTREE = { lamp: [0.05, 0.65], title: 0.28, titlePilote: 0.34, points: [0.42, 0.92], pointsPilote: [0.42, 0.97], pools: 0.45, poolsPilote: 0.3 };
 type Nuit = { p?: number; pilote?: boolean; recouvre?: number | string };
 type Phase = "avant" | "entree" | "portique" | "grille" | "sortie";
 const ZOOM = 1.12;          // counter-zoom at the card (the soft upscaled source, §2.8)
@@ -196,6 +200,8 @@ export default function Gallery() {
     const croquisPort = q<HTMLElement>(".etudes-croquis--portique");
     const croquisEnt = q<HTMLElement>(".etudes-croquis--entracte");
     const croquisEmp = q<HTMLElement>(".etudes-croquis--empreinte");
+    const poolsEl = q<HTMLElement>(".etudes-pools");
+    const pools = Array.from(poolsEl.querySelectorAll<HTMLElement>("span"));
     const shared = "tirage-" + PORTIQUE.slug;
     const cleanups: (() => void)[] = [];
 
@@ -418,12 +424,64 @@ export default function Gallery() {
       if (W / H > a) { w0 = W; h0 = W / a; } else { h0 = H; w0 = H * a; }
       winImg.style.width = w0 + "px";
       winImg.style.height = h0 + "px";
+      placePools();
     };
     const setOpen = (v: boolean) => {
       if (v === open) return;
       open = v;
       stage.toggleAttribute("data-open", v);
     };
+    /* « L'horizon »: three wall-washers switch on one after the other (120 ms apart, CSS) as the night is revealed,
+       each one a warm pool falling from above onto what it lights: the title, Le portique, its sketch and cartel. */
+    const placePools = () => {
+      const box = stage.getBoundingClientRect();
+      const lit = [head.querySelector<HTMLElement>(".etudes-head__title"), cardFig, slot.querySelector<HTMLElement>(".etudes-croquis--portique") ?? cartel];
+      pools.forEach((el, i) => {
+        const t = lit[i], r = t?.getBoundingClientRect();
+        if (!t || !r || r.width < 8 || !t.offsetParent) { el.style.display = "none"; return; }
+        el.style.removeProperty("display");
+        const w = Math.max(r.width * 1.25, 220), top = Math.max(0, r.top - box.top - H * 0.22);
+        el.style.left = (r.left - box.left + r.width / 2 - w / 2).toFixed(1) + "px";
+        el.style.width = w.toFixed(1) + "px";
+        el.style.top = top.toFixed(1) + "px";
+        el.style.height = (r.bottom - box.top + H * 0.08 - top).toFixed(1) + "px";
+      });
+    };
+    let poolsOn = false;
+    const poolsBeat = (e: number) => {
+      const v = e >= (pilote ? ENTREE.poolsPilote : ENTREE.pools);
+      if (v === poolsOn) return;
+      poolsOn = v;
+      poolsEl.toggleAttribute("data-on", v);
+    };
+    beats.push(poolsBeat);
+    cleanups.push(() => { unbeat(poolsBeat); poolsEl.removeAttribute("data-on"); pools.forEach(el => el.removeAttribute("style")); });
+
+    /* ── No copy under the cinema bars (§9.18): while the letterbox is in (« L'horizon » reopens from the horizon), a
+       line that a bar covers or comes within 24 px of waits, hidden, and arrives on its own clock once clear (CSS:
+       the lines themselves, so the presence clocks above keep their own containers). Never a word sliced by a bar's edge. ── */
+    const cineEl = document.querySelector<HTMLElement>(".cine");
+    const barHaut = cineEl?.querySelector<HTMLElement>(".cine-bar--haut"), barBas = cineEl?.querySelector<HTMLElement>(".cine-bar--bas");
+    const gardes = [head.querySelector<HTMLElement>(".etudes-head__title"), head.querySelector<HTMLElement>(".etudes-head__lead"),
+      ...Array.from(cartel.querySelectorAll<HTMLElement>("p"))].filter((el): el is HTMLElement => !!el);
+    gardes.forEach(el => el.setAttribute("data-garde", ""));
+    let gardeVu = false;
+    const garder = () => {
+      if (!gardeVu || !cineEl || !barHaut || !barBas) return;
+      const on = cineEl.hasAttribute("data-on");
+      const top = on ? barHaut.getBoundingClientRect().bottom : -1e4, bot = on ? barBas.getBoundingClientRect().top : 1e4;
+      for (const el of gardes) {
+        const r = el.getBoundingClientRect();
+        const sous = on && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight && (r.top < top + 24 || r.bottom > bot - 24);
+        if (el.hasAttribute("data-sous-barre") !== sous) el.toggleAttribute("data-sous-barre", sous);
+      }
+    };
+    const gardeST = ScrollTrigger.create({
+      trigger: scope, start: "top bottom", end: "bottom top",
+      onToggle: self => { gardeVu = self.isActive; if (gardeVu) gsap.ticker.add(garder); else { gsap.ticker.remove(garder); gardes.forEach(el => el.removeAttribute("data-sous-barre")); } },
+    });
+    if (gardeST.isActive) { gardeVu = true; gsap.ticker.add(garder); }
+    cleanups.push(() => { gardeST.kill(); gsap.ticker.remove(garder); gardes.forEach(el => { el.removeAttribute("data-garde"); el.removeAttribute("data-sous-barre"); }); });
 
     // The copy over the full-bleed room: masked lines (desktop 1.1 s, phones .6 s, mm-out), the pill after; ×1.6 out.
     gsap.set(holdLines, { yPercent: 112 });
@@ -653,7 +711,7 @@ export default function Gallery() {
         // matter before the card is whole on screen.
         let u = clamp01((vhNow * 0.8 - r.top) / Math.max(1, Math.min(r.height * 0.75, vhNow * 0.5)));
         if (i === 0) {
-          if (pilote) u = clamp01((entree - ENTREE.points[0]) / (ENTREE.points[1] - ENTREE.points[0]));
+          if (pilote) u = clamp01((entree - ENTREE.pointsPilote[0]) / (ENTREE.pointsPilote[1] - ENTREE.pointsPilote[0]));
           if (trackP > S.rest * 0.5) u = 1;                      // the room never opens on a survey
         }
         // paintPoints eases its front (quick in, gentle out): undo it, so the front follows the scroll evenly.
@@ -710,8 +768,29 @@ export default function Gallery() {
       return () => { layers.forEach((l, i) => l.setAttribute("data-depth", before[i] ?? "0")); refreshDepth(); };
     });
 
-    /* ── « Replier » as a flight: L’empreinte → the boutique screen (owner of the target: ateliers). ──── */
-    let fl: ReturnType<typeof flight> | null = null;
+    /* ── « L’empreinte devient écran » (direction §9.23, catalogue n°6): L’empreinte → the boutique screen (owner of
+       the target: ateliers). In flight its surface turns from the photograph into a print (halftone screens on
+       vergé), into a screen (RGB subpixels whose pitch shrinks as it nears) and into the crisp picture it lands on
+       (passages/empreinte.ts; the plain flight without WebGL). Meanwhile the night becomes the white table by
+       light: a daylight from the window upper left comes up over the night (a screen-blended beam that spreads),
+       before the ground itself turns (stageLight above), and leaves once the table is white. ──────────────── */
+    let fl: ReturnType<typeof flight> | PrintFlight | null = null;
+    const jour = document.createElement("div");
+    jour.className = "etudes-jour";
+    jour.setAttribute("aria-hidden", "true");
+    document.body.append(jour);
+    const smooth = (t: number) => { const v = clamp01(t); return v * v * (3 - 2 * v); };
+    let jourA = -1;
+    const jourAt = (p: number) => {
+      const a = smooth((p - 0.06) / 0.4) * (1 - smooth((p - 0.5) / 0.3));
+      const k = Math.round(a * 1000) / 1000;
+      if (k === jourA) return;
+      jourA = k;
+      jour.style.visibility = k > 0.002 ? "visible" : "hidden";
+      jour.style.opacity = k.toFixed(3);
+      jour.style.transform = `scale(${(0.72 + 0.6 * smooth((p - 0.06) / 0.55)).toFixed(4)})`;
+    };
+    cleanups.push(() => jour.remove());
     let started = false;
     const target = () => Array.from(document.querySelectorAll<HTMLElement>('[data-dock-target="ecran-produit"]'))
       .find(el => { const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4; }) ?? null;
@@ -722,11 +801,11 @@ export default function Gallery() {
       const pic = empFig.querySelector("img");
       if (!t || !pic || !pic.naturalWidth) return;
       rS = parseFloat(getComputedStyle(scope).getPropertyValue("--r-s")) || 16;
-      fl = flight(empFig, () => (target() ?? t).getBoundingClientRect(), {
-        radius: [R, rS],
-        onLand: () => emit("mm:dock", { target: "ecran-produit", phase: "land" }),
-        onLeave: () => emit("mm:dock", { target: "ecran-produit", phase: "leave" }),
-      });
+      const onLand = () => emit("mm:dock", { target: "ecran-produit", phase: "land" });
+      const onLeave = () => emit("mm:dock", { target: "ecran-produit", phase: "leave" });
+      const rect = () => (target() ?? t).getBoundingClientRect();
+      fl = printFlight(empFig, rect, { ease: glide, radius: [R, rS], phone: window.matchMedia(MQ.mobile).matches, onLand, onLeave })
+        ?? flight(empFig, rect, { radius: [R, rS], onLand, onLeave });
     };
     const fly = (p: number) => {
       // L’empreinte’s label leaves with its picture; the honest line stays until the flying card comes near it.
@@ -747,6 +826,7 @@ export default function Gallery() {
       if (p <= 0) started = false;
       if (!fl && p > 0) build();
       fl?.set(p);
+      jourAt(p);
     };
     const flightST = ScrollTrigger.create({
       trigger: boundary, start: "top bottom", end: "top top", invalidateOnRefresh: true,
@@ -776,6 +856,8 @@ export default function Gallery() {
 
     <div className="etudes-track">
       <div className="etudes-stage">
+        {/* « L'horizon »: the three wall-washers that switch on as the night is revealed (decorative) */}
+        <div className="etudes-pools" aria-hidden="true"><span/><span/><span/></div>
         <header className="etudes-head">
           <p className="t-statement etudes-head__title" role="heading" aria-level={2}>Trois études.</p>
           <p className="t-lead etudes-head__lead">{CHAPEAU}</p>

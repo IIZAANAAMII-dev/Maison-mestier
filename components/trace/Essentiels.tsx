@@ -19,29 +19,26 @@
  *              Each drawing draws itself under the scroll in its pen order, then holds with a slow push.
  *   Tenue      a held beat of 48 svh after 03: nothing new arrives. The three names are lit under their nodes, the
  *              last drawing breathes, a light travels along the fil.
- *   Sortie (act V, 90 svh, in letterbox)  the copy leaves; the lacquer parts along the fil: the sheet above it lifts
- *              away with its drawing, its lip bowed like a pen stroke (the left corner first), the strip under it
- *              sinks; the night is behind, with the room's lamp and three rises of points over the three nodes (the
- *              three études to come). The fil never moves: it has become the night's horizon. Then the camera
- *              cranes down: the fil comes to rest where the night gallery's top edge starts, and the gallery rises
- *              from that line. Never a dark sheet sliding over red content.
- *              With the night gallery's hook (Gallery.tsx « mm:nuit »), the night behind the lacquer is the gallery
- *              itself: it waits under this section (recouvre), pinned and still, and its entrance is driven from
- *              here: the lamp warms and « Trois études. » rises while the lacquer parts, then its first photograph
- *              develops from its points while this stage leaves; the fil parts with the lacquer (each lip carries
- *              its light away) and the night opens between the two halves: the opening is the horizon. Without the hook
- *              (or before it answers) the passage is self-contained, as described above.
+ *   Sortie (act V, 90 svh, « L'horizon », direction §9.23)  the copy leaves; the cinema bars come in, then close onto
+ *              the fil until only a slit of light is left on it (the light runs along it); in the middle of the held
+ *              slit the sage is gone; the bars reopen from that line, which is now the night's horizon (one line of
+ *              Maison signal). Behind: the night gallery itself (Gallery.tsx « mm:nuit »: it waits under this section,
+ *              pinned and still, and its entrance is driven from here: its lamp and three pools of light switch on,
+ *              « Trois études. » rises as the top bar uncovers it, then its first photograph forms from its points
+ *              while this stage leaves; the horizon fades as the lights come on). Without the hook (or before it
+ *              answers) our own night: three wall-washers switch on over the three nodes and the points rise in
+ *              them, then the fil cranes down to the gallery's top edge. No fold, no sheet: the bars are the actor.
  * Phones, short screens: in flow on the lacquer (the fil vertical through the three numerals, each drawing scrubbed
  *   by its own place in the scroll); the same fold on the way in; at the foot a pinned recap (the three names on the
- *   fil: the held beat), then the same parting into the night (their own night and its points; the gallery then
- *   rises from the fil).
+ *   fil: the held beat), then the same « L'horizon » on the recap's fil (their own night, its pools and points; the
+ *   gallery then rises from the fil).
  * Reduced motion, no script: the three essentials stacked and drawn on the lacquer; the grounds change at the
  *   section's edges (the bars mark the boundary without movement).
  *
  * The progress hook: section[data-section="essentiels"] data-ne-phase = approche | titre | 01 | 02 | 03 | tenue |
  *   sortie | apres (flow: flux; static: fixe), data-ne-actif = 0…3, style --ne-approche and --ne-p; the window event
- *   « mm:essentiels » { mode, approche, p, phase, actif, filY, cine: { on, progress } } on every change (cine: the
- *   letterbox the passage asks for; CinemaBars listens).
+ *   « mm:essentiels » { mode, approche, p, phase, actif, filY, cine: { on, progress, slit, slitY } } on every change
+ *   (cine: the letterbox and the slit the passage asks for; CinemaBars listens).
  */
 import { useRef, type CSSProperties, type JSX, type MutableRefObject, type ReactNode } from "react";
 import { atelierFamilies } from "../../lib/pavillon";
@@ -179,13 +176,19 @@ const SCORE = {
   hold: at(262),
   exit: at(310),
 } as const;
-/** The passage into the night, e 0 → 1: the letterbox, the lacquer parting along the fil, the crane down. */
-const SORTIE = { barsIn: [0, 0.2], part: [0.08, 0.7], crane: [0.64, 1], barsOut: [0.84, 1] } as const;
+/** « L'horizon », the passage into the night (e 0 → 1, 90 svh): the letterbox comes in; the bars close onto the fil
+ *  until only a slit of light is left on it (close); the ground changes behind them in the middle of the held slit
+ *  (swap); they reopen from that line, now the night's horizon (open), and leave (barsOut). The horizon fades as the
+ *  gallery's lights come on (horizon); without the gallery's hook the fil cranes down to its top edge (crane). */
+const SORTIE = { barsIn: [0, 0.14], close: [0.1, 0.36], swap: 0.39, open: [0.42, 0.82], barsOut: [0.82, 0.98], horizon: [0.46, 0.62], crane: [0.6, 1] } as const;
 /** The phones' recap (svh of its own pinned travel, 150): the fil draws, the held beat, then the same passage. */
 const RECAP = { travel: 150, fil: 30, hold: 70 } as const;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const span = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
+const inOut = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t);
+/** How far the bars have closed onto the fil (0 → 1 → 0): eased in and out like a shutter. */
+const slitAt = (e: number) => inOut(span(e, SORTIE.close[0], SORTIE.close[1])) * (1 - inOut(span(e, SORTIE.open[0], SORTIE.open[1])));
 const f1 = (v: number) => v.toFixed(1);
 
 /* ───────────────────────────── The house fold (§9.15), in the px of the sheet it cuts ───────────────────────────── */
@@ -193,10 +196,6 @@ const f1 = (v: number) => v.toFixed(1);
 /** The fold's edge from (0, y0) to (W, y1), bowed by the pen's hand (bow > 0 lifts the middle): an SVG « C ». */
 const pli = (W: number, y0: number, y1: number, bow: number) =>
   `C ${f1(W * 0.3)} ${f1(y0 + (y1 - y0) * 0.08 - bow)} ${f1(W * 0.62)} ${f1(y0 + (y1 - y0) * 0.82 - bow * 0.55)} ${f1(W)} ${f1(y1)}`;
-/** The same edge drawn back from (W, y1) to (0, y0). */
-const pliRetour = (W: number, y0: number, y1: number, bow: number) =>
-  `C ${f1(W * 0.62)} ${f1(y0 + (y1 - y0) * 0.82 - bow * 0.55)} ${f1(W * 0.3)} ${f1(y0 + (y1 - y0) * 0.08 - bow)} 0 ${f1(y0)}`;
-
 /** The lacquer rising (a 0 → 1, the sheet's top from the viewport's foot to its top): the left corner leads, the right
  *  side trails by up to 30 % of the screen and catches up as the sheet arrives. Returns the clip and its lit edge. */
 function leveAt(a: number, W: number, H: number, boxH: number) {
@@ -206,33 +205,13 @@ function leveAt(a: number, W: number, H: number, boxH: number) {
   return { clip: `path("M 0 0 ${c} V ${f1(boxH)} H 0 Z")`, edge: `M 0 0 ${c}` };
 }
 
-/** The lacquer parting along the fil (t 0 → 1, glided). In each sheet's own px: the upper sheet's lip (its left
- *  corner peels first) and how far it has lifted; the lower strip's lip and how far it has sunk. */
-function partAt(t: number, W: number, H: number, yf: number) {
-  // the lip bows first (a pen stroke opening from the left corner), the sheets then travel
-  const B = 0.17 * H * Math.sin(Math.min(1, t * 2.2) * Math.PI / 2), go = Math.pow(t, 1.6);
-  const uL = yf - B, uR = yf - 0.14 * B, uBow = 0.25 * B;
-  const lL = yf + 0.06 * B, lR = yf + 0.5 * B, lBow = -0.2 * B;
-  return {
-    haut: `path("M 0 -4 H ${f1(W)} V ${f1(uR)} ${pliRetour(W, uL, uR, uBow)} Z")`,
-    hautEdge: `M 0 ${f1(uL)} ${pli(W, uL, uR, uBow)}`,
-    lift: go * (yf + 0.04 * H),
-    bas: `path("M 0 ${f1(lL)} ${pli(W, lL, lR, lBow)} V ${f1(H + 4)} H 0 Z")`,
-    basEdge: `M 0 ${f1(lL)} ${pli(W, lL, lR, lBow)}`,
-    drop: go * (H - yf + 0.02 * H),
-    /** the upper lip's height at the middle of the screen, once lifted (for the header's ground) */
-    midY: (uL + uR) / 2 - uBow * 0.6 - go * (yf + 0.04 * H),
-    /** how far the lip has opened at its leading corner, px */
-    bow: B,
-  };
-}
-
 /* ───────────────────────────── The night's points: three rises over the three nodes ───────────────────────────── */
 
 type Points = { resize: () => void; draw: (time: number, e: number, filY: number, nodes: number[]) => void; clear: () => void };
 /** A sparse survey rising from the horizon (points = « Écouter », §9.14): three columns over the three nodes, the
  *  three études to come. A wave crosses them: as it passes, the points brighten (× 1.6), swell (× 1.3) and warm
- *  toward ivory and Maison red, then settle (§9.17: the wave lives in the points; no bar, no band). */
+ *  toward ivory and Maison red, then settle (§9.17: the wave lives in the points; no bar, no band). Over each column
+ *  a wall-washer switches on, one after the other (« L'horizon »: the gallery's lights), a warm pool ≤ 6 % lift. */
 function nightPoints(canvas: HTMLCanvasElement, phone: boolean): Points {
   const ctx = canvas.getContext("2d");
   const N = phone ? 330 : 840;
@@ -244,6 +223,9 @@ function nightPoints(canvas: HTMLCanvasElement, phone: boolean): Points {
     a: 0.26 + rnd() * 0.5, v: 0.004 + rnd() * 0.012, ph: rnd(), warm: rnd() < 0.16, below: rnd() < 0.1,
   }));
   let W = 1, H = 1, dpr = 1, lines: CanvasPattern | null = null;
+  // the three pools: when each one switched on (page time, s), −1 while off
+  const lit = [-1, -1, -1];
+  const POOL = [0.52, 0.58, 0.64];
   const resize = () => {
     dpr = Math.min(1.5, window.devicePixelRatio || 1);
     W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
@@ -259,7 +241,21 @@ function nightPoints(canvas: HTMLCanvasElement, phone: boolean): Points {
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    const rise = span(e, 0.08, 0.7), wave = ((time / 5.6) % 1) * 1.5 - 0.25, sig = 0.13 * W;
+    const rise = span(e, 0.42, 0.9), wave = ((time / 5.6) % 1) * 1.5 - 0.25, sig = 0.13 * W;
+    // the pools first (under the points): each switches on once its moment passes (.5 s, mm-out-ish), off if undone
+    for (let i = 0; i < 3; i++) {
+      if (e >= POOL[i] && lit[i] < 0) lit[i] = time;
+      else if (e < POOL[i] - 0.03) lit[i] = -1;
+      const k = lit[i] < 0 ? 0 : Math.min(1, (time - lit[i]) / 0.5);
+      if (k <= 0) continue;
+      const a = 0.06 * (1 - Math.pow(1 - k, 3)), cx = nodes[i] ?? W / 2, top = Math.max(0, filY - H * 0.62);
+      ctx.save();
+      ctx.translate(cx, top); ctx.scale(W * (phone ? 0.2 : 0.11), (filY - top) * 1.02);
+      const gr = ctx.createRadialGradient(0, 0.05, 0, 0, 0.05, 1);
+      gr.addColorStop(0, `rgba(255,232,206,${a.toFixed(3)})`); gr.addColorStop(0.55, `rgba(255,226,196,${(a * 0.45).toFixed(3)})`); gr.addColorStop(1, "rgba(255,226,196,0)");
+      ctx.fillStyle = gr; ctx.fillRect(-1, 0, 2, 1);
+      ctx.restore();
+    }
     for (const p of pts) {
       const x = (nodes[p.c] ?? W / 2) + p.gx * W;
       // each point lifts off the horizon as the night opens, then drifts up slowly and comes back to it
@@ -285,7 +281,7 @@ function nightPoints(canvas: HTMLCanvasElement, phone: boolean): Points {
 
 /* ───────────────────────────────────────────── Component ───────────────────────────────────────────── */
 
-type Cine = { on: number; progress: number };
+type Cine = { on: number; progress: number; slit?: number; slitY?: number };
 const NO_CINE: Cine = { on: 0, progress: 0 };
 
 export default function Essentiels() {
@@ -303,9 +299,8 @@ export default function Essentiels() {
     /** measures --ne-overlap: where the night gallery's top edge starts, above this section's foot */
     const sonde = one(".ne-sonde");
     const corps = one(".ne-corps");
-    const haut = one(".ne-feuille--haut", corps), bas = one(".ne-feuille--bas", corps), nuit = one(".ne-nuit", corps);
-    const hautEdge = one<SVGPathElement>(".ne-pli-haut", haut), leveEdge = one<SVGPathElement>(".ne-pli-leve", haut);
-    const basEdge = one<SVGPathElement>(".ne-pli-bas", bas);
+    const haut = one(".ne-feuille--haut", corps), nuit = one(".ne-nuit", corps);
+    const leveEdge = one<SVGPathElement>(".ne-pli-leve", haut);
     const canvas = one<HTMLCanvasElement>(".ne-points", nuit);
     const world = one(".ne-world");
     const acte = one(".ne-acte");
@@ -328,8 +323,7 @@ export default function Essentiels() {
     // the phones' recap and its own passage
     const sortie = one(".ne-sortie");
     const sStage = one(".ne-sortie-stage");
-    const sHaut = one(".ne-feuille--haut", sStage), sBas = one(".ne-feuille--bas", sStage), sNuit = one(".ne-nuit", sStage);
-    const sHautEdge = one<SVGPathElement>(".ne-pli-haut", sHaut), sBasEdge = one<SVGPathElement>(".ne-pli-bas", sBas);
+    const sHaut = one(".ne-feuille--haut", sStage), sNuit = one(".ne-nuit", sStage);
     const sCanvas = one<HTMLCanvasElement>(".ne-points", sNuit);
     const sFil = one(".ne-fil--recap");
     const sInk = one(".ne-fil-ink", sFil), sNodes = q(".ne-node", sFil), recap = one(".ne-recap");
@@ -448,7 +442,8 @@ export default function Essentiels() {
      *  from its points while this stage leaves (out). */
     const setNuit = (e: number, out: number) => {
       if (!pilote) return;
-      const v = Math.round((e <= 0 ? 0 : 0.47 * span(e, 0.04, 1) + 0.53 * out) * 500) / 500;
+      // (nothing before the slit: the night is revealed as the bars reopen, then the stage leaves over it)
+      const v = Math.round((e <= 0 ? 0 : 0.5 * span(e, SORTIE.swap, 0.92) + 0.5 * out) * 500) / 500;
       if (v === nuitP) return;
       nuitP = v;
       direNuit({ p: v });
@@ -540,7 +535,7 @@ export default function Essentiels() {
         if (now && now !== was) showBlock(now, true, dir, instant);
         // the odometer and the running head (the numeral leaves with the copy as the passage begins)
         roll(digitFor(Math.max(prevS, -1)), digitFor(s), dir, instant || prevS === -2);
-        run.toggleAttribute("data-on", s >= 1);
+        run.toggleAttribute("data-on", s >= 1 && s < 4);
         fil.toggleAttribute("data-sortie", s >= 4);
         // (an essential that is not the one on stage is hidden by opacity only, so that screen readers keep all
         // three: the collision probe is told so, it would otherwise count its lines as seen)
@@ -581,7 +576,7 @@ export default function Essentiels() {
         return W;
       };
 
-      let clipHaut = "", ground = "", exiting = false, filNow = 0;
+      let clipHaut = "", ground = "", exiting = false, swapped = false, filNow = 0;
       const setClip = (el: HTMLElement, v: string) => { if (el.style.clipPath !== v) { el.style.clipPath = v; el.style.setProperty("-webkit-clip-path", v); } };
       const render = () => {
         const a = approche, p = prog;
@@ -600,7 +595,8 @@ export default function Essentiels() {
         filBase.style.transform = `scaleX(${base.toFixed(4)})`;
         const settle = leve ? 0 : (1 - g(a)) * 0.08 * H;
         world.style.transform = `translate3d(0, ${settle.toFixed(2)}px, 0)`;
-        const down = g(span(e, SORTIE.crane[0], SORTIE.crane[1])) * crane;
+        // (with the gallery's hook the horizon stays where it is and fades as the gallery's lights come on)
+        const down = pilote ? 0 : g(span(e, SORTIE.crane[0], SORTIE.crane[1])) * crane;
         fil.style.transform = `translate3d(0, ${(settle + down).toFixed(2)}px, 0)`;
         filNow = filTop + settle + down;
         const ink = a < 1 ? nodeX[0] * g(span(a, leve ? 0.8 : 0.45, 1)) : inkAt(p);
@@ -636,42 +632,42 @@ export default function Essentiels() {
         setState(s);
         const tenue = p >= SCORE.hold && p < SCORE.exit;
         setLabels(s, tenue);
-        if (tenue !== held) { held = tenue; fil.toggleAttribute("data-tenue", tenue); }
-        // the held beat: a light travels along the fil with the scroll (and breathes on its own, CSS)
-        filGlow.style.transform = `translate3d(${((-0.2 + 1.4 * span(p, SCORE.hold, SCORE.exit)) * W).toFixed(1)}px, 0, 0)`;
+        // the held beat: a light travels along the fil with the scroll (and breathes on its own, CSS); it runs
+        // along it once more while the bars close onto it, so the slit is lit
+        const lueur = tenue || (e > 0 && e < SORTIE.swap + 0.06);
+        if (lueur !== held) { held = lueur; fil.toggleAttribute("data-tenue", lueur); }
+        const run = e > 0 ? span(e, SORTIE.close[0] - 0.04, SORTIE.swap) : span(p, SCORE.hold, SCORE.exit);
+        filGlow.style.transform = `translate3d(${((-0.2 + 1.4 * run) * W).toFixed(1)}px, 0, 0)`;
 
-        // ── the way out: the lacquer parts along the fil; behind it the night, its lamp, its points
+        // ── the way out, « L'horizon »: the bars close onto the fil until only a slit of light is left on it; behind
+        // them the ground changes (the sage is gone, the night is there: the gallery's own, or ours with its
+        // points); they reopen from that line, which is now the night's horizon
         const out = e > 0;
         if (out !== exiting) {
           exiting = out;
           corps.toggleAttribute("data-sortie", out);
-          if (!out) { haut.style.transform = ""; bas.style.transform = ""; points.clear(); }
+          if (!out) points.clear();
           tickPoints(out ? (t) => { if (seen && !pilote) points.draw(t, span(prog, SCORE.exit, 1), filNow, nodeX); } : null);
         }
-        // the gallery's own night is behind the lacquer: its entrance follows the parting; the fil dissolves into it
+        // the gallery's own night is behind the sage: its entrance follows the reopening, then this stage's leaving
         setNuit(e, sorti);
-        // (it parts with the lacquer: each lip carries half of its light away, and the night opens between them)
-        const filO = pilote ? +(1 - span(e, 0.05, 0.18)).toFixed(3) : 1;
+        const nuitLa = e >= SORTIE.swap;
+        if (nuitLa !== swapped) {
+          swapped = nuitLa;
+          haut.style.visibility = nuitLa ? "hidden" : "";
+          fil.toggleAttribute("data-horizon", nuitLa);
+        }
+        const filO = pilote ? +(1 - span(e, SORTIE.horizon[0], SORTIE.horizon[1])).toFixed(3) : 1;
         if (fil.style.opacity !== String(filO)) fil.style.opacity = String(filO);
-        let clip = lv ? lv.clip : "none", g0 = "laque";
+        const clip = lv ? lv.clip : "none", g0 = nuitLa ? "nuit" : "laque";
         if (lv) leveEdge.setAttribute("d", lv.edge);
         haut.toggleAttribute("data-leve", !!lv);
-        if (out) {
-          const part = partAt(g(span(e, SORTIE.part[0], SORTIE.part[1])), W, H, filTop);
-          clip = part.haut;
-          haut.style.transform = `translate3d(0, ${(-part.lift).toFixed(2)}px, 0)`;
-          hautEdge.setAttribute("d", part.hautEdge);
-          setClip(bas, part.bas);
-          bas.style.transform = `translate3d(0, ${part.drop.toFixed(2)}px, 0)`;
-          basEdge.setAttribute("d", part.basEdge);
-          if (part.midY < 40) g0 = "nuit";
-        }
         if (clip !== clipHaut) { clipHaut = clip; setClip(haut, clip === "none" ? "" : clip); }
         if (g0 !== ground) { ground = g0; haut.dataset.ground = g0; }
 
         const phase = a < 1 ? "approche" : !active && p >= 1 ? "apres" : p < SCORE.title ? "titre" : p < SCORE.switch[0] ? "01" : p < SCORE.switch[1] ? "02" : p < SCORE.hold ? "03" : p < SCORE.exit ? "tenue" : "sortie";
-        const cine: Cine = out && (active || p < 1) ? { on: Math.min(span(e, SORTIE.barsIn[0], SORTIE.barsIn[1]), 1 - span(e, SORTIE.barsOut[0], SORTIE.barsOut[1])), progress: e } : NO_CINE;
         const filY = (a < 1 ? H * (1 - a) : 0) + filNow;
+        const cine: Cine = out && (active || p < 1) ? { on: Math.min(span(e, SORTIE.barsIn[0], SORTIE.barsIn[1]), 1 - span(e, SORTIE.barsOut[0], SORTIE.barsOut[1])), progress: e, slit: slitAt(e), slitY: filY } : NO_CINE;
         publish({ mode: "scene", approche: a, p, phase, actif: Math.max(0, Math.min(3, s)), filY: Math.round(filY), cine });
       };
 
@@ -735,11 +731,12 @@ export default function Essentiels() {
           kill(all); gsap.set(all, { clearProps: "transform" });
         });
         figs.forEach(f => { f.style.removeProperty("transform"); f.style.removeProperty("opacity"); });
-        for (const el of [world, fil, filBase, filInk, filGlow, haut, bas, stage]) el.style.removeProperty("transform");
-        haut.style.removeProperty("opacity"); fil.style.removeProperty("visibility");
+        for (const el of [world, fil, filBase, filInk, filGlow, haut, stage]) el.style.removeProperty("transform");
+        haut.style.removeProperty("opacity"); haut.style.removeProperty("visibility"); fil.style.removeProperty("visibility");
+        fil.removeAttribute("data-horizon");
         fil.style.removeProperty("opacity");
         rendreNuit();
-        for (const el of [haut, bas]) { el.style.removeProperty("clip-path"); el.style.removeProperty("-webkit-clip-path"); }
+        haut.style.removeProperty("clip-path"); haut.style.removeProperty("-webkit-clip-path");
         acte.style.removeProperty("opacity");
         haut.dataset.ground = "laque";
         haut.removeAttribute("data-leve");
@@ -778,7 +775,7 @@ export default function Essentiels() {
       const setClip = (el: HTMLElement, v: string) => { if (el.style.clipPath !== v) { el.style.clipPath = v; el.style.setProperty("-webkit-clip-path", v); } };
 
       // the recap's geometry and state
-      let W = 1, H = 1, yf = 0, crane = 0, nodeX = [0, 0, 0], e = 0, seen = false, exiting = false, filNow = 0, pRecap = 0;
+      let W = 1, H = 1, yf = 0, crane = 0, nodeX = [0, 0, 0], e = 0, seen = false, exiting = false, swapped = false, filNow = 0, pRecap = 0;
       const measureRecap = () => {
         W = sStage.clientWidth || window.innerWidth; H = sStage.clientHeight || window.innerHeight;
         const keep = sFil.style.transform; sFil.style.transform = "";
@@ -800,31 +797,23 @@ export default function Essentiels() {
         if (out !== exiting) {
           exiting = out;
           sStage.toggleAttribute("data-sortie", out);
-          if (!out) { sHaut.style.transform = ""; sBas.style.transform = ""; setClip(sHaut, ""); setClip(sBas, ""); points.clear(); }
+          if (!out) points.clear();
           tickPoints(out ? (t) => { if (seen && !pilote) points.draw(t, e, filNow, nodeX); } : null);
         }
         setNuit(e, sorti);
-        const filO = pilote ? +(1 - span(e, 0.05, 0.18)).toFixed(3) : 1;
+        const filO = pilote ? +(1 - span(e, SORTIE.horizon[0], SORTIE.horizon[1])).toFixed(3) : 1;
         if (sFil.style.opacity !== String(filO)) sFil.style.opacity = String(filO);
         const down = g(span(e, SORTIE.crane[0], SORTIE.crane[1])) * crane;
         sFil.style.transform = `translate3d(0, ${down.toFixed(2)}px, 0)`;
         filNow = yf + down;
-        let ground = "laque", bow = 0;
-        if (out) {
-          const part = partAt(g(span(e, SORTIE.part[0], SORTIE.part[1])), W, H, yf);
-          bow = part.bow;
-          setClip(sHaut, part.haut);
-          sHaut.style.transform = `translate3d(0, ${(-part.lift).toFixed(2)}px, 0)`;
-          sHautEdge.setAttribute("d", part.hautEdge);
-          setClip(sBas, part.bas);
-          sBas.style.transform = `translate3d(0, ${part.drop.toFixed(2)}px, 0)`;
-          sBasEdge.setAttribute("d", part.basEdge);
-          if (part.midY < 32) ground = "nuit";
-        }
+        // « L'horizon »: the bars close onto the fil, the sage gives way to the night behind them, they reopen
+        const nuitLa = e >= SORTIE.swap;
+        if (nuitLa !== swapped) { swapped = nuitLa; sHaut.style.visibility = nuitLa ? "hidden" : ""; sFil.toggleAttribute("data-horizon", nuitLa); }
+        const ground = nuitLa ? "nuit" : "laque";
         if (sHaut.dataset.ground !== ground) sHaut.dataset.ground = ground;
-        // (the three names leave as the lacquer starts to open, not before: the red is never left bare, §9.17)
-        recap.toggleAttribute("data-out", bow > 2);
-        const cine: Cine = out && (activeNow || pRecap < 1) ? { on: Math.min(span(e, SORTIE.barsIn[0], SORTIE.barsIn[1]), 1 - span(e, SORTIE.barsOut[0], SORTIE.barsOut[1])), progress: e } : NO_CINE;
+        // (the three names leave as the passage begins, before the bars move: never a word under a bar)
+        recap.toggleAttribute("data-out", e > 0.005);
+        const cine: Cine = out && (activeNow || pRecap < 1) ? { on: Math.min(span(e, SORTIE.barsIn[0], SORTIE.barsIn[1]), 1 - span(e, SORTIE.barsOut[0], SORTIE.barsOut[1])), progress: e, slit: slitAt(e), slitY: filNow } : NO_CINE;
         publish({ mode: "flux", approche: 1, p: pRecap, phase: out ? "sortie" : svh > 0 ? "tenue" : "flux", actif: 3, filY: Math.round(filNow), cine });
       };
 
@@ -900,10 +889,10 @@ export default function Essentiels() {
         vInk.style.removeProperty("transform");
         vNodes.forEach(n => n.removeAttribute("data-on"));
         sNodes.forEach(n => n.removeAttribute("data-on"));
-        for (const el of [sHaut, sBas, sFil, sInk]) el.style.removeProperty("transform");
-        sFil.style.removeProperty("opacity");
+        for (const el of [sHaut, sFil, sInk]) el.style.removeProperty("transform");
+        sFil.style.removeProperty("opacity"); sHaut.style.removeProperty("visibility"); sFil.removeAttribute("data-horizon");
         rendreNuit();
-        for (const el of [sHaut, sBas, one(".ne-feuille--corps")]) { el.style.removeProperty("clip-path"); el.style.removeProperty("-webkit-clip-path"); el.removeAttribute("data-leve"); }
+        for (const el of [sHaut, one(".ne-feuille--corps")]) { el.style.removeProperty("clip-path"); el.style.removeProperty("-webkit-clip-path"); el.removeAttribute("data-leve"); }
         acte.style.removeProperty("opacity");
         sStage.removeAttribute("data-sortie");
         recap.removeAttribute("data-out");
@@ -930,7 +919,6 @@ export default function Essentiels() {
     };
   }, []);
 
-  const fold = (cls: string) => <svg className="ne-pli" aria-hidden="true" focusable="false"><path className={cls}/></svg>;
   return <section ref={root} id="essentiels" className="ne on-dark" data-section="essentiels" aria-labelledby="ne-title">
     <div className="ne-track">
       {/* the grounds behind the header, in flow, for the light watcher (the sheets say the exact frame to the header) */}
@@ -941,11 +929,10 @@ export default function Essentiels() {
         <div className="ne-corps">
           {/* the night behind the lacquer: the room's lamp of « Trois études » and the points that rise from the fil */}
           <div className="ne-nuit" aria-hidden="true" data-chrome-ground="" data-ground="nuit"><canvas className="ne-points"/></div>
-          {/* the lacquer: one sheet, cut along the fil when the passage begins (the strip under the fil sinks) */}
-          <div className="ne-feuille ne-feuille--bas" aria-hidden="true"><div className="ne-laque"/>{fold("ne-pli-bas")}</div>
+          {/* the sage: one sheet; « L'horizon » hides it behind the closed bars */}
           <div className="ne-feuille ne-feuille--haut ne-feuille--corps" data-chrome-ground="" data-ground="laque">
             <div className="ne-laque" aria-hidden="true"/>
-            <svg className="ne-pli" aria-hidden="true" focusable="false"><path className="ne-pli-leve"/><path className="ne-pli-haut"/></svg>
+            <svg className="ne-pli" aria-hidden="true" focusable="false"><path className="ne-pli-leve"/></svg>
             {/* the act's intertitle, written on the lacquer while it rises (the chapter's real heading follows) */}
             <p className="ne-acte" aria-hidden="true"><i>{ACTES.essentiels.n}</i> · {ACTES.essentiels.title}</p>
             {/* the running head, once the title card has left (desktop scene) */}
@@ -1005,10 +992,8 @@ export default function Essentiels() {
         <div className="ne-sortie" aria-hidden="true">
           <div className="ne-sortie-stage">
             <div className="ne-nuit" data-chrome-ground="" data-ground="nuit"><canvas className="ne-points"/></div>
-            <div className="ne-feuille ne-feuille--bas"><div className="ne-laque"/>{fold("ne-pli-bas")}</div>
             <div className="ne-feuille ne-feuille--haut" data-chrome-ground="" data-ground="laque">
               <div className="ne-laque"/>
-              {fold("ne-pli-haut")}
               <div className="ne-recap">
                 <p className="t-caption ne-recap-t" data-ne-lines="">Nos essentiels</p>
                 <ol className="ne-recap-l">

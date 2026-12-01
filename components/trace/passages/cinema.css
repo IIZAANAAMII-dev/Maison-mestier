@@ -18,10 +18,44 @@
 }
 .cine-bar--haut { top: 0; transform: translate3d(0, calc(-100.5% * (1 - var(--cine))), 0); box-shadow: inset 0 -1px 0 rgb(237 230 216 / .06); }
 .cine-bar--bas { bottom: 0; transform: translate3d(0, calc(100.5% * (1 - var(--cine))), 0); box-shadow: inset 0 1px 0 rgb(237 230 216 / .06); }
+/* « L'horizon » (Essentiels.tsx): the bars close toward a line (--cine-xt / --cine-xb, px, written by the component)
+   until a slit of light is left on it; their inner edges catch that light (--cine-fente 0 → 1), then they reopen */
+.cine[data-fente] .cine-bar--haut {
+  height: calc(var(--cine-h) + var(--cine-xt, 0px));
+  box-shadow: inset 0 -1px 0 rgb(255 242 230 / calc(.06 + .72 * var(--cine-fente, 0))), inset 0 -22px 22px -20px rgb(255 228 206 / calc(.34 * var(--cine-fente, 0)));
+}
+.cine[data-fente] .cine-bar--bas {
+  height: calc(var(--cine-h) + var(--cine-xb, 0px));
+  box-shadow: inset 0 1px 0 rgb(255 242 230 / calc(.06 + .72 * var(--cine-fente, 0))), inset 0 22px 22px -20px rgb(255 228 206 / calc(.34 * var(--cine-fente, 0)));
+}
+/* the act's card on the closed frame: the numeral in Newsreader italic over the act's title, centred above the slit,
+   in the light that leaks through it; the credit line gives way to it */
+.cine-carton {
+  /* (on the top bar's moving edge: always on the black, 40 px above the light) */
+  position: absolute; left: var(--margin); right: var(--margin); top: calc(var(--cine-h) + var(--cine-xt, 0px) - 40px); margin: 0;
+  display: grid; justify-items: center; gap: 10px; opacity: 0; text-align: center; pointer-events: none;
+  transform: translate3d(0, calc(-100% + 10px * (1 - var(--cine-carton, 0))), 0);
+  color: rgb(237 230 216 / .9); white-space: nowrap;
+}
+.cine-carton i {
+  font-family: "MM Serif", var(--font-serif); font-style: italic; font-weight: 300; font-size: clamp(56px, 6.2vw, 96px);
+  line-height: .9; letter-spacing: -.01em; font-variant-numeric: lining-nums;
+}
+.cine-carton span { font-family: var(--font-sans); font-size: 15px; line-height: 1.4; font-weight: 500; letter-spacing: .01em; color: rgb(237 230 216 / .72); }
+.cine-carton b { display: none; }
+.cine[data-fente] .cine-carton { opacity: var(--cine-carton, 0); }
+/* the light that leaks through the slit onto the black */
+.cine-lueur {
+  position: absolute; left: 10%; right: 10%; top: calc(var(--cine-y, 50svh) - 110px); height: 220px; opacity: 0; pointer-events: none;
+  background: radial-gradient(50% 50% at 50% 50%, rgb(255 226 200 / .085), rgb(255 222 196 / .03) 46%, transparent 72%);
+}
+.cine[data-fente] .cine-lueur { opacity: var(--cine-fente, 0); }
+.cine[data-fente][data-lit] .cine-credit { opacity: calc(1 - var(--cine-carton, 0)); transition: none; }
 
 /* ── The credit line: the act on the left; the act's progress and the shortcut on the right ─────────────── */
 .cine-credit {
-  position: absolute; inset: 0; padding: 0 var(--margin);
+  /* (the bottom bar may grow toward a slit: the credit stays in its first --cine-h) */
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--cine-h); padding: 0 var(--margin);
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-7, 32px);
   color: var(--cine-fg); opacity: 0; transition: opacity .3s var(--ease-in);
 }
@@ -57,6 +91,10 @@
   .cine-n { font-size: 15px; }
   .cine-progress { width: clamp(48px, 18vw, 96px); }
   .cine-link { display: none; }
+  .cine-carton { top: calc(var(--cine-h) + var(--cine-xt, 0px) - 28px); gap: 8px; }
+  .cine-carton i { font-size: 52px; }
+  .cine-carton span { font-size: 13px; }
+  .cine-lueur { left: 0; right: 0; }
   .cine-bar--bas { padding-bottom: 0; }
 }
 /* A phone on its side: no bars */

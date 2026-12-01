@@ -683,3 +683,9 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
   .perdu-points { display: none; }
   .perdu { min-height: 0; border-radius: 0; }
 }
+
+/* « Le dernier trait » (direction §9.23; passages/dernier-trait.ts): on the home the room no longer rises as a sheet.
+   It lies under the numérique's last pinned screen (100 svh), square, and the brush M writes it into being: it is
+   clipped to the ink, held at the top of the screen, and released into the scroll at the frame it sits there. */
+.projet[data-trait] { margin-top: -100svh; border-top-left-radius: 0; border-top-right-radius: 0; }
+.projet[data-trait].sheet-rise::before { content: none; }

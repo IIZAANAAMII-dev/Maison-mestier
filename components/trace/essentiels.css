@@ -41,8 +41,6 @@
 .ne[data-nuit-pilote] { z-index: calc(var(--z-section) + 1); }
 .ne[data-nuit-pilote] .ne-nuit { background: none; pointer-events: none !important; }
 .ne[data-nuit-pilote] .ne-points { display: none; }
-/* the fil parts with the lacquer: the two lips carry its light */
-.ne[data-nuit-pilote] :is(.ne-corps, .ne-sortie-stage)[data-sortie] :is(.ne-pli-haut, .ne-pli-bas) { stroke: color-mix(in srgb, var(--ne-on) 82%, transparent); }
 
 .ne-track { position: relative; }
 .ne-stage { position: relative; }
@@ -77,12 +75,11 @@
   background: linear-gradient(104deg, transparent 38%, rgb(255 236 226 / .028) 47%, rgb(255 244 236 / .04) 50%, rgb(255 236 226 / .028) 53%, transparent 62%);
   transform: translate3d(calc(var(--ne-p, 0) * 46% - 20%), 0, 0);
 }
-.ne-feuille--bas, .ne-nuit { display: none; }
+.ne-nuit { display: none; }
 /* the fold's lit edge (a warm lift, never a band) */
 .ne-pli { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .ne-pli path { fill: none; stroke: color-mix(in srgb, var(--ne-on) 30%, transparent); stroke-width: 2px; opacity: 0; }
 .ne-feuille[data-leve] .ne-pli-leve { opacity: 1; }
-:is(.ne-corps, .ne-sortie-stage)[data-sortie] :is(.ne-pli-haut, .ne-pli-bas) { opacity: 1; }
 
 /* ── The night behind the lacquer: the graphite and the lamp of « Trois études », the points that rise ── */
 .ne-nuit {
@@ -180,6 +177,10 @@
 }
 .ne-label[data-on] { color: var(--ne-on); }
 .ne-fil[data-sortie] .ne-label { opacity: 0; transition: opacity .3s var(--ease-in); }
+/* « L'horizon »: once the bars have closed on it and the night is behind, the fil is the night's horizon: one line
+   of Maison signal (70 %), no nodes (the passage's one red) */
+.ne-fil[data-horizon] :is(.ne-fil-base, .ne-node) { opacity: 0; }
+.ne-fil[data-horizon] .ne-fil-ink { background: color-mix(in srgb, var(--maison-signal) 70%, transparent); }
 /* the held beat: a light travels along the fil and breathes */
 .ne-fil-halo { position: absolute; left: 0; right: 0; top: -24px; height: 49px; overflow: hidden; opacity: 0; transition: opacity .5s var(--ease-ui); pointer-events: none; }
 .ne-fil[data-tenue] .ne-fil-halo { opacity: 1; animation: ne-souffle 2.8s var(--ease-in-out, ease-in-out) infinite alternate; }
@@ -201,8 +202,8 @@
 .ne[data-scene] .ne-stage { position: sticky; top: 0; height: 100svh; overflow: clip; pointer-events: none; }
 .ne[data-scene] .ne-corps { position: absolute; inset: 0; }
 .ne[data-scene] .ne-corps > :is(.ne-nuit, .ne-feuille) { display: block; position: absolute; inset: 0; padding: 0; pointer-events: auto; will-change: transform; }
-.ne[data-scene] .ne-corps > :is(.ne-nuit, .ne-feuille--bas) { visibility: hidden; }
-.ne[data-scene] .ne-corps[data-sortie] > :is(.ne-nuit, .ne-feuille--bas) { visibility: visible; }
+.ne[data-scene] .ne-corps > .ne-nuit { visibility: hidden; }
+.ne[data-scene] .ne-corps[data-sortie] > .ne-nuit { visibility: visible; }
 .ne[data-scene] .ne-world { position: absolute; inset: 0; }
 .ne[data-scene] .ne-frame {
   position: absolute; left: var(--margin); right: var(--margin);
@@ -271,8 +272,8 @@
 .ne[data-flux] .ne-feuille--corps { padding-bottom: var(--section); }
 .ne-sortie-stage { position: sticky; top: 0; height: 100svh; overflow: clip; --ne-n: 2; }
 .ne-sortie-stage > :is(.ne-nuit, .ne-feuille) { display: block; position: absolute; inset: 0; will-change: transform; }
-.ne-sortie-stage > :is(.ne-nuit, .ne-feuille--bas) { visibility: hidden; }
-.ne-sortie-stage[data-sortie] > :is(.ne-nuit, .ne-feuille--bas) { visibility: visible; }
+.ne-sortie-stage > .ne-nuit { visibility: hidden; }
+.ne-sortie-stage[data-sortie] > .ne-nuit { visibility: visible; }
 .ne[data-flux] .ne-fil--recap { display: block; position: absolute; left: 0; right: 0; top: 64%; height: 1px; will-change: transform; }
 .ne-fil--recap .ne-fil-base { transform: none; }
 .ne-recap {

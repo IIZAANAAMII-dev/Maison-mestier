@@ -17,8 +17,9 @@
  *             (II and III are one take: the bars stay in from the dissolve until the ring has formed, and only the
  *             credit line changes, in a blink, as the stand starts to fold away. The letterbox is the scripted film;
  *             it leaves when the ring is the visitor's to turn.)
- *   etudes    « Nos essentiels » into the night (Essentiels.tsx publishes its own amount)   act V
- *   projet    the arrival of the red room (from the last moments of « Du papier à l’écran »)  act VI
+ *   etudes    « Nos essentiels » into the night, « L'horizon » (Essentiels.tsx publishes its own amount and the
+ *             slit: the bars close onto the fil, the ground changes behind them, they reopen from it)   act V
+ *   projet    « Le dernier trait », the arrival of the red room (passages/dernier-trait.ts asks itself)  act VI
  * Other scenes may ask too: import { cinema } from "./cinema", or dispatch nothing and call cinema(id, {…}).
  *
  * Ratio: about 2.2 : 1 on desktop (each bar 9 to 11 % of the height), 5 % on phones held upright, none on a phone on
@@ -48,6 +49,7 @@ export default function CinemaBars() {
     const acte = el.querySelector<HTMLElement>(".cine-acte")!;
     const num = el.querySelector<HTMLElement>(".cine-n")!;
     const titre = el.querySelector<HTMLElement>(".cine-titre")!;
+    const cartonN = el.querySelector<HTMLElement>(".cine-carton i")!, cartonT = el.querySelector<HTMLElement>(".cine-carton span")!;
     const bar = el.querySelector<HTMLElement>(".cine-progress i")!;
     const link = el.querySelector<HTMLAnchorElement>(".cine-link")!;
     const linkLabel = link.querySelector<HTMLElement>(".link-go__label")!;
@@ -88,15 +90,42 @@ export default function CinemaBars() {
     const setAct = (a: CinemaAct | null | undefined) => {
       const key = a ? `${a.n}|${a.title}` : "";
       if (key === lastAct || !a) return;
-      const write = () => { num.textContent = a.n; titre.textContent = a.title; acte.removeAttribute("data-swap"); fin.removeAttribute("data-swap"); swapping = false; writeBar(); };
+      const write = () => { num.textContent = a.n; titre.textContent = a.title; cartonN.textContent = a.n; cartonT.textContent = a.title; acte.removeAttribute("data-swap"); fin.removeAttribute("data-swap"); swapping = false; writeBar(); };
       window.clearTimeout(swap);
       // an act that changes while the bars are in is exchanged in a blink of the credit line; otherwise written
       if (lastAct && shown > 0.5 && !reduce) { swapping = true; acte.setAttribute("data-swap", ""); fin.setAttribute("data-swap", ""); swap = window.setTimeout(write, 220); } else write();
       lastAct = key;
     };
+    /* ── « L'horizon »: the bars close toward a line until only a slit of light is left, then reopen from it.
+       Scrubbed (no catch-up): the asking scene already follows the scroll. ─────────────────────────────── */
+    const haut = el.querySelector<HTMLElement>(".cine-bar--haut")!;
+    let baseH = 0, slitOn = false;
+    const setSlit = (k: number, y: number) => {
+      if (k <= 0.0005 || reduce) {
+        if (!slitOn) return;
+        slitOn = false;
+        for (const v of ["--cine-xt", "--cine-xb", "--cine-fente", "--cine-carton", "--cine-y"]) el.style.removeProperty(v);
+        el.removeAttribute("data-fente");
+        return;
+      }
+      if (!slitOn) { baseH = haut.offsetHeight; slitOn = true; el.setAttribute("data-fente", ""); }
+      const H = window.innerHeight, half = 1;          // the slit: 2 px of light, centred on the line
+      const xt = Math.max(0, (y - half - baseH) * k), xb = Math.max(0, (H - y - half - baseH) * k);
+      el.style.setProperty("--cine-xt", xt.toFixed(2) + "px");
+      el.style.setProperty("--cine-xb", xb.toFixed(2) + "px");
+      // the bars' inner edges catch the light as they meet (0 → 1 over the last third of the closing)
+      const f = clamp01((k - 0.62) / 0.38);
+      el.style.setProperty("--cine-fente", (f * f * (3 - 2 * f)).toFixed(3));
+      // the act's card: the black is a title card while the frame is a slit (the act set above the line, the credit
+      // line giving way to it), never an empty screen
+      const c = clamp01((k - 0.6) / 0.32);
+      el.style.setProperty("--cine-carton", (c * c * (3 - 2 * c)).toFixed(3));
+      el.style.setProperty("--cine-y", y.toFixed(1) + "px");
+    };
     const onCinema = (e: Event) => {
       const d = (e as CustomEvent<CinemaDetail>).detail;
       if (!d) return;
+      setSlit(d.level > 0 ? d.slit ?? 0 : 0, d.slitY ?? 0);
       target = clamp01(d.level);
       if (d.level > 0) {
         wantBar = clamp01(d.progress ?? 0);
@@ -114,10 +143,8 @@ export default function CinemaBars() {
     const seuil = document.querySelector<HTMLElement>("section#seuil");
     const track = seuil?.querySelector<HTMLElement>(".seuil-track") ?? null;
     const gx = document.querySelector<HTMLElement>("section.gx");
-    const projet = document.querySelector<HTMLElement>("#projet");
     const phoneMQ = window.matchMedia(MQ.mobile);
     const fineMQ = window.matchMedia("(min-width: 768px)");
-    const deskMQ = window.matchMedia(MQ.desktop);
     let gxEntry: number | null = null;
     let essentiels: { on: number; progress: number } | null = null;
     const onGx = (e: Event) => {
@@ -131,9 +158,10 @@ export default function CinemaBars() {
       update();
     };
     const onNe = (e: Event) => {
-      const d = (e as CustomEvent<{ cine?: { on: number; progress: number } }>).detail;
-      essentiels = d?.cine ?? null;
-      cinema("etudes", essentiels && essentiels.on > 0 ? { on: essentiels.on, act: ACTES.etudes, progress: essentiels.progress } : null);
+      const d = (e as CustomEvent<{ cine?: { on: number; progress: number; slit?: number; slitY?: number } }>).detail;
+      const c = d?.cine ?? null;
+      essentiels = c;
+      cinema("etudes", c && c.on > 0 ? { on: c.on, act: ACTES.etudes, progress: c.progress, slit: c.slit, slitY: c.slitY } : null);
     };
     function update() {
       const H = window.innerHeight;
@@ -161,16 +189,8 @@ export default function CinemaBars() {
       // Reduced motion: no pinned scene, every chapter is in flow, so a bar would always lie over copy that scrolls
       // under it (§9.18 « never covering any copy »). The letterbox therefore stays out; the acts remain as the real
       // headings and intertitles of the content.
-      // VI · the arrival of the red room: the bars come in on the last moments of « Du papier à l’écran », the red
-      // sheet rises from under the bottom bar, and they leave as its first line comes in (never over its copy)
-      if (projet) {
-        const u = 1 - projet.getBoundingClientRect().top / H;       // < 0: still under the screen; 1: arrived
-        // (below 1024 px the prototypes' control sits in the thumb zone: the bars wait for the sheet to cover it)
-        // (desktop: they have left before the sheet's first line reaches the bottom bar's zone)
-        const t0 = deskMQ.matches ? -0.25 : 0, t1 = deskMQ.matches ? -0.05 : 0.09, t2 = deskMQ.matches ? 0.05 : 0.1, t3 = deskMQ.matches ? 0.16 : 0.2;
-        const on = reduce ? 0 : Math.min(span(u, t0, t1), 1 - span(u, t2, t3));
-        cinema("projet", on > 0 && u < 1.2 ? { on, act: ACTES.projet, progress: span(u, t0, t3) } : null);
-      }
+      // VI · the arrival of the red room: « Le dernier trait » (passages/dernier-trait.ts, armed by Project.tsx)
+      // asks for the bars itself, from its own progress.
     }
     let raf = 0;
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); };
@@ -196,7 +216,7 @@ export default function CinemaBars() {
       cancelAnimationFrame(raf);
       window.clearTimeout(swap);
       gsap.ticker.remove(tick);
-      for (const id of ["gestes", "ateliers", "ateliers-sortie", "etudes", "projet"]) cinema(id, null);
+      for (const id of ["gestes", "ateliers", "ateliers-sortie", "etudes"]) cinema(id, null);
       document.documentElement.removeAttribute("data-cine");
     };
   }, []);
@@ -206,6 +226,9 @@ export default function CinemaBars() {
   // bar when the keyboard reaches it): it takes no focus.
   return <div ref={root} className="cine" data-collide-ignore="" aria-hidden="true">
     <span className="cine-bar cine-bar--haut"/>
+    {/* « L'horizon »: the act's card, above the slit while the frame is closed to it */}
+    <span className="cine-lueur"/>
+    <p className="cine-carton"><i>{ACTES.gestes.n}</i><b> · </b><span>{ACTES.gestes.title}</span></p>
     <div className="cine-bar cine-bar--bas">
       <div className="cine-credit">
         <span className="cine-acte"><i className="cine-n">{ACTES.gestes.n}</i><span className="cine-sep">·</span><span className="cine-titre">{ACTES.gestes.title}</span></span>

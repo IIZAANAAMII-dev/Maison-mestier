@@ -85,3 +85,15 @@
   .numerique-still .ds-devices__browser { display: none; }
   .numerique-still .ds-devices__phone { position: relative; width: 100%; }
 }
+
+/* « Le dernier trait » (passages/dernier-trait.ts): the pin holds the white table still a little longer at its end
+   while the brush M writes the red room into being (the room lies under this last screen) */
+.numerique[data-trait-suite] { --np-fin: 70svh; z-index: 0; isolation: isolate; }   /* (the room above it, whole) */
+.numerique[data-trait-suite] .numerique-scene { height: calc(260svh + var(--np-fin)); }
+.numerique[data-trait-suite] .numerique-track { height: calc(260svh + var(--np-fin)); }
+@media (max-width: 1023px) {
+  .numerique[data-trait-suite] .numerique-scene { height: auto; }
+  .numerique[data-trait-suite] .numerique-track { height: calc(200svh + var(--np-fin)); }
+}
+@media (max-width: 767px) { .numerique[data-trait-suite] { --np-fin: 60svh; } }
+@media (prefers-reduced-motion: reduce) { .numerique[data-trait-suite] .numerique-scene { height: auto; } }

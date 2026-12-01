@@ -14,6 +14,7 @@ import { path } from "../../lib/maison";
 import { MQ, depthScene, lineDelays, scrollToTarget, splitText, useMotion } from "../../lib/motion";
 import { Segmented, TextLink } from "../global/ui";
 import { Devices, MODES, examples, type Mode } from "../pavillon/DigitalShowcase";
+import { TRAIT_SVH } from "./passages/dernier-trait";
 import "../pavillon/digital-showcase.css";
 import "./offre.css";
 
@@ -87,6 +88,22 @@ export function OffreDigitale() {
     const peekOff = (e: Event) => (e.currentTarget as HTMLElement).removeAttribute("data-peek");
     frames.forEach(f => { f.addEventListener("pointerenter", peekOn); f.addEventListener("pointerleave", peekOff); });
 
+    let fadeIo: IntersectionObserver | null = null;
+    if (reduce) {
+      // Reduced motion (direction §9.23): no flight, no pin; the chapter's copy crossfades in once as it arrives
+      // (.6 s, Web Animations), after the night's clean edge
+      const copy = scope.querySelector<HTMLElement>(".numerique-copy");
+      if (copy && copy.getBoundingClientRect().top > window.innerHeight) {
+        copy.style.opacity = "0";
+        fadeIo = new IntersectionObserver(entries => {
+          if (!entries.some(e => e.isIntersecting)) return;
+          fadeIo?.disconnect();
+          copy.style.removeProperty("opacity");
+          copy.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "cubic-bezier(.2,.7,.2,1)" });
+        }, { rootMargin: "0px 0px -15% 0px" });
+        fadeIo.observe(copy);
+      }
+    }
     if (!reduce) {
       /* ── Copy: resolves as the ground passes 50 % on its way to day (T03), so the title is legible through
          the flight instead of a dead grey band; the thread line rises in the title’s mask, 60 ms ahead ── */
@@ -156,7 +173,12 @@ export function OffreDigitale() {
             });
           }
         };
-        const update = (p: number) => {
+        // « Le dernier trait »: the pin's last --np-fin of travel holds the table still (the prototypes have ended)
+        const fin = () => scope.hasAttribute("data-trait-suite") ? ((window.matchMedia(MQ.mobile).matches ? TRAIT_SVH.phone : TRAIT_SVH.desk) * window.innerHeight) / 100 : 0;
+        let travel = 1;
+        const update = (raw: number) => {
+          const f = fin();
+          const p = f > 0 ? clamp01((raw * travel) / Math.max(1, travel - f)) : raw;
           const i = Math.min(2, Math.floor(p * 3));
           if (i !== idx) swap(i);
           const t = clamp01((p * 3 - i - 0.14) / 0.72);   // each prototype holds at its top, then at its bottom
@@ -178,11 +200,12 @@ export function OffreDigitale() {
         const pin = ScrollTrigger.create({
           trigger: track, start: "top top", end: "bottom bottom", invalidateOnRefresh: true,
           onUpdate: self => update(self.progress),
-          onRefresh: self => { measure(); update(self.progress); },
+          onRefresh: self => { travel = Math.max(1, self.end - self.start); measure(); update(self.progress); },
         });
+        travel = Math.max(1, pin.end - pin.start);
         go.current = (m: Mode) => {
           const i = MODES.indexOf(m);
-          const y = pin.start + (pin.end - pin.start) * (i / 3 + 0.06);
+          const y = pin.start + (pin.end - pin.start - fin()) * (i / 3 + 0.06);
           scrollToTarget(y, { duration: 0.9, cut: false, focus: false });
         };
         update(pin.progress);
@@ -197,6 +220,8 @@ export function OffreDigitale() {
     }
 
     return () => {
+      fadeIo?.disconnect();
+      scope.querySelector<HTMLElement>(".numerique-copy")?.style.removeProperty("opacity");
       past.kill();
       window.removeEventListener("mm:dock", onDock);
       frames.forEach(f => { f.removeEventListener("pointerenter", peekOn); f.removeEventListener("pointerleave", peekOff); });

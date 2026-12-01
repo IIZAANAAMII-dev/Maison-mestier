@@ -14,7 +14,9 @@ import { emit, forceHeaderGround, type HeaderGround } from "../../../lib/motion"
 
 import type { CinemaAct } from "./actes";
 export type CinemaLink = { href: string; label: string };
-export type CinemaRequest = { on: number; act?: CinemaAct | null; progress?: number; link?: CinemaLink | null };
+/** `slit` (« L'horizon », the passage from « Nos essentiels » into the night): the two bars close toward the line
+ *  `slitY` (viewport px) by `slit` 0 → 1, until only a slit of light is left on it, then reopen from it. */
+export type CinemaRequest = { on: number; act?: CinemaAct | null; progress?: number; link?: CinemaLink | null; slit?: number; slitY?: number };
 export type CinemaDetail = CinemaRequest & { id: string; level: number };
 
 export { ACTES } from "./actes";
@@ -44,14 +46,16 @@ export function cinema(id: string, request: CinemaRequest | null) {
     requests.delete(id);
   } else {
     const on = clamp01(request.on), progress = clamp01(request.progress ?? 0);
-    if (prev && Math.abs(prev.on - on) < 0.002 && Math.abs((prev.progress ?? 0) - progress) < 0.002 && prev.act?.n === request.act?.n && prev.link?.href === request.link?.href) return;
-    requests.set(id, { on, act: request.act ?? null, progress, link: request.link ?? null });
+    const slit = clamp01(request.slit ?? 0), slitY = request.slitY ?? 0;
+    if (prev && Math.abs(prev.on - on) < 0.002 && Math.abs((prev.progress ?? 0) - progress) < 0.002 && prev.act?.n === request.act?.n && prev.link?.href === request.link?.href
+      && Math.abs((prev.slit ?? 0) - slit) < 0.0005 && Math.abs((prev.slitY ?? 0) - slitY) < 0.25) return;
+    requests.set(id, { on, act: request.act ?? null, progress, link: request.link ?? null, slit, slitY });
   }
   let top: (CinemaRequest & { id: string }) | null = null;
   for (const [k, r] of requests) if (!top || r.on > top.on) top = { id: k, ...r };
   level = top?.on ?? 0;
   syncHeader();
-  emit<CinemaDetail>("mm:cinema", { id: top?.id ?? id, on: level, act: top?.act ?? null, progress: top?.progress ?? 0, link: top?.link ?? null, level });
+  emit<CinemaDetail>("mm:cinema", { id: top?.id ?? id, on: level, act: top?.act ?? null, progress: top?.progress ?? 0, link: top?.link ?? null, level, slit: top?.slit ?? 0, slitY: top?.slitY ?? 0 });
 }
 
 /** The amount of letterbox asked for right now (0 → 1), before the bars' own easing. */

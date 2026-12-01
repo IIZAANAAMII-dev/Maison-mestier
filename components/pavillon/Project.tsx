@@ -44,6 +44,7 @@ import type { Pilote } from "../dessins/anime";
 import { GesteEcouter } from "../dessins/GesteEcouter";
 import { GesteDonnerForme } from "../dessins/GesteDonnerForme";
 import { GesteFaireVivre } from "../dessins/GesteFaireVivre";
+import { dernierTrait } from "../trace/passages/dernier-trait";
 import "./correspondance.css";
 
 /* ── Storage (the keys are listed on the « Cookies » page: keep them) ─────────────────────────────── */
@@ -669,11 +670,35 @@ export default function Project() {
   }
 
   useMotion(root, ({ mm, reduce, scope }) => {
-    if (reduce) return;
+    if (reduce) {
+      // Reduced motion (direction §9.23): no pen, no sheet; the room's question crossfades in once as it arrives
+      // (.6 s, Web Animations: the global reduced-motion rule cannot flatten it)
+      const head = scope.querySelector<HTMLElement>(".projet-head");
+      if (!head || head.getBoundingClientRect().top < window.innerHeight) return;
+      head.style.opacity = "0";
+      const io = new IntersectionObserver(entries => {
+        if (!entries.some(e => e.isIntersecting)) return;
+        io.disconnect();
+        head.style.removeProperty("opacity");
+        head.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "cubic-bezier(.2,.7,.2,1)" });
+      }, { rootMargin: "0px 0px -15% 0px" });
+      io.observe(head);
+      return () => { io.disconnect(); head.style.removeProperty("opacity"); };
+    }
     const cleanups: (() => void)[] = [];
-    // « Monter »: the red sheet rises over the numérique (the section that rises owns the recede).
+    // « Le dernier trait » (direction §9.23): on the home, the room lies under the numérique's last pinned screen and
+    // the Maison's brush M writes it into being across the white table (passages/dernier-trait.ts). Elsewhere (or
+    // without the numérique): « Monter », the red sheet rises over the section before it, which recedes.
     const prev = (document.querySelector<HTMLElement>('[data-section="numerique"]') ?? scope.previousElementSibling) as HTMLElement | null;
-    if (prev && prev !== scope) cleanups.push(recede(prev, scope));
+    const trait = !!prev && prev !== scope && prev.matches('[data-section="numerique"]') && prev.nextElementSibling === scope;
+    let arrive: ((on: boolean) => void) | null = null;
+    if (trait) {
+      scope.setAttribute("data-trait", "");
+      prev!.setAttribute("data-trait-suite", "");
+      const t = dernierTrait(scope, prev!, { phone: () => window.matchMedia(MQ.mobile).matches, onArrive: on => arrive?.(on) });
+      cleanups.push(() => { t.kill(); scope.removeAttribute("data-trait"); prev!.removeAttribute("data-trait-suite"); });
+      requestAnimationFrame(() => ScrollTrigger.refresh());
+    } else if (prev && prev !== scope) cleanups.push(recede(prev, scope));
     // The question resolves as the sheet arrives (time-based, once): the thread line, then the title in masked
     // lines 60 ms later, then the paper card .16 s after the title. It starts when the sheet’s top edge has risen
     // 12 % into the screen, a breath before the words enter it, so the red sheet never climbs empty, a paused
@@ -682,7 +707,7 @@ export default function Project() {
     const title = scope.querySelector<HTMLElement>(".projet-title");
     const thread = scope.querySelector<HTMLElement>(".projet-thread");
     const card = scope.querySelector<HTMLElement>(".projet-card");
-    if (title && title.getBoundingClientRect().top > window.innerHeight * 0.92) {
+    if (title && (trait || title.getBoundingClientRect().top > window.innerHeight * 0.92)) {
       const split = splitText(title);
       const threadSplit = thread ? splitText(thread) : null;
       const delays = lineDelays(split, isMobile() ? 0.07 : STAGGER.lines);
@@ -693,16 +718,29 @@ export default function Project() {
       // top edge (a clip whose bottom edge passes its shadow), rising 16 px
       const shut = "inset(0px -64px 100% -64px)", open = "inset(0px -64px -96px -64px)";
       if (card) gsap.set(card, { clipPath: shut, y: 16 });
+      const play = () => {
+        const d = isMobile() ? 1 : DUR.lines;
+        if (threadSplit) gsap.to(threadSplit.inners, { yPercent: 0, duration: d, ease: EASE.out, delay: 0.04, overwrite: true });
+        gsap.to(split.inners, { yPercent: 0, duration: d, ease: EASE.out, stagger: (i: number) => delays(i), delay: 0.1, overwrite: true });
+        if (card) gsap.to(card, { clipPath: open, y: 0, duration: 0.9, ease: EASE.out, delay: 0.26, overwrite: true });
+      };
       const io = new IntersectionObserver(entries => {
         if (!entries.some(e => e.isIntersecting)) return;
         io.disconnect();
-        const d = isMobile() ? 1 : DUR.lines;
-        if (threadSplit) gsap.to(threadSplit.inners, { yPercent: 0, duration: d, ease: EASE.out, delay: 0.04 });
-        gsap.to(split.inners, { yPercent: 0, duration: d, ease: EASE.out, stagger: (i: number) => delays(i), delay: 0.1 });
-        if (card) gsap.to(card, { clipPath: open, y: 0, duration: 0.9, ease: EASE.out, delay: 0.26, clearProps: "transform,clipPath" });
+        play();
       }, { rootMargin: "0px 0px -12% 0px" });
-      // the sheet’s own top edge: once it has risen 12 %, the words start, a breath before they come into view
-      io.observe(scope);
+      // the sheet’s own top edge: once it has risen 12 %, the words start, a breath before they come into view.
+      // With « Le dernier trait », the question arrives once the ink has nearly filled the room, and leaves again if
+      // the visitor scrolls back before the pen's line.
+      if (trait) arrive = on => {
+        if (on) play();
+        else {
+          if (threadSplit) gsap.to(threadSplit.inners, { yPercent: 150, duration: 0.3, ease: EASE.in, overwrite: true });
+          gsap.to(split.inners, { yPercent: 150, duration: 0.3, ease: EASE.in, overwrite: true });
+          if (card) gsap.to(card, { clipPath: shut, y: 16, duration: 0.3, ease: EASE.in, overwrite: true });
+        }
+      };
+      else io.observe(scope);
       cleanups.push(() => {
         io.disconnect(); split.revert(); threadSplit?.revert();
         if (card) gsap.set(card, { clearProps: "transform,clipPath" });

@@ -8,6 +8,8 @@ letterbox. Every scene keeps its own code; it only tells this folder where it is
 
 | File | What it is |
 | --- | --- |
+| `empreinte.ts` | « L'empreinte devient écran »: the print → pixels flight (WebGL) of L'empreinte into the boutique screen. |
+| `dernier-trait.ts` | « Le dernier trait »: the brush M writes the red room into being (an SVG clipPath on the room). |
 | `actes.ts` | The six acts (numeral and title). Pure data: server components read it too. |
 | `cinema.ts` | The letterbox's state. `cinema(id, { on, act, progress, link })` asks for the bars (amount 0 → 1, scrubbed by the scroll at a sequence's two boundaries); `cinema(id, null)` withdraws. Several sequences may ask at once: the strongest wins. Sends `mm:cinema { id, on, act, progress, link, level }`. `headerGround(id, ground)` is the arbiter of the header's ground on the home: while the bars are in, the header reads the night. |
 | `CinemaBars.tsx`, `cinema.css` | The two bars, mounted once from `app/page.tsx`. The bottom bar is the credit line: the act on the left, its hairline progress and (during the stand film) the link « Aller aux ateliers » on the right. The bars are `aria-hidden`; that link is a pointer's duplicate (no focus): the real link keeps its place in the stand film and shows itself above the bar when the keyboard reaches it (`html[data-cine]`). It also wires the home's four sequences from the page's own geometry. |
@@ -20,8 +22,8 @@ letterbox. Every scene keeps its own code; it only tells this folder where it is
 | II · Un projet, trois gestes | credit line of the letterbox, from the dissolve's end to the turning stand |
 | III · Les ateliers | credit line, from the moment the stand starts to fold away until the ring has formed (the bars do not move between II and III: the credit and its hairline are exchanged in a blink) |
 | IV · Ce que nous promettons | written on the lacquer while it rises over the ring (`Essentiels.tsx`) |
-| V · Les études | credit line, while the lacquer parts into the night |
-| VI · Votre projet | credit line, on the arrival of the red room |
+| V · Les études | credit line, then the title card above the slit (« L'horizon ») |
+| VI · Votre projet | credit line, while the brush M writes the red room |
 
 Small Newsreader italic for the numeral (and for the two in-scene intertitles); Inter for the credit's title.
 The acts are never a blocking screen, and each one also exists as a real heading in the content.
@@ -49,8 +51,8 @@ One family of curves for every ground that changes (§9.15): a wide pen-stroke a
 side the light comes from in the whole film).
 
 - The stand film: the daylight's fold (an ellipse mask, `SequenceMotion.tsx` `foldAt`).
-- « Nos essentiels »: the lacquer's rising top edge and the two lips of its parting (`clip-path: path()`,
-  `Essentiels.tsx` `leveAt`, `partAt`).
+- « Nos essentiels »: the sage's rising top edge without the world (`Essentiels.tsx` `leveAt`). Its exit no longer
+  folds: since §9.23 the last three passages each have their own device (the slit, the print flight, the pen).
 
 ## The shot list
 
@@ -68,7 +70,11 @@ The full list (passage, technique, scroll length, eases, reduced motion) is kept
    leaving stand its measured plan (the house drawing `StandEnPlan`, ink) draws itself on the porcelain page the
    window uncovers, then leaves with the page as « Huit ateliers. » arrives: the frame always has a subject.
 5. The ring → « Nos essentiels »: the ring holds as points; the lacquer rises over it along the fold.
-6. « Nos essentiels » → the night: a held beat, then the lacquer parts along the fil; the night gallery is behind.
-7. The night → « Du papier à l’écran »: L’empreinte flies into the screen while the light turns (études).
-8. « Du papier à l’écran » → the red room: the bars, then the lacquer sheet rises from under the bottom bar.
+6. « Nos essentiels » → the night, « L'horizon » (direction §9.23): the bars close onto the fil to a slit of light
+   (the act's title card on the black), the ground changes behind them, they reopen from the horizon; the gallery's
+   lights switch on and its photograph forms from its points.
+7. The night → « Du papier à l’écran », « L'empreinte devient écran »: the print flies into the screen, halftone →
+   subpixels → picture, while a daylight comes up over the night.
+8. « Du papier à l’écran » → the red room, « Le dernier trait »: the brush M writes the room into being and soaks
+   the frame.
 9. The red room → the colophon: the page lifts off it (correspondance).
