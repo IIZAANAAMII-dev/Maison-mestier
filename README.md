@@ -2,6 +2,10 @@
 
 Site de présentation Maison Mestier. Le parcours présente le stand de la Maison, huit ateliers, trois études de création, une maquette de stand à manipuler et le cahier des mentions. Le projet Vercel du site complet est `maison-mestier`.
 
+## Atelier Claude + GPT dans le cloud
+
+L’[Atelier cloud](https://github.com/IIZAANAAMII-dev/Maison-mestier/actions/workflows/mestier-atelier.yml) se lance depuis GitHub. Il propose un diagnostic sans API, un audit et des modifications relues, avec captures et rapport. Les propositions validées s’appliquent à `main` depuis un second workflow. Le [guide d’utilisation](docs/atelier/README.md) explique les secrets et les coûts ; les aperçus Vercel sont facultatifs et désactivés par défaut.
+
 ## Développement
 
 Node.js 22 ou ultérieur.

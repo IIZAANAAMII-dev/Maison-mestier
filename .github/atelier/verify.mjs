@@ -1,0 +1,356 @@
+/**
+ * Runs inside the isolated, network-disabled verification container only.
+ * The orchestrator mounts a candidate at /workspace and a results folder at
+ * /results. No provider credential is needed, read, or forwarded here.
+ */
+import { createReadStream } from 'node:fs';
+import { lstat, mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, join, relative, resolve, sep } from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const MAX_LOG = 200_000;
+const MAX_SCREENSHOTS = 8;
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif',
+  '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2',
+  '.mp4': 'video/mp4', '.webm': 'video/webm', '.bin': 'application/octet-stream',
+  '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.pdf': 'application/pdf',
+  '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json',
+};
+
+export function parsePaths(value = '["/"]') {
+  const paths = JSON.parse(value);
+  if (!Array.isArray(paths) || paths.length < 1 || paths.length > 3) {
+    throw new Error('ATELIER_PATHS doit contenir une à trois routes.');
+  }
+  for (const path of paths) {
+    if (typeof path !== 'string' || path.length > 200 || (path !== '/' && !/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\/?$/.test(path))) {
+      throw new Error('Route de vérification invalide.');
+    }
+  }
+  return [...new Set(paths)];
+}
+
+function isInside(root, file) {
+  const part = relative(root, file);
+  return part === '' || (part !== '..' && !part.startsWith(`..${sep}`) && !part.startsWith(sep));
+}
+
+export async function resolveStaticFile(root, requestUrl) {
+  const rawPath = requestUrl.split(/[?#]/, 1)[0];
+  let path;
+  try { path = decodeURIComponent(rawPath); } catch { return null; }
+  if (!path.startsWith('/') || path.startsWith('//') || path.length > 2048 || /[\\\u0000-\u001f\u007f]/.test(path)) return null;
+  const parts = path.split('/').filter(Boolean);
+  if (parts.some(part => part.startsWith('.'))) return null;
+  const base = await realpath(root);
+  const candidate = resolve(base, ...parts);
+  if (!isInside(base, candidate)) return null;
+  for (const file of [candidate, join(candidate, 'index.html'), `${candidate}.html`]) {
+    try {
+      const resolved = await realpath(file);
+      if (!isInside(base, resolved)) continue;
+      const info = await stat(resolved);
+      if (info.isFile()) return { path: resolved, size: info.size };
+    } catch (error) {
+      if (error?.code !== 'ENOENT' && error?.code !== 'ENOTDIR' && error?.code !== 'ELOOP') throw error;
+    }
+  }
+  return null;
+}
+
+export function parseRange(header, size) {
+  if (header === undefined) return null;
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header);
+  if (!match || (!match[1] && !match[2]) || size === 0) return false;
+  let start, end;
+  if (!match[1]) {
+    const suffix = Number(match[2]);
+    if (!Number.isSafeInteger(suffix) || suffix <= 0) return false;
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    start = Number(match[1]);
+    end = match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  }
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || start >= size) return false;
+  return { start, end };
+}
+
+export function createStaticServer(root) {
+  return createServer(async (request, response) => {
+    try {
+      response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      response.setHeader('X-Content-Type-Options', 'nosniff');
+      response.setHeader('Cache-Control', 'no-store');
+      if (!['GET', 'HEAD'].includes(request.method ?? '')) {
+        response.writeHead(405, { Allow: 'GET, HEAD' }); response.end(); return;
+      }
+      const file = await resolveStaticFile(root, request.url ?? '/');
+      if (!file) { response.writeHead(404); response.end('Not found'); return; }
+      const range = parseRange(request.headers.range, file.size);
+      if (range === false) {
+        response.writeHead(416, { 'Content-Range': `bytes */${file.size}` }); response.end(); return;
+      }
+      response.setHeader('Content-Type', MIME[extname(file.path)] ?? 'application/octet-stream');
+      response.setHeader('Accept-Ranges', 'bytes');
+      response.setHeader('Content-Length', range ? range.end - range.start + 1 : file.size);
+      if (range) response.setHeader('Content-Range', `bytes ${range.start}-${range.end}/${file.size}`);
+      response.writeHead(range ? 206 : 200);
+      if (request.method === 'HEAD') { response.end(); return; }
+      const stream = createReadStream(file.path, range ?? undefined);
+      stream.on('error', () => response.destroy());
+      response.on('close', () => stream.destroy());
+      stream.pipe(response);
+    } catch {
+      if (!response.headersSent) response.writeHead(500);
+      response.end('Static verification server error');
+    }
+  });
+}
+
+async function runCheck(script, workdir, resultDir, timeoutMs) {
+  const started = Date.now();
+  let output = '', truncated = false;
+  const result = await new Promise(resolveResult => {
+    const child = spawn('npm', ['run', script], {
+      cwd: workdir, shell: false, detached: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: {
+        PATH: process.env.PATH, HOME: '/tmp', TMPDIR: '/tmp', CI: 'true',
+        NEXT_TELEMETRY_DISABLED: '1', npm_config_cache: '/tmp/npm-cache',
+        npm_config_update_notifier: 'false', LANG: 'C.UTF-8',
+      },
+    });
+    let timedOut = false;
+    const append = chunk => {
+      output += chunk.toString();
+      if (output.length > MAX_LOG) { output = output.slice(-MAX_LOG); truncated = true; }
+    };
+    child.stdout.on('data', append); child.stderr.on('data', append);
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
+    }, timeoutMs);
+    child.on('error', error => {
+      clearTimeout(timer); append(`\n${error.message}`);
+      resolveResult({ passed: false, detail: `Impossible de démarrer npm run ${script}.` });
+    });
+    child.on('close', code => {
+      clearTimeout(timer);
+      resolveResult({
+        passed: code === 0 && !timedOut,
+        detail: timedOut ? `Délai maximal de ${timeoutMs / 1000} s atteint.` : `Code ${code}, ${Math.round((Date.now() - started) / 1000)} s.`,
+      });
+    });
+  });
+  await writeFile(join(resultDir, `${script}.log`), (truncated ? '[Début du journal tronqué]\n' : '') + output);
+  return { name: `npm run ${script}`, ...result };
+}
+
+async function takeScreenshot(page, resultDir, report, filename, label) {
+  if (report.screenshots.length >= MAX_SCREENSHOTS) return;
+  const path = `screenshots/${filename}.png`;
+  await page.screenshot({ path: join(resultDir, path), fullPage: false, timeout: 15_000 });
+  report.screenshots.push({ path, label });
+}
+
+async function scrollToProgress(page, progress) {
+  const max = await page.evaluate(() => Math.max(0, document.documentElement.scrollHeight - innerHeight));
+  const initial = await page.evaluate(() => scrollY);
+  const target = Math.round(max * progress);
+  const steps = Math.max(1, Math.min(24, Math.ceil(Math.abs(target - initial) / 450)));
+  for (let i = 1; i <= steps; i++) {
+    await page.evaluate(y => window.scrollTo({ top: y, behavior: 'instant' }), initial + (target - initial) * i / steps);
+    await page.waitForTimeout(90);
+  }
+  await page.waitForTimeout(750);
+}
+
+function uniqueSummary(items) { return [...new Set(items)].slice(0, 12).join(' ; '); }
+function errorSummary(error) {
+  const message = String(error.message ?? error);
+  return message.length <= 1500 ? message : `${message.slice(0, 200)}\n[…]\n${message.slice(-1200)}`;
+}
+
+async function inspectPage(browser, origin, route, device, resultDir, report, index) {
+  const firstRoute = index === 0;
+  const slug = `${index}-${device.name}`;
+  const context = await browser.newContext({
+    viewport: device.viewport, deviceScaleFactor: 1,
+    isMobile: device.mobile, hasTouch: device.mobile,
+    reducedMotion: device.reduced ? 'reduce' : 'no-preference',
+    locale: 'fr-FR', serviceWorkers: 'block',
+    ...(firstRoute ? { recordVideo: { dir: join(resultDir, 'videos'), size: device.viewport } } : {}),
+  });
+  const failures = [], pageErrors = [], consoleErrors = [], blocked = new Set();
+  let abortedMedia = 0;
+  await context.route('**/*', async requestRoute => {
+    const request = requestRoute.request();
+    const url = new URL(request.url());
+    if ((url.origin !== origin && !['data:', 'blob:'].includes(url.protocol)) || !['GET', 'HEAD'].includes(request.method())) {
+      blocked.add(url.origin); await requestRoute.abort('blockedbyclient'); return;
+    }
+    await requestRoute.continue();
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8_000);
+  page.on('pageerror', error => pageErrors.push(error.message.slice(0, 500)));
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 500)); });
+  page.on('response', response => {
+    if (response.url().startsWith(`${origin}/`) && response.status() >= 400) failures.push(`${response.status()} ${new URL(response.url()).pathname}`);
+  });
+  page.on('requestfailed', request => {
+    if (!request.url().startsWith(`${origin}/`)) return;
+    const reason = request.failure()?.errorText ?? 'échec';
+    if (request.resourceType() === 'media' && reason.includes('ERR_ABORTED')) { abortedMedia++; return; }
+    if (!reason.includes('ERR_ABORTED')) failures.push(`${reason} ${new URL(request.url()).pathname}`);
+  });
+  const label = `${route} · ${device.name}`;
+  try {
+    const response = await page.goto(`${origin}${route}`, { waitUntil: 'load', timeout: 30_000 });
+    report.checks.push({ name: `${label} : page`, passed: response?.status() === 200, detail: `HTTP ${response?.status() ?? 'absent'}` });
+    await page.waitForTimeout(device.reduced ? 600 : 1800);
+    const skip = page.locator('button.trait-skip');
+    if (await skip.isVisible().catch(() => false)) {
+      await skip.click(); await page.waitForTimeout(1000);
+    }
+    await page.evaluate(() => Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2000))]));
+    await scrollToProgress(page, 0);
+    if (firstRoute || device.name === 'desktop') await takeScreenshot(page, resultDir, report, `${slug}-haut`, `${label} · haut de page`);
+    if (firstRoute && !device.reduced) {
+      await scrollToProgress(page, 0.5);
+      await takeScreenshot(page, resultDir, report, `${slug}-milieu`, `${label} · milieu du parcours`);
+      await scrollToProgress(page, 1);
+      await takeScreenshot(page, resultDir, report, `${slug}-bas`, `${label} · bas de page`);
+    } else {
+      await scrollToProgress(page, 1);
+    }
+    const metrics = await page.evaluate(() => ({
+      title: document.title.trim(),
+      headings: [...document.querySelectorAll('h1')].map(e => (e.textContent ?? '').trim()).filter(Boolean),
+      overflow: Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth ?? 0) - innerWidth,
+      brokenImages: [...document.images].filter(image => image.currentSrc && image.complete && image.naturalWidth === 0 && image.getBoundingClientRect().width > 0)
+        .map(image => image.getAttribute('src')).slice(0, 12),
+      links: [...document.querySelectorAll('main a[href], header a[href], footer a[href]')]
+        .map(anchor => anchor.href).filter(href => href.startsWith(location.origin + '/')).slice(0, 100),
+    }));
+    report.checks.push(
+      { name: `${label} : titre`, passed: metrics.title.length > 0, detail: metrics.title || 'Titre de document vide.' },
+      { name: `${label} : h1`, passed: metrics.headings.length > 0, detail: metrics.headings.slice(0, 3).join(' ; ') || 'Aucun h1 non vide.' },
+      { name: `${label} : largeur`, passed: metrics.overflow <= 2, detail: `Débordement horizontal : ${metrics.overflow}px.` },
+      { name: `${label} : images`, passed: metrics.brokenImages.length === 0, detail: metrics.brokenImages.join(' ; ') || 'Aucune image chargée en échec.' },
+    );
+    if (firstRoute && !device.reduced) {
+      await scrollToProgress(page, 0);
+      const menu = page.locator('button[data-menu-toggle]');
+      if (await menu.isVisible().catch(() => false)) {
+        await menu.click();
+        await page.waitForTimeout(1000);
+        const opened = await page.locator('[role="dialog"][aria-label="Menu"]').isVisible().catch(() => false);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(1000);
+        const closed = !await page.locator('[role="dialog"][aria-label="Menu"]').isVisible().catch(() => false);
+        report.checks.push({ name: `${label} : menu`, passed: opened && closed, detail: `Ouverture ${opened ? 'OK' : 'échouée'}, fermeture Échap ${closed ? 'OK' : 'échouée'}.` });
+      } else report.notes.push(`${label} : aucun bouton de menu identifié, interaction non testée.`);
+    }
+    if (firstRoute && device.name === 'desktop') {
+      const urls = [...new Set(metrics.links.map(href => new URL(href).pathname))].slice(0, 20);
+      for (const path of urls) {
+        const response = await context.request.head(`${origin}${path}`, { timeout: 10_000 });
+        if (response.status() >= 400) failures.push(`${response.status()} lien ${path}`);
+      }
+      report.notes.push(`${urls.length} destinations internes vérifiées en lecture seule.`);
+    }
+    report.checks.push(
+      { name: `${label} : JavaScript`, passed: pageErrors.length === 0, detail: uniqueSummary(pageErrors) || 'Aucune exception non gérée.' },
+      { name: `${label} : ressources`, passed: failures.length === 0, detail: uniqueSummary(failures) || 'Aucune ressource interne en échec.' },
+    );
+    if (consoleErrors.length) report.notes.push(`${label} : console — ${uniqueSummary(consoleErrors)}`);
+  } catch (error) {
+    report.checks.push({ name: `${label} : parcours`, passed: false, detail: errorSummary(error) });
+  } finally {
+    if (blocked.size) report.notes.push(`${label} : destinations externes non consultées — ${[...blocked].slice(0, 8).join(', ')}.`);
+    if (abortedMedia) report.notes.push(`${label} : ${abortedMedia} chargement(s) média interrompu(s) par le navigateur, sans erreur HTTP ; non comptés comme échecs.`);
+    const video = page.video();
+    await context.close();
+    if (video) {
+      const absolute = await video.path();
+      report.videos.push({ path: relative(resultDir, absolute), label: `${label} · enregistrement du parcours` });
+    }
+  }
+}
+
+export async function verify({ workdir = process.env.ATELIER_WORKSPACE || '/workspace', resultDir = process.env.ATELIER_RESULTS || '/results', paths } = {}) {
+  const report = {
+    passed: false, checks: [], screenshots: [], videos: [],
+    notes: [
+      'Chromium automatisé : bureau 1440×900, mobile 390×844, puis mobile avec mouvement réduit.',
+      'L’émulation mobile ne mesure pas les performances GPU d’un vrai iPhone ; aucune garantie de fluidité matérielle n’est déduite des captures.',
+      'Vérification hors réseau : formulaires non soumis, liens externes non consultés.',
+    ],
+  };
+  await mkdir(resultDir, { recursive: true });
+  await mkdir(join(resultDir, 'screenshots'), { recursive: true });
+  await mkdir(join(resultDir, 'videos'), { recursive: true });
+  let server, browser;
+  try {
+    const routes = parsePaths(paths === undefined ? process.env.ATELIER_PATHS : JSON.stringify(paths));
+    const packageInfo = JSON.parse(await readFile(join(workdir, 'package.json'), 'utf8'));
+    if (packageInfo.scripts?.typecheck !== 'next typegen && tsc --noEmit' || packageInfo.scripts?.build !== 'next build') {
+      throw new Error('Les commandes du projet ont changé : actualiser le vérificateur depuis le dépôt de confiance.');
+    }
+    report.checks.push(await runCheck('typecheck', workdir, resultDir, 300_000));
+    const build = await runCheck('build', workdir, resultDir, 600_000);
+    report.checks.push(build);
+    if (build.passed) {
+      const exportRoot = join(workdir, 'out');
+      if (!(await lstat(exportRoot)).isDirectory()) throw new Error('Le build n’a pas produit le dossier statique out/.');
+      server = createStaticServer(exportRoot);
+      await new Promise((resolveServer, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolveServer); });
+      const origin = `http://127.0.0.1:${server.address().port}`;
+      const playwrightModule = process.env.ATELIER_PLAYWRIGHT_MODULE;
+      const { chromium } = await import(playwrightModule ? pathToFileURL(resolve(playwrightModule)).href : 'playwright');
+      browser = await chromium.launch({
+        headless: true,
+        ...(process.env.ATELIER_BROWSER_EXECUTABLE ? { executablePath: process.env.ATELIER_BROWSER_EXECUTABLE } : {}),
+        args: ['--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+      });
+      report.notes.push(`Versions de vérification : Node ${process.version}, Chromium ${browser.version()}.`);
+      const devices = [
+        { name: 'desktop', viewport: { width: 1440, height: 900 }, mobile: false, reduced: false },
+        { name: 'mobile', viewport: { width: 390, height: 844 }, mobile: true, reduced: false },
+        { name: 'mobile-reduit', viewport: { width: 390, height: 844 }, mobile: true, reduced: true },
+      ];
+      for (let index = 0; index < routes.length; index++) {
+        for (const device of devices) await inspectPage(browser, origin, routes[index], device, resultDir, report, index);
+      }
+    } else report.notes.push('Captures et vidéo non réalisées : le build a échoué.');
+    report.passed = report.checks.length > 0 && report.checks.every(check => check.passed);
+  } catch (error) {
+    await writeFile(join(resultDir, 'verification-error.log'), String(error.stack ?? error).slice(-MAX_LOG));
+    report.checks.push({ name: 'Vérification cloud', passed: false, detail: errorSummary(error) });
+  } finally {
+    await browser?.close().catch(() => {});
+    if (server) await new Promise(resolveServer => server.close(resolveServer));
+    await writeFile(join(resultDir, 'verification.json'), JSON.stringify(report, null, 2) + '\n');
+  }
+  return report;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const report = await verify();
+    process.stdout.write(`Vérification : ${report.passed ? 'réussie' : 'échec'}, ${report.screenshots.length} captures.\n`);
+    process.exitCode = report.passed ? 0 : 1;
+  } catch (error) {
+    process.stderr.write(`Vérification impossible : ${String(error.message ?? error).slice(0, 1000)}\n`);
+    process.exitCode = 1;
+  }
+}

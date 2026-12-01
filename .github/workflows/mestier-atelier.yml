@@ -1,0 +1,199 @@
+name: Maison Mestier · Atelier cloud
+run-name: Atelier ${{ inputs.mode || 'diagnostic' }} · ${{ github.actor }}
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/atelier/**
+      - .github/workflows/mestier-atelier.yml
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Demande précise pour Maison Mestier
+        type: string
+        required: false
+        default: Vérifier le projet Maison Mestier
+      mode:
+        description: Diagnostic sans API, audit par les IA, ou proposition de modification
+        type: choice
+        required: true
+        default: diagnostic
+        options: [diagnostic, audit, modifier]
+      repair_rounds:
+        description: Nombre maximal de corrections après la première revue
+        type: choice
+        required: true
+        default: '1'
+        options: ['0', '1']
+      max_tokens:
+        description: Budget total de tokens des deux API pour cette exécution
+        type: string
+        required: true
+        default: '120000'
+      paths:
+        description: Pages à vérifier, sous forme JSON, par exemple ["/", "/contact/"]
+        type: string
+        required: false
+        default: '["/"]'
+      preview:
+        description: Créer aussi un aperçu Vercel avec le secret existant
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mestier-atelier-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  atelier:
+    name: Préparer, vérifier et relire
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      ATELIER_IMAGE: mestier-checks:local
+      ATELIER_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'diagnostic' }}
+      ATELIER_TASK: ${{ inputs.task || 'Vérifier le projet Maison Mestier' }}
+      ATELIER_MAX_TOKENS: ${{ inputs.max_tokens || '120000' }}
+      ATELIER_REPAIR_ROUNDS: ${{ inputs.repair_rounds || '1' }}
+      ATELIER_PATHS: ${{ inputs.paths || '["/"]' }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6.2-sol' }}
+      ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL || 'claude-sonnet-5-5' }}
+
+    steps:
+      - name: Vérifier main et le type de lancement
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = 'refs/heads/main' || { echo 'L’Atelier se lance uniquement sur main.'; exit 1; }
+          if [[ "$GITHUB_EVENT_NAME" != 'workflow_dispatch' && "$ATELIER_MODE" != 'diagnostic' ]]; then
+            echo 'Un lancement automatique doit rester en mode diagnostic.'
+            exit 1
+          fi
+          printf 'ATELIER_REPO=%s\n' "$RUNNER_TEMP/mestier-candidate" >> "$GITHUB_ENV"
+          printf 'ATELIER_OUTPUT=%s\n' "$RUNNER_TEMP/mestier-result" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/mestier-result"
+
+      - name: Lire la version de confiance
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Installer Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Préparer une copie isolée du projet
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || { echo 'main a changé pendant la mise en file. Relance l’Atelier.'; exit 1; }
+          git clone --local --no-hardlinks --single-branch --branch main "$GITHUB_WORKSPACE" "$ATELIER_REPO"
+          git -C "$ATELIER_REPO" remote remove origin
+          npm ci --ignore-scripts --no-audit --no-fund --prefix "$ATELIER_REPO"
+
+      - name: Préparer le navigateur et les vérifications isolées
+        shell: bash
+        run: docker build --tag "$ATELIER_IMAGE" --file .github/atelier/Dockerfile .github/atelier
+
+      - name: Tester les outils de l’Atelier sans appel API
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { readdirSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          const tests = readdirSync('.github/atelier').filter(name => /\.test\.(?:mts|mjs)$/.test(name)).map(name => '.github/atelier/' + name);
+          if (!tests.length) throw new Error('Les tests de l’Atelier sont absents.');
+          execFileSync(process.execPath, ['--test', ...tests], { stdio: 'inherit' });
+          NODE
+
+      - name: Exécuter l’Atelier
+        id: atelier
+        env:
+          ATELIER_OPENAI_CONFIGURED: ${{ secrets.OPENAI_API_KEY != '' }}
+          ATELIER_ANTHROPIC_CONFIGURED: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          OPENAI_API_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'diagnostic' && secrets.OPENAI_API_KEY || '' }}
+          ANTHROPIC_API_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'diagnostic' && secrets.ANTHROPIC_API_KEY || '' }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+        run: node .github/atelier/run.mts
+
+      - name: Préparer l’aperçu demandé
+        id: preview_cli
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.preview && inputs.mode != 'diagnostic' }}
+        continue-on-error: true
+        env:
+          VERCEL_AVAILABLE: ${{ secrets.VERCEL_TOKEN != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$VERCEL_AVAILABLE" != 'true' ]]; then
+            printf '\n%s\n' 'Aperçu Vercel demandé mais secret VERCEL_TOKEN absent. Le rapport et la proposition restent disponibles.' >> "$ATELIER_OUTPUT/report.md"
+            exit 0
+          fi
+          if ! node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const candidate = JSON.parse(readFileSync(join(process.env.ATELIER_OUTPUT, 'candidate.json'), 'utf8'));
+          process.exit(candidate.checksPassed === true ? 0 : 1);
+          NODE
+          then
+            printf '\n%s\n' 'Aperçu Vercel non créé : les vérifications du candidat ne sont pas réussies.' >> "$ATELIER_OUTPUT/report.md"
+            exit 0
+          fi
+          npm install --prefix "$RUNNER_TEMP/mestier-vercel" --ignore-scripts --no-audit --no-fund vercel@68.0.0
+          printf '%s\n' 'enabled=true' >> "$GITHUB_OUTPUT"
+
+      - name: Créer l’aperçu Vercel préconstruit
+        id: preview
+        if: ${{ success() && steps.preview_cli.outputs.enabled == 'true' }}
+        continue-on-error: true
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_fFfozUXgvS6Dv8RMr2Wrjyvz
+          VERCEL_PROJECT_ID: prj_aBF5zDJhqxpNG7Phln2CqV0BBoNv
+          ATELIER_VERCEL_CLI: ${{ runner.temp }}/mestier-vercel/node_modules/vercel/dist/index.js
+        run: node .github/atelier/deploy.mts
+
+      - name: Signaler un aperçu indisponible
+        if: ${{ always() && (steps.preview_cli.outcome == 'failure' || steps.preview.outcome == 'failure') }}
+        shell: bash
+        run: |
+          printf '\n%s\n' 'La création facultative de l’aperçu Vercel a échoué. Consulte les étapes de déploiement ; le rapport et la proposition restent disponibles.' >> "$ATELIER_OUTPUT/report.md"
+
+      - name: Ajouter le rapport au résumé
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          if [[ -f "$ATELIER_OUTPUT/report.md" ]]; then
+            cat "$ATELIER_OUTPUT/report.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '%s\n' '## Atelier interrompu avant le rapport' 'Consulte les étapes en erreur. Aucune modification n’a été publiée.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Conserver le rapport et la proposition
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mestier-atelier-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/mestier-result/report.md
+            ${{ runner.temp }}/mestier-result/candidate.json
+            ${{ runner.temp }}/mestier-result/candidate.patch
+            ${{ runner.temp }}/mestier-result/usage.json
+            ${{ runner.temp }}/mestier-result/plan.md
+            ${{ runner.temp }}/mestier-result/implementation.md
+            ${{ runner.temp }}/mestier-result/review.json
+            ${{ runner.temp }}/mestier-result/preview.json
+            ${{ runner.temp }}/mestier-result/validation*/**
+          retention-days: 1
+          if-no-files-found: warn
+          include-hidden-files: false
+          compression-level: 6

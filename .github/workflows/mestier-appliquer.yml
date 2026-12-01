@@ -1,0 +1,109 @@
+name: Maison Mestier · Appliquer une proposition
+run-name: Appliquer l’Atelier ${{ inputs.run_id }} · ${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Identifiant de l’Atelier modifier réussi, après lecture de son rapport
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: mestier-application-main-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  appliquer:
+    name: Vérifier et appliquer sur main
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ATELIER_RUN_ID: ${{ inputs.run_id }}
+
+    steps:
+      - name: Vérifier la branche choisie
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = 'refs/heads/main' || { echo 'L’application est autorisée uniquement sur main.'; exit 1; }
+          printf 'ATELIER_REPO=%s\n' "$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          printf 'ATELIER_OUTPUT=%s\n' "$RUNNER_TEMP/mestier-approved" >> "$GITHUB_ENV"
+
+      - name: Lire main sans conserver d’identifiants
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Installer Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Vérifier l’exécution et la provenance de l’artefact
+        id: source
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/atelier/apply.mts --verify-source
+
+      - name: Télécharger uniquement l’artefact vérifié
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ steps.source.outputs.artifact_id }}
+          merge-multiple: true
+          run-id: ${{ steps.source.outputs.run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/mestier-approved
+
+      - name: Vérifier le candidat puis appliquer le patch
+        id: candidate
+        env:
+          ATELIER_EXPECTED_BASE_SHA: ${{ steps.source.outputs.base_sha }}
+          ATELIER_VERIFIED_RUN_ID: ${{ steps.source.outputs.run_id }}
+        run: node .github/atelier/apply.mts
+
+      - name: Créer le commit de la proposition validée
+        if: ${{ steps.candidate.outputs.changed == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add --all
+          git -c core.hooksPath=/dev/null -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "chore(atelier): appliquer la proposition #$ATELIER_RUN_ID" -m "Source : https://github.com/$GITHUB_REPOSITORY/actions/runs/$ATELIER_RUN_ID"
+
+      - name: Publier le commit sur main
+        if: ${{ steps.candidate.outputs.changed == 'true' }}
+        env:
+          ATELIER_PUSH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          const repository = process.env.GITHUB_REPOSITORY;
+          if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository || '')) throw new Error('Dépôt invalide.');
+          const remote = execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim();
+          if (!["https://github.com/" + repository, "https://github.com/" + repository + '.git'].includes(remote)) throw new Error('Remote Git inattendu.');
+          const authorization = Buffer.from('x-access-token:' + process.env.ATELIER_PUSH_TOKEN).toString('base64');
+          const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.https://github.com/.extraheader', GIT_CONFIG_VALUE_0: 'AUTHORIZATION: basic ' + authorization };
+          delete env.ATELIER_PUSH_TOKEN;
+          execFileSync('git', ['-c', 'core.hooksPath=/dev/null', 'push', 'origin', 'HEAD:refs/heads/main'], { env, stdio: 'inherit' });
+          NODE
+
+      - name: Résumer l’application
+        if: ${{ success() }}
+        env:
+          ATELIER_CHANGED: ${{ steps.candidate.outputs.changed }}
+        shell: bash
+        run: |
+          if [[ "$ATELIER_CHANGED" = 'true' ]]; then
+            printf '%s\n' '## Proposition appliquée sur main' "Commit : $(git rev-parse HEAD)" "Atelier source : https://github.com/$GITHUB_REPOSITORY/actions/runs/$ATELIER_RUN_ID" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '%s\n' '## Aucune modification à appliquer' 'La proposition validée ne contenait aucun changement.' >> "$GITHUB_STEP_SUMMARY"
+          fi

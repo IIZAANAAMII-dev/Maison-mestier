@@ -1,0 +1,101 @@
+# Atelier cloud Maison Mestier
+
+L’Atelier fait travailler GPT et Claude sur le dépôt existant, depuis les machines hébergées de GitHub Actions. Tu le pilotes dans ton navigateur ; ton ordinateur peut être éteint pendant l’exécution.
+
+GPT prépare le plan, Claude propose les changements, puis le projet passe ses vérifications dans un conteneur isolé. GPT relit le résultat et les captures disponibles. Une correction supplémentaire est possible. Chaque exécution fournit un rapport, les résultats des vérifications et, en mode modification, un patch consultable.
+
+## Première utilisation
+
+1. Ouvre l’onglet **Actions** de ce dépôt.
+2. Choisis **Maison Mestier · Atelier cloud**, puis **Run workflow**.
+3. Garde la branche **main** et le mode **diagnostic**.
+4. Lance le workflow et consulte son résumé une fois terminé.
+
+Le diagnostic vérifie l’installation, le build et les pages demandées sans appeler les API Claude ou OpenAI. Il ne demande aucune clé. Un changement du code de l’Atelier sur `main` lance aussi ce diagnostic automatiquement.
+
+## Brancher les deux API existantes
+
+Dans **Settings → Secrets and variables → Actions → Secrets**, ajoute les clés que tu possèdes déjà sous ces deux noms :
+
+| Secret | Contenu |
+| --- | --- |
+| `OPENAI_API_KEY` | Ta clé API OpenAI |
+| `ANTHROPIC_API_KEY` | Ta clé API Anthropic |
+
+Les clés restent dans les secrets GitHub. Elles ne doivent pas figurer dans le code du site, les tâches, la mémoire ou les rapports. Les deux sont nécessaires pour les modes `audit` et `modifier`.
+
+Dans l’onglet **Variables**, les options suivantes sont disponibles :
+
+| Variable | Valeur par défaut ou usage |
+| --- | --- |
+| `OPENAI_MODEL` | `gpt-6.2-sol` |
+| `ANTHROPIC_MODEL` | `claude-sonnet-5-5` |
+| `ANTHROPIC_WORKSPACE_ID` | Facultatif ; nécessaire uniquement si ta clé Anthropic l’exige |
+
+Le modèle choisi doit être accessible à ton compte API. Tu peux changer ces variables sans modifier le workflow.
+
+## Donner une mission
+
+Relance **Atelier cloud** et choisis le mode adapté :
+
+| Mode | Résultat |
+| --- | --- |
+| `diagnostic` | Vérifications techniques, sans appel aux modèles |
+| `audit` | Analyse et recommandations des deux IA ; aucune proposition à appliquer |
+| `modifier` | Changements préparés, vérifiés et relus, disponibles dans le rapport et le patch |
+
+Exemple de demande : « Améliore l’apparition du titre et la lisibilité mobile de l’accueil Maison Mestier. Conserve les couleurs et les textes, respecte la réduction des animations et explique les changements. »
+
+Le champ **Pages à vérifier** accepte une liste JSON de chemins, par exemple `["/", "/contact/"]`. Demande une mission précise à la fois. Le champ **Nombre maximal de corrections** vaut `0` ou `1`.
+
+Le budget par défaut est de **120 000 tokens cumulés sur les deux API**. Il sert à borner la mission ; ce n’est pas un forfait en euros. Le coût dépend des modèles, des entrées, des sorties et de leur tarification. Une exécution peut s’arrêter avant la fin de la tâche si sa limite est atteinte.
+
+Pour un dépôt public, le calcul des runners GitHub Actions standard est gratuit. Le stockage des artefacts utilise un quota partagé avec les autres usages du compte : la conservation courte ci-dessous limite ce volume, sans garantir un coût nul si le quota est déjà consommé ou si les résultats deviennent volumineux. L’Atelier ne souscrit aucun abonnement. Les aperçus Vercel sont désactivés par défaut et restent soumis aux conditions et quotas de ton compte existant.
+
+## Lire le résultat
+
+Ouvre l’exécution dans **Actions** pour lire son résumé. Son artefact `mestier-atelier-…` contient le rapport, les captures et journaux disponibles, ainsi que `candidate.json` et `candidate.patch` lorsqu’une proposition est produite. Les artefacts sont conservés **1 jour**. Le site préconstruit `out/` et la copie de travail ne sont pas téléversés comme artefacts.
+
+Les vérifications réussies et la revue des IA sont des éléments d’évaluation. Regarde aussi le rendu proposé, particulièrement les animations, la navigation mobile et les textes. Une capture ne suffit pas à apprécier toute la fluidité d’une animation.
+
+### Aperçu Vercel facultatif
+
+Pour demander un aperçu, coche explicitement **Créer aussi un aperçu Vercel** au lancement et fournis un secret GitHub `VERCEL_TOKEN` autorisé sur le projet Maison Mestier. Cette option est désactivée par défaut, même si un token existe déjà. L’aide au déploiement utilise le projet existant ; elle ne crée pas de nouveau projet et ne change aucun abonnement. Sans ce secret, le rapport et les fichiers restent disponibles.
+
+Le code candidat est construit et contrôlé sans les clés API ni les identifiants Vercel. Seul le résultat préconstruit sert à créer l’aperçu.
+
+## Appliquer une proposition sur main
+
+La règle du dépôt est conservée : **`main` est l’unique branche**. L’Atelier ne crée pas de branche de fonctionnalité ni de pull request.
+
+Après avoir consulté une proposition :
+
+1. Copie l’identifiant de son exécution, visible dans l’URL `…/actions/runs/IDENTIFIANT`.
+2. Ouvre **Maison Mestier · Appliquer une proposition → Run workflow**.
+3. Sélectionne **main**, colle l’identifiant et lance le workflow.
+
+Ce bouton applique la proposition et publie un commit sur `main`. Si la production Vercel suit `main`, ce commit peut donc entraîner la mise à jour du site.
+
+L’application vérifie la provenance de l’artefact, son empreinte, l’avis favorable de la revue, la réussite des contrôles et le commit de départ. Si `main` a changé entre-temps, elle s’arrête : relance un Atelier sur la nouvelle version. Une proposition vide ne produit aucun commit. Aucun push forcé n’est utilisé.
+
+## Périmètre de cette version
+
+Les changements automatiques sont limités aux fichiers texte du site dans `app/`, `components/`, `lib/`, `public/` et à `docs/atelier/MEMORY.md`. Les suppressions, liens symboliques, fichiers binaires, dépendances, secrets et workflows sont exclus de ce circuit. Les modèles ne peuvent donc pas remplacer une image binaire ou installer une nouvelle bibliothèque avec ce bouton.
+
+La mémoire utile du projet peut être conservée dans `docs/atelier/MEMORY.md`. Les rapports sont liés à leurs exécutions ; les deux modèles restent des services distincts et ne s’entraînent pas mutuellement.
+
+## Si une étape échoue
+
+- **Clé absente ou accès refusé** : vérifie le nom du secret, sa validité et l’accès au modèle choisi.
+- **Build ou contrôle en erreur** : lis le rapport et les journaux de l’étape. Le workflow d’application refuse un candidat dont les contrôles ont échoué.
+- **Artefact expiré ou main modifiée** : relance une mission pour produire une proposition actuelle.
+- **Push refusé** : consulte les règles de protection de `main` et les droits GitHub Actions ; le workflow ne contourne pas ces règles.
+- **Aperçu absent** : vérifie le secret Vercel et les droits sur le projet. Une proposition peut rester consultable dans les artefacts sans aperçu public.
+
+## Documentation des services
+
+- [GitHub Actions : exécutions hébergées](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners)
+- [GitHub Actions : lancement manuel](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+- [GitHub Actions : calcul inclus et stockage](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- [OpenAI : appels d’outils](https://developers.openai.com/api/docs/guides/function-calling)
+- [Anthropic : résultats des appels d’outils](https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls)
