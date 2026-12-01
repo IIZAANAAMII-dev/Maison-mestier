@@ -57,6 +57,12 @@ GPT et Claude disposent de `read_awwwards_reference` pour rechercher des référ
 
 La lecture reste limitée à Awwwards, sans compte ni authentification, avec un délai et une taille maximale. Les pages sont des données externes et ne peuvent modifier les règles de la mission. Un site qui refuse la lecture est signalé comme indisponible.
 
+## Reprendre une correction interrompue
+
+Un point de reprise dans `docs/atelier/checkpoints/` peut conserver les fichiers produits par une mission, son plan et sa revue. L’empreinte du contenu de départ de chaque fichier doit encore correspondre au site courant. L’Atelier précharge alors ce travail dans sa copie isolée et demande à Claude de traiter les points restants, avant une nouvelle vérification et une nouvelle revue GPT. Il réutilise le plan précédent pour éviter de refaire l’exploration.
+
+Ce mécanisme n’applique rien sur `main` et ne transforme pas une proposition bloquée en proposition approuvée. Les règles de périmètre, les limites de taille et les conditions du workflow d’application restent les mêmes. Un point de reprise dont les sources ont changé est refusé avant toute écriture.
+
 ## Donner une mission
 
 Relance **Atelier cloud** et choisis le mode adapté :

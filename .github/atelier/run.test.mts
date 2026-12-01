@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { execute, parseReview, parseRoutes, type Verification } from './run.mts';
 import { prepareStaticPreview } from './deploy.mts';
 import type { AgentRequest } from './providers.mts';
@@ -21,6 +22,98 @@ function fixture(t: { after: (fn: () => void) => void }) {
 }
 const verification = (passed = true): Verification => ({ passed, checks: [{ name: 'Build', passed, detail: passed ? 'OK' : 'Erreur réelle' }], screenshots: [], videos: [], notes: [] });
 
+function checkpointFixture(f: ReturnType<typeof fixture>) {
+  const path = 'docs/atelier/checkpoints/navigation.json';
+  const plan = 'Plan existant : conserver le titre et terminer le texte.';
+  const review = 'Remplacer À finir par Vérifié, puis refaire les contrôles.';
+  const before = readFileSync(join(f.repo, 'app/page.tsx'), 'utf8');
+  mkdirSync(join(f.repo, 'docs/atelier/checkpoints'), { recursive: true });
+  writeFileSync(join(f.repo, path), JSON.stringify({ version: 1, sourceRunId: '46639216317', plan, review,
+    files: [{ path: 'app/page.tsx', beforeSha256: createHash('sha256').update(before).digest('hex'), content: 'export default function Page() { return <><h1>Mestier</h1><p>À finir</p></>; }\n' }],
+  }));
+  execFileSync('git', ['add', '.'], { cwd: f.repo });
+  execFileSync('git', ['-c', 'user.name=Tests', '-c', 'user.email=tests@example.invalid', 'commit', '-m', 'checkpoint fixture'], { cwd: f.repo, stdio: 'ignore' });
+  const baseSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: f.repo, encoding: 'utf8' }).trim();
+  return { path, plan, review, baseSha, before };
+}
+
+test('la reprise restaure le candidat avant Claude, conserve la base et exige vérification puis nouvelle revue GPT', async t => {
+  const f = fixture(t);
+  const checkpoint = checkpointFixture(f);
+  const sequence: string[] = [];
+  const result = await execute({
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'modifier', ATELIER_CHECKPOINT: checkpoint.path, ATELIER_TASK: 'Terminer le texte de la reprise', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude' },
+    agent: async request => {
+      if (request.provider === 'anthropic') {
+        sequence.push('claude');
+        assert.match(readFileSync(join(f.repo, 'app/page.tsx'), 'utf8'), /Mestier.*À finir/);
+        assert.match(request.prompt, /REPRISE CIBLÉE.*DÉJÀ présent/s);
+        assert.ok(request.prompt.includes(checkpoint.review));
+        assert.equal(request.maxTurns, 9);
+        await request.onTool('read_file', { path: 'app/page.tsx', start_line: 1, end_line: 2 });
+        await request.onTool('replace_text', { path: 'app/page.tsx', old_text: 'À finir', new_text: 'Vérifié' });
+        return { text: 'Reprise terminée.', turns: 1 };
+      }
+      sequence.push('gpt-review');
+      assert.ok(request.images);
+      assert.equal(request.effort, 'high');
+      assert.match(request.prompt, /DIFF COMPLET[\s\S]*Mestier[\s\S]*Vérifié/);
+      return { text: '{"verdict":"approved","summary":"Reprise vérifiée.","issues":[]}', turns: 1 };
+    },
+    verify: async repo => {
+      sequence.push('verify');
+      assert.match(readFileSync(join(repo, 'app/page.tsx'), 'utf8'), /Mestier.*Vérifié/);
+      return verification();
+    },
+  });
+  assert.deepEqual(result, { success: true, verdict: 'approved' });
+  assert.deepEqual(sequence, ['claude', 'verify', 'gpt-review']);
+  const candidate = JSON.parse(readFileSync(join(f.output, 'candidate.json'), 'utf8'));
+  assert.equal(candidate.baseSha, checkpoint.baseSha);
+  assert.deepEqual(candidate.changedFiles, ['app/page.tsx']);
+  assert.equal(readFileSync(join(f.output, 'plan.md'), 'utf8'), checkpoint.plan);
+  const patch = readFileSync(join(f.output, 'candidate.patch'), 'utf8');
+  assert.match(patch, /-export.*Maison/);
+  assert.match(patch, /\+export.*Mestier.*Vérifié/);
+});
+
+for (const mode of ['diagnostic', 'audit']) test(`la reprise est refusée en mode ${mode} avant restauration ou API`, async t => {
+  const f = fixture(t);
+  const checkpoint = checkpointFixture(f);
+  const result = await execute({
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: mode, ATELIER_CHECKPOINT: checkpoint.path, ATELIER_TASK: 'Examiner le titre', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude' },
+    agent: async () => { assert.fail('Aucun appel modèle attendu'); },
+    verify: async () => { assert.fail('Aucune vérification attendue'); },
+  });
+  assert.equal(result.verdict, 'blocked');
+  assert.equal(readFileSync(join(f.repo, 'app/page.tsx'), 'utf8'), checkpoint.before);
+  assert.match(readFileSync(join(f.output, 'report.md'), 'utf8'), /réservée au mode modifier/);
+});
+
+for (const failure of ['refused', 'interrupted']) test(`une reprise ne contourne pas une nouvelle revue ${failure}`, async t => {
+  const f = fixture(t);
+  const checkpoint = checkpointFixture(f);
+  let verified = false;
+  const result = await execute({
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'modifier', ATELIER_CHECKPOINT: checkpoint.path, ATELIER_REPAIR_ROUNDS: '0', ATELIER_TASK: 'Terminer le texte de la reprise', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude' },
+    verify: async () => { verified = true; return verification(); },
+    agent: async request => {
+      if (request.provider === 'anthropic') return { text: 'Candidat repris.', turns: 1 };
+      assert.ok(verified);
+      assert.ok(request.images);
+      if (failure === 'interrupted') throw new Error('Revue interrompue');
+      return { text: '{"verdict":"changes_requested","summary":"Texte encore incomplet.","issues":[{"severity":"major","path":"app/page.tsx","detail":"Terminer le texte."}]}', turns: 1 };
+    },
+  });
+  assert.equal(result.success, false);
+  assert.equal(result.verdict, failure === 'interrupted' ? 'blocked' : 'changes_requested');
+  const candidate = JSON.parse(readFileSync(join(f.output, 'candidate.json'), 'utf8'));
+  assert.equal(candidate.baseSha, checkpoint.baseSha);
+  assert.deepEqual(candidate.changedFiles, ['app/page.tsx']);
+  if (failure === 'interrupted') assert.equal(candidate.checksPassed, false);
+  assert.match(readFileSync(join(f.output, 'candidate.patch'), 'utf8'), /\+export.*Mestier/);
+});
+
 test('diagnostic sans clé ni appel modèle', async t => {
   const f = fixture(t);
   let called = false;
@@ -33,8 +126,10 @@ test('diagnostic sans clé ni appel modèle', async t => {
 
 test('pas de clés : arrêt avant API avec rapport exploitable', async t => {
   const f = fixture(t);
-  const result = await execute({ env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'modifier', ATELIER_TASK: 'Corriger le titre' }, agent: async () => { throw new Error('ne doit pas appeler'); } });
+  const checkpoint = checkpointFixture(f);
+  const result = await execute({ env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'modifier', ATELIER_CHECKPOINT: checkpoint.path, ATELIER_TASK: 'Corriger le titre' }, agent: async () => { throw new Error('ne doit pas appeler'); } });
   assert.equal(result.success, false);
+  assert.equal(readFileSync(join(f.repo, 'app/page.tsx'), 'utf8'), checkpoint.before);
   assert.match(readFileSync(join(f.output, 'report.md'), 'utf8'), /Ajoute les secrets/);
 });
 

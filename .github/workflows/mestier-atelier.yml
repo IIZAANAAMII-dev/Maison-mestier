@@ -26,6 +26,11 @@ on:
         required: true
         default: '1'
         options: ['0', '1']
+      checkpoint:
+        description: Point de reprise facultatif dans docs/atelier/checkpoints, uniquement en mode modifier
+        type: string
+        required: false
+        default: ''
       max_tokens:
         description: Budget total de tokens des deux API pour cette exécution
         type: string
@@ -62,6 +67,7 @@ jobs:
       ATELIER_TASK: ${{ inputs.task || 'Vérifier le projet Maison Mestier' }}
       ATELIER_MAX_TOKENS: ${{ inputs.max_tokens || '120000' }}
       ATELIER_REPAIR_ROUNDS: ${{ inputs.repair_rounds || '1' }}
+      ATELIER_CHECKPOINT: ${{ inputs.checkpoint || '' }}
       ATELIER_PATHS: ${{ inputs.paths || '["/"]' }}
       OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6.2-sol' }}
       ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL || 'claude-sonnet-5-5' }}

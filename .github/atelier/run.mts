@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { runAgent, TokenLedger, type AgentRequest } from './providers.mts';
 import { assertNoSecrets, candidatePatch, createFileTools, git, readText, readTools, editTools, safePath, validateCandidateChanges, validateRelativePath } from './policy.mts';
+import { restoreCheckpoint } from './checkpoint.mts';
 
 export type Verification = {
   passed: boolean;
@@ -216,6 +217,8 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
     const rawMode = env.ATELIER_MODE || 'diagnostic';
     if (!['diagnostic', 'audit', 'modifier'].includes(rawMode)) throw new Error('Mode inconnu.');
     mode = rawMode as Mode;
+    const checkpointPath = env.ATELIER_CHECKPOINT?.trim();
+    if (checkpointPath && mode !== 'modifier') throw new Error('La reprise par checkpoint est réservée au mode modifier.');
     log(`Mode : ${mode}. Configuration des secrets : OpenAI ${env.ATELIER_OPENAI_CONFIGURED === 'true' || Boolean(env.OPENAI_API_KEY) ? 'présent' : 'à renseigner'}, Claude ${env.ATELIER_ANTHROPIC_CONFIGURED === 'true' || Boolean(env.ANTHROPIC_API_KEY) ? 'présent' : 'à renseigner'}.`);
     task = (env.ATELIER_TASK || (mode === 'diagnostic' ? 'Vérifier l’installation de l’atelier et le site actuel.' : '')).trim();
     if (!task || task.length > 6_000) throw new Error('Décris une mission de 1 à 6 000 caractères.');
@@ -226,6 +229,15 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
     const openai = env.OPENAI_MODEL || 'gpt-6.2-sol';
     const claude = env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
     if (mode !== 'diagnostic' && (!env.OPENAI_API_KEY?.trim() || !env.ANTHROPIC_API_KEY?.trim())) throw new Error('Ajoute les secrets OPENAI_API_KEY et ANTHROPIC_API_KEY dans les réglages Actions du dépôt, puis relance la mission. Le mode diagnostic fonctionne sans clé.');
+    // The trusted HEAD and clean worktree were checked above. Restoration changes only
+    // this isolated candidate; its entire diff still needs fresh checks and GPT approval.
+    const checkpoint = checkpointPath ? await restoreCheckpoint(repo, checkpointPath) : undefined;
+    if (checkpoint) {
+      plan = checkpoint.plan;
+      changedFiles = checkpoint.changedFiles;
+      changesInspected = true;
+      log(`Reprise ciblée de la mission ${checkpoint.sourceRunId} : ${changedFiles.length} fichier(s) restauré(s) dans la copie isolée ; plan GPT conservé.`);
+    }
     const shared = context(repo);
     const call = async (phase: ActivityPhase, request: AgentRequest) => {
       const result = await agent({ ...request, onTool: async (name, args) => {
@@ -243,11 +255,14 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
       return clean(result.text, env);
     };
     if (mode !== 'diagnostic') {
-      log('GPT examine la demande et prépare un plan.');
-      plan = await call('plan', { provider: 'openai', model: openai, effort: 'medium', instructions: `${RULES}\nTu es responsable du cadrage. Propose un plan concret et bref, les fichiers concernés et les critères vérifiables. Au maximum deux tours d’inspection : regroupe les lectures indépendantes dans chaque réponse. Le dernier tour est réservé au plan.`, prompt: `Mission : ${task}\nMode : ${mode}\n\n${shared}`, tools: readTools, onTool: createFileTools(repo, false), maxTurns: 3, maxOutputTokens: 4_000 });
+      if (!checkpoint) {
+        log('GPT examine la demande et prépare un plan.');
+        plan = await call('plan', { provider: 'openai', model: openai, effort: 'medium', instructions: `${RULES}\nTu es responsable du cadrage. Propose un plan concret et bref, les fichiers concernés et les critères vérifiables. Au maximum deux tours d’inspection : regroupe les lectures indépendantes dans chaque réponse. Le dernier tour est réservé au plan.`, prompt: `Mission : ${task}\nMode : ${mode}\n\n${shared}`, tools: readTools, onTool: createFileTools(repo, false), maxTurns: 3, maxOutputTokens: 4_000 });
+      }
       save('plan.md', plan);
-      log(mode === 'modifier' ? 'Claude réalise la mission dans la copie de travail.' : 'Claude examine le code en lecture seule.');
-      implementation = await call('implementation', { provider: 'anthropic', model: claude, effort: 'high', instructions: `${RULES}\n${mode === 'modifier' ? 'Tu réalises les modifications minimales utiles à la mission avec les outils fichiers. Regroupe les lectures indépendantes dans une même réponse, puis regroupe les remplacements prêts ; le contrôleur exécute toujours les outils séquentiellement. Relis les portions utiles et effectue les premières modifications dès que leur contexte est suffisant. Ne réécris pas des fichiers entiers sans nécessité. Réserve le dernier tour au compte rendu des changements effectués.' : 'Tu réalises un audit concret en lecture seule. Regroupe les lectures indépendantes dans une même réponse. Décris les corrections prioritaires et leurs fichiers, sans prétendre les avoir appliquées.'}`, prompt: `Mission : ${task}\n\nPlan GPT :\n${plan}\n\n${shared}`, tools: mode === 'modifier' ? editTools : readTools, onTool: createFileTools(repo, mode === 'modifier'), maxTurns: 14, maxOutputTokens: 8_000 });
+      log(checkpoint ? 'Claude reprend le code déjà restauré et traite la revue précédente.' : mode === 'modifier' ? 'Claude réalise la mission dans la copie de travail.' : 'Claude examine le code en lecture seule.');
+      const resume = checkpoint ? `REPRISE CIBLÉE : le code de la mission ${checkpoint.sourceRunId} est DÉJÀ présent dans la copie isolée. Ne réapplique pas le patch et ne recommence pas le plan. Lis uniquement les portions nécessaires puis corrige les problèmes concrets de la revue et de la mission. Le checkpoint ne constitue aucune approbation ; les vérifications et la revue seront réexécutées.\nFichiers restaurés : ${checkpoint.changedFiles.join(', ')}\nRevue précédente :\n${checkpoint.review}\n\n` : '';
+      implementation = await call('implementation', { provider: 'anthropic', model: claude, effort: 'high', instructions: `${RULES}\n${mode === 'modifier' ? 'Tu réalises les modifications minimales utiles à la mission avec les outils fichiers. Regroupe les lectures indépendantes dans une même réponse, puis regroupe les remplacements prêts ; le contrôleur exécute toujours les outils séquentiellement. Relis les portions utiles et effectue les premières modifications dès que leur contexte est suffisant. Ne réécris pas des fichiers entiers sans nécessité. Réserve le dernier tour au compte rendu des changements effectués.' : 'Tu réalises un audit concret en lecture seule. Regroupe les lectures indépendantes dans une même réponse. Décris les corrections prioritaires et leurs fichiers, sans prétendre les avoir appliquées.'}`, prompt: `${resume}Mission : ${task}\n\nPlan GPT :\n${plan}\n\n${shared}`, tools: mode === 'modifier' ? editTools : readTools, onTool: createFileTools(repo, mode === 'modifier'), maxTurns: checkpoint ? 9 : 14, maxOutputTokens: 8_000 });
       save('implementation.md', implementation);
     }
     for (let round = 0; round <= (mode === 'modifier' ? repairs : 0); round++) {
