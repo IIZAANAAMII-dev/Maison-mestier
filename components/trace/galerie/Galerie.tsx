@@ -1,51 +1,41 @@
 "use client";
 
 /*
- * « La galerie des ateliers » v2 (owner: ateliers · direction §9.16, which replaces §9.13.2; §9.13, §9.14, §9.15).
- * The eight ateliers as a curved 3D gallery in the home's one WebGL world (components/trace/monde/galerie.ts):
- * sixteen rounded cards, each atelier's photograph and its house drawing, bent on a large cylinder, floating in the
- * porcelain space. The ring turns with the scroll (a sticky stage), with a drag or a swipe (inertia, then it settles
- * on the atelier at the front); it never turns on its own and never tilts toward the pointer.
+ * « La galerie, un monde » (gallery v3, owner: ateliers · spec /v4/galerie-monde/spec.md, completing direction §9.16,
+ * §9.20, §9.22). The eight ateliers as a ring of sixteen cards in the home's one WebGL world
+ * (components/trace/monde/galerie.ts): « La rotonde blanche », entered by « La porte ».
  *
- *   Landing   « Replier » folds the stand film into the door (the stand's last view, columns 7–12): the first card,
- *             flat, pixel for pixel. The thread, « Huit ateliers. » and the chapeau stand on the left.
- *   Entry     the door lets go: the card bends onto the ring, the camera draws back and rises a little over it (the
- *             far side of the ring appears behind the front row, as in the client's reference); the other fifteen
- *             cards are found as clouds of points, nearest first (the home's signature reveal, §9.17), and those
- *             at the front develop into their pictures; the title leaves; the first atelier's copy and the index
- *             of the eight arrive once the ring has formed and the letterbox has all but left.
- *   Ring      one atelier at the front at a time (a detent between them): family and « n sur 8 », its name, its plain
- *             line and « Ouvrir l’atelier » (HTML, lines in masks on their own clock). A card coming round from the
- *             far side is a hologram of points and develops into its photograph as it reaches the front. Hover a
- *             card: 2 % closer and one light sweep. Click the front card or the pill: the card unbends and flies
- *             into the atelier page's cover (a normal link with data-shared="atelier-<slug>": the régisseur flies
- *             it). Click another card, or a name of the index: the ring travels to it.
- *   Exit      the copy leaves first; the ring keeps turning the same way and returns to its points (the sides first,
- *             the front atelier last); it stays the subject of the frame while the next chapter rises over it.
- * Phones: the same ring seen closer (three cards), swipe or scroll, the copy and the chips in thumb reach.
- * Reduced motion, no WebGL world (gates, fallback), no script: a flat strip of the sixteen cards with the index; the
- * landing composition (title left, the door right) is kept, so the plate film of « Replier » still docks into it.
+ *   Landing   « Replier » folds the stand film into the door (the stand's last view, columns 7–12): card 0, flat,
+ *             pixel for pixel. The thread, « Huit ateliers. » and the chapeau stand on the left.
+ *   Entry     the page is a wall and the door is its opening: the eye goes forward through its red lacquer reveal
+ *             (90 svh on desktop, 64 on phones). The head leaves (e ≥ .09); the white wall of the hall lights up
+ *             through the door (.gx-salle); « bam »: the reveal leaves the frame and the bars open (e .34 → .50); the
+ *             lacquer track pours out under the ring as a tide; the other cards drop out of their points and land;
+ *             the front ones develop; the name rises on the wall (e ≥ .80); the copy arrives on the lacquer (e ≥ .93).
+ *   Ring      one atelier at the front: its name on the far wall (ink on white, behind the far points), its family,
+ *             its plain line and « Ouvrir l’atelier » on the lacquer (ivory), « n sur 8 » and the index on the right.
+ *             The turn is liquid (one flow signal L, exactly 0 at rest); the name changes only once |L| < .25. Hover a
+ *             card: 2 % closer, one light sweep, its depth opens toward the pointer; a side card shows its name in the
+ *             glass label. Click the front card or the pill: the card unbends and flies to the atelier page.
+ *   Exit      the copy, the index and the name leave (x .04); the eye rises; the points fall as drops into the
+ *             lacquer, which floods the floor; the half bars bring « IV · Ce que nous promettons »; the last frame is
+ *             the ground of « Nos essentiels » rising over it (the hold, --gx-hold).
+ * Phones: the same world (the name on two lines, the ring, the copy centred on the lacquer, the chips in thumb reach).
+ * Reduced motion, no WebGL world (gates, fallback), a phone on its side, no script: the flat strip of the sixteen cards
+ * in the rotonde's colours (white to porcelain, a lacquer band carrying the index); the landing composition is kept.
  *
- * The progress hook (for the cinematographer's bars and intertitle, §9.18): on section.gx, data-gx-phase
- * ("avant" the stand film still folds into the door · "entree" the passage into the ring · "anneau" · "sortie" ·
- * "apres"), data-gx-ring while the ring is formed, and --gx-entry / --gx-exit (0 → 1); the window event « mm:galerie »
- * { mode, phase, entry, exit, u, active } on every change (u the score position; active the front atelier, 0–7).
- * The passage is « entree » (64 svh on desktop, 44 on phones): the bars can come in on mm:dock « cover » and leave
- * over entry .78 → 1; between entry .1 and .9 the stage holds no copy (the intertitle's window), and the copy steps
- * aside at once whenever a bar comes within 24 px of its last line (« mm:cinema »). On the way out the copy leaves at
- * exit .04, the camera holds until exit .14, then rises over the ring while it returns to its points. After the exit, « out » (0 → 1, also
- * --gx-out) follows the ring as it leaves the screen. To let the next chapter rise OVER the ring instead of after it,
- * set --gx-hold on .gx (for example 100svh: the stage stays pinned that much longer, the ring keeps turning slowly)
- * and pull the next section up by the same amount (margin-top: -100svh): nothing else changes here.
- *
- * The dock contract (SequenceMotion.tsx): [data-dock-target="ateliers"] (desktop) and "ateliers-mobile" (phones)
- * are static spans in the section's flow at the door's rect; mm:dock phases hide the door until « land ».
+ * The progress hook: on section.gx, data-gx-phase ("avant" · "entree" · "anneau" · "sortie" · "apres"), data-gx-ring
+ * while the ring is formed, --gx-entry / --gx-exit / --gx-out (0 → 1), --gx-pied (the wall's foot, px); the window
+ * event « mm:galerie » { mode, phase, entry, exit, out, u, active, liquid } on every change.
+ * The dock contract (SequenceMotion.tsx): [data-dock-target="ateliers"] (desktop) and "ateliers-mobile" (phones) are
+ * static spans in the section's flow at the door's rect; mm:dock phases hide the door until « land ».
  */
 import { useRef, type CSSProperties } from "react";
 import { atelierPath, path } from "../../../lib/maison";
 import { atelierFamilies, atelierPlate } from "../../../lib/pavillon";
 import { MQ, lineDelays, scrollToTarget, splitText, useMotion } from "../../../lib/motion";
 import { mondeCapable, onMondeState } from "../monde/gate";
+import { headerGround } from "../passages/cinema";
 import { Pill } from "../../global/ui";
 import type { Monde, StageHandle } from "../monde/monde";
 import type { Galerie as GL, GRect } from "../monde/galerie";
@@ -54,14 +44,13 @@ import "./galerie.css";
 const N = 8;
 const ORDER = atelierFamilies.flatMap(f => f.slugs);
 const FAMILY: Record<string, string> = Object.fromEntries(atelierFamilies.flatMap(f => f.slugs.map(s => [s, f.name])));
-/** The house drawings (components/dessins, exported as SVG in public/dessins). */
 const DESSIN: Record<string, string> = {
   "stands-salons": "/dessins/atelier-stands.svg", evenement: "/dessins/atelier-evenement.svg", ephemere: "/dessins/atelier-ephemere.svg",
   intendance: "/dessins/atelier-intendance.svg", identite: "/dessins/atelier-identite.svg", contenu: "/dessins/atelier-contenu.svg",
   digital: "/dessins/atelier-digital.svg", visibilite: "/dessins/atelier-visibilite.svg",
 };
-/** The score, in svh of scroll: the entry (the door becomes the ring), one step per atelier, the exit. */
-const SCORE = { desk: { entry: 64, step: 28, exit: 44 }, phone: { entry: 44, step: 24, exit: 36 } } as const;
+/** The score, in svh of scroll (spec §3): the entry (the door becomes the ring), one step per atelier, the exit. */
+const SCORE = { desk: { entry: 90, step: 28, exit: 60 }, phone: { entry: 64, step: 24, exit: 48 } } as const;
 type Score = (typeof SCORE)["desk"] | (typeof SCORE)["phone"];
 const travelOf = (s: Score) => s.entry + (N - 1) * s.step + s.exit;
 
@@ -71,7 +60,6 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 type DockDetail = { target?: string; phase?: "start" | "clear" | "cover" | "land" | "leave" };
 type Box = { left: number; top: number; right: number; bottom: number };
 const meets = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-/** The box of an element's real text (its line boxes), in viewport pixels; null when it has none. */
 function textBox(el: HTMLElement): Box | null {
   const range = document.createRange();
   range.selectNodeContents(el);
@@ -84,7 +72,6 @@ function textBox(el: HTMLElement): Box | null {
   range.detach();
   return box;
 }
-/** The docking clip of the stand film (« Replier »), in viewport pixels. */
 function dockClip(): Box | null {
   const w = document.querySelector<HTMLElement>(".seuil-window");
   if (!w) return null;
@@ -104,11 +91,13 @@ export default function Galerie() {
     const $$ = <T extends Element = HTMLElement>(s: string) => Array.from(scope.querySelectorAll<T>(s) as NodeListOf<T>);
     const track = $(".gx-track")!, stage = $(".gx-stage")!, canvasBox = $(".gx-canvas")!;
     const doorEl = $<HTMLAnchorElement>(".gx-door")!, doorImg = doorEl.querySelector("img")!, doorSrc = doorEl.querySelector("source");
-    const head = $(".gx-head")!, band = $(".gx-band")!;
-    const rooms = $$(".gx-room");
-    const ix = $$<HTMLAnchorElement>(".gx-ix"), chips = $$<HTMLButtonElement>(".gx-chip");
+    const head = $(".gx-head")!, band = $(".gx-band")!, noms = $(".gx-noms")!;
+    const rooms = $$(".gx-room"), names = $$(".gx-nom");
+    const ix = $$<HTMLAnchorElement>(".gx-band .gx-ix"), chips = $$<HTMLButtonElement>(".gx-chip");
+    const stripIx = $$<HTMLAnchorElement>(".gx-strip-foot .gx-ix");
     const hit = $<HTMLAnchorElement>(".gx-hit")!, hitImg = hit.querySelector("img")!;
     const stripList = $(".gx-strip-list");
+    const countN = $(".gx-count-n"), bead = $(".gx-bead"), live = $(".gx-live"), indexNav = $(".gx-band .gx-index");
     const guarded = $$("[data-guard]");
     const phoneMQ = window.matchMedia(MQ.mobile);
     const fine = window.matchMedia(MQ.fine);
@@ -118,23 +107,22 @@ export default function Galerie() {
       cleanups.push(() => t.removeEventListener(type, fn, o));
     };
 
-    /* ── The mode: the world (default, §9.13.7) or the flat strip (reduced motion, gates, fallback) ───────────── */
+    /* ── The mode: the world (default) or the flat strip (reduced motion, gates, fallback, a phone on its side) ── */
     const cap = mondeCapable();
-    // (a phone on its side, wider than the phone layout and under 520 px tall, has no room for the ring over its
-    // copy: it takes the flat strip, the designed fallback)
     const lowWide = window.innerHeight < 520 && !phoneMQ.matches;
     let mode: "monde" | "plat" = !reduce && cap.ok && !lowWide ? "monde" : "plat";
     scope.dataset.gx = mode;
     let dead = false;
 
     /* ── Metrics (on refresh, never per frame) ──────────────────────────────────────────────────────────── */
-    let trackTop = 0, trackH = 1, stageH = 1, W = 1, H = 1, holdPx = 0, barH = 0, barClear = 0, liftPx = 0;
+    let trackTop = 0, trackH = 1, stageH = 1, W = 1, H = 1, holdPx = 0, barH = 0, barClear = 0;
     const holdProbe = $(".gx-holdp"), gapProbe = $(".gx-gapp");
     let door: GRect | null = null;
     let box: GRect = { x: 0, y: 0, w: 1, h: 1 };
+    let copyBox: GRect | null = null, nameBox: GRect | null = null;
     const S = (): Score => (phoneMQ.matches ? SCORE.phone : SCORE.desk);
-    const headPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--head")) || (phoneMQ.matches ? 56 : 72);
     const dockEl = () => $(phoneMQ.matches ? ".gx-dock--m" : ".gx-dock--l");
+    const rel = (r: DOMRect, s: DOMRect): GRect => ({ x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height });
     function measure() {
       const r = track.getBoundingClientRect();
       trackTop = r.top + window.scrollY;
@@ -144,31 +132,33 @@ export default function Galerie() {
       W = stage.clientWidth; H = stage.clientHeight;
       const sec = scope.getBoundingClientRect(), d = dockEl()?.getBoundingClientRect();
       door = d && d.width > 40 ? { x: d.left - sec.left, y: d.top - sec.top, w: d.width, h: d.height } : null;
-      // the ring's box: its far side rises to the header's safe area at most (its height + 24 px; on phones the far
-      // points may come 10 px under the capsules, never copy), the front card's foot stands on the box's bottom edge,
-      // a quiet zone above the copy's first line (§9.19: the foot's contact shadow and short reflection, then 24 px)
-      const m = phoneMQ.matches ? Math.max(16, head.offsetLeft) : Math.max(24, head.offsetLeft * 0.5);
-      const top = headPx() + (phoneMQ.matches ? 10 : 24);
+      const sr = stage.getBoundingClientRect();
+      // the ring's box (spec §9.2): from the name's baseline − 15 % of its x-height (the far points only graze its
+      // foot) down to the copy block − 48 px (32 on phones); the gutters at the sides
+      const phone = phoneMQ.matches;
+      const m = phone ? 12 : 24;
+      const nom = names[0];
+      const fs = nom ? parseFloat(getComputedStyle(nom).fontSize) || 60 : 60;
+      const lh = nom ? parseFloat(getComputedStyle(nom).lineHeight) || fs : fs;
+      const nb = noms.getBoundingClientRect();
+      const lines = phone ? 2 : 1;
+      const baseline = nb.top - sr.top + (lines - 1) * lh + lh / 2 + 0.34 * fs;
+      const top = baseline - 0.15 * 0.47 * fs;
       const gap = gapProbe ? gapProbe.offsetHeight : 48;
-      // a tall screen: the ring and its copy stand together in the middle of the stage (the air left over is shared
-      // out above the ring and under the copy; the index and the chips keep the foot)
-      let bottom = band.offsetTop + liftPx - gap;
+      const bottom = band.offsetTop - gap;
       box = { x: m, y: top, w: W - 2 * m, h: Math.max(120, bottom - top) };
-      const lift = gl && glReady ? Math.max(0, Math.round((box.h - gl.span(W, H, box)) * (phoneMQ.matches ? 0.4 : 0.5))) : liftPx;
-      if (lift !== liftPx) { liftPx = lift; scope.style.setProperty("--gx-lift", lift + "px"); }
-      bottom -= liftPx;
-      box.h = Math.max(120, bottom - top);
-      // the letterbox: how far a bar may come up before it nears the copy's last line
+      nameBox = rel(nb, sr);
+      const br = band.getBoundingClientRect();
+      copyBox = rel(br, sr);
+      if (gl && glReady) scope.style.setProperty("--gx-pied", gl.horizon(W, H, box).toFixed(1) + "px");
       const bar = document.querySelector<HTMLElement>(".cine .cine-bar--bas");
       barH = bar ? bar.offsetHeight : 0;
-      barClear = Math.max(0, stageH - band.offsetTop - band.offsetHeight - (phoneMQ.matches ? 8 : 24));
+      barClear = Math.max(0, stageH - band.offsetTop - band.offsetHeight - (phone ? 8 : 24));
     }
-    /** Where the scroll is in the score (svh), and what it means. */
     function state() {
       const s = S(), T = travelOf(s);
       const travelPx = Math.max(1, trackH - stageH - holdPx);
       const y = clamp01((window.scrollY - trackTop) / travelPx) * T;
-      // after the exit: the hold (the next chapter rising over the pinned ring), then the stage leaving the screen
       const out = clamp01((window.scrollY - trackTop - travelPx) / Math.max(1, holdPx + stageH));
       const e = clamp01(y / s.entry);
       const ur = Math.min(N - 1, Math.max(0, (y - s.entry) / s.step));
@@ -210,7 +200,7 @@ export default function Galerie() {
       headPlay();
     });
 
-    /* ── The head: thread, « Huit ateliers. », chapeau (on the landing; it leaves as the ring forms) ────────── */
+    /* ── The head: thread, « Huit ateliers. », chapeau (on the landing; it leaves by its masks at e ≥ .09) ──── */
     const thread = $(".gx-thread"), title = $(".gx-title"), lead = $(".gx-lead");
     const headTl = gsap.timeline({ paused: true });
     if (!reduce) {
@@ -226,7 +216,8 @@ export default function Galerie() {
       const want = headPassed && headIn && (cleared || !folding);
       if (want === headWanted || reduce) return;
       headWanted = want;
-      if (want) headTl.timeScale(1).play(); else headTl.timeScale(2.4).reverse();
+      // (out in .78 s: today's timeline reversed, faster)
+      if (want) headTl.timeScale(1).play(); else headTl.timeScale(1.55).reverse();
     }
     const headST = ScrollTrigger.create({
       trigger: scope, start: () => (phoneMQ.matches ? "top 88%" : "top 62%"), end: "max",
@@ -235,18 +226,30 @@ export default function Galerie() {
     if (headST.isActive) { headPassed = true; headWanted = true; headTl.progress(1); }
     cleanups.push(() => headST.kill());
 
-    /* ── The rooms: one atelier's copy at a time, lines in masks on their own clock (out .34 s, in from .2 s) ── */
-    // The pill « Ouvrir l’atelier » sits at the same place in every room: it is handed from one room to the next in
-    // the same frame, so it never greys nor blinks while the names change (§9.13.2 « the pill never greys »).
-    type Room = { el: HTMLElement; name: HTMLElement[]; rest: HTMLElement[]; go: HTMLElement[] };
-    const R: Room[] = rooms.map(el => {
-      const nameEl = el.querySelector<HTMLElement>(".gx-room-name");
-      const sp = nameEl && !reduce ? splitText(nameEl) : null;
-      return { el, name: sp ? sp.inners : [], rest: Array.from(el.querySelectorAll<HTMLElement>(".gx-room-fam, .gx-room-line")), go: Array.from(el.querySelectorAll<HTMLElement>(".gx-room-go")) };
-    });
-    // nothing of a room shows before it is called (its name waits under its mask)
-    if (!reduce && mode === "monde") R.forEach(r => { gsap.set(r.name, { yPercent: 150 }); gsap.set([...r.rest, ...r.go], { opacity: 0 }); });
-    let roomShown = -1, roomWant = -1, roomAt = 0;
+    /* ── The names on the wall: one at a time, lines in masks; a name changes only when the liquid has calmed
+          (|L| < .25: a flick never strobes names); in 1.1 s mm-out, out .34 s mm-in ─────────────────────────── */
+    const nameLines = names.map(el => (!reduce ? splitText(el).inners : [] as HTMLElement[]));
+    if (!reduce && mode === "monde") nameLines.forEach(l => gsap.set(l, { yPercent: 115 }));
+    let nameShown = -1, nameWant = -1, flowL = 0;
+    function syncName(force = false) {
+      if (nameWant === nameShown) return;
+      if (!force && nameWant >= 0 && nameShown >= 0 && Math.abs(flowL) >= 0.25) return;
+      const prev = nameShown;
+      nameShown = nameWant;
+      names.forEach((el, k) => { el.toggleAttribute("data-on", k === nameShown); el.setAttribute("aria-hidden", String(k !== nameShown)); });
+      if (prev >= 0) {
+        const pl = nameLines[prev], pe = names[prev];
+        pe.setAttribute("data-leaving", "");
+        gsap.to(pl, { yPercent: -105, duration: 0.34, ease: "mm-in", overwrite: true, onComplete: () => pe.removeAttribute("data-leaving") });
+      }
+      if (nameShown >= 0) gsap.fromTo(nameLines[nameShown], { yPercent: 115 }, { yPercent: 0, duration: 1.1, ease: "mm-out", delay: prev >= 0 ? 0.12 : 0, stagger: 0.05, overwrite: true });
+    }
+
+    /* ── The rooms (family, line, pill) on the lacquer: out .16 s, in .9 s from .36 s; the pill is handed over ── */
+    type Room = { el: HTMLElement; rest: HTMLElement[]; go: HTMLElement[] };
+    const R: Room[] = rooms.map(el => ({ el, rest: Array.from(el.querySelectorAll<HTMLElement>(".gx-room-fam, .gx-room-line")), go: Array.from(el.querySelectorAll<HTMLElement>(".gx-room-go")) }));
+    if (!reduce && mode === "monde") R.forEach(r => gsap.set([...r.rest, ...r.go], { opacity: 0 }));
+    let roomShown = -1, roomWant = -1;
     function setRoomA11y(i: number) {
       R.forEach((r, k) => { const v = k === i; r.el.toggleAttribute("data-on", v); r.el.setAttribute("aria-hidden", String(!v)); r.el.inert = !v; });
     }
@@ -254,23 +257,17 @@ export default function Galerie() {
       if (i === roomWant) return;
       roomWant = i;
       const prev = roomShown >= 0 ? R[roomShown] : null;
-      // a flick past several ateliers: a room still arriving is withdrawn at once (never two names crossing a third);
-      // so is the copy when a bar of the letterbox comes back toward it (never a line under a bar)
-      const hurried = cut || performance.now() - roomAt < 520;
+      // a flick (the liquid still high), a bar coming back: the leaving copy is withdrawn at once (never two lines
+      // crossing a third, never a line under a bar)
+      const hurried = cut || Math.abs(flowL) >= 0.25;
       roomShown = i;
-      roomAt = performance.now();
       setRoomA11y(i);
       if (prev && hurried) {
         prev.el.removeAttribute("data-leaving");
-        gsap.set(prev.name, { yPercent: -165, overwrite: true });
         gsap.set([...prev.rest, ...prev.go], { opacity: 0, overwrite: true });
       } else if (prev) {
-        // out: the lines leave upward past the top of their masks (which open .45 em above for accents)
         prev.el.setAttribute("data-leaving", "");
-        gsap.to(prev.name, { yPercent: -165, duration: 0.34, ease: "mm-in", overwrite: true, onComplete: () => prev.el.removeAttribute("data-leaving") });
-        // (the caption and the line go first, quickly: the name's lines pass their masks' tops without crossing them)
-        gsap.to(prev.rest, { y: -6, opacity: 0, duration: 0.16, ease: "mm-in", overwrite: true });
-        // the pill leaves with the copy only when no room follows (the exit); otherwise it is handed over at once
+        gsap.to(prev.rest, { y: -6, opacity: 0, duration: 0.16, ease: "mm-in", overwrite: true, onComplete: () => prev.el.removeAttribute("data-leaving") });
         if (i < 0) gsap.to(prev.go, { y: -10, opacity: 0, duration: 0.34, ease: "mm-in", overwrite: true, delay: 0.04 });
         else gsap.set(prev.go, { y: 0, opacity: 0, overwrite: true });
       }
@@ -278,27 +275,38 @@ export default function Galerie() {
       const r = R[i];
       r.el.removeAttribute("data-leaving");
       const wait = prev && !hurried;
-      if (r.name.length) gsap.fromTo(r.name, { yPercent: 150 }, { yPercent: 0, duration: 1.05, ease: "mm-out", delay: wait ? 0.2 : 0, overwrite: true, stagger: 0.05 });
-      // (the caption comes in once the leaving name has cleared the top of its mask, which opens above it)
       gsap.fromTo(r.rest, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "mm-out", delay: wait ? 0.36 : 0.06, overwrite: true, stagger: 0.06 });
       if (prev) gsap.set(r.go, { y: 0, opacity: 1, overwrite: true });
       else gsap.fromTo(r.go, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "mm-out", delay: 0.18, overwrite: true });
     }
 
-    /* ── The index and the chips: the active atelier, a travel on focus, hover intent and tap ─────────────── */
+    /* ── The index, the chips, « n sur 8 » (the numeral rolls the turn's way), the bead under the current name ── */
     let activeNow = -1;
+    function placeBead() {
+      if (!bead || !indexNav || activeNow < 0) return;
+      const a = ix[activeNow];
+      if (!a || !a.getClientRects().length) return;
+      const nr = indexNav.getBoundingClientRect(), ar = a.getBoundingClientRect();
+      bead.style.width = ar.width.toFixed(1) + "px";
+      bead.style.transform = `translate3d(${(ar.left - nr.left).toFixed(1)}px, ${(ar.bottom - nr.top - 7).toFixed(1)}px, 0)`;
+    }
     function setActive(k: number) {
       if (k === activeNow) return;
+      const prev = activeNow;
       activeNow = k;
       ix.forEach((a, i) => { if (i === k) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
       chips.forEach((c, i) => { if (i === k) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current"); });
+      if (countN) {
+        countN.textContent = String(k + 1);
+        if (prev >= 0 && !reduce) gsap.fromTo(countN, { yPercent: k > prev ? 100 : -100 }, { yPercent: 0, duration: 0.45, ease: "mm-out", overwrite: true });
+      }
+      placeBead();
       const chip = chips[k];
       const row = chip?.parentElement;
       if (chip && row && row.scrollWidth > row.clientWidth + 2) {
         const want = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
         row.scrollTo({ left: Math.max(0, want), behavior: reduce ? "auto" : "smooth" });
       }
-      // the door follows the front atelier while the world is not drawing yet (never a stale picture)
       if (!drawing()) swapDoor(k);
     }
     let doorSlug = ORDER[0];
@@ -316,7 +324,8 @@ export default function Galerie() {
     let monde: Monde | null = null, stageHd: StageHandle | null = null, gl: GL | null = null, glReady = false;
     let mountG: typeof import("../monde/galerie").mountGalerie | null = null;
     let ac: AbortController | null = null, starting = false, inRange = false;
-    let hover = -1, press = -1, gone = -1, tap = -1;
+    let hover = -1, press = -1, gone = -1, tap = -1, opening = false;
+    let ptr: [number, number] | null = null, dragPar = 0;
     const drawing = () => mode === "monde" && glReady && !!gl && !monde?.isFallback;
     function toPlat() {
       if (mode === "plat") return;
@@ -324,8 +333,8 @@ export default function Galerie() {
       teardownWorld();
       scope.dataset.gx = "plat";
       scope.removeAttribute("data-gx-ready");
-      scope.style.removeProperty("--gx-lift"); liftPx = 0;
       setRoomA11y(-1);
+      headerGround("galerie", null);
       requestAnimationFrame(() => ScrollTrigger.refresh());
     }
     function teardownWorld() {
@@ -343,7 +352,16 @@ export default function Galerie() {
       const ctrl = new AbortController();
       ac = ctrl;
       const phone = phoneMQ.matches;
-      gl = mountG(monde, { cards: ORDER.map(slug => ({ slug, photo: photoOf(slug, phone), drawing: path(DESSIN[slug]) })), phone, signal: ctrl.signal });
+      gl = mountG(monde, {
+        cards: ORDER.map(slug => ({ slug, photo: photoOf(slug, phone), drawing: path(DESSIN[slug]) })), phone, signal: ctrl.signal,
+        depth: path("/galerie/profondeur/"),
+        onFlow: L => {
+          flowL = L;
+          syncName();
+          if (Math.abs(L) > 0.1 && stage.hasAttribute("data-cursor-label")) stage.removeAttribute("data-cursor-label");
+        },
+        onHorizon: y => scope.style.setProperty("--gx-pied", y.toFixed(1) + "px"),
+      });
       gl.ready.then(() => {
         if (ctrl.signal.aborted || dead) return;
         glReady = true;
@@ -375,8 +393,7 @@ export default function Galerie() {
     cleanups.push(onMondeState(s => { if (s === "off" || s === "fallback") toPlat(); }));
 
     /* ── One frame of the score ─────────────────────────────────────────────────────────────────────────── */
-    let moving = false, lastSig = "";
-    // the letterbox's amount (passages/cinema.ts sends it on every change), read through its own ease
+    let moving = false, lastSig = "", groundOn = false;
     let cineLevel = 0;
     const barEase = gsap.parseEase("mm-in-out") as (v: number) => number;
     on(window, "mm:cinema", e => {
@@ -389,17 +406,19 @@ export default function Galerie() {
     function frame() {
       if (mode !== "monde") return;
       const st = state();
-      // the head leaves as the ring forms; the copy of the front atelier and the index arrive when it has formed and
-      // the letterbox has all but left (a bar that comes back toward the copy's last line sends it away at once)
-      const wantHead = st.e < 0.08;
+      const wantHead = st.e < 0.09;
       if (wantHead !== headIn) { headIn = wantHead; headPlay(); }
-      // (a fast scroll: the title has gone before the first card crosses its lines, the copy before the ring moves)
-      if (st.e > 0.24 && !reduce && headTl.progress() > 0) headTl.pause(0);
+      if (st.e > 0.2 && !reduce && headTl.progress() > 0) headTl.pause(0);
       const barred = barH > 0 && barEase(cineLevel) * barH > barClear;
-      showRoom(st.e >= 0.9 && st.x < 0.04 && !barred && drawing() ? st.active : -1, barred || st.x > 0.16);
-      scope.toggleAttribute("data-gx-ring", st.e >= 0.55 && st.x < 0.04);
+      // the name rises on the wall at e ≥ .80; the copy and the index arrive on the lacquer at e ≥ .93, bars gone
+      nameWant = st.e >= 0.8 && st.x < 0.04 && drawing() ? st.active : -1;
+      syncName(nameWant < 0);
+      showRoom(st.e >= 0.93 && st.x < 0.04 && !barred && drawing() ? st.active : -1, barred || st.x > 0.16);
+      scope.toggleAttribute("data-gx-ring", st.e >= 0.93 && st.x < 0.04);
       setActive(st.active);
-      // the progress hook (the cinematographer's bars and intertitle): the phase, entry, exit, the front atelier
+      // the header over the flood: capsules on red from x .70 until « Nos essentiels » has taken the screen
+      const ground = drawing() && st.x >= 0.7 && st.out < 0.9;
+      if (ground !== groundOn) { groundOn = ground; headerGround("galerie", ground ? "laque" : null); }
       const phase = window.scrollY < trackTop - 2 ? "avant" : st.e < 1 ? "entree" : st.x <= 0 ? "anneau" : st.x < 1 ? "sortie" : "apres";
       const sig = `${phase}|${st.e.toFixed(3)}|${st.x.toFixed(3)}|${st.u.toFixed(3)}|${st.out.toFixed(3)}`;
       if (sig !== lastSig) {
@@ -408,12 +427,12 @@ export default function Galerie() {
         scope.style.setProperty("--gx-entry", st.e.toFixed(3));
         scope.style.setProperty("--gx-exit", st.x.toFixed(3));
         scope.style.setProperty("--gx-out", st.out.toFixed(3));
-        window.dispatchEvent(new CustomEvent("mm:galerie", { detail: { mode, phase, entry: st.e, exit: st.x, out: st.out, u: st.u, active: st.active } }));
+        window.dispatchEvent(new CustomEvent("mm:galerie", { detail: { mode, phase, entry: st.e, exit: st.x, out: st.out, u: st.u, active: st.active, liquid: flowL } }));
       }
       const away = drawing() && st.e > 0.004;
       doorEl.toggleAttribute("data-away", away);
       if (gl && glReady && inRange && window.scrollY >= trackTop - 2) {
-        gl.draw({ u: st.u, entry: st.e, exit: st.x, out: st.out, door, box, hover, press, tap, grab: dragging, gone, active: st.active });
+        gl.draw({ u: st.u, entry: st.e, exit: st.x, out: st.out, door, box, hover, ptr, drag: dragPar, press, tap, grab: dragging, gone, open: opening, active: st.active, copy: copyBox, name: nameBox });
       }
     }
 
@@ -438,33 +457,35 @@ export default function Galerie() {
     /* ── Travel: a glide of the scroll to an atelier (the ring follows the scroll: one truth) ──────────────── */
     let glideTw: gsap.core.Tween | null = null;
     const proxy = { y: 0 };
-    function glideTo(y: number, duration: number, ease = "mm-glide") {
+    function glideTo(y: number, duration: number, easeName = "mm-glide", done?: () => void) {
       glideTw?.kill();
       proxy.y = window.scrollY;
-      if (Math.abs(proxy.y - y) < 1) return;
+      if (Math.abs(proxy.y - y) < 1) { done?.(); return; }
       glideTw = gsap.to(proxy, {
-        y, duration, ease,
+        y, duration, ease: easeName,
         onUpdate: () => scrollToTarget(proxy.y, { immediate: true, focus: false }),
-        onComplete: () => { glideTw = null; idleSoon(); },
+        onComplete: () => { glideTw = null; idleSoon(); done?.(); },
       });
     }
-    function travel(k: number) {
+    /** `say`: a keyboard or index travel announces its arrival once (« {name}, {n} sur 8 »). */
+    function travel(k: number, say = false) {
       if (mode === "plat") {
         const card = stripList?.children[k] as HTMLElement | undefined;
         card?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest", inline: "start" });
         return;
       }
       const st = state();
-      const y = yOf(Math.max(0, Math.min(N - 1, k)));
-      const steps = Math.abs((st.e < 1 ? -1 : st.ur) - k);
-      glideTo(y, Math.min(1.2, 0.55 + 0.12 * steps));
+      const kk = Math.max(0, Math.min(N - 1, k));
+      const steps = Math.abs((st.e < 1 ? -1 : st.ur) - kk);
+      glideTo(yOf(kk), Math.min(1.2, 0.55 + 0.12 * steps), "mm-glide", say && live ? () => { live.textContent = `${atelierPlate[ORDER[kk]].name}, ${kk + 1} sur ${N}`; } : undefined);
     }
 
-    /* ── Settle: a slow stop near an atelier glides onto it (.5 s mm-glide); a flick passes them ─────────── */
-    let idleT = 0, touching = false, dragging = false;
+    /* ── Settle; the jump's arrival (« Aller aux ateliers », the menu, #ateliers) glides through the entry ───── */
+    let idleT = 0, touching = false, dragging = false, jumpAt = 0;
     function settle() {
       if (mode !== "monde" || dragging || touching || glideTw) return;
       const st = state();
+      if (jumpAt && performance.now() - jumpAt < 5000 && st.e < 0.05 && Math.abs(window.scrollY - trackTop) < H * 0.2) { jumpAt = 0; glideTo(yOf(0), 1.6); return; }
       if (st.e >= 0.55 && st.e < 1) { glideTo(yOf(0), 0.6); return; }
       if (st.x > 0 && st.x < 0.12) { glideTo(yOf(N - 1), 0.55); return; }
       if (st.e >= 1 && st.x <= 0) {
@@ -472,6 +493,10 @@ export default function Galerie() {
         if (Math.abs(st.ur - k) > 0.012) glideTo(yOf(k), 0.5);
       }
     }
+    on(document, "click", e => {
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (a && /#ateliers$/.test(a.getAttribute("href") || "")) jumpAt = performance.now();
+    }, { capture: true });
     function idleSoon() {
       window.clearTimeout(idleT);
       idleT = window.setTimeout(() => { moving = false; settle(); placeHit(); }, 150);
@@ -483,8 +508,8 @@ export default function Galerie() {
       idleSoon();
     }
 
-    /* ── Pointer: hover (pick), drag or swipe (inertia, then settle), click a card to travel to it ─────────── */
-    let down: { x: number; y: number; t: number; y0: number; id: number; ur0: number } | null = null;
+    /* ── Pointer: hover (pick, the depth toward the pointer), drag or swipe, click a card to travel to it ──── */
+    let down: { x: number; y: number; t: number; y0: number; id: number; ur0: number; touch: boolean; cw: number } | null = null;
     let vx = 0, lastX = 0, lastT = 0;
     const localXY = (e: PointerEvent) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const pxPerAtelier = () => (phoneMQ.matches ? 0.55 : 0.3) * W;
@@ -496,9 +521,22 @@ export default function Galerie() {
       const st = state();
       const h = st.e >= 0.9 && st.x < 0.1 ? id : -1;
       stage.toggleAttribute("data-pointing", h >= 0 && !(ev.target as Element).closest("a, button"));
-      if (h !== hover) { hover = h; frame(); }
+      // a side card names itself in the glass label (the front card's pill already says « Ouvrir l’atelier »)
+      const label = h >= 0 && h % N !== st.active && Math.abs(flowL) <= 0.1 ? atelierPlate[ORDER[h % N]].name : "";
+      if (label) stage.setAttribute("data-cursor-label", label); else stage.removeAttribute("data-cursor-label");
+      let p: [number, number] | null = null;
+      if (h >= 0) {
+        const rc = gl!.cardRect(h);
+        if (rc && rc.w > 1) p = [Math.max(-1, Math.min(1, ((x - rc.x) / rc.w) * 2 - 1)), Math.max(-1, Math.min(1, 1 - ((y - rc.y) / rc.h) * 2))];
+      }
+      const changed = h !== hover || (p && (!ptr || Math.abs(p[0] - ptr[0]) + Math.abs(p[1] - ptr[1]) > 0.01));
+      hover = h; ptr = p;
+      if (changed) frame();
     });
-    on(stage, "pointerleave", () => { if (hover !== -1) { hover = -1; stage.removeAttribute("data-pointing"); frame(); } });
+    on(stage, "pointerleave", () => {
+      stage.removeAttribute("data-cursor-label");
+      if (hover !== -1) { hover = -1; ptr = null; stage.removeAttribute("data-pointing"); frame(); }
+    });
     on(stage, "pointerdown", e => {
       const ev = e as PointerEvent;
       if (!drawing() || ev.button !== 0) return;
@@ -508,11 +546,11 @@ export default function Galerie() {
       if (st.e < 0.9 || st.x > 0.1) return;
       const [x, y] = localXY(ev);
       glideTw?.kill(); glideTw = null;
-      down = { x: ev.clientX, y: ev.clientY, t: performance.now(), y0: window.scrollY, id: gl!.pick(x, y), ur0: st.ur };
+      const id = gl!.pick(x, y);
+      const rc = gl!.cardRect(st.active);
+      down = { x: ev.clientX, y: ev.clientY, t: performance.now(), y0: window.scrollY, id, ur0: st.ur, touch: ev.pointerType !== "mouse", cw: rc ? rc.w : W * 0.4 };
       vx = 0; lastX = ev.clientX; lastT = performance.now();
-      // the card under the finger answers the touch at once (it sinks a little and dims)
       tap = down.id;
-      // pressing the front card: it starts to unbend (the route's flight takes it from the hit link's rect)
       if (down.id === st.active && hit.hasAttribute("data-on")) press = st.active;
       if (tap >= 0 || press >= 0) frame();
     });
@@ -520,8 +558,10 @@ export default function Galerie() {
       const ev = e as PointerEvent;
       if (!down) return;
       const dx = ev.clientX - down.x, dy = ev.clientY - down.y;
+      // on touch, the photographs' depth answers the finger (spec §8.2: no gyroscope)
+      if (down.touch) { dragPar = Math.max(-1, Math.min(1, dx / Math.max(80, down.cw))); }
       if (!dragging) {
-        if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy) * 1.2) { if (down.touch) frame(); return; }
         dragging = true;
         press = -1; tap = -1;
         scope.setAttribute("data-gx-drag", "");
@@ -531,30 +571,32 @@ export default function Galerie() {
       vx = vx * 0.6 + ((ev.clientX - lastX) / dt) * 1000 * 0.4;
       lastX = ev.clientX; lastT = now;
       const s = S(), T = travelOf(s), per = (s.step / T) * Math.max(1, trackH - stageH - holdPx);
-      const lo = yOf(0) - per * 0.35, hi = yOf(N - 1) + per * 0.35;
-      const y = Math.min(hi, Math.max(lo, down.y0 - (dx / pxPerAtelier()) * per));
-      scrollToTarget(y, { immediate: true, focus: false });
+      // the over-run at the first and last atelier is viscous: x′ = x / (1 + |x| / .35)
+      const raw = down.ur0 - dx / pxPerAtelier();
+      const over = raw < 0 ? raw : raw > N - 1 ? raw - (N - 1) : 0;
+      const ur = over ? (raw < 0 ? 0 : N - 1) + over / (1 + Math.abs(over) / 0.35) : raw;
+      scrollToTarget(yOf(0) + ur * per, { immediate: true, focus: false });
     }, { passive: true });
     const release = (e: Event) => {
       if (!down) return;
       const wasDrag = dragging;
       const d = down;
       down = null;
+      if (dragPar !== 0) { dragPar = 0; frame(); }
       if (tap >= 0) { tap = -1; frame(); }
       if (!wasDrag) {
-        // a press that does not become a route lets the card bend back
         if (press >= 0) window.setTimeout(() => { if (gone < 0 && press >= 0) { press = -1; frame(); } }, e.type === "pointercancel" ? 0 : 480);
         return;
       }
       dragging = false;
       window.setTimeout(() => scope.removeAttribute("data-gx-drag"), 0);
-      // inertia: the flick carries on, then the ring settles on the nearest atelier
       const st = state();
-      const carry = (-vx * 0.28) / pxPerAtelier();
-      const k = Math.max(0, Math.min(N - 1, Math.round(st.ur + carry)));
+      // a phone's slow swipe moves exactly one atelier; a flick carries on (v × .28 s), then settles (mm-out)
+      const slow = d.touch && Math.abs(vx) < 1200;
+      const k = slow ? Math.max(0, Math.min(N - 1, Math.round(d.ur0) + (st.ur > d.ur0 + 0.08 ? 1 : st.ur < d.ur0 - 0.08 ? -1 : 0)))
+        : Math.max(0, Math.min(N - 1, Math.round(st.ur + (-vx * 0.28) / pxPerAtelier())));
       const steps = Math.abs(k - st.ur);
       glideTo(yOf(k), Math.min(1.1, 0.45 + 0.18 * steps), "mm-out");
-      void d.id;
     };
     on(window, "pointerup", release);
     on(window, "pointercancel", release);
@@ -567,77 +609,89 @@ export default function Galerie() {
       if (id < 0) return;
       const k = id % N, st = state();
       if (k !== st.active || st.e < 1) { travel(k); return; }
-      // the front atelier's drawing (or its photograph before the hit link is placed): open it
       if (placeHit()) hit.click();
     });
-    // the pressed card is hidden while its picture flies to the atelier page (never a double)
     on(window, "mm:route-start", e => {
       const href = (e as CustomEvent<{ href?: string }>).detail?.href ?? "";
       const k = ORDER.findIndex(s => href.includes("/ateliers/" + s + "/"));
       if (k >= 0 && k === activeNow && drawing()) { gone = k; press = -1; frame(); }
     });
-    on(window, "pageshow", () => { if (gone >= 0) { gone = -1; frame(); } });
-    // the régisseur may ask before it measures the flight's source (Request to chrome: « mm:route-prepare »): the front
-    // card unbends to flat (.22 s), the hit link takes its flat rect, then « mm:route-ready » lets the flight start
+    on(window, "pageshow", () => { if (gone >= 0 || opening) { gone = -1; opening = false; press = -1; frame(); } });
     on(window, "mm:route-prepare", e => {
       const href = (e as CustomEvent<{ href?: string }>).detail?.href ?? "";
       const k = ORDER.findIndex(s => href.includes("/ateliers/" + s + "/"));
       const ready = () => window.dispatchEvent(new CustomEvent("mm:route-ready", { detail: { href } }));
       if (k < 0 || k !== activeNow || !drawing()) { ready(); return; }
-      press = k; frame();
+      press = k; opening = true; frame();
       window.setTimeout(() => { moving = false; placeHit(); ready(); }, 220);
+      // (a route that does not happen gives the ring back)
+      window.setTimeout(() => { if (opening && gone < 0) { opening = false; press = -1; frame(); } }, 2400);
     });
     on(window, "touchstart", () => { touching = true; }, { passive: true });
     on(window, "touchend", () => { touching = false; idleSoon(); }, { passive: true });
 
-    /* keyboard: the index travels on focus; ← and → inside the stage go to the previous or next atelier */
+    /* keyboard: the index travels on focus; ← → step, Home / End first and last (announced once on arrival) */
     ix.forEach((a, i) => {
-      on(a, "focus", () => { if (mode === "monde") travel(i); });
+      on(a, "focus", () => { if (mode === "monde") travel(i, true); });
       let t = 0;
       on(a, "pointerenter", e => { if ((e as PointerEvent).pointerType !== "mouse" || mode !== "monde") return; window.clearTimeout(t); t = window.setTimeout(() => travel(i), 220); });
       on(a, "pointerleave", () => window.clearTimeout(t));
     });
-    chips.forEach((c, i) => on(c, "click", () => travel(i)));
+    chips.forEach((c, i) => on(c, "click", () => travel(i, true)));
     on(scope, "keydown", e => {
       const ev = e as KeyboardEvent;
-      if (mode !== "monde" || (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft")) return;
+      if (mode !== "monde" || !["ArrowRight", "ArrowLeft", "Home", "End"].includes(ev.key)) return;
       if ((ev.target as Element).closest("input, textarea")) return;
       const st = state();
       if (st.e < 1 || st.x > 0) return;
       ev.preventDefault();
-      travel(Math.max(0, Math.min(N - 1, st.active + (ev.key === "ArrowRight" ? 1 : -1))));
+      const k = ev.key === "Home" ? 0 : ev.key === "End" ? N - 1 : st.active + (ev.key === "ArrowRight" ? 1 : -1);
+      travel(Math.max(0, Math.min(N - 1, k)), true);
     });
+
+    /* ── The flat strip: the card in view is the index's current one ───────────────────────────────────────── */
+    if (stripList && "IntersectionObserver" in window) {
+      const io = new IntersectionObserver(entries => {
+        for (const en of entries) {
+          if (!en.isIntersecting) continue;
+          const k = Array.from(stripList.children).indexOf(en.target);
+          stripIx.forEach((a, i) => { if (i === k) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+        }
+      }, { root: stripList, threshold: 0.6 });
+      Array.from(stripList.children).forEach(c => io.observe(c));
+      cleanups.push(() => io.disconnect());
+    }
 
     /* ── Scroll: the stage's range (the world's canvas lives here only while it can be seen) ───────────────── */
     measure();
     const scrollST = ScrollTrigger.create({
       trigger: track, start: "top bottom", end: "bottom top", invalidateOnRefresh: true,
       onUpdate: onScrollFrame,
-      onRefresh: () => { measure(); frame(); veil(); },
+      onRefresh: () => { measure(); frame(); veil(); placeBead(); },
     });
     const range = ScrollTrigger.create({
       trigger: track, start: "top top+=2", end: "bottom top",
       onToggle: self => {
         inRange = self.isActive;
-        if (inRange) { stageHd?.activate(); frame(); } else { stageHd?.deactivate(); hover = -1; }
+        if (inRange) { stageHd?.activate(); frame(); } else { stageHd?.deactivate(); hover = -1; ptr = null; }
       },
     });
     inRange = range.isActive;
     cleanups.push(() => { scrollST.kill(); range.kill(); });
 
-    // the world is created as the visitor nears the section (three screens ahead), never in the first load
     const near = new IntersectionObserver(entries => {
       if (entries.some(en => en.isIntersecting)) { near.disconnect(); void startWorld(); }
     }, { rootMargin: "300% 0px 300% 0px" });
     if (mode === "monde") near.observe(scope);
     cleanups.push(() => near.disconnect());
 
-    // a rotation or a resize across the phone breakpoint rebuilds the ring with its own textures
     const onBreak = () => { ScrollTrigger.refresh(); if (mode === "monde" && monde) mountWorld(); };
     phoneMQ.addEventListener("change", onBreak);
     cleanups.push(() => phoneMQ.removeEventListener("change", onBreak));
+    if (document.fonts?.ready) document.fonts.ready.then(() => { if (!dead) { measure(); placeBead(); frame(); } });
 
     setRoomA11y(-1);
+    names.forEach(el => el.setAttribute("aria-hidden", "true"));
     setActive(0);
     frame();
     veil();
@@ -648,41 +702,58 @@ export default function Galerie() {
       glideTw?.kill();
       cleanups.forEach(fn => fn());
       teardownWorld();
-      R.forEach(r => { gsap.killTweensOf(r.name); gsap.killTweensOf(r.rest); gsap.killTweensOf(r.go); });
+      if (groundOn) headerGround("galerie", null);
+      R.forEach(r => { gsap.killTweensOf(r.rest); gsap.killTweensOf(r.go); });
+      nameLines.forEach(l => gsap.killTweensOf(l));
       headTl.kill();
       guarded.forEach(el => el.removeAttribute("data-veil"));
       doorEl.removeAttribute("data-docking"); doorEl.removeAttribute("data-away");
+      stage.removeAttribute("data-cursor-label");
       scope.removeAttribute("data-gx-ready"); scope.removeAttribute("data-gx-ring");
-      scope.style.removeProperty("--gx-entry"); scope.style.removeProperty("--gx-exit"); scope.style.removeProperty("--gx-out"); scope.style.removeProperty("--gx-lift");
+      for (const v of ["--gx-entry", "--gx-exit", "--gx-out", "--gx-pied"]) scope.style.removeProperty(v);
       delete scope.dataset.gx; delete scope.dataset.gxPhase;
     };
   }, []);
 
   const s0 = ORDER[0], p0 = atelierPlate[s0];
   const vars = { "--gx-travel-d": travelOf(SCORE.desk) + "svh", "--gx-travel-m": travelOf(SCORE.phone) + "svh" } as CSSProperties;
+  const index = (strip: boolean) => <nav className="gx-index" aria-label="Les huit ateliers">
+    {atelierFamilies.map(f => {
+      const id = (strip ? "gx-sfam-" : "gx-fam-") + f.slugs[0];
+      return <div key={f.name} className="gx-fam" role="group" aria-labelledby={id}>
+        <p className="t-caption gx-fam-name" id={id}>{f.name}</p>
+        <ul role="list">
+          {f.slugs.map(slug => <li key={slug}>
+            <a className="gx-ix t-ui" href={atelierPath(slug)} data-i={ORDER.indexOf(slug)} aria-current={slug === s0 ? "true" : undefined}>{atelierPlate[slug].name}</a>
+          </li>)}
+        </ul>
+      </div>;
+    })}
+    {!strip && <span className="gx-bead" aria-hidden="true"/>}
+  </nav>;
   return <section ref={root} className="gx" data-section="ateliers" data-hour="jour" aria-labelledby="gx-title" style={vars} suppressHydrationWarning>
     <span id="ateliers" className="gx-anchor" aria-hidden="true"/>
-    {/* the dock targets of « Replier »: static spans in the flow at the door's rect (never inside the sticky stage) */}
     <span className="gx-dock gx-dock--l" data-dock-target="ateliers" aria-hidden="true"/>
     <span className="gx-dock gx-dock--m" data-dock-target="ateliers-mobile" aria-hidden="true"/>
-    {/* measures --gx-hold (the optional hold after the exit; see the header) */}
     <span className="gx-holdp" aria-hidden="true"/>
-    {/* measures --gx-ring-gap (the quiet zone between the front card's foot and the copy) */}
     <span className="gx-gapp" aria-hidden="true"/>
 
     <div className="gx-track">
-      <div className="gx-stage" suppressHydrationWarning>
-        {/* « Le monde »: the world's canvas is moved here while the gallery can be seen */}
+      <div className="gx-stage" role="region" aria-roledescription="carrousel" aria-labelledby="gx-title" suppressHydrationWarning>
+        {/* the hall's wall (DOM): white, lit from a window out of frame, its cove at the floor (--gx-pied) */}
+        <div className="gx-salle" aria-hidden="true"/>
+        {/* the eight names on the far wall, behind the far points (one shown at a time) */}
+        <div className="gx-noms">
+          {ORDER.map((slug, i) => <h3 key={slug} id={"gx-nom-" + slug} className="t-display gx-nom" data-i={i}>{atelierPlate[slug].name}</h3>)}
+        </div>
         <div className="gx-canvas" aria-hidden="true"/>
 
         <header className="gx-head">
-          {/* the thread of the home's story (§9.9), small, just above its section's title */}
           <p className="t-caption gx-thread" data-guard="">Huit ateliers. Une signature.</p>
           <h2 id="gx-title" className="t-statement gx-title" data-guard="">Huit ateliers.</h2>
           <p className="t-lead gx-lead" data-guard="">Un métier pour un besoin précis, ou plusieurs ateliers pour porter votre projet du premier croquis au jour&nbsp;J.</p>
         </header>
 
-        {/* the door: the stand's last view, where « Replier » lands; the first card of the ring */}
         <a className="gx-door" href={atelierPath(s0)} tabIndex={-1} aria-hidden="true" data-cursor-label="Ouvrir l’atelier" draggable={false}>
           <picture>
             <source media="(max-width: 767px)" srcSet={path(p0.windowMobile.webp)}/>
@@ -690,48 +761,36 @@ export default function Galerie() {
           </picture>
         </a>
 
-        {/* the front card's link (placed by the world over the card when the ring rests) */}
-        <a className="gx-hit" href={atelierPath(s0)} tabIndex={-1} aria-hidden="true" data-cursor-label="Ouvrir l’atelier" data-route-prepare="" draggable={false}>
+        <a className="gx-hit" href={atelierPath(s0)} tabIndex={-1} aria-hidden="true" data-route-prepare="" draggable={false}>
           <img alt="" decoding="async" draggable={false}/>
         </a>
 
+        {/* the copy on the lacquer: the front atelier's family, its line and the pill (left), « n sur 8 » and the
+            index (right); phones: one centred column and the chips */}
         <div className="gx-band">
           <div className="gx-rooms">
             {ORDER.map((slug, i) => {
               const a = atelierPlate[slug];
-              return <div key={slug} className="gx-room" data-i={i} aria-hidden="true">
-                <p className="t-caption gx-room-fam"><span>{FAMILY[slug]}</span><span aria-hidden="true"> · </span><span>{i + 1}&nbsp;sur&nbsp;{N}</span></p>
-                <h3 className="t-index gx-room-name">{a.name}</h3>
-                <p className="t-body gx-room-line">{a.delivery}</p>
-                <p className="gx-room-go"><Pill href={atelierPath(slug)} variant="ink" icon="fleche" aria-label={"Ouvrir l’atelier " + a.name}>Ouvrir l’atelier</Pill></p>
+              return <div key={slug} className="gx-room" data-i={i} role="group" aria-labelledby={"gx-nom-" + slug} aria-hidden="true">
+                <p className="t-caption gx-room-fam"><span>{FAMILY[slug]}</span><span className="gx-room-n"><span aria-hidden="true"> · </span><span>{i + 1}&nbsp;sur&nbsp;{N}</span></span></p>
+                <p className="t-lead gx-room-line">{a.delivery}</p>
+                <p className="gx-room-go"><Pill href={atelierPath(slug)} variant="on-red" icon="fleche" aria-label={"Ouvrir l’atelier " + a.name}>Ouvrir l’atelier</Pill></p>
               </div>;
             })}
           </div>
-
-          {/* the index of the eight, always reachable (a list for every visitor; Tab travels the ring) */}
-          <nav className="gx-index" aria-label="Les huit ateliers">
-            {atelierFamilies.map(f => {
-              const id = "gx-fam-" + f.slugs[0];
-              return <div key={f.name} className="gx-fam" role="group" aria-labelledby={id}>
-                <p className="t-caption gx-fam-name" id={id}>{f.name}</p>
-                <ul role="list">
-                  {f.slugs.map(slug => <li key={slug}>
-                    <a className="gx-ix t-ui" href={atelierPath(slug)} data-i={ORDER.indexOf(slug)} aria-current={slug === s0 ? "true" : undefined}>{atelierPlate[slug].name}</a>
-                  </li>)}
-                </ul>
-              </div>;
-            })}
-          </nav>
-          {/* phones: the eight as chips in thumb reach (a tap brings the atelier to the front); the row scrolls inside
-              the gutters and fades at both ends, so the overflow probe's « edge » rule does not apply to its chips */}
+          <div className="gx-side">
+            <p className="t-caption gx-count" aria-hidden="true"><span className="gx-count-m"><span className="gx-count-n">1</span></span>&nbsp;sur&nbsp;{N}</p>
+            {index(false)}
+          </div>
           <div className="gx-chips" role="group" aria-label="Choisir un atelier" data-collide-ignore="">
             {ORDER.map((slug, i) => <button key={slug} type="button" className="chip gx-chip" data-i={i} aria-current={i === 0 ? "true" : undefined}>{atelierPlate[slug].name}</button>)}
           </div>
         </div>
+        <p className="visually-hidden gx-live" aria-live="polite"/>
       </div>
     </div>
 
-    {/* Reduced motion, no world: the sixteen cards as one flat strip (the photograph, then its drawing) */}
+    {/* Reduced motion, no world: the sixteen cards as one flat strip, in the rotonde's colours; the index on lacquer */}
     <div className="gx-strip">
       <ul className="gx-strip-list" role="list" aria-label="Les huit ateliers en images">
         {ORDER.map(slug => {
@@ -750,6 +809,7 @@ export default function Galerie() {
           </li>;
         })}
       </ul>
+      <div className="gx-strip-foot lacquer">{index(true)}</div>
     </div>
   </section>;
 }

@@ -35,7 +35,7 @@ if (mondeCapable().ok) {
 
 **Leaving the home (QA, 30 Nov).** Every stage releases itself on unmount (`stage.release()`), and every hook into the world returns its own remove function (`onFallback`, `onQuality`, `onFrame`, `addLayer`): call them on teardown, or the world keeps your component alive. When the last stage is released (a client-side route away from the home), the world retires 1.5 s later: layers and textures disposed, the ticker removed, the WebGL context given back (`forceContextLoss`), `html[data-monde]` cleared. The next `getMonde()` creates a new world. A stage that remounts at once (a media-query change) keeps the same world. A fallback stays final for the visit.
 
-**At rest.** Nothing renders at rest or off screen, with one exception the client asked for (§9.17 « never a dead frame »): the survey's shimmer, from the dissolve to the pass, which is drawn one tick in two once the scroll has rested for .4 s.
+**At rest.** Nothing renders at rest or off screen, with one exception the client asked for (§9.17 « never a dead frame »): the survey's shimmer, from the dissolve to the pass, which is drawn one tick in two once the scroll has rested for .4 s. A second exception, in the gallery only (spec « La galerie, un monde » §5.5): the dust in the window's beam drifts at rest, one frame in two (30 fps), from .8 s to 25 s after the last input; never off screen, with the tab hidden, at quality level 1 or with `saveData`. The cards' pixels at rest stay a still (the liquid's flow signal is exactly 0).
 
 ## API (`monde.ts`)
 
@@ -98,3 +98,7 @@ Since the client's review of §9.17 (the cinematographer pass):
 2. The film's stage `releve` stays active while the stand film is on screen, but it draws nothing after p .80. Your later `activate()` wins, so the canvas moves to you as soon as you activate. When you deactivate, it goes back to `releve` (scrolling back up).
 3. For one continuous camera, read `monde.shot` on your first frame and ease from it into your ring's shot.
 4. Set your fog (porcelain, `on: 1`) in your `update`. The relevé sets its own (night, `on: 0`) in its own `update`.
+
+## « La galerie, un monde » (`galerie.ts`, `galerie-shaders.ts`, `galerie-visqueux.ts`)
+
+The gallery's stage (spec `/v4/galerie-monde/spec.md`). Draw calls: the floor (one full-screen analytic pass), the reflection (the cards mirrored, one instanced call), the 16 cards (one instanced call), their points (one cloud), the dust; plus the door slab (one full-screen pass) while the entry shows its reveal (e .004 → .40). Textures: the photo atlas as one `DataTexture` (RGB = photographs, A = their depth maps from `public/galerie/profondeur/`, flat until they land), the drawings atlas, ≤ 2 heroes. The flow signal L (`galerie-visqueux.ts`) is the only source of the liquid turn; every liquid term is a product of L and of the card's bend, so a flat card, the door and a resting ring are exact. Development probes: `window.__gxRing` (`rho`, `to`, `L`) and `window.__gxDebug.L` (forces L for the dose sheets).

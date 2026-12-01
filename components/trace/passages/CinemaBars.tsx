@@ -37,7 +37,7 @@ const span = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
 /** svh of the stand film's desktop travel → its progress (components/trace/monde/score.ts). */
 const sv = (svh: number) => svh / 600;
 /** The entry of the ring, in svh (components/trace/galerie/Galerie.tsx SCORE), for a visit that lands below it. */
-const GX_ENTRY = { desk: 64, phone: 44 };
+const GX_ENTRY = { desk: 90, phone: 64 };
 
 export default function CinemaBars() {
   const root = useRef<HTMLDivElement>(null);
@@ -120,7 +120,16 @@ export default function CinemaBars() {
     const deskMQ = window.matchMedia(MQ.desktop);
     let gxEntry: number | null = null;
     let essentiels: { on: number; progress: number } | null = null;
-    const onGx = (e: Event) => { const d = (e as CustomEvent<{ entry?: number }>).detail; gxEntry = typeof d?.entry === "number" ? d.entry : null; update(); };
+    const onGx = (e: Event) => {
+      const d = (e as CustomEvent<{ entry?: number; exit?: number; out?: number; mode?: string }>).detail;
+      gxEntry = typeof d?.entry === "number" ? d.entry : null;
+      // IV · the exit of the ring (spec « La galerie, un monde » §12): half bars come back with the next act over the
+      // lacquer's flood (x .35 → .80) and leave as « Nos essentiels » takes the screen (its owner may take them over)
+      const x = d?.exit ?? 0, o = d?.out ?? 0;
+      const on4 = d?.mode === "monde" && !reduce ? 0.4 * span(x, 0.35, 0.8) * (1 - span(o, 0, 0.3)) : 0;
+      cinema("ateliers-sortie", on4 > 0 ? { on: on4, act: ACTES.essentiels, progress: span(x, 0.35, 1) } : null);
+      update();
+    };
     const onNe = (e: Event) => {
       const d = (e as CustomEvent<{ cine?: { on: number; progress: number } }>).detail;
       essentiels = d?.cine ?? null;
@@ -143,8 +152,9 @@ export default function CinemaBars() {
         if (gx?.dataset.gx === "monde") {
           const g = gx.getBoundingClientRect();
           const entry = g.top > 0 ? 0 : gxEntry ?? clamp01(-g.top / ((phoneMQ.matches ? GX_ENTRY.phone : GX_ENTRY.desk) * H / 100));
-          // (in before act II lets go: the letterbox never moves between the two, only the credit changes)
-          const on3 = Math.min(span(p, 0.86, 0.895), 1 - span(entry, 0.78, 1));
+          // (in before act II lets go: the letterbox never moves between the two, only the credit changes; they open
+          // on the « bam » of the door, scrubbed over entry .34 → .50, the credit line leaving with the bottom bar)
+          const on3 = Math.min(span(p, 0.86, 0.895), 1 - span(entry, 0.34, 0.5));
           cinema("ateliers", on3 > 0 ? { on: on3, act: ACTES.ateliers, progress: (span(p, 0.88, 1) + entry) / 2 } : null);
         } else cinema("ateliers", null);
       } else { cinema("gestes", null); cinema("ateliers", null); }
@@ -186,7 +196,7 @@ export default function CinemaBars() {
       cancelAnimationFrame(raf);
       window.clearTimeout(swap);
       gsap.ticker.remove(tick);
-      for (const id of ["gestes", "ateliers", "etudes", "projet"]) cinema(id, null);
+      for (const id of ["gestes", "ateliers", "ateliers-sortie", "etudes", "projet"]) cinema(id, null);
       document.documentElement.removeAttribute("data-cine");
     };
   }, []);
