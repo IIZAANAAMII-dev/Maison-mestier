@@ -345,7 +345,7 @@ function turnNotice(request: AgentRequest, turn: number, ledger: TokenLedger): s
   const budget = ledger.snapshot();
   return `État du contrôleur avant génération : tour ${turn}/${request.maxTurns}. Budget restant de la mission : ${budget.remainingTokens}/${budget.maxTokens} tokens et ${budget.maxRequests - budget.requests}/${budget.maxRequests} générations. Ce budget est partagé avec les étapes suivantes. ${turn === request.maxTurns
     ? "Dernier tour : aucun nouvel outil. Fournis le compte rendu des travaux réellement effectués et indique ce qui reste à faire, sans prétendre avoir passé des contrôles non fournis."
-    : "Regroupe les actions utiles et réserve le dernier tour au compte rendu."}`;
+    : "Regroupe les actions utiles en lots de 16 appels d’outils maximum par génération ; répartis les autres sur les tours suivants. Toute réponse contenant plus de 32 appels d’outils est refusée. Réserve le dernier tour au compte rendu."}`;
 }
 
 async function runOpenAI(

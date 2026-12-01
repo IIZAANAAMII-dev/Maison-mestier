@@ -124,6 +124,9 @@ for (const provider of ["openai", "anthropic"] as const) {
     const notice = (items: Array<Record<string, unknown>>) => (items.at(-1)!.content as Array<{ text: string }>)[0].text;
     assert.match(notice(first), /tour 1\/2/);
     assert.match(notice(first), /10000\/10000 tokens et 8\/8 générations/);
+    assert.match(notice(first), /16 appels d’outils maximum par génération/);
+    assert.match(notice(first), /répartis les autres sur les tours suivants/);
+    assert.match(notice(first), /plus de 32 appels d’outils est refusée/);
     assert.match(notice(last), /tour 2\/2/);
     assert.match(notice(last), /9870\/10000 tokens et 7\/8 générations/);
     assert.match(notice(last), /Dernier tour/);
