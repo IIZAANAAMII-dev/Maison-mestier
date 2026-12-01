@@ -259,7 +259,6 @@ export default function Sequence() {
               <ol aria-label="Les trois gestes">
                 {gestures.map((g, i) => <li key={g.n} className="t-index" data-g={i}><span className="sr-only">Geste </span>{g.n}<span className="sr-only"> : {g.title}</span></li>)}
               </ol>
-              <span className="seuil-gestes-bar" aria-hidden="true"><i/></span>
             </div>
             <div className="seuil-steps">
               {gestures.map((g, i) => <div key={g.n} className="seuil-step" data-step={i + 1}>{gesture(g)}</div>)}

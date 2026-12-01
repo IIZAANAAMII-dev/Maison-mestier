@@ -110,7 +110,7 @@ function film(section: HTMLElement): () => void {
   const toneEls = $$<HTMLElement>(".seuil-gestes, .seuil-step > *");
   let toneAt: { el: HTMLElement; x: number; y: number }[] = [];
   let floorTop = 0;
-  const numerals = $$("li", $(".seuil-gestes")!), gestesBar = $(".seuil-gestes-bar i");
+  const numerals = $$("li", $(".seuil-gestes")!);
   const annotsL = $(".seuil-annots--l")!, annotsP = $(".seuil-annots--p")!, annotsM = $(".seuil-annots--monde")!;
   const annotsMEls = $$<HTMLElement>(".mmg-annot", annotsM);
   const shortcut = $(".seuil-shortcut");
@@ -374,7 +374,7 @@ function film(section: HTMLElement): () => void {
         const sp = splitText(el);
         splits.push(sp);
         const d = lineDelays(sp, floors ? 0.07 : 0.08);
-        tl.fromTo(sp.inners, { yPercent: 120 }, { yPercent: 0, duration: floors ? 1 : 1.1, ease: "mm-out", stagger: (j: number) => d(j) }, at);
+        tl.fromTo(sp.inners, { yPercent: 120 }, { yPercent: 0, duration: floors ? 1.05 : 1.15, ease: "mm-out", stagger: (j: number) => d(j) }, at);
         at += 0.08;
       }
       return at;
@@ -414,7 +414,7 @@ function film(section: HTMLElement): () => void {
       if (b.tl.progress() === 0) { done(); return; }
       b.tl.eventCallback("onReverseComplete", done);
       // (the title and the gestures leave faster than they came: the stand is about to pass where their lines stood)
-      b.tl.timeScale(cur === "hero" ? 1.6 : 2.2).reverse();
+      b.tl.timeScale(cur === "hero" ? 1.5 : 2).reverse();
     } else if (target) {
       cur = target;
       const b = blocks[cur];
@@ -436,7 +436,7 @@ function film(section: HTMLElement): () => void {
   let standScale = 1;
   let px = 0, py = 0, tpx = 0, tpy = 0;
   // « le souffle des plans » (§9.4): smoothed scroll positions of the far planes (P−3, P−2, P−1)
-  const TAU = [160, 110, 60], CAP = [8, 6, 4];
+  const TAU = [160, 110, 60], CAP = [6, 4, 3];
   const smooth = [window.scrollY, window.scrollY, window.scrollY];
   const lag = [0, 0, 0];
 
@@ -680,7 +680,6 @@ function film(section: HTMLElement): () => void {
     op(column, win(p, SCORE.column), true);
     const ch = chapterAt(p);
     numerals.forEach((li, i) => flag(li, "data-current", i === (ch < 0 ? (p < SCORE.chapters[0][0] ? 0 : 2) : ch)));
-    if (gestesBar) gestesBar.style.transform = `scaleX(${span(p, SCORE.progress[0], SCORE.progress[1]).toFixed(4)})`;
     op(floorEl, floors ? win(p, [sv(150), sv(166), 0.86, 0.88]) : 0);
     // phones: « Acte I · Le seuil » in the hero copy's place while the masthead leaves (before the letterbox)
     op(acteM, mobile && heroBox.hasAttribute("data-away") ? win(p, [sv(13), sv(24), sv(48), sv(60)]) : 0);

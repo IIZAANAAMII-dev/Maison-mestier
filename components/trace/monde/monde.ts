@@ -198,6 +198,7 @@ class World implements Monde {
   // slow-frame watch: only frames rendered back to back count (a scroll in progress), after a warm-up
   private lastRender = 0;
   private renderedLast = false;
+  private drawn = false; // a frame has been drawn: the world may rest behind the menu
   private warm = 24;
   private slow = 0;
   private readonly tickFn = (t: number, dt: number) => this.tick(t, dt);
@@ -384,6 +385,11 @@ class World implements Monde {
   /* the clock */
   private tick(_t: number, dtMs: number) {
     if (this.isFallback || !this.cur || !this.visible || document.hidden) { this.renderedLast = false; return; }
+    // The menu covers the page: once the world has drawn a frame, it keeps that last image and does not advance its
+    // clock or run its callbacks. The ticker stays registered; the first tick after the attribute goes resumes with a draw.
+    if (this.drawn && document.documentElement.hasAttribute("data-menu-open")) {
+      this.dirty = true; this.renderedLast = false; return;
+    }
     const dt = Math.min(dtMs, 64) / 1000;
     this.time += dt;
     this.uniforms.uMondeTime.value = this.time;
@@ -401,6 +407,7 @@ class World implements Monde {
       // an empty frame hides the canvas (no layer to composite)
       const v = this.renderer.info.render.calls > 0 ? "visible" : "hidden";
       if (this.canvas.style.visibility !== v) this.canvas.style.visibility = v;
+      this.drawn = true;
     } catch (err) {
       console.error("[monde]", err);
       this.fallback("error");

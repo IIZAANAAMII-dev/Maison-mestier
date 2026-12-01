@@ -216,7 +216,7 @@ html[data-cookie-note] .seuil-cue { opacity: 0; }
 .seuil[data-film] :is(.seuil-title, .seuil-step):not([data-ready]) { opacity: 0; }
 .seuil[data-film] .seuil-title { pointer-events: none; }
 
-/* The column (columns 1–4): 01 · 02 · 03 over a 1 px progress line, then one gesture at a time. Each line turns ink
+/* The column (columns 1–4): 01 · 02 · 03 (no gauge: the stand itself shows the progress), then one gesture at a time. Each line turns ink
    as the day passes behind it ([data-lit], written by the film): never ivory on ivory, never ink on the night. */
 .seuil-column {
   position: absolute; left: var(--margin); bottom: max(14svh, 96px);
@@ -227,12 +227,10 @@ html[data-cookie-note] .seuil-cue { opacity: 0; }
 .seuil-column :is(.seuil-gestes, .seuil-step > *) { transition: color .3s var(--ease-ui); }
 .seuil-column [data-lit] { color: var(--ink); --focus: var(--maison); }
 .seuil[data-film] .seuil-column { opacity: 0; visibility: hidden; }
-.seuil-gestes { position: relative; margin: 0 0 var(--s-6); padding-bottom: 16px; }
-.seuil-gestes ol { display: flex; gap: 22px; align-items: baseline; margin: 0; padding: 0; list-style: none; }
-.seuil-gestes li { font-variant-numeric: tabular-nums lining-nums; opacity: .5; transition: opacity .45s var(--ease-ui); }
+.seuil-gestes { position: relative; margin: 0 0 calc(var(--s-6) + 16px); }
+.seuil-gestes ol { display: flex; gap: 28px; align-items: baseline; margin: 0; padding: 0; list-style: none; }
+.seuil-gestes li { font-variant-numeric: tabular-nums lining-nums; opacity: .74; transition: opacity .7s var(--ease-ui); }
 .seuil-gestes li[data-current] { opacity: 1; }
-.seuil-gestes-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: color-mix(in srgb, currentColor 22%, transparent); }
-.seuil-gestes-bar i { position: absolute; inset: 0; background: currentColor; transform-origin: 0 50%; transform: scaleX(0); }
 .seuil-steps { display: grid; }
 /* §9.19 (line box to line box): the thread sits 14 px above its title (they are one heading); the title 32 px above
    its text; the text 36 px above its action */
@@ -273,7 +271,7 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 
 /* ── Film mode ─────────────────────────────────────────────────────────────────────────────────────────── */
 .seuil[data-film] { background: linear-gradient(var(--porcelain), var(--porcelain)) top / 100% calc(100% - 100svh) no-repeat; }
-.seuil[data-film] .seuil-track { height: 700svh; }
+.seuil[data-film] .seuil-track { height: 770svh; }
 .seuil[data-film] .seuil-stage { position: sticky; top: 0; min-height: 0; }
 .seuil[data-film] .seuil-stills { display: none; }
 .seuil[data-film] :is(.seuil-plate--jour, .seuil-plate--trait, .seuil-plate--trait-nuit, .seuil-plate--bati, .seuil-plane--avant) { opacity: 0; visibility: hidden; }
@@ -302,7 +300,7 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 
 /* ── Phones and tablets held upright: two floors that never overlap (the stand above, the copy below) ──── */
 @media (max-width: 767px) {
-  .seuil[data-film] .seuil-track { height: 540svh; }
+  .seuil[data-film] .seuil-track { height: 590svh; }
   .seuil-hero {
     left: var(--margin); right: var(--margin); width: auto; min-width: 0;
     bottom: max(40px, calc(env(safe-area-inset-bottom) + 16px)); text-align: center;
@@ -352,7 +350,7 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
   }
   /* §9.19 on the copy's floor (line box to line box): thread → title 10 px, title → text 16 px, text → the action's
      label 32 px (its 44 px target included); the last line keeps 24 px and more above the letterbox's bottom bar */
-  .seuil-gestes { margin-bottom: 16px; padding-bottom: 12px; }
+  .seuil-gestes { margin-bottom: 28px; }
   .seuil-step { gap: 10px; }
   .seuil-step .seuil-step-p { margin-top: 6px; }
   .seuil-step-go { margin-top: 8px !important; }
