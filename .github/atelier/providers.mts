@@ -161,6 +161,11 @@ const ENDPOINTS = {
 const REQUEST_TIMEOUT_MS = 120_000;
 const MAX_TOOL_RESULT_CHARS = 120_000;
 const MAX_RESPONSE_CHARS = 16 * 1024 * 1024;
+const MAX_TOOLS_PER_TURN = 32;
+// A completed but oversized batch can be rejected back to the model once.
+// No requested action runs; transport failures and truncated responses still stop.
+const MAX_RECOVERABLE_TOOL_CALLS = 128;
+const OVERSIZED_BATCH_ERROR = JSON.stringify({ error: "Lot refusé intégralement : aucun de ces outils n’a été exécuté. Reprends avec au plus 16 lectures ou 2 courts remplacements dans ce tour, puis répartis le reste sur les tours disponibles. Une seconde réponse de plus de 32 appels arrête la mission." });
 // The server clears old tool results without changing the signed client history.
 // https://platform.claude.com/docs/en/build-with-claude/context-editing
 const ANTHROPIC_CONTEXT_MANAGEMENT = {
@@ -329,7 +334,7 @@ async function executeTool(
 }
 
 function checkCallIds(calls: JsonObject[], key: string, seen: Set<string>, provider: Provider): void {
-  if (calls.length > 32) throw new AgentError("TOOL_LIMIT", "The provider requested too many tools in one turn.", provider);
+  if (calls.length > MAX_RECOVERABLE_TOOL_CALLS) throw new AgentError("TOOL_LIMIT", "The provider requested too many tools in one turn.", provider);
   const batch = new Set<string>();
   for (const call of calls) {
     const id = call[key];
@@ -345,7 +350,7 @@ function turnNotice(request: AgentRequest, turn: number, ledger: TokenLedger): s
   const budget = ledger.snapshot();
   return `État du contrôleur avant génération : tour ${turn}/${request.maxTurns}. Budget restant de la mission : ${budget.remainingTokens}/${budget.maxTokens} tokens et ${budget.maxRequests - budget.requests}/${budget.maxRequests} générations. Ce budget est partagé avec les étapes suivantes. ${turn === request.maxTurns
     ? "Dernier tour : aucun nouvel outil. Fournis le compte rendu des travaux réellement effectués et indique ce qui reste à faire, sans prétendre avoir passé des contrôles non fournis."
-    : "Regroupe les actions utiles en lots de 16 appels d’outils maximum par génération ; répartis les autres sur les tours suivants. Toute réponse contenant plus de 32 appels d’outils est refusée. Réserve le dernier tour au compte rendu."}`;
+    : "Regroupe les lectures utiles en lots de 16 appels d’outils maximum par génération ; pour les écritures, au plus 2 courts remplacements par génération. Répartis les autres sur les tours suivants. Ne répète pas des fonctions entières dans old_text/new_text : cible les quelques lignes à changer. Toute réponse contenant plus de 32 appels d’outils est refusée intégralement, sans aucune exécution ; une seule nouvelle proposition plus petite est permise, dans les mêmes budgets. Réserve le dernier tour au compte rendu."}`;
 }
 
 async function runOpenAI(
@@ -359,6 +364,7 @@ async function runOpenAI(
   const input: JsonObject[] = [{ role: "user", content }];
   const tools = request.tools.map((tool) => ({ type: "function", name: tool.name, description: tool.description, parameters: strictSchema(tool.parameters), strict: true }));
   const seen = new Set<string>();
+  let rejectedOversizedBatch = false;
   for (let turn = 1; turn <= request.maxTurns; turn++) {
     // Updates are append-only: changing the original prompt or previous tool
     // results can invalidate reasoning bound to that prefix.
@@ -394,12 +400,15 @@ async function runOpenAI(
     }
     if (turn === request.maxTurns) throw new AgentError("TURN_LIMIT", "The agent reached its turn limit before completing the task.", "openai");
     checkCallIds(calls, "call_id", seen, "openai");
+    const oversized = calls.length > MAX_TOOLS_PER_TURN;
+    if (oversized && rejectedOversizedBatch) throw new AgentError("TOOL_LIMIT", "The provider repeated an oversized tool batch; no tools in that batch were executed.", "openai");
+    rejectedOversizedBatch ||= oversized;
     // Keep every output item, including encrypted reasoning, in its original order.
     input.push(...output);
     for (const call of calls) {
       let args: unknown;
       try { args = typeof call.arguments === "string" ? JSON.parse(call.arguments) : null; } catch { args = null; }
-      const result = await executeTool(request, call.name as string, args, redact);
+      const result = oversized ? { text: OVERSIZED_BATCH_ERROR, isError: true } : await executeTool(request, call.name as string, args, redact);
       input.push({ type: "function_call_output", call_id: call.call_id, output: result.text });
     }
   }
@@ -417,6 +426,7 @@ async function runAnthropic(
   const messages: JsonObject[] = [{ role: "user", content }];
   const tools = request.tools.map((tool) => ({ name: tool.name, description: tool.description, input_schema: strictSchema(tool.parameters) }));
   const seen = new Set<string>();
+  let rejectedOversizedBatch = false;
   for (let turn = 1; turn <= request.maxTurns; turn++) {
     // All tool results stay immediately after their assistant turn; the notice
     // follows them in a new message and is never rewritten on a later turn.
@@ -450,11 +460,14 @@ async function runAnthropic(
     }
     if (turn === request.maxTurns) throw new AgentError("TURN_LIMIT", "The agent reached its turn limit before completing the task.", "anthropic");
     checkCallIds(calls, "id", seen, "anthropic");
+    const oversized = calls.length > MAX_TOOLS_PER_TURN;
+    if (oversized && rejectedOversizedBatch) throw new AgentError("TOOL_LIMIT", "The provider repeated an oversized tool batch; no tools in that batch were executed.", "anthropic");
+    rejectedOversizedBatch ||= oversized;
     // Preserve thinking signatures and all content blocks exactly as returned.
     messages.push({ role: "assistant", content: blocks });
     const results: JsonObject[] = [];
     for (const call of calls) {
-      const result = await executeTool(request, call.name as string, call.input, redact);
+      const result = oversized ? { text: OVERSIZED_BATCH_ERROR, isError: true } : await executeTool(request, call.name as string, call.input, redact);
       results.push({ type: "tool_result", tool_use_id: call.id, content: result.text, ...(result.isError ? { is_error: true } : {}) });
     }
     messages.push({ role: "user", content: results });

@@ -8,8 +8,8 @@ GPT propose les idées et prépare le plan. Le champ **implementer — IA charg�
 
 1. Ouvre l’onglet **Actions** de ce dépôt.
 2. Choisis **Maison Mestier · Atelier cloud**, puis **Run workflow**.
-3. Garde la branche **main** et le mode **diagnostic**.
-4. Lance le workflow et consulte son résumé une fois terminé.
+3. Garde la branche **main** et écris ce que tu veux changer dans **Demande précise pour Maison Mestier**. Le mode **modifier** et les autres paramètres sont déjà renseignés : GPT prépare, Claude réalise et GPT vérifie.
+4. Lance le workflow et consulte son résumé une fois terminé. Pour vérifier seulement l’installation, choisis **diagnostic** et saisis « Vérifier le projet » comme demande.
 
 Le diagnostic vérifie l’installation, le build et les pages demandées sans appeler les API Claude ou OpenAI. Il ne demande aucune clé. Un changement du code de l’Atelier sur `main` lance aussi ce diagnostic automatiquement.
 
@@ -50,6 +50,10 @@ L’orchestrateur valide `ATELIER_IMPLEMENTER` (`claude` ou `gpt`, `claude` par 
 L’effort guide la profondeur du travail ; il est distinct du budget de **120 000 tokens cumulés** par défaut pour toute la mission. Les plafonds de sortie incluent le raisonnement et la réponse. Claude conserve sa réflexion adaptative. En mode `audit`, le rédacteur choisi examine le code sans le modifier ; l’autre IA relit les constats. Le relecteur reçoit les mêmes images et résultats, sans outil d’édition ni autre outil. Les limites restent de 3 tours pour le plan, 14 pour une réalisation neuve, 6 pour une reprise depuis un checkpoint et 9 pour une correction ; chaque revue tient en un appel.
 
 Les modèles peuvent regrouper plusieurs demandes d’outils dans une même réponse afin de limiter les allers-retours et la répétition du contexte. Le contrôleur exécute toujours ces actions dans l’ordre, avec les mêmes restrictions sur les fichiers. Un journal `activity.jsonl` indique les outils et chemins utilisés, sans enregistrer leurs contenus ni les raisonnements privés. Si une mission s’arrête, les modifications partielles autorisées restent consultables dans le rapport, mais ne peuvent pas être appliquées sans les vérifications et la revue requises.
+
+Les écritures se font par petits fragments : au plus deux courts remplacements sont demandés par réponse. Un remplacement est limité à 6 000 caractères de texte d’origine et 8 000 caractères de texte nouveau ; une création à 12 000 caractères. Les fichiers plus longs peuvent être construits en plusieurs étapes. Cela laisse de la place au raisonnement dans la limite de sortie existante, sans augmenter le budget de la mission. Les lectures coupées pour leur taille indiquent la prochaine ligne à lire et ne renvoient jamais une fin de ligne incomplète.
+
+Si une réponse complète contient entre 33 et 128 appels d’outils, le contrôleur refuse tout le lot sans exécuter aucun de ses appels. Il permet une seule nouvelle proposition plus petite par étape de travail, dans les mêmes limites de tours et de tokens. Une récidive, une réponse tronquée, des identifiants invalides ou une limite de budget atteinte arrêtent toujours la mission. Les vérifications du site et la revue indépendante restent obligatoires avant toute application.
 
 ## Références Awwwards
 

@@ -125,6 +125,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
   const [shortcut, setShortcut] = useState("Ctrl K");
   const phase = useRef<"closed" | "opening" | "open" | "closing" | "routing">("closed");
   const tl = useRef<gsap.core.Timeline | null>(null);
+  const routing = useRef<{ stage: "cover" | "covered" | "lift"; timers: Set<number>; frames: Set<number>; cancel: () => void } | null>(null);
   /** Bounded fallback of the current opening or closing: ends it even if its timeline stalls or is interrupted. */
   const guard = useRef(0);
   const recede = useRef<{ els: { el: HTMLElement; r: DOMRect }[]; p: number; mobile: boolean }>({ els: [], p: 0, mobile: false });
@@ -492,6 +493,9 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
   /* ── Close, and the end of every closing path ─────────────────────── */
   const finish = useCallback((focus: HTMLElement | null | false) => {
     const html = document.documentElement;
+    routing.current?.cancel();
+    routing.current = null;
+    window.clearTimeout(intent.current.timer);
     window.clearTimeout(guard.current);
     guard.current = 0;
     tl.current?.kill();
@@ -684,6 +688,9 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
 
   /* ── Moving through the house ──────────────────────────────────────── */
   const showRoom = useCallback((i: number) => {
+    // The route owns the window's camera until it has handed over to the destination.
+    // A pending hover must not replace its travel tween and discard its onDone callback.
+    if (phase.current === "routing") return;
     if (i < 0 || i >= rooms.length) return;
     hotRef.current = i;
     setHot(i);
@@ -694,6 +701,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
   }, [rooms.length]);
   const showRow = (i: number, k: number) => {
     window.clearTimeout(intent.current.timer);
+    if (phase.current === "routing") return;
     if (hotRef.current !== i) { hotRef.current = i; setHot(i); }
     setHotSub({ i, k });
     const fen = engine.current;
@@ -703,7 +711,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
   };
   /** Pointer intent: a room takes the window when the hand rests on it, never while it crosses on its way down. */
   const onRoomMove = (i: number, e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType !== "mouse" || phase.current === "routing") return;
     const it = intent.current;
     const now = performance.now();
     const dt = Math.max(1, now - it.t);
@@ -774,6 +782,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     const onStart = (event: Event) => {
       const { kind, href } = (event as CustomEvent<{ kind?: string; href?: string }>).detail ?? {};
       if (phase.current === "closed" || phase.current === "closing") return;
+      window.clearTimeout(intent.current.timer);
       window.clearTimeout(guard.current); guard.current = 0; // an opening fallback must not touch a menu that is routing
       const r = root.current!;
       // Reduced motion: the régisseur crossfades the route; the sheet simply fades with it.
@@ -786,8 +795,30 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
       if (kind !== "menu") return;
       phase.current = "routing";
       tl.current?.kill();
+      routing.current?.cancel();
+      const timers = new Set<number>(), frames = new Set<number>();
+      const motion = { stage: "cover" as "cover" | "covered" | "lift", timers, frames, cancel: () => {
+        timers.forEach(id => window.clearTimeout(id)); timers.clear();
+        frames.forEach(id => cancelAnimationFrame(id)); frames.clear();
+      } };
+      routing.current = motion;
+      const covering = () => routing.current === motion && motion.stage === "cover" && phase.current === "routing";
+      const later = (callback: () => void, ms: number) => {
+        const id = window.setTimeout(() => { timers.delete(id); if (covering()) callback(); }, ms);
+        timers.add(id);
+      };
       r.setAttribute("data-state", "routing");
       const covered = () => {
+        if (!covering()) return;
+        motion.stage = "covered";
+        motion.cancel();
+        window.clearTimeout(guard.current); guard.current = 0;
+        tl.current?.kill(); tl.current = null;
+        // A full opaque sheet stays under the flight; confirmation never means a partial glass window.
+        r.setAttribute("data-covering", "");
+        gsap.set(sheet.current, { autoAlpha: 1, y: 0, yPercent: 0 });
+        gsap.set(bg.current, { clipPath: FULL_CLIP, opacity: 1, backgroundColor: "var(--paper)" });
+        gsap.set([...contentEls(), ...q(".mm-sommaire__line"), shade.current, win.current], { opacity: 0 });
         paintRecede(0);
         if (veil.current) veil.current.hidden = true;
         setInert(false);
@@ -797,6 +828,15 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
         window.dispatchEvent(new Event("mm:header-refresh"));
         emit("mm:menu-covered", {});
       };
+      // Complete a stalled cover physically, before notifying the route controller.
+      guard.current = window.setTimeout(() => {
+        guard.current = 0;
+        if (!covering()) return;
+        tl.current?.kill();
+        if (flightHost.current) flightHost.current.hidden = true;
+        flying.current = null;
+        covered();
+      }, 1800);
       const dest = href ? destinationOf(new URL(href, location.href)) : null;
       const spot = href ? locate(href) : null;
       const fen = engine.current;
@@ -820,7 +860,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
       const needTravel = Math.abs(fen.c - spot.i) > 0.01;
       const needSub = fen.shown(spot.i) !== spot.k;
       const launch = () => {
-        if (phase.current !== "routing") return;
+        if (!covering()) return;
         const snap = fen.snapshot(spot.i, spot.k);
         const host = flightHost.current!;
         host.hidden = false;
@@ -828,8 +868,10 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
         const f = buildFlight(host, snap.comp, snap, vw, vh);
         flying.current = f;
         if (!f) { covered(); return; }
+        let started = false;
         const go = () => {
-          if (phase.current !== "routing") return;
+          if (!covering() || started) return;
+          started = true;
           win.current!.style.visibility = "hidden";
           const st = { t: 0 };
           const ft = gsap.timeline({ onComplete: covered });
@@ -837,18 +879,29 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
           // The sheet stays under the opening window (its contents are gone): the receded page never shows through.
           ft.to(st, { t: 1, duration: 0.62, ease: "mm-in-out", onUpdate: () => f.set(st.t, Math.min(1, st.t * 2)) }, 0);
         };
-        Promise.race([f.ready, new Promise(res => window.setTimeout(res, 220))]).then(go);
+        void f.ready.then(go);
+        later(go, 220);
       };
-      if (needTravel) fen.travel(spot.i, { duration: 0.45, onDone: () => { if (needSub) { fen.showSub(spot.i, spot.k); window.setTimeout(launch, 300); } else launch(); } });
-      else if (needSub) { fen.showSub(spot.i, spot.k); window.setTimeout(launch, 320); }
-      else window.setTimeout(launch, 120);
+      if (needTravel) fen.travel(spot.i, { duration: 0.45, onDone: () => { if (!covering()) return; if (needSub) { fen.showSub(spot.i, spot.k); later(launch, 300); } else launch(); } });
+      else if (needSub) { fen.showSub(spot.i, spot.k); later(launch, 320); }
+      else later(launch, 120);
     };
     const onLift = (event: Event) => {
       const { kind } = (event as CustomEvent<{ kind?: string }>).detail ?? {};
       if (kind !== "menu" || phase.current !== "routing") return;
+      const motion = routing.current;
+      if (!motion || motion.stage !== "covered") return;
+      motion.stage = "lift";
+      motion.cancel(); // no delayed cover callback may replace the leaving timeline
+      const lifting = () => routing.current === motion && motion.stage === "lift" && phase.current === "routing";
       tl.current?.kill();
-      const t = gsap.timeline({ onComplete: () => finish(false) });
+      const done = () => { if (lifting()) finish(false); };
+      const t = gsap.timeline({ onComplete: done });
       tl.current = t;
+      window.clearTimeout(guard.current);
+      // The longest hand-over is .75 s + .9 s paint wait + .25 s dissolve.
+      // The same real cleanup owns the menu lock, focus, inert state and all its layers.
+      guard.current = window.setTimeout(done, 2200);
       if (prefersReducedMotion()) { t.to([sheet.current, flightHost.current], { autoAlpha: 0, duration: 0.2, ease: "mm-ui" }); return; }
       const R = window.matchMedia(MOBILE).matches ? 32 : 44;
       const host = flightHost.current;
@@ -869,13 +922,17 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
           const painted = () => new Promise<void>(resolve => {
             const t0 = performance.now();
             const check = () => {
+              if (!lifting()) { resolve(); return; }
               let o = 1;
               for (let n: Element | null = dst; n && n !== document.body; n = n.parentElement) {
                 const cs = getComputedStyle(n);
                 o *= parseFloat(cs.opacity);
                 if (cs.visibility === "hidden") o = 0;
               }
-              if (o > 0.97 || performance.now() - t0 > 900) resolve(); else requestAnimationFrame(check);
+              if (o > 0.97 || performance.now() - t0 > 900) resolve(); else {
+                const id = requestAnimationFrame(() => { motion.frames.delete(id); check(); });
+                motion.frames.add(id);
+              }
             };
             check();
           });
@@ -903,21 +960,29 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
       if (modal && phase.current !== "closed" && phase.current !== "routing") finish(false);
     };
     const onCloseRequest = () => closeMenu();
+    const onCancelRoute = () => { if (phase.current === "routing") finish(false); };
     window.addEventListener("mm:route-start", onStart);
     window.addEventListener("mm:curtain-lift", onLift);
     window.addEventListener("mm:modal", onModal);
     window.addEventListener("mm:menu-close", onCloseRequest);
+    window.addEventListener("mm:route-cancel", onCancelRoute);
     return () => {
       window.removeEventListener("mm:route-start", onStart);
       window.removeEventListener("mm:curtain-lift", onLift);
       window.removeEventListener("mm:modal", onModal);
       window.removeEventListener("mm:menu-close", onCloseRequest);
+      window.removeEventListener("mm:route-cancel", onCancelRoute);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finish, closeMenu, paintRecede, rooms]);
 
   // Unmount: a pending opening or closing fallback must never fire afterwards.
-  useEffect(() => () => { window.clearTimeout(guard.current); guard.current = 0; }, []);
+  useEffect(() => () => {
+    window.clearTimeout(guard.current); guard.current = 0;
+    window.clearTimeout(intent.current.timer);
+    routing.current?.cancel();
+    if (phase.current !== "closed") finish(false);
+  }, [finish]);
 
   // A route that happened without the menu (browser back while open): close at once.
   useEffect(() => {
@@ -1077,7 +1142,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     const onLeave = () => engine.current?.leave();
     const onWheel = (e: WheelEvent) => {
       const fen = engine.current;
-      if (!fen || prefersReducedMotion() || !window.matchMedia(DESK).matches) return;
+      if (!fen || phase.current === "routing" || prefersReducedMotion() || !window.matchMedia(DESK).matches) return;
       e.preventDefault();
       fen.scrub(e.deltaY * 0.0024);
       window.clearTimeout(snap);

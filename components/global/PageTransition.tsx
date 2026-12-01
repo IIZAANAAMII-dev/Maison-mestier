@@ -43,6 +43,7 @@ type Run = {
   jump?: boolean;
   hard?: boolean;
   tl?: gsap.core.Timeline;
+  menu?: { abort: AbortController; covered: Promise<boolean>; timer: number; loading: boolean; locked: boolean };
 };
 type Doc = Document & { startViewTransition?: (cb: () => Promise<void>) => { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void>; skipTransition: () => void } };
 
@@ -54,10 +55,15 @@ const sleep = (ms: number) => new Promise<void>(resolve => window.setTimeout(res
 /** n painted frames: the new page is rasterised under the cover before the cover leaves. */
 const frames = (n = 2) => new Promise<void>(resolve => { const step = (k: number) => requestAnimationFrame(() => (k <= 1 ? resolve() : step(k - 1))); step(n); });
 const vtSupported = () => typeof (document as Doc).startViewTransition === "function";
-const once = (name: string, ms: number, test?: (e: Event) => boolean) => new Promise<boolean>(resolve => {
-  const on = (e: Event) => { if (test && !test(e)) return; window.removeEventListener(name, on); window.clearTimeout(t); resolve(true); };
-  const t = window.setTimeout(() => { window.removeEventListener(name, on); resolve(false); }, ms);
+const once = (name: string, ms: number, test?: (e: Event) => boolean, signal?: AbortSignal) => new Promise<boolean>(resolve => {
+  let t = 0;
+  const done = (matched: boolean) => { window.removeEventListener(name, on); window.clearTimeout(t); signal?.removeEventListener("abort", cancel); resolve(matched); };
+  const on = (e: Event) => { if (!test || test(e)) done(true); };
+  const cancel = () => done(false);
+  if (signal?.aborted) { resolve(false); return; }
+  t = window.setTimeout(cancel, ms);
   window.addEventListener(name, on);
+  signal?.addEventListener("abort", cancel, { once: true });
 });
 
 function isVisible(el: Element | null) {
@@ -249,7 +255,13 @@ export default function PageTransition() {
     };
 
     /* ── Finishing ─────────────────────────────────────────────────── */
+    const releaseScroll = (r: Run) => {
+      if (r.menu) { if (!r.menu.locked) return; r.menu.locked = false; }
+      unlockScroll();
+    };
     const finish = (r: Run) => {
+      if (r.menu && (run.current !== r || r.menu.loading)) return;
+      if (r.menu) { window.clearTimeout(r.menu.timer); r.menu.abort.abort(); }
       window.clearTimeout(labelTimer);
       window.clearTimeout(safetyTimer);
       html.removeAttribute("data-curtain");
@@ -258,7 +270,7 @@ export default function PageTransition() {
       html.removeAttribute("data-lift-ground");
       // The View Transition’s pseudo-tree is torn down this frame: hand the header back on the next one.
       requestAnimationFrame(() => { if (!run.current) forceHeaderGround(null); });
-      unlockScroll();
+      releaseScroll(r);
       run.current = null;
       ready.current.clear();
       emit("mm:curtain-done", { kind: r.kind });
@@ -299,19 +311,22 @@ export default function PageTransition() {
         scrollToTarget(to ?? 0, { immediate: true, focus: false });
         emit("mm:cut", { to: window.scrollY });
         await sleep(60);
-        return true;
+        return run.current === r && !r.menu?.loading;
       }
       safetyTimer = window.setTimeout(() => hardLoad(r), 4000);
       try { sessionStorage.setItem(CURTAIN_FLAG, "1"); } catch { /* private mode */ }
       router.push(stripBase(r.url.pathname) + r.url.search + r.url.hash, { scroll: false });
       const ok = await committed(target, 3000);
+      if (r.menu?.loading) return false;
       try { sessionStorage.removeItem(CURTAIN_FLAG); } catch { /* */ }
       if (!ok || run.current !== r) return false;
       window.clearTimeout(safetyTimer);
       drift(0);
       await sleep(34); // the page’s effects and triggers exist
+      if (run.current !== r || r.menu?.loading) return false;
       await land(r);
       await Promise.all([settle(), destinationReady(r)]);
+      if (run.current !== r || r.menu?.loading) return false;
       ScrollTrigger.refresh();
       refreshLight({ instant: true });
       return run.current === r;
@@ -319,7 +334,23 @@ export default function PageTransition() {
 
     const hardLoad = (r: Run) => {
       if (run.current !== r) return;
+      if (r.menu) {
+        if (r.menu.loading) return;
+        r.menu.loading = true;
+        window.clearTimeout(r.menu.timer);
+        r.menu.abort.abort();
+        // A failed handshake is a real page load under an opaque cover, never a false successful arrival.
+        panel.dataset.ground = r.dest.panel;
+        panel.parentElement!.setAttribute("data-active", "");
+        gsap.set(panel, { autoAlpha: 1, y: 0, yPercent: 0, borderRadius: 0 });
+        html.setAttribute("data-curtain", "cover");
+      }
       try { sessionStorage.setItem(CURTAIN_FLAG, "1"); } catch { /* */ }
+      if (r.menu && r.url.pathname === location.pathname && r.url.search === location.search) {
+        history.replaceState(history.state, "", r.url.href);
+        window.location.reload();
+        return;
+      }
       window.location.assign(r.url.href);
     };
 
@@ -381,15 +412,27 @@ export default function PageTransition() {
     const menuRoute = async (r: Run) => {
       html.setAttribute("data-route", "menu");
       lockScroll();
-      await once("mm:menu-covered", 2600);
-      if (run.current !== r) return;
+      const menu = r.menu!;
+      menu.locked = true;
+      const active = () => run.current === r && !menu.loading;
+      const covered = await menu.covered;
+      if (!active()) return;
+      if (!covered) { hardLoad(r); return; }
       if (!r.jump) html.setAttribute("data-lift-ground", r.dest.hour);
       await sleep(r.jump ? 40 : 120);
+      if (!active()) return;
       const ok = await swap(r);
-      if (!ok || run.current !== r) return;
-      await frames(2);
-      if (run.current !== r) return;
-      lift(r, () => { window.setTimeout(() => { if (run.current === r) finish(r); }, 620); return 0.6; });
+      if (!ok || !active()) return;
+      // swap has prepared the destination. This is only an opportunity to paint it under the cover;
+      // a throttled frame clock must not prevent the Header from starting its real, bounded cleanup.
+      await Promise.race([frames(2), sleep(100)]);
+      if (!active()) return;
+      // Subscribe before the signal: the Header owns its real cleanup and releases its own scroll lock.
+      const closed = once("mm:menu", 2500, e => (e as CustomEvent<{ open?: boolean }>).detail?.open === false, menu.abort.signal);
+      lift(r, () => 0.6);
+      const confirmed = await closed;
+      if (!active()) return;
+      if (confirmed) finish(r); else hardLoad(r);
     };
 
     /* ── R1 / R2 / R3 · V01 + V02 as a flight: the image leaves its card at once (no frozen frame), grows to
@@ -689,6 +732,11 @@ export default function PageTransition() {
       grounds.current.set(location.pathname + location.search, html.getAttribute("data-hour") ?? "");
       const r: Run = { href, url, kind, dir, dest, started: performance.now(), phase: "cover", source: decision.source, name: decision.name, jump: decision.jump, hard: decision.hard };
       run.current = r;
+      if (kind === "menu") {
+        const abort = new AbortController();
+        r.menu = { abort, covered: once("mm:menu-covered", 2600, undefined, abort.signal), timer: 0, loading: false, locked: false };
+        r.menu.timer = window.setTimeout(() => hardLoad(r), 4500);
+      }
       emit("mm:route-start", { href, kind, direction: dir });
       // A native modal dialog is open: its owner plays its close (≤ .45 s) on mm:route-start.
       if (html.hasAttribute("data-modal")) { await sleep(450); if (run.current !== r) return; }
@@ -759,6 +807,12 @@ export default function PageTransition() {
 
     /* ── R9 · back / forward: a .45 s veil of the destination ground, scroll restored ── */
     const onPop = (event: PopStateEvent) => {
+      const pending = run.current;
+      if (pending?.menu && !pending.menu.loading) {
+        emit("mm:route-cancel", { kind: "menu" });
+        pending.jump = true;
+        finish(pending);
+      }
       const key = location.pathname + location.search;
       const uaVisual = (event as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true;
       const target = cleanPath(location.pathname);
@@ -801,6 +855,7 @@ export default function PageTransition() {
 
     const onShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
+      if (run.current?.menu) { window.clearTimeout(run.current.menu.timer); run.current.menu.abort.abort(); emit("mm:route-cancel", { kind: "menu" }); }
       html.removeAttribute("data-curtain");
       html.removeAttribute("data-vt");
       html.removeAttribute("data-route");
@@ -808,7 +863,7 @@ export default function PageTransition() {
       gsap.set([panel, veil, wait], { clearProps: "all" });
       drift(0);
       if (flightRef.current) { flightRef.current.innerHTML = ""; flightRef.current.parentElement?.removeAttribute("data-flight"); }
-      if (run.current) { run.current = null; unlockScroll(); }
+      if (run.current) { releaseScroll(run.current); run.current = null; }
     };
 
     /* ── A document that boots covered (hard fallback, a broken link that became a 404) ── */
@@ -864,6 +919,13 @@ export default function PageTransition() {
       window.removeEventListener("pageshow", onShow);
       window.clearTimeout(labelTimer);
       window.clearTimeout(safetyTimer);
+      if (run.current?.menu) {
+        window.clearTimeout(run.current.menu.timer);
+        run.current.menu.abort.abort();
+        emit("mm:route-cancel", { kind: "menu" });
+        releaseScroll(run.current);
+        run.current = null;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);

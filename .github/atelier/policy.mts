@@ -9,6 +9,11 @@ const ROOT_READABLE = new Set(['AGENTS.md', 'README.md', 'package.json', 'next.c
 const MAX_FILE_BYTES = 200_000;
 const MAX_CHANGED_BYTES = 350_000;
 const MAX_CHANGED_FILES = 12;
+// Keep each generated edit small enough to leave room for model reasoning and
+// other tool arguments inside the existing 16k-token response limit.
+const MAX_REPLACE_BEFORE_CHARS = 6_000;
+const MAX_REPLACE_AFTER_CHARS = 8_000;
+const MAX_CREATE_CHARS = 12_000;
 
 /** Reject aliases, control characters and hidden path segments before touching disk. */
 export function validateRelativePath(value: string): string {
@@ -130,8 +135,8 @@ export const readTools: ToolDefinition[] = [
 ];
 export const editTools: ToolDefinition[] = [
   ...readTools,
-  { name: 'replace_text', description: 'Remplace UNE occurrence exacte dans un fichier déjà lu. old_text doit être unique. Aucun accès au shell.', parameters: object({ path: str, old_text: str, new_text: str }) },
-  { name: 'create_file', description: 'Crée un nouveau fichier texte dans le périmètre du site. Ne remplace jamais un fichier existant.', parameters: object({ path: str, content: str }) },
+  { name: 'replace_text', description: 'Remplace UNE occurrence exacte dans un fichier déjà lu. old_text unique, au plus 6 000 caractères ; new_text au plus 8 000. Cible quelques lignes, sans recopier une longue fonction. Au plus deux courts remplacements par réponse ; poursuis au tour suivant. Aucun accès au shell.', parameters: object({ path: str, old_text: { type: 'string', description: `Fragment exact unique, ${MAX_REPLACE_BEFORE_CHARS} caractères maximum. Ne recopie pas une longue fonction.` }, new_text: { type: 'string', description: `Court fragment de remplacement, ${MAX_REPLACE_AFTER_CHARS} caractères maximum. Découpe les corrections plus longues.` } }) },
+  { name: 'create_file', description: 'Crée un nouveau fichier texte dans le périmètre du site, au plus 12 000 caractères. Pour un fichier plus long, crée une première partie cohérente puis complète-la après lecture avec de petits replace_text. Ne remplace jamais un fichier existant.', parameters: object({ path: str, content: { type: 'string', description: `Contenu initial, ${MAX_CREATE_CHARS} caractères maximum. Complète les grands fichiers en plusieurs petits remplacements.` } }) },
 ];
 
 function stringArg(args: Record<string, unknown>, key: string, max: number): string {
@@ -162,9 +167,21 @@ export function createFileTools(root: string, editable: boolean, options: { fetc
       const start = numberArg(args, 'start_line', 1, 100_000);
       const end = numberArg(args, 'end_line', start, start + 239);
       const text = readText(root, path);
-      read.add(path);
       const lines = text.split('\n');
-      return { path, total_lines: lines.length, content: lines.slice(start - 1, end).map((l, i) => `${i + start}: ${l}`).join('\n').slice(0, 20_000) };
+      const output: string[] = [];
+      let characters = 0;
+      for (let index = start - 1; index < Math.min(end, lines.length); index++) {
+        const line = `${index + 1}: ${lines[index]}`;
+        const size = line.length + (output.length ? 1 : 0);
+        if (characters + size > 20_000) break;
+        output.push(line);
+        characters += size;
+      }
+      if (!output.length && start <= lines.length) throw new Error('Cette ligne dépasse la limite de lecture ; utilise search_text pour un extrait ciblé. Aucun contenu partiel n’a été renvoyé.');
+      const actualEnd = start + output.length - 1;
+      const truncated = actualEnd < Math.min(end, lines.length);
+      if (output.length) read.add(path);
+      return { path, total_lines: lines.length, start_line: start, end_line: actualEnd, truncated, ...(truncated ? { next_start_line: actualEnd + 1 } : {}), content: output.join('\n') };
     }
     if (name === 'search_text') {
       const query = stringArg(args, 'query', 200);
@@ -188,8 +205,12 @@ export function createFileTools(root: string, editable: boolean, options: { fetc
     let next: string;
     if (name === 'replace_text') {
       if (!read.has(path)) throw new Error('Lis ce fichier avant de le modifier.');
-      const old = stringArg(args, 'old_text', 50_000);
-      const replacement = stringArg(args, 'new_text', 80_000);
+      if (typeof args.old_text === 'string' && args.old_text.length > MAX_REPLACE_BEFORE_CHARS
+        || typeof args.new_text === 'string' && args.new_text.length > MAX_REPLACE_AFTER_CHARS) {
+        throw new Error('Remplacement trop long : aucun fichier modifié. Découpe la correction en fragments uniques de quelques lignes (old_text ≤ 6 000 caractères, new_text ≤ 8 000), au plus deux remplacements par réponse.');
+      }
+      const old = stringArg(args, 'old_text', MAX_REPLACE_BEFORE_CHARS);
+      const replacement = stringArg(args, 'new_text', MAX_REPLACE_AFTER_CHARS);
       if (!old) throw new Error('Le texte à remplacer doit être non vide.');
       const before = readText(root, path);
       const index = before.indexOf(old);
@@ -197,7 +218,8 @@ export function createFileTools(root: string, editable: boolean, options: { fetc
       next = before.slice(0, index) + replacement + before.slice(index + old.length);
     } else {
       if (existsSync(full)) throw new Error('Le fichier existe déjà. Utilise replace_text après lecture.');
-      next = stringArg(args, 'content', 80_000);
+      if (typeof args.content === 'string' && args.content.length > MAX_CREATE_CHARS) throw new Error('Création trop longue : aucun fichier créé. Crée une première partie de 12 000 caractères maximum, puis complète-la après lecture avec de courts replace_text.');
+      next = stringArg(args, 'content', MAX_CREATE_CHARS);
     }
     if (Buffer.byteLength(next) > MAX_FILE_BYTES || next.includes('\0')) throw new Error('Contenu trop grand ou binaire.');
     assertNoSecrets(next);

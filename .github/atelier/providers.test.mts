@@ -125,7 +125,8 @@ for (const provider of ["openai", "anthropic"] as const) {
     assert.match(notice(first), /tour 1\/2/);
     assert.match(notice(first), /10000\/10000 tokens et 8\/8 générations/);
     assert.match(notice(first), /16 appels d’outils maximum par génération/);
-    assert.match(notice(first), /répartis les autres sur les tours suivants/);
+    assert.match(notice(first), /[Rr]épartis les autres sur les tours suivants/);
+    assert.match(notice(first), /au plus 2 courts remplacements/);
     assert.match(notice(first), /plus de 32 appels d’outils est refusée/);
     assert.match(notice(last), /tour 2\/2/);
     assert.match(notice(last), /9870\/10000 tokens et 7\/8 générations/);
@@ -138,6 +139,72 @@ for (const provider of ["openai", "anthropic"] as const) {
       for (const key of ["store", "include", "max_output_tokens", "max_tokens"]) delete common[key];
       assert.deepEqual(counted.body, common, "count and generation must share the exact context and choices");
     }
+  });
+}
+
+for (const provider of ["openai", "anthropic"] as const) {
+  const batch = (prefix: string, size: number) => {
+    const calls = Array.from({ length: size }, (_, index) => provider === "openai"
+      ? { type: "function_call", call_id: `${prefix}-${index}`, name: "read_file", arguments: JSON.stringify({ path: `${prefix}-${index}` }) }
+      : { type: "tool_use", id: `${prefix}-${index}`, name: "read_file", input: { path: `${prefix}-${index}` } });
+    return provider === "openai"
+      ? { status: "completed", output: calls, usage: { input_tokens: 100, output_tokens: 30 } }
+      : { stop_reason: "tool_use", content: calls, usage: { input_tokens: 100, output_tokens: 30 } };
+  };
+
+  test(`${provider} rejects an oversized batch without side effects and accepts one smaller proposal within the same budget`, async () => {
+    const mock = mockFetch([count(), batch("rejected", 33), count(), batch("accepted", 2), count(), provider === "openai" ? openaiFinal() : claudeFinal()]);
+    const executed: string[] = [];
+    const budget = ledger();
+    const result = await runAgent(request(provider, { maxTurns: 3, onTool: async (_name, args) => {
+      executed.push((args as { path: string }).path);
+      return { updated: true };
+    } }), budget, { env, fetchImpl: mock.fetchImpl });
+    assert.deepEqual(result, { text: "Finished.", turns: 3 });
+    assert.deepEqual(executed, ["accepted-0", "accepted-1"], "no call in the rejected batch may run");
+    const history = mock.calls[3].body[provider === "openai" ? "input" : "messages"] as Array<Record<string, unknown>>;
+    const results = provider === "openai"
+      ? history.filter(item => item.type === "function_call_output")
+      : history.flatMap(item => Array.isArray(item.content) ? item.content : []).filter(item => item.type === "tool_result");
+    assert.equal(results.length, 33, "every rejected call must get its matching protocol result");
+    for (const [index, output] of results.entries()) {
+      assert.equal(output[provider === "openai" ? "call_id" : "tool_use_id"], `rejected-${index}`);
+      assert.match(String(output[provider === "openai" ? "output" : "content"]), /aucun de ces outils n’a été exécuté/);
+      if (provider === "anthropic") assert.equal(output.is_error, true);
+    }
+    assert.equal(mock.calls.length, 6);
+    assert.equal(budget.snapshot().requests, 3);
+    assert.equal(budget.snapshot().actualTokens, 380);
+    assert.equal(budget.snapshot().maxTokens, 10_000);
+    assert.equal(budget.snapshot().maxRequests, 8);
+    assert.equal(mock.calls[5].body[provider === "openai" ? "max_output_tokens" : "max_tokens"], 200);
+  });
+
+  test(`${provider} stops on a second oversized batch without executing either batch`, async () => {
+    const mock = mockFetch([count(), batch("first", 33), count(), batch("second", 33)]);
+    let executed = 0;
+    const budget = ledger();
+    await assert.rejects(runAgent(request(provider, { onTool: async () => { executed++; } }), budget, { env, fetchImpl: mock.fetchImpl }), hasCode("TOOL_LIMIT"));
+    assert.equal(executed, 0);
+    assert.equal(mock.calls.length, 4);
+    assert.equal(budget.snapshot().requests, 2);
+    assert.equal(budget.snapshot().actualTokens, 260);
+  });
+
+  test(`${provider} never turns an oversized response into an extra generation beyond the configured limit`, async () => {
+    const mock = mockFetch([count(), batch("last", 33)]);
+    let executed = 0;
+    await assert.rejects(runAgent(request(provider, { maxTurns: 1, onTool: async () => { executed++; } }), ledger(), { env, fetchImpl: mock.fetchImpl }), hasCode("TURN_LIMIT"));
+    assert.equal(executed, 0);
+    assert.equal(mock.calls.length, 2);
+  });
+
+  test(`${provider} still rejects exceptionally large batches before any callback`, async () => {
+    const mock = mockFetch([count(), batch("excessive", 129)]);
+    let executed = 0;
+    await assert.rejects(runAgent(request(provider, { onTool: async () => { executed++; } }), ledger(), { env, fetchImpl: mock.fetchImpl }), hasCode("TOOL_LIMIT"));
+    assert.equal(executed, 0);
+    assert.equal(mock.calls.length, 2);
   });
 }
 

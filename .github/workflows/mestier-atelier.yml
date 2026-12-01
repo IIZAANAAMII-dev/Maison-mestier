@@ -12,13 +12,12 @@ on:
       task:
         description: Demande précise pour Maison Mestier
         type: string
-        required: false
-        default: Vérifier le projet Maison Mestier
+        required: true
       mode:
         description: Diagnostic sans API, audit par les IA, ou proposition de modification
         type: choice
         required: true
-        default: diagnostic
+        default: modifier
         options: [diagnostic, audit, modifier]
       implementer:
         description: IA chargée des modifications ; l’autre assure la revue
