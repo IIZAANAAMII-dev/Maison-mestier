@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { request } from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { createStaticServer, inspectNavigation, parsePaths, parseRange, resolveStaticFile, verify } from './verify.mjs';
+import { createStaticServer, inspectNavigation, inspectEssentiels, essentielsDom, essentielsStable, parsePaths, parseVerificationProfile, parseRange, resolveStaticFile, verify } from './verify.mjs';
 
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'mestier-static-'));
@@ -96,6 +96,29 @@ test('invalid verification configuration produces an explicit failed report befo
   assert.deepEqual(JSON.parse(await readFile(join(resultDir, 'verification.json'), 'utf8')), result);
 });
 
+test('the verification profile is validated before running project code', async t => {
+  assert.equal(parseVerificationProfile(), 'standard');
+  assert.equal(parseVerificationProfile('essentiels'), 'essentiels');
+  assert.equal(parseVerificationProfile('contact'), 'contact');
+  for (const value of ['', 'Essentiels', 'standard\n', null, {}, '--env=SECRET']) assert.throws(() => parseVerificationProfile(value), /Profil/);
+  const { root } = await fixture(t);
+  const result = await verify({ workdir: '/does-not-exist', resultDir: join(root, 'invalid-profile'), profile: 'unknown' });
+  assert.equal(result.passed, false);
+  assert.equal(result.checks.length, 1);
+  assert.match(result.checks[0].detail, /Profil de vérification invalide/);
+  await assert.rejects(inspectEssentiels({}, { variant: 'unknown' }), /Variante/);
+});
+
+test('pause observations tolerate subpixel rounding but reject ongoing movement and hidden content', () => {
+  const before = { ready: true, index: 1, motion: { scroll: 100, progress: 0.24, geometry: [10, 20, 100, 80], sheen: [1, 0, 0, 1, 20, 0], halo: 0.9 } };
+  const tiny = structuredClone(before); tiny.motion.geometry[1] += 0.2;
+  assert.equal(essentielsStable(before, tiny), true);
+  for (const mutate of [s => { s.motion.geometry[0] += 2; }, s => { s.motion.progress += 0.02; }, s => { s.motion.sheen[4] += 3; }, s => { s.motion.halo -= 0.2; }, s => { s.ready = false; }]) {
+    const changed = structuredClone(before); mutate(changed);
+    assert.equal(essentielsStable(before, changed), false);
+  }
+});
+
 test('navigation deadlines and kinds are validated before any browser interaction', async () => {
   for (const [kind, timeoutMs] of [['other', 1000], ['home', 0], ['home', 10_001], ['breadcrumb', NaN]]) {
     await assert.rejects(inspectNavigation({}, kind, { timeoutMs }), /invalide/);
@@ -146,6 +169,103 @@ test('an auto-hidden header must become accessible through a real pointer recall
     assert.equal(result.passed, canRecall);
     if (!canRecall) assert.match(result.detail, /"headerAway":true/);
   }
+});
+
+test('Essentiels journeys inspect real rendered pairs, reverse scroll, tall mobile framing and reduced drawings', async t => {
+  let chromium;
+  try {
+    const module = process.env.ATELIER_PLAYWRIGHT_MODULE;
+    ({ chromium } = await import(module ? pathToFileURL(module).href : 'playwright'));
+  } catch (error) {
+    if (process.env.ATELIER_PLAYWRIGHT_MODULE || error.code !== 'ERR_MODULE_NOT_FOUND') throw error;
+    t.skip('Playwright absent ; utiliser ATELIER_PLAYWRIGHT_MODULE pour les fixtures UI.'); return;
+  }
+  const { exported } = await fixture(t);
+  await writeFile(join(exported, 'index.html'), `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+    * { box-sizing:border-box; } body { margin:0; font:18px sans-serif; } .before { height:1200px; } .after { height:1400px; }
+    #essentiels { position:relative; } .ne-track { height:500vh; } .ne-stage { position:sticky; top:0; height:100vh; }
+    .ne-laque { position:absolute; inset:0; background:#181818; z-index:-1; }
+    .ne-laque::after { content:''; position:absolute; inset:0; transform:translateX(0px); }
+    .ne-item { position:absolute; inset:0; list-style:none; color:white; }
+    .ne-copy { position:absolute; left:80px; top:200px; width:400px; }
+    .ne-fig { position:absolute; right:80px; top:180px; width:400px; height:300px; }
+    .dessin { width:100%; height:100%; } .dessin path { fill:none; stroke:white; stroke-width:2; stroke-dasharray:100; stroke-dashoffset:0; }
+    @media(max-width:899px), (prefers-reduced-motion:reduce) {
+      .ne-track { height:auto; } .ne-stage { position:relative; height:auto; }
+      .ne-item { position:relative; height:620px; }
+      .ne-copy { left:24px; right:24px; top:80px; width:auto; }
+      .ne-fig { left:24px; right:24px; top:280px; width:auto; height:250px; }
+      .tall .ne-item { height:1000px; } .tall .ne-fig { top:450px; height:400px; }
+    }
+  </style></head><body><div class="before"></div><section id="essentiels"><div class="ne-track"><div class="ne-stage"><div class="ne-laque"></div>
+    ${[1, 2, 3].map(i => `<li class="ne-item"><div class="ne-copy"><h3 class="ne-statement">Essentiel ${i}</h3><p class="ne-plain">Un texte d’usage lisible ${i}.</p></div><div class="ne-fig"><svg class="dessin" viewBox="0 0 100 100"><path data-o="0" d="M10 10 L90 10 L90 90"/></svg></div></li>`).join('')}
+  </div></div></section><div class="after"></div><script>
+    const params = new URL(location.href).searchParams;
+    if (params.has('tall')) document.body.classList.add('tall');
+    if (params.has('unfinished')) document.querySelector('.dessin path').style.strokeDashoffset = '50px';
+    if (params.has('hidden')) document.querySelector('.ne-plain').style.opacity = '0';
+    const section = document.querySelector('#essentiels'), track = section.querySelector('.ne-track');
+    function draw() {
+      const flow = matchMedia('(max-width:899px), (prefers-reduced-motion:reduce)').matches;
+      const p = (scrollY - (track.getBoundingClientRect().top + scrollY)) / Math.max(1, track.clientHeight-innerHeight);
+      section.style.setProperty('--ne-p', flow ? '1' : String(p));
+      section.querySelectorAll('.ne-item').forEach((item,i) => {
+        const shown = flow || (p>=0 && p<1 && i===(p<.27?0:p<.495?1:2));
+        item.querySelector('.ne-copy').style.opacity = shown ? '1' : '0';
+        item.querySelector('.ne-fig').style.opacity = shown ? '1' : '0';
+      });
+    }
+    addEventListener('scroll',draw); draw();
+  </script></body></html>`);
+  const server = createStaticServer(exported);
+  await new Promise(resolveServer => server.listen(0, '127.0.0.1', resolveServer));
+  t.after(() => new Promise(resolveServer => server.close(resolveServer)));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ headless: true,
+    ...(process.env.ATELIER_BROWSER_EXECUTABLE ? { executablePath: process.env.ATELIER_BROWSER_EXECUTABLE } : {}), args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  await t.test('desktop captures all three states and restores each state after slow, fast and exit crossings', async () => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const page = await context.newPage(); await page.goto(origin);
+      const captures = [];
+      const result = await inspectEssentiels(page, { variant: 'desktop', capture: async (index, snapshot) => captures.push([index, snapshot.title]) });
+      assert.equal(result.checks.length, 6);
+      assert.ok(result.checks.every(check => check.passed), JSON.stringify(result.checks));
+      assert.deepEqual(captures, [[0, 'Essentiel 1'], [1, 'Essentiel 2'], [2, 'Essentiel 3']]);
+    } finally { await context.close(); }
+  });
+  await t.test('a tall mobile pair is explicitly framed as one bounded element, with its title and drawing', async () => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 844 }, isMobile: true, hasTouch: true });
+    try {
+      const page = await context.newPage(); await page.goto(origin + '/?tall');
+      const captured = [];
+      const result = await inspectEssentiels(page, { variant: 'mobile', capture: async (index, snapshot) => {
+        captured.push(snapshot.fullItem);
+        if (index === 0) {
+          const png = await page.locator('#essentiels .ne-item').nth(index).screenshot({ type: 'png' });
+          assert.equal(png.readUInt32BE(16), 360); assert.equal(png.readUInt32BE(20), 1000);
+        }
+      } });
+      assert.ok(result.checks.every(check => check.passed), JSON.stringify(result.checks));
+      assert.deepEqual(captured, [true, true, true]);
+      assert.equal(result.notes.length, 3);
+    } finally { await context.close(); }
+  });
+  await t.test('reduced mode rejects unfinished strokes and a hidden usage paragraph', async () => {
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 }, reducedMotion: 'reduce' });
+    try {
+      const page = await context.newPage();
+      for (const bug of ['', 'unfinished', 'hidden']) {
+        await page.goto(origin + '/?' + bug);
+        await page.locator('#essentiels .ne-item').first().scrollIntoViewIfNeeded();
+        const state = await page.evaluate(essentielsDom, { index: 0, flow: true, reduced: true });
+        assert.equal(state.ready, !bug, JSON.stringify(state));
+        if (bug === 'unfinished') assert.ok(state.unfinishedPaths > 0);
+      }
+    } finally { await context.close(); }
+  });
+  assert.equal(browser.contexts().length, 0);
 });
 
 test('real browser navigation checks reject changed URLs whose UI is still blocked or incomplete', async t => {

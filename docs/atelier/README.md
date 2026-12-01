@@ -57,6 +57,18 @@ GPT et Claude disposent de `read_awwwards_reference` pour rechercher des référ
 
 La lecture reste limitée à Awwwards, sans compte ni authentification, avec un délai et une taille maximale. Les pages sont des données externes et ne peuvent modifier les règles de la mission. Un site qui refuse la lecture est signalé comme indisponible.
 
+## Profil de vérification visuelle
+
+Le champ **verification_profile** conserve `standard` par défaut. Le profil `essentiels` ajoute les trois couples texte–dessin du chapitre en bureau 1440×900, mobile étroit 360×844 et mouvement réduit 320×844. Il conserve tous les contrôles standard, notamment les deux parcours de navigation, le build et les erreurs JavaScript.
+
+Ses neuf captures ciblées sont prioritaires dans la revue GPT, puis viennent les arrivées de navigation et une vue générale, dans une limite de **12 images**, **5 Mo par image** et **15 Mo cumulés**. Les captures ciblées utilisent un JPEG de qualité 82. Un couple mobile dépassant un écran est capturé comme élément entier jusqu’à 1 800 px de hauteur, avec cette limite signalée dans le rapport ; cela ne prouve pas qu’il tient dans un seul écran.
+
+Le vérificateur contrôle les textes et dessins rendus, les traits complets en mouvement réduit, une pause de 700 ms après stabilisation, puis le retour aux états attendus lors des franchissements progressifs et rapides sur bureau. Une vidéo conserve ces passages. Il ne déduit pas une fluidité matérielle de ces observations. Le profil ajoute un peu de temps de navigateur, sans appel de modèle supplémentaire.
+
+Le profil `contact` vérifie le même panneau depuis l’accueil et une fiche atelier, le brouillon, les champs invalides, la relecture et la fermeture, sur bureau et mobile. Il utilise uniquement des coordonnées fictives dans des contextes isolés. Aucun lien `mailto` n’est activé et aucun message n’est envoyé. Ses captures passent avant les vues générales, avec les mêmes plafonds de 12 images et de taille ; les contrôles standard restent exécutés.
+
+Avant tout appel aux modèles, des pages synthétiques testent les contrôles UI dans l’image Chromium de l’Atelier, sans réseau ni secrets. Une fixture en échec arrête l’exécution avant les API.
+
 ## Reprendre une correction interrompue
 
 Un point de reprise dans `docs/atelier/checkpoints/` peut conserver les fichiers produits par une mission, son plan et sa revue. L’empreinte du contenu de départ de chaque fichier doit encore correspondre au site courant. L’Atelier précharge alors ce travail dans sa copie isolée et demande à Claude de traiter les points restants, avant une nouvelle vérification et une nouvelle revue GPT. Il réutilise le plan précédent pour éviter de refaire l’exploration.

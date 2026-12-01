@@ -8,6 +8,7 @@ import { assertNoSecrets, candidatePatch, createFileTools, git, readText, readTo
 import { restoreCheckpoint } from './checkpoint.mts';
 
 export type Verification = {
+  profile?: VerificationProfile;
   passed: boolean;
   checks: Array<{ name: string; passed: boolean; detail: string }>;
   screenshots: Array<{ path: string; label: string }>;
@@ -16,8 +17,9 @@ export type Verification = {
 };
 export type Review = { verdict: 'approved' | 'changes_requested'; summary: string; issues: Array<{ severity: 'blocking' | 'major' | 'minor'; path: string; detail: string }> };
 type Mode = 'diagnostic' | 'audit' | 'modifier';
+export type VerificationProfile = 'standard' | 'essentiels' | 'contact';
 type Env = Record<string, string | undefined>;
-type Verify = (repo: string, output: string, routes: string[], image: string) => Promise<Verification>;
+type Verify = (repo: string, output: string, routes: string[], image: string, profile: VerificationProfile) => Promise<Verification>;
 type ActivityPhase = 'plan' | 'implementation' | 'review' | 'repair';
 
 const RULES = `Tu participes à l'atelier Maison Mestier. Tu travailles sur une copie de main.
@@ -50,6 +52,12 @@ export function parseRoutes(value: string | undefined): string[] {
     throw new Error('ATELIER_PATHS doit contenir de 1 à 3 chemins internes simples, par exemple ["/", "/ateliers/"].');
   }
   return [...new Set(routes)] as string[];
+}
+
+export function parseVerificationProfile(value: string | undefined): VerificationProfile {
+  if (value === undefined) return 'standard';
+  if (value !== 'standard' && value !== 'essentiels' && value !== 'contact') throw new Error('Profil de vérification invalide : standard, essentiels ou contact.');
+  return value;
 }
 
 export function parseReview(text: string, checksPassed: boolean): Review {
@@ -91,7 +99,8 @@ function verificationFile(folder: string): Verification {
   return value;
 }
 
-export const verifyDocker: Verify = async (repo, output, routes, image) => {
+export const verifyDocker: Verify = async (repo, output, routes, image, profile) => {
+  profile = parseVerificationProfile(profile);
   mkdirSync(output, { recursive: true });
   if (!/^[a-z0-9][a-z0-9._/:@-]+$/u.test(image)) throw new Error('Nom de l’image Docker invalide.');
   const name = `mestier-check-${process.pid}-${Date.now()}`;
@@ -101,7 +110,8 @@ export const verifyDocker: Verify = async (repo, output, routes, image) => {
     '--mount', `type=bind,source=${repo},target=/workspace`,
     '--mount', `type=bind,source=${join(repo, '.git')},target=/workspace/.git,readonly`,
     '--mount', `type=bind,source=${output},target=/results`,
-    '--env', `ATELIER_PATHS=${JSON.stringify(routes)}`, '--env', 'CI=true', '--env', 'NEXT_TELEMETRY_DISABLED=1', image];
+    '--env', `ATELIER_PATHS=${JSON.stringify(routes)}`, '--env', `ATELIER_VERIFY_PROFILE=${profile}`,
+    '--env', 'CI=true', '--env', 'NEXT_TELEMETRY_DISABLED=1', image];
   const result = spawnSync('docker', args, { encoding: 'utf8', timeout: 15 * 60_000, maxBuffer: 3_000_000,
     env: { PATH: process.env.PATH, HOME: process.env.HOME, DOCKER_HOST: process.env.DOCKER_HOST } });
   if (result.error) spawnSync('docker', ['rm', '-f', name], { timeout: 20_000, stdio: 'ignore' });
@@ -155,11 +165,16 @@ function activityTarget(input: unknown): Record<string, string | number> {
   return target;
 }
 
-function reviewImages(folder: string, report: Verification): { images: NonNullable<AgentRequest['images']>; selected: Verification['screenshots'] } {
+export function reviewImages(folder: string, report: Verification, profile: VerificationProfile = 'standard'): { images: NonNullable<AgentRequest['images']>; selected: Verification['screenshots'] } {
+  profile = parseVerificationProfile(profile);
   const images: NonNullable<AgentRequest['images']> = [];
   const selected: Verification['screenshots'] = [];
   let bytes = 0;
-  for (const shot of report.screenshots.slice(0, 7)) {
+  const prefix = `screenshots/${profile}-`;
+  const shots = profile !== 'standard' ? [...report.screenshots].sort((a, b) =>
+    Number(b.path.startsWith(prefix)) - Number(a.path.startsWith(prefix))) : report.screenshots.slice(0, 7);
+  for (const shot of shots) {
+    if (images.length >= (profile === 'standard' ? 7 : 12)) break;
     if (typeof shot.path !== 'string' || !/\.(?:png|jpe?g)$/iu.test(shot.path)) throw new Error('Chemin de capture invalide.');
     const file = safePath(folder, shot.path);
     const size = lstatSync(file).size;
@@ -224,6 +239,7 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
     if (!task || task.length > 6_000) throw new Error('Décris une mission de 1 à 6 000 caractères.');
     assertNoSecrets(task);
     const routes = parseRoutes(env.ATELIER_PATHS);
+    const profile = parseVerificationProfile(env.ATELIER_VERIFY_PROFILE);
     const repairs = integer(env.ATELIER_REPAIR_ROUNDS, 1, 0, 1, 'Le nombre de corrections');
     ledger = new TokenLedger({ maxTokens: integer(env.ATELIER_MAX_TOKENS, 120_000, 20_000, 500_000, 'Le budget de tokens'), maxRequests: 24 });
     const openai = env.OPENAI_MODEL || 'gpt-6.2-sol';
@@ -274,12 +290,12 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
       lastFolder = join(output, `validation-${round}`);
       mkdirSync(lastFolder, { recursive: true });
       log(`Vérification du site dans le cloud (passage ${round + 1}).`);
-      report = await verify(repo, lastFolder, routes, env.ATELIER_IMAGE || 'mestier-checks:local');
+      report = await verify(repo, lastFolder, routes, env.ATELIER_IMAGE || 'mestier-checks:local', profile);
       changedFiles = validateCandidateChanges(repo);
       if (candidatePatch(repo) !== patch) throw new Error('La vérification a modifié les sources. Cette proposition doit être examinée avant toute application.');
       if (mode === 'diagnostic') { verdict = report.passed ? 'diagnostic_passed' : 'diagnostic_failed'; success = report.passed; break; }
       log('GPT examine les changements, les contrôles et les captures.');
-      const visual = reviewImages(lastFolder, report);
+      const visual = reviewImages(lastFolder, report, profile);
       const checkLogs = report.passed ? '' : clean(diagnostics(lastFolder), env);
       const response = await call('review', { provider: 'openai', model: openai, effort: 'high', instructions: `${RULES}\nTu es le relecteur indépendant. Compare la mission au code, aux vrais résultats et aux images dans l’ordre indiqué. Un build réussi ne prouve pas la qualité visuelle. Ne demande des corrections que pour des problèmes concrets liés à la mission. Ne valide pas un contrôle en échec. Réponds EXCLUSIVEMENT par un objet JSON de cette forme : {"verdict":"approved" ou "changes_requested","summary":"constat en français","issues":[{"severity":"blocking" ou "major" ou "minor","path":"chemin ou page","detail":"problème précis et correction attendue"}]}.`, prompt: `Mission : ${task}\nMode : ${mode}\nPlan : ${plan}\nRéalisation/audit : ${implementation}\n\nDIFF COMPLET :\n${patch || '(aucune modification)'}\n\nCONTRÔLES :\n${JSON.stringify(report)}\n\nDIAGNOSTICS :\n${checkLogs}\n\nSeules les captures de cette liste sont jointes, dans cet ordre : ${JSON.stringify(visual.selected)}. Les autres captures du rapport ne sont pas jointes. Pour un audit, évalue l’état actuel.`, tools: [], onTool: async () => { throw new Error('Aucun outil dans cette étape.'); }, images: visual.images, maxTurns: 1, maxOutputTokens: 8_000 });
       review = parseReview(response, report.passed);

@@ -7,7 +7,7 @@ RUN node -e "if (Number(process.versions.node.split('.')[0]) < 22) process.exit(
     && npm install --ignore-scripts --no-audit --no-fund --save-exact playwright@1.64.1 \
     && chmod -R a+rX /opt/atelier
 
-COPY verify.mjs /opt/atelier/verify.mjs
+COPY verify.mjs verify.test.mjs verify-contact.mjs verify-contact.test.mjs /opt/atelier/
 
 ENV CI=true \
     NEXT_TELEMETRY_DISABLED=1 \

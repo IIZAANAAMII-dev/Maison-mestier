@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { extname, join, relative, resolve, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { inspectContactJourneys } from './verify-contact.mjs';
 
 const MAX_LOG = 200_000;
 const MAX_SCREENSHOTS = 8;
@@ -35,6 +36,11 @@ export function parsePaths(value = '["/"]') {
     }
   }
   return [...new Set(paths)];
+}
+
+export function parseVerificationProfile(value = 'standard') {
+  if (value !== 'standard' && value !== 'essentiels' && value !== 'contact') throw new Error('Profil de vérification invalide : standard, essentiels ou contact.');
+  return value;
 }
 
 function isInside(root, file) {
@@ -154,18 +160,202 @@ async function runCheck(script, workdir, resultDir, timeoutMs) {
   return { name: `npm run ${script}`, ...result };
 }
 
-async function takeScreenshot(page, resultDir, report, filename, label) {
-  if (report.screenshots.length >= MAX_SCREENSHOTS) return;
-  const path = `screenshots/${filename}.png`;
+async function takeScreenshot(page, resultDir, report, filename, label, { type = 'png', locator } = {}) {
+  if (report.screenshots.length >= (report.profile && report.profile !== 'standard' ? 12 : MAX_SCREENSHOTS)) return;
+  const path = `screenshots/${filename}.${type === 'jpeg' ? 'jpg' : 'png'}`;
   try {
     // Software WebGL and recording share the runner's CPU. Allow a bounded
     // capture deadline without freezing animations or changing the viewport.
-    await page.screenshot({ path: join(resultDir, path), fullPage: false, timeout: 45_000 });
+    const options = { path: join(resultDir, path), type, timeout: 45_000, ...(type === 'jpeg' ? { quality: 82 } : {}) };
+    if (locator) await locator.screenshot(options);
+    else await page.screenshot({ ...options, fullPage: false });
     report.screenshots.push({ path, label });
   } catch (error) {
     // A failed capture is still a failed check, but must not prevent the
     // independent title, resource, JavaScript and menu checks from running.
     report.checks.push({ name: `${label} : capture`, passed: false, detail: errorSummary(error) });
+  }
+}
+
+// Read the rendered chapter, never its GSAP instances or custom events. CSS progress
+// and geometry are observations only: the journey below changes the real scroll.
+export function essentielsDom({ index, flow = false, reduced = false, wait = false }) {
+  const section = document.querySelector('#essentiels');
+  const items = [...(section?.querySelectorAll('.ne-item') ?? [])];
+  const item = items[index], copy = item?.querySelector('.ne-copy');
+  const drawing = item?.querySelector('.ne-fig svg.dessin');
+  const box = el => {
+    const r = el?.getBoundingClientRect();
+    return r ? [r.x, r.y, r.width, r.height] : [];
+  };
+  const visible = el => {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || r.left < -2 || r.right > innerWidth + 2) return false;
+    if (!flow && (r.top < -2 || r.bottom > innerHeight + 2)) return false;
+    for (let n = el; n instanceof Element; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (n.hidden || s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) < 0.95) return false;
+    }
+    return true;
+  };
+  const readable = el => visible(el) && [...el.querySelectorAll('.mm-wi')].every(word => {
+    const a = word.getBoundingClientRect(), b = word.closest('.mm-w')?.getBoundingClientRect();
+    return !b || (a.top >= b.top - 2 && a.bottom <= b.bottom + 2);
+  });
+  const title = item?.querySelector('.ne-statement'), plain = item?.querySelector('.ne-plain');
+  const paths = [...(drawing?.querySelectorAll('path[data-o]') ?? [])].filter(path => {
+    for (let n = path; n && n !== drawing; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.display === 'none' || s.visibility === 'hidden') return false;
+    }
+    return true;
+  });
+  const unfinished = paths.filter(path => {
+    const s = getComputedStyle(path);
+    return Number(s.opacity) < 0.99 || (s.strokeDasharray !== 'none' && Math.abs(parseFloat(s.strokeDashoffset) || 0) > 0.1);
+  }).length;
+  const itemBox = item?.getBoundingClientRect();
+  const fullItem = Boolean(flow && itemBox && itemBox.height > innerHeight - 48);
+  const framed = Boolean(itemBox && (!flow || (fullItem ? itemBox.top >= -2 && itemBox.top <= 48 : itemBox.top >= -2 && itemBox.bottom <= innerHeight + 2)));
+  const transform = el => el ? [...new DOMMatrixReadOnly(getComputedStyle(el, '::after').transform).toFloat64Array()] : [];
+  const state = {
+    index: index + 1, mode: flow ? (reduced ? 'réduit' : 'flux') : 'scène',
+    phase: section?.getAttribute('data-ne-phase') ?? null,
+    title: (title?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 160),
+    copyVisible: readable(title) && readable(plain), drawingVisible: visible(drawing),
+    visibleCopies: items.filter(li => readable(li.querySelector('.ne-copy'))).length,
+    drawingPaths: paths.length, unfinishedPaths: unfinished, fullItem,
+    itemHeight: Math.ceil(itemBox?.height ?? 0), framed,
+    overflow: Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth ?? 0) - innerWidth,
+    motion: { scroll: scrollY, progress: parseFloat(section?.style.getPropertyValue('--ne-p')) || 0,
+      geometry: [...box(copy), ...box(drawing)], sheen: transform(section?.querySelector('.ne-laque')),
+      halo: Number(getComputedStyle(section?.querySelector('.ne-fil-halo') ?? document.body).opacity) },
+  };
+  state.ready = items.length === 3 && state.copyVisible && state.drawingVisible && paths.length > 0
+    && framed && state.itemHeight <= 1800 && state.overflow <= 2
+    && (flow || state.visibleCopies === 1) && (!reduced || unfinished === 0);
+  return wait ? state.ready : state;
+}
+
+export function essentielsStable(a, b) {
+  const close = (x, y, tolerance) => Array.isArray(x) && Array.isArray(y) && x.length === y.length
+    && x.every((n, i) => Number.isFinite(n) && Math.abs(n - y[i]) <= tolerance);
+  return Boolean(a?.ready && b?.ready && a.index === b.index
+    && Math.abs(a.motion.scroll - b.motion.scroll) <= 0.5 && Math.abs(a.motion.progress - b.motion.progress) <= 0.0001
+    && close(a.motion.geometry, b.motion.geometry, 0.5) && close(a.motion.sheen, b.motion.sheen, 0.01)
+    && Math.abs(a.motion.halo - b.motion.halo) <= 0.01);
+}
+
+const ESSENTIELS_STOPS = [0.24, 0.47, 0.65]; // Completed drawings, before the next scroll threshold.
+
+async function moveEssentiels(page, index, flow, steps = 8, progress) {
+  const target = await page.evaluate(({ index, flow, progress }) => {
+    const section = document.querySelector('#essentiels');
+    const track = section?.querySelector('.ne-track'), item = section?.querySelectorAll('.ne-item')[index];
+    if (!track || !item) throw new Error('Les trois Essentiels ne sont pas présents.');
+    const r = (flow ? item : track).getBoundingClientRect();
+    return Math.max(0, scrollY + r.top + (flow ? -Math.max(24, (innerHeight - r.height) / 2) : (r.height - innerHeight) * progress));
+  }, { index, flow, progress: progress ?? ESSENTIELS_STOPS[index] });
+  const start = await page.evaluate(() => scrollY);
+  for (let i = 1; i <= steps; i++) {
+    await page.evaluate(y => window.scrollTo({ top: y, behavior: 'instant' }), start + (target - start) * i / steps);
+    await page.waitForTimeout(90);
+  }
+}
+
+export async function inspectEssentiels(page, { variant, capture = async () => {} } = {}) {
+  if (!['desktop', 'mobile', 'mobile-reduit'].includes(variant)) throw new Error('Variante Essentiels invalide.');
+  const flow = variant !== 'desktop', reduced = variant === 'mobile-reduit';
+  const checks = [], notes = [];
+  const settle = async index => {
+    const args = { index, flow, reduced };
+    await page.waitForFunction(essentielsDom, { ...args, wait: true }, { timeout: 4000, polling: 100 });
+    const deadline = Date.now() + 4000;
+    let before = await page.evaluate(essentielsDom, args), stable = 0;
+    while (Date.now() < deadline) {
+      await page.waitForTimeout(250);
+      const after = await page.evaluate(essentielsDom, args);
+      stable = essentielsStable(before, after) ? stable + 1 : 0;
+      if (stable >= 2) return after;
+      before = after;
+    }
+    throw new Error('Le contenu ne se stabilise pas après le défilement.');
+  };
+  for (let index = 0; index < 3; index++) {
+    let snapshot;
+    const name = `Essentiels · ${variant} · état 0${index + 1}`;
+    try {
+      await moveEssentiels(page, index, flow);
+      snapshot = await settle(index);
+      // Settling above precedes this observation: deceleration is not mistaken for an autonomous loop.
+      await page.waitForTimeout(700);
+      const after = await page.evaluate(essentielsDom, { index, flow, reduced });
+      if (!essentielsStable(snapshot, after)) throw new Error('La composition change pendant une pause de 700 ms après stabilisation.');
+      checks.push({ name, passed: true, detail: `${snapshot.title} — texte et dessin présents, pause stable.${reduced ? ' Tous les traits visibles sont complets.' : ''}` });
+    } catch (error) {
+      snapshot = await page.evaluate(essentielsDom, { index, flow, reduced }).catch(() => null);
+      checks.push({ name, passed: false, detail: `${errorSummary(error)} État DOM : ${JSON.stringify(snapshot)}` });
+    }
+    if (snapshot?.fullItem) notes.push(`${name} : couple de ${snapshot.itemHeight} px ; capture de l’élément entier, sans agrandir le viewport. La présence simultanée dans un seul écran n’est pas établie.`);
+    await capture(index, snapshot);
+  }
+  if (!flow) {
+    for (const [label, indexes, steps] of [['retour progressif 03→02→01', [1, 0], 8], ['aller-retour rapide 01→03→01', [2, 0], 1]]) {
+      try {
+        for (const index of indexes) { await moveEssentiels(page, index, false, steps); await settle(index); }
+        checks.push({ name: `Essentiels · ${label}`, passed: true, detail: 'Le texte et le dessin attendus réapparaissent après chaque franchissement.' });
+      } catch (error) { checks.push({ name: `Essentiels · ${label}`, passed: false, detail: errorSummary(error) }); }
+    }
+    try {
+      await moveEssentiels(page, 2, false, 8, 1.06);
+      await page.waitForTimeout(750);
+      await moveEssentiels(page, 2, false, 8);
+      await settle(2);
+      checks.push({ name: 'Essentiels · sortie et retour', passed: true, detail: 'Le raccord est traversé dans les deux sens ; le couple 03 est de nouveau rendu. Ce contrôle ne mesure pas la fluidité du raccord.' });
+    } catch (error) { checks.push({ name: 'Essentiels · sortie et retour', passed: false, detail: errorSummary(error) }); }
+  }
+  return { checks, notes };
+}
+
+async function inspectEssentielsJourney(browser, origin, variant, resultDir, report) {
+  const mobile = variant !== 'desktop', reduced = variant === 'mobile-reduit';
+  const viewport = mobile ? { width: reduced ? 320 : 360, height: 844 } : { width: 1440, height: 900 };
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile,
+    locale: 'fr-FR', reducedMotion: reduced ? 'reduce' : 'no-preference', serviceWorkers: 'block',
+    ...(!mobile ? { recordVideo: { dir: join(resultDir, 'videos'), size: { width: 720, height: 450 } } } : {}) });
+  const errors = [];
+  let page;
+  try {
+    await context.route('**/*', async route => {
+      const request = route.request(), url = new URL(request.url());
+      if ((url.origin !== origin && !['data:', 'blob:'].includes(url.protocol)) || !['GET', 'HEAD'].includes(request.method())) {
+        await route.abort('blockedbyclient'); return;
+      }
+      await route.continue();
+    });
+    page = await context.newPage();
+    page.on('pageerror', error => { if (errors.length < 12) errors.push(error.message.slice(0, 500)); });
+    const response = await page.goto(`${origin}/`, { waitUntil: 'load', timeout: 30_000 });
+    if (response?.status() !== 200) throw new Error('Accueil indisponible pour le profil Essentiels.');
+    await page.waitForTimeout(reduced ? 600 : 1800);
+    const skip = page.locator('button.trait-skip');
+    if (await skip.isVisible().catch(() => false)) { await skip.click(); await page.waitForTimeout(1000); }
+    await page.evaluate(() => Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2000))]));
+    const result = await inspectEssentiels(page, { variant, capture: async (index, snapshot) => {
+      const fullItem = snapshot?.fullItem && snapshot.itemHeight <= 1800;
+      await takeScreenshot(page, resultDir, report, `essentiels-${variant}-0${index + 1}`,
+        `Essentiels · ${variant} ${viewport.width}×${viewport.height} · 0${index + 1} · ${snapshot?.title || 'état non confirmé'}${fullItem ? ' · élément entier' : ''}`,
+        { type: 'jpeg', ...(fullItem ? { locator: page.locator('#essentiels .ne-item').nth(index) } : {}) });
+    } });
+    report.checks.push(...result.checks); report.notes.push(...result.notes);
+  } catch (error) {
+    report.checks.push({ name: `Essentiels · ${variant} : préparation`, passed: false, detail: errorSummary(error) });
+  } finally {
+    if (errors.length) report.checks.push({ name: `Essentiels · ${variant} : JavaScript`, passed: false, detail: uniqueSummary(errors) });
+    const video = page?.video();
+    await context.close();
+    if (video) report.videos.push({ path: relative(resultDir, await video.path()), label: 'Essentiels · pauses, seuils et retour · bureau' });
   }
 }
 
@@ -250,6 +440,17 @@ function navigationDom({ kind, wait = false, requireHeader = true }) {
   let contentReady = false;
   if (kind === 'home') {
     const gallery = document.querySelector('section[data-section="ateliers"]');
+    if (!wait) {
+      const geometry = selector => {
+        const r = gallery?.querySelector(selector)?.getBoundingClientRect();
+        return r ? { top: Math.round(r.top), height: Math.round(r.height) } : null;
+      };
+      const style = gallery ? getComputedStyle(gallery) : null;
+      state.gallery = { mode: gallery?.getAttribute('data-gx') ?? null, ready: Boolean(gallery?.hasAttribute('data-gx-ready')),
+        entry: style?.getPropertyValue('--gx-entry').trim() ?? '', exit: style?.getPropertyValue('--gx-exit').trim() ?? '',
+        track: geometry('.gx-track'), stage: geometry('.gx-stage'),
+        roomsOn: gallery?.querySelectorAll('.gx-room[data-on]').length ?? 0, hitsOn: gallery?.querySelectorAll('.gx-hit[data-on]').length ?? 0 };
+    }
     const room = gallery?.querySelector('.gx-room[data-on]');
     if (gallery?.getAttribute('data-gx') === 'monde') {
       const title = document.getElementById(room?.getAttribute('aria-labelledby') ?? '');
@@ -466,14 +667,14 @@ async function inspectPage(browser, origin, route, device, resultDir, report, in
   }
 }
 
-export async function verify({ workdir = process.env.ATELIER_WORKSPACE || '/workspace', resultDir = process.env.ATELIER_RESULTS || '/results', paths } = {}) {
+export async function verify({ workdir = process.env.ATELIER_WORKSPACE || '/workspace', resultDir = process.env.ATELIER_RESULTS || '/results', paths, profile } = {}) {
   const report = {
     passed: false, checks: [], screenshots: [], videos: [],
     notes: [
       'Chromium automatisé : bureau 1440×900, mobile 390×844, puis mobile avec mouvement réduit.',
       'La vidéo de bureau est enregistrée en 720×450 pour limiter l’encodage ; le viewport et les captures restent en 1440×900.',
       'L’émulation mobile ne mesure pas les performances GPU d’un vrai iPhone ; aucune garantie de fluidité matérielle n’est déduite des captures.',
-      'Vérification hors réseau : formulaires non soumis, liens externes non consultés.',
+      'Vérification hors réseau : aucun message envoyé, liens externes non consultés ; des champs synthétiques sont utilisés uniquement avec le profil contact.',
     ],
   };
   await mkdir(resultDir, { recursive: true });
@@ -481,6 +682,7 @@ export async function verify({ workdir = process.env.ATELIER_WORKSPACE || '/work
   await mkdir(join(resultDir, 'videos'), { recursive: true });
   let server, browser;
   try {
+    report.profile = parseVerificationProfile(profile === undefined ? process.env.ATELIER_VERIFY_PROFILE : profile);
     const routes = parsePaths(paths === undefined ? process.env.ATELIER_PATHS : JSON.stringify(paths));
     const packageInfo = JSON.parse(await readFile(join(workdir, 'package.json'), 'utf8'));
     if (packageInfo.scripts?.typecheck !== 'next typegen && tsc --noEmit' || packageInfo.scripts?.build !== 'next build') {
@@ -503,7 +705,16 @@ export async function verify({ workdir = process.env.ATELIER_WORKSPACE || '/work
         args: ['--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
       });
       report.notes.push(`Versions de vérification : Node ${process.version}, Chromium ${browser.version()}.`);
-      report.notes.push('Deux navigations réelles en bureau 1920×855 : menu de l’accueil vers #ateliers, puis fiche Stands de salon vers /ateliers/. Délai global de 10 s par interaction, contextes indépendants. Les captures de ces arrivées sont prioritaires dans la limite existante de huit images.');
+      if (report.profile === 'essentiels') {
+        report.notes.push('Profil Essentiels : les trois couples texte–dessin en bureau 1440×900, mobile 360×844 et mouvement réduit 320×844 sont capturés en priorité. Neuf JPEG ciblés, puis les arrivées de navigation et les vues générales, dans une limite totale de douze images. Tous les contrôles standard restent exécutés.');
+        report.notes.push('Les pauses sont observées pendant 700 ms après convergence de la géométrie et des variables CSS rendues ; aucune comparaison de pixels ni mesure de fluidité matérielle. Les passages aller et retour sont enregistrés sur la vidéo de bureau.');
+        for (const variant of ['desktop', 'mobile', 'mobile-reduit']) await inspectEssentielsJourney(browser, origin, variant, resultDir, report);
+      }
+      if (report.profile === 'contact') {
+        report.notes.push('Profil contact : ouverture, brouillon, validation et relecture avec données synthétiques, sans activer de lien mailto. Captures contact prioritaires dans la limite de douze images ; tous les contrôles standard restent exécutés.');
+        await inspectContactJourneys(browser, origin, resultDir, report, takeScreenshot);
+      }
+      report.notes.push(`Deux navigations réelles en bureau 1920×855 : menu de l’accueil vers #ateliers, puis fiche Stands de salon vers /ateliers/. Délai global de 10 s par interaction, contextes indépendants. ${report.profile !== 'standard' ? 'Leurs captures suivent les vues du profil ciblé.' : 'Les captures de ces arrivées sont prioritaires dans la limite de huit images.'}`);
       for (const kind of ['home', 'breadcrumb']) await inspectNavigationJourney(browser, origin, kind, resultDir, report);
       const devices = [
         { name: 'desktop', viewport: { width: 1440, height: 900 }, mobile: false, reduced: false },

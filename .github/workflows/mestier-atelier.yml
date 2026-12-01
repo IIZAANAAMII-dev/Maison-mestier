@@ -41,6 +41,12 @@ on:
         type: string
         required: false
         default: '["/"]'
+      verification_profile:
+        description: Contrôles standard, avec parcours et captures ciblés facultatifs
+        type: choice
+        required: true
+        default: standard
+        options: [standard, essentiels, contact]
       preview:
         description: Créer aussi un aperçu Vercel avec le secret existant
         type: boolean
@@ -69,6 +75,7 @@ jobs:
       ATELIER_REPAIR_ROUNDS: ${{ inputs.repair_rounds || '1' }}
       ATELIER_CHECKPOINT: ${{ inputs.checkpoint || '' }}
       ATELIER_PATHS: ${{ inputs.paths || '["/"]' }}
+      ATELIER_VERIFY_PROFILE: ${{ inputs.verification_profile || 'standard' }}
       OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6.2-sol' }}
       ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL || 'claude-sonnet-5-5' }}
 
@@ -122,6 +129,16 @@ jobs:
           if (!tests.length) throw new Error('Les tests de l’Atelier sont absents.');
           execFileSync(process.execPath, ['--test', ...tests], { stdio: 'inherit' });
           NODE
+
+      - name: Tester les parcours UI synthétiques avec Chromium, sans API
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          docker run --rm --init --network none --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 512 --memory 2g --cpus 2 --read-only --shm-size 512m \
+            --tmpfs /tmp:rw,nosuid,size=512m --user "$(id -u):$(id -g)" \
+            --env ATELIER_PLAYWRIGHT_MODULE=/opt/atelier/node_modules/playwright/index.mjs \
+            "$ATELIER_IMAGE" node --test /opt/atelier/verify.test.mjs /opt/atelier/verify-contact.test.mjs
 
       - name: Exécuter l’Atelier
         id: atelier

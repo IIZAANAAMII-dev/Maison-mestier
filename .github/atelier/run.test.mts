@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { execute, parseReview, parseRoutes, type Verification } from './run.mts';
+import { execute, parseReview, parseRoutes, parseVerificationProfile, reviewImages, verifyDocker, type Verification } from './run.mts';
 import { prepareStaticPreview } from './deploy.mts';
 import type { AgentRequest } from './providers.mts';
 
@@ -21,6 +21,71 @@ function fixture(t: { after: (fn: () => void) => void }) {
   return { repo, output: join(folder, 'result'), folder };
 }
 const verification = (passed = true): Verification => ({ passed, checks: [{ name: 'Build', passed, detail: passed ? 'OK' : 'Erreur réelle' }], screenshots: [], videos: [], notes: [] });
+
+test('le profil reste une enum fermée et arrive au vérificateur avant toute exécution API', async t => {
+  assert.equal(parseVerificationProfile(undefined), 'standard');
+  for (const profile of ['standard', 'essentiels', 'contact'] as const) {
+    const f = fixture(t);
+    const result = await execute({ env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_VERIFY_PROFILE: profile },
+      agent: async () => assert.fail('Aucun appel modèle'),
+      verify: async (_repo, _output, _routes, _image, received) => { assert.equal(received, profile); return verification(); },
+    });
+    assert.equal(result.success, true);
+  }
+  for (const invalid of ['', 'Essentiels', 'essentiels\n', '--env=SECRET']) assert.throws(() => parseVerificationProfile(invalid), /Profil/);
+  const f = fixture(t);
+  const blocked = await execute({ env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_VERIFY_PROFILE: 'unexpected' },
+    agent: async () => assert.fail('Aucun appel modèle'), verify: async () => assert.fail('Aucune exécution de projet') });
+  assert.equal(blocked.verdict, 'blocked');
+});
+
+test('Docker reçoit le profil validé sans recevoir de secret fournisseur', async t => {
+  const f = fixture(t), bin = join(f.folder, 'bin');
+  mkdirSync(bin);
+  const executable = join(bin, 'docker');
+  writeFileSync(executable, `#!${process.execPath}\nconst fs = require('node:fs');
+const args = process.argv.slice(2), mount = args.find(a => a.startsWith('type=bind,source=') && a.endsWith(',target=/results'));
+const output = mount.slice('type=bind,source='.length, -',target=/results'.length);
+fs.writeFileSync(output + '/argv.json', JSON.stringify(args));
+fs.writeFileSync(output + '/verification.json', JSON.stringify(${JSON.stringify(verification())}));\n`);
+  chmodSync(executable, 0o755);
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${bin}:${oldPath}`;
+  t.after(() => { process.env.PATH = oldPath; });
+  assert.equal((await verifyDocker(f.repo, f.output, ['/'], 'mestier-checks:local', 'essentiels')).passed, true);
+  const args = JSON.parse(readFileSync(join(f.output, 'argv.json'), 'utf8')) as string[];
+  assert.ok(args.includes('ATELIER_VERIFY_PROFILE=essentiels'));
+  assert.ok(args.includes('none') && args.includes('--read-only'));
+  assert.equal(args.some(a => /OPENAI|ANTHROPIC|TOKEN|API_KEY/.test(a)), false);
+});
+
+test('la revue priorise les neuf Essentiels, plafonne à douze images et conserve les limites de taille', t => {
+  const f = fixture(t), shots = join(f.output, 'screenshots');
+  mkdirSync(shots, { recursive: true });
+  const report = verification();
+  for (const name of ['navigation-home', 'navigation-breadcrumb', 'generic', ...Array.from({ length: 9 }, (_, i) => `essentiels-${i}`), 'extra']) {
+    const path = `screenshots/${name}.jpg`;
+    writeFileSync(join(f.output, path), 'fixture image');
+    report.screenshots.push({ path, label: name });
+  }
+  const selected = reviewImages(f.output, report, 'essentiels');
+  assert.equal(selected.images.length, 12);
+  assert.deepEqual(selected.selected.slice(0, 9).map(s => s.label), Array.from({ length: 9 }, (_, i) => `essentiels-${i}`));
+  assert.deepEqual(selected.selected.slice(9).map(s => s.label), ['navigation-home', 'navigation-breadcrumb', 'generic']);
+  assert.equal(reviewImages(f.output, report).images.length, 7);
+  writeFileSync(join(shots, 'contact-desktop.jpg'), 'contact fixture');
+  report.screenshots.push({ path: 'screenshots/contact-desktop.jpg', label: 'contact' });
+  assert.equal(reviewImages(f.output, report, 'contact').selected[0].label, 'contact');
+  report.screenshots = [];
+  for (let i = 0; i < 5; i++) {
+    const path = `screenshots/big-${i}.jpg`;
+    writeFileSync(join(f.output, path), Buffer.alloc(i === 0 ? 5_000_001 : 4_000_000));
+    report.screenshots.push({ path, label: String(i) });
+  }
+  const bounded = reviewImages(f.output, report, 'essentiels');
+  assert.equal(bounded.images.length, 3);
+  assert.equal(bounded.images.reduce((sum, image) => sum + Buffer.from(image.data, 'base64').length, 0), 12_000_000);
+});
 
 function checkpointFixture(f: ReturnType<typeof fixture>) {
   const path = 'docs/atelier/checkpoints/navigation.json';
