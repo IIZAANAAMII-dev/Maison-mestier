@@ -79,6 +79,8 @@ Un point de reprise dans `docs/atelier/checkpoints/` peut conserver les fichiers
 
 Ce mécanisme n’applique rien sur `main` et ne transforme pas une proposition bloquée en proposition approuvée. Les règles de périmètre, les limites de taille et les conditions du workflow d’application restent les mêmes. Un point de reprise dont les sources ont changé est refusé avant toute écriture.
 
+Pour rejouer uniquement les contrôles d’une proposition conservée, choisis **diagnostic** et renseigne son chemin dans **checkpoint**. Le contrôleur vérifie les empreintes de départ, restaure exactement ces fichiers dans la copie isolée puis exécute les vérifications sans clé, appel aux modèles ni réparation. Il exige que le patch reste identique pendant les contrôles. Le résultat reste `diagnostic_passed` ou `diagnostic_failed` ; même réussi, ce diagnostic ne peut pas être appliqué par le workflow d’application. Une nouvelle mission `modifier`, avec vérifications et revue indépendante, reste nécessaire pour produire une proposition approuvée. Le mode `audit` refuse les checkpoints.
+
 ## Donner une mission
 
 Relance **Atelier cloud** et choisis le mode adapté :

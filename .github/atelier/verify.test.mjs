@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { request } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { EventEmitter } from 'node:events';
-import { createStaticServer, startNavigationTrace, inspectNavigation, inspectEssentiels, essentielsDom, essentielsStable, parsePaths, parseVerificationProfile, parseRange, resolveStaticFile, verify } from './verify.mjs';
+import { createStaticServer, startNavigationCpuProfile, startNavigationTrace, inspectNavigation, inspectEssentiels, essentielsDom, essentielsStable, parsePaths, parseVerificationProfile, parseRange, resolveStaticFile, verify } from './verify.mjs';
 
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'mestier-static-'));
@@ -126,6 +126,84 @@ test('navigation deadlines and kinds are validated before any browser interactio
   }
 });
 
+test('CPU profiling survives DOM loss and saves only bounded dominant local bundles beside the full profile', async t => {
+  const { root, exported } = await fixture(t);
+  const output = join(root, 'results'), chunks = join(exported, '_next', 'static', 'chunks');
+  await mkdir(output); await mkdir(chunks, { recursive: true });
+  await writeFile(join(chunks, 'app.js'), 'function sampleDrawing() {}');
+  await writeFile(join(chunks, 'oversized.js'), Buffer.alloc(5_000_001, 32));
+  await symlink(join(root, 'secret.txt'), join(chunks, 'escape.js'));
+  const frame = (id, name, url) => ({ id, callFrame: { functionName: name, scriptId: String(id), url, lineNumber: 2, columnNumber: 17 } });
+  let profile = { startTime: 0, endTime: 2_000_000, nodes: [
+    frame(1, 'sampleDrawing', 'http://fixture.test/_next/static/chunks/app.js?query=excluded'),
+    frame(2, 'compile', 'http://fixture.test/_next/static/chunks/oversized.js'),
+    frame(3, 'outside', 'http://fixture.test/_next/static/chunks/escape.js'),
+    frame(4, 'fourth', 'http://fixture.test/_next/static/chunks/fourth.js'),
+    frame(5, 'external', 'https://external.test/_next/static/chunks/external.js'),
+  ], samples: [5, 1, 2, 3, 4], timeDeltas: [1_000_000, 400_000, 300_000, 200_000, 100_000] };
+  const commands = [];
+  let detached = 0;
+  const page = new EventEmitter();
+  page.url = () => 'http://fixture.test/';
+  page.evaluate = () => { throw new Error('The renderer DOM is unavailable'); };
+  page.context = () => ({ newCDPSession: async () => ({
+    send: async (method, params) => { commands.push([method, params]); return method === 'Profiler.stop' ? { profile } : {}; },
+    detach: async () => { detached++; },
+  }) });
+  const cpu = await startNavigationCpuProfile(page, output, { exportRoot: exported });
+  const note = await cpu.stop();
+  assert.deepEqual(JSON.parse(await readFile(join(output, 'navigation-home.cpuprofile'), 'utf8')), profile);
+  assert.equal(await readFile(join(output, 'profil-sources', '_next', 'static', 'chunks', 'app.js'), 'utf8'), 'function sampleDrawing() {}');
+  for (const file of ['oversized', 'escape', 'fourth', 'external']) {
+    await assert.rejects(readFile(join(output, 'profil-sources', '_next', 'static', 'chunks', `${file}.js`)), { code: 'ENOENT' });
+  }
+  assert.match(note, /sampleDrawing .*app\.js:3:18\) 400 ms/);
+  assert.match(note, /1 bundle\(s\).*2 source\(s\)/);
+  assert.doesNotMatch(note, /query=excluded|external\.test/);
+  assert.equal(await cpu.stop(), note);
+  assert.deepEqual(commands.map(([method]) => method), ['Profiler.enable', 'Profiler.setSamplingInterval', 'Profiler.start', 'Profiler.stop']);
+  assert.deepEqual(commands[1][1], { interval: 2000 });
+  assert.equal(detached, 1);
+  assert.equal(page.listenerCount('crash'), 0);
+
+  const tooLarge = join(root, 'large-results'); await mkdir(tooLarge);
+  profile = { ...profile, nodes: [frame(1, 'x'.repeat(2_000_001), '')] };
+  const limited = await startNavigationCpuProfile(page, tooLarge);
+  assert.match(await limited.stop(), /indisponible.*supérieur à 2 Mo/);
+  await assert.rejects(readFile(join(tooLarge, 'navigation-home.cpuprofile')), { code: 'ENOENT' });
+});
+
+test('CPU profiling has a host watchdog, reports crash and timeout, and cancels late CDP setup or results', async t => {
+  const { root } = await fixture(t);
+  const output = join(root, 'results'); await mkdir(output);
+  let resolveStop, detached = 0, stops = 0;
+  const delayed = new Promise(resolve => { resolveStop = resolve; });
+  const page = new EventEmitter();
+  page.url = () => 'http://fixture.test/';
+  page.context = () => ({ newCDPSession: async () => ({
+    send: async method => { if (method === 'Profiler.stop') { stops++; return delayed; } return {}; },
+    detach: async () => { detached++; },
+  }) });
+  const cpu = await startNavigationCpuProfile(page, output, { commandTimeoutMs: 20, durationLimitMs: 20 });
+  page.emit('crash');
+  await new Promise(resolve => setTimeout(resolve, 70));
+  const note = await cpu.stop();
+  assert.match(note, /indisponible.*arrêt : délai hôte dépassé/);
+  assert.match(note, /collecte bornée.*crash du renderer/);
+  assert.equal(stops, 1); assert.equal(detached, 1); assert.equal(page.listenerCount('crash'), 0);
+  resolveStop({ profile: { nodes: [], samples: [], timeDeltas: [], startTime: 0, endTime: 1 } });
+  await new Promise(resolve => setImmediate(resolve));
+  await assert.rejects(readFile(join(output, 'navigation-home.cpuprofile')), { code: 'ENOENT' });
+
+  let attach, lateDetached = 0, lateCommands = 0;
+  page.context = () => ({ newCDPSession: () => new Promise(resolve => { attach = resolve; }) });
+  const pending = await startNavigationCpuProfile(page, output, { commandTimeoutMs: 20 });
+  assert.match(await pending.stop(), /démarrage CDP non confirmé/);
+  attach({ send: async () => { lateCommands++; }, detach: async () => { lateDetached++; } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(lateCommands, 0); assert.equal(lateDetached, 1); assert.equal(page.listenerCount('crash'), 0);
+});
+
 test('the bounded trace survives document loss, excludes fields and URL parameters, and releases its navigation listener', async () => {
   const page = new EventEmitter(), frame = { url: () => 'http://fixture.test/ateliers/?private=hidden' };
   let receive;
@@ -146,6 +224,7 @@ test('the bounded trace survives document loss, excludes fields and URL paramete
   Date.now = () => now() + 16_000;
   try {
     receive({ frame }, { event: 'dom', scrollY: 999 });
+    page.emit('crash');
     trace.mark('menu-failed');
   } finally { Date.now = now; }
   const snapshot = trace.snapshot();
@@ -155,9 +234,11 @@ test('the bounded trace survives document loss, excludes fields and URL paramete
   assert.equal(snapshot.lastState.scrollY, 79);
   assert.equal(snapshot.events.at(-1).event, 'menu-failed');
   assert.ok(snapshot.events.at(-1).ms >= 15_000);
+  assert.ok(snapshot.events.some(event => event.event === 'renderer-crash'));
   assert.doesNotMatch(JSON.stringify(snapshot), /private|foreign-frame/);
   trace.stop();
   assert.equal(page.listenerCount('framenavigated'), 0);
+  assert.equal(page.listenerCount('crash'), 0);
   trace.mark('too-late');
   assert.deepEqual(trace.snapshot(), snapshot);
 });

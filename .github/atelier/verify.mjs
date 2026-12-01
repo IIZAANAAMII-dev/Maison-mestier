@@ -6,7 +6,7 @@
 import { createReadStream } from 'node:fs';
 import { lstat, mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, join, relative, resolve, sep } from 'node:path';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inspectContactJourneys } from './verify-contact.mjs';
@@ -377,6 +377,114 @@ function errorSummary(error) {
   return message.length <= 1500 ? message : `${message.slice(0, 200)}\n[…]\n${message.slice(-1200)}`;
 }
 
+// CPU sampling is controlled from Node/CDP, never by evaluating the page. It is
+// diagnostic only: no note from this helper changes a navigation check's verdict.
+export async function startNavigationCpuProfile(page, resultDir, { exportRoot, commandTimeoutMs = 1500, durationLimitMs = 15_000 } = {}) {
+  const filename = 'navigation-home.cpuprofile', maxBytes = 2_000_000;
+  const origin = new URL(page.url()).origin;
+  let session, cancelled = false, watchdog, stopped, crashed = false, setupError = '';
+  const onCrash = () => { crashed = true; };
+  page.on('crash', onCrash);
+  const bounded = async (operation, phase) => {
+    let timer;
+    try {
+      return await Promise.race([
+        operation,
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${phase} : délai hôte dépassé`)), commandTimeoutMs); }),
+      ]);
+    } finally { clearTimeout(timer); }
+  };
+  const detach = async () => {
+    if (!session) return true;
+    try { await bounded(session.detach(), 'détachement'); return true; } catch { return false; }
+  };
+  const stop = (limited = false) => {
+    if (stopped) return stopped;
+    stopped = (async () => {
+      clearTimeout(watchdog);
+      let note = setupError;
+      try {
+        if (!setupError) {
+          const { profile } = await bounded(session.send('Profiler.stop'), 'arrêt');
+          if (!profile || !Array.isArray(profile.nodes) || !Array.isArray(profile.samples) || !Array.isArray(profile.timeDeltas)
+            || !profile.samples.length || profile.samples.length !== profile.timeDeltas.length
+            || !Number.isFinite(profile.endTime - profile.startTime) || profile.endTime < profile.startTime) {
+            throw new Error('profil absent ou incomplet');
+          }
+          const raw = JSON.stringify(profile);
+          if (Buffer.byteLength(raw) > maxBytes) throw new Error('profil supérieur à 2 Mo, non enregistré');
+          await writeFile(join(resultDir, filename), raw);
+          const totals = new Map();
+          profile.samples.forEach((id, index) => totals.set(id, (totals.get(id) || 0) + Math.max(0, profile.timeDeltas[index])));
+          const nodes = new Map(profile.nodes.map(node => [node.id, node]));
+          const top = [...totals].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, us]) => {
+            const frame = nodes.get(id)?.callFrame || {};
+            let source = '';
+            try { source = new URL(frame.url).pathname.slice(-100); } catch { /* native frames have no URL */ }
+            const name = String(frame.functionName || '(anonyme)').replace(/[\r\n\t]/g, ' ').slice(0, 80);
+            return `${name}${source ? ` (${source}:${(frame.lineNumber ?? -1) + 1}:${(frame.columnNumber ?? -1) + 1})` : ''} ${Math.round(us / 1000)} ms`;
+          });
+          note = `${filename} ; durée ${Math.round((profile.endTime - profile.startTime) / 1000)} ms ; ${profile.samples.length} échantillons ; intervalle 2 ms ; temps propre échantillonné : ${top.join(' ; ') || 'aucun échantillon'}`;
+          if (exportRoot) {
+            // The failed candidate's export is otherwise discarded. Keep only
+            // three dominant same-origin bundles; never fetch URLs from a profile.
+            const bundles = new Map();
+            for (const node of profile.nodes) {
+              try {
+                const url = new URL(node.callFrame?.url);
+                if (url.origin !== origin || !/^\/_next\/static\/[A-Za-z0-9._/-]{1,220}\.js$/.test(url.pathname)) continue;
+                bundles.set(url.pathname, (bundles.get(url.pathname) || 0) + (totals.get(node.id) || 0));
+              } catch { /* native frames and other sources are excluded */ }
+            }
+            let copied = 0, bytes = 0, skipped = 0;
+            for (const [path] of [...bundles].sort((a, b) => b[1] - a[1]).slice(0, 3)) {
+              try {
+                const file = await resolveStaticFile(exportRoot, path);
+                if (!file || file.size > 5_000_000 - bytes) { skipped++; continue; }
+                const data = await readFile(file.path);
+                if (data.length > 5_000_000 - bytes) { skipped++; continue; }
+                const target = join(resultDir, 'profil-sources', path);
+                await mkdir(dirname(target), { recursive: true });
+                await writeFile(target, data);
+                copied++; bytes += data.length;
+              } catch { skipped++; }
+            }
+            note += ` ; ${copied} bundle(s) local(aux), ${bytes} octets, dans profil-sources/ (mêmes chemins /_next/static/)${skipped ? ` ; ${skipped} source(s) absente(s), hors export ou au-delà du plafond de 5 Mo` : ''}`;
+          }
+        }
+      } catch (error) {
+        // Only our fixed diagnostic reasons are shown; protocol errors may carry URLs.
+        const known = ['arrêt : délai hôte dépassé', 'profil absent ou incomplet', 'profil supérieur à 2 Mo, non enregistré'];
+        note = `indisponible — ${known.includes(error.message) ? error.message : 'échec de récupération ou d’écriture du profil'}`;
+      } finally {
+        cancelled = true;
+        const detached = await detach();
+        page.off('crash', onCrash);
+        if (!detached) note += ' ; détachement CDP non confirmé, fermeture du contexte requise';
+      }
+      return `Profil CPU accueil : ${note}${limited ? ` ; collecte bornée à ${durationLimitMs / 1000} s côté hôte` : ''}${crashed ? ' ; crash du renderer observé par Playwright' : ''}. Diagnostic seul, critères de navigation inchangés.`;
+    })();
+    return stopped;
+  };
+  try {
+    await bounded((async () => {
+      session = await page.context().newCDPSession(page);
+      if (cancelled) { await detach(); return; }
+      for (const [method, params] of [['Profiler.enable', {}], ['Profiler.setSamplingInterval', { interval: 2000 }], ['Profiler.start', {}]]) {
+        if (cancelled) return;
+        await session.send(method, params);
+      }
+    })(), 'démarrage');
+    watchdog = setTimeout(() => { void stop(true); }, durationLimitMs);
+    watchdog.unref?.();
+  } catch {
+    cancelled = true;
+    setupError = 'indisponible — démarrage CDP non confirmé dans le délai hôte';
+    await stop();
+  }
+  return { stop: () => stop() };
+}
+
 const TRACE_EVENTS = ['mm:route-start', 'mm:curtain-cover', 'mm:menu-covered', 'mm:curtain-lift', 'mm:menu', 'mm:curtain-done', 'mm:ready'];
 let traceId = 0;
 
@@ -401,6 +509,7 @@ export async function startNavigationTrace(page) {
   const navigation = frame => {
     if (frame === page.mainFrame()) record('navigation', { url: locationPath(frame.url()) });
   };
+  const crash = () => record('renderer-crash', {}, true);
   await page.exposeBinding(name, ({ frame }, value) => {
     if (!active || Date.now() > until || frame !== page.mainFrame() || !value || !['document', 'dom', 'pageshow', 'pagehide', ...TRACE_EVENTS].includes(value.event)) return;
     const state = {};
@@ -448,6 +557,7 @@ export async function startNavigationTrace(page) {
   };
   const args = { name, until, eventNames: TRACE_EVENTS };
   page.on('framenavigated', navigation);
+  page.on('crash', crash);
   try {
     await page.addInitScript(observe, args);
     await page.evaluate(observe, args);
@@ -458,6 +568,7 @@ export async function startNavigationTrace(page) {
     stop: () => {
       active = false;
       page.off('framenavigated', navigation);
+      page.off('crash', crash);
       void page.evaluate(name => window.dispatchEvent(new Event(name + ':stop')), name).catch(() => {});
     },
   };
@@ -637,7 +748,7 @@ export async function inspectNavigation(page, kind, { label = 'Navigation', time
   }
 }
 
-async function inspectNavigationJourney(browser, origin, kind, resultDir, report) {
+async function inspectNavigationJourney(browser, origin, kind, resultDir, report, exportRoot) {
   // Independent contexts prevent a stuck menu/route from contaminating the next journey.
   // This wide desktop reproduces the reported viewport; normal 1440px/mobile checks remain.
   const context = await browser.newContext({ viewport: { width: 1920, height: 855 }, deviceScaleFactor: 1,
@@ -662,13 +773,17 @@ async function inspectNavigationJourney(browser, origin, kind, resultDir, report
     const skip = page.locator('button.trait-skip');
     if (await skip.isVisible().catch(() => false)) { await skip.click(); await page.waitForTimeout(1000); }
     const trace = await startNavigationTrace(page);
+    const cpu = kind === 'home' ? await startNavigationCpuProfile(page, resultDir, { exportRoot }) : null;
     let check;
     try {
       trace.mark('before-journey');
       check = await inspectNavigation(page, kind, { label });
       trace.mark(check.passed ? 'journey-passed' : 'journey-failed');
       check.trace = trace.snapshot();
-    } finally { trace.stop(); }
+    } finally {
+      trace.stop();
+      if (cpu) report.notes.push(await cpu.stop());
+    }
     report.checks.push(check);
     await takeScreenshot(page, resultDir, report, `navigation-${kind}`, `${label} · ${check.passed ? 'arrivée confirmée' : 'état après échec, voir diagnostic au délai'}`);
   } catch (error) {
@@ -828,7 +943,7 @@ export async function verify({ workdir = process.env.ATELIER_WORKSPACE || '/work
         await inspectContactJourneys(browser, origin, resultDir, report, takeScreenshot);
       }
       report.notes.push(`Deux navigations réelles en bureau 1920×855 : menu de l’accueil vers #ateliers, puis fiche Stands de salon vers /ateliers/. Délai global de 10 s par interaction, contextes indépendants. ${report.profile !== 'standard' ? 'Leurs captures suivent les vues du profil ciblé.' : 'Les captures de ces arrivées sont prioritaires dans la limite de huit images.'}`);
-      for (const kind of ['home', 'breadcrumb']) await inspectNavigationJourney(browser, origin, kind, resultDir, report);
+      for (const kind of ['home', 'breadcrumb']) await inspectNavigationJourney(browser, origin, kind, resultDir, report, exportRoot);
       const devices = [
         { name: 'desktop', viewport: { width: 1440, height: 900 }, mobile: false, reduced: false },
         { name: 'mobile', viewport: { width: 390, height: 844 }, mobile: true, reduced: false },

@@ -243,7 +243,7 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
     if (!['diagnostic', 'audit', 'modifier'].includes(rawMode)) throw new Error('Mode inconnu.');
     mode = rawMode as Mode;
     const checkpointPath = env.ATELIER_CHECKPOINT?.trim();
-    if (checkpointPath && mode !== 'modifier') throw new Error('La reprise par checkpoint est réservée au mode modifier.');
+    if (checkpointPath && mode === 'audit') throw new Error('La reprise par checkpoint est réservée aux modes diagnostic et modifier.');
     log(`Mode : ${mode}. Configuration des secrets : OpenAI ${env.ATELIER_OPENAI_CONFIGURED === 'true' || Boolean(env.OPENAI_API_KEY) ? 'présent' : 'à renseigner'}, Claude ${env.ATELIER_ANTHROPIC_CONFIGURED === 'true' || Boolean(env.ANTHROPIC_API_KEY) ? 'présent' : 'à renseigner'}.`);
     task = (env.ATELIER_TASK || (mode === 'diagnostic' ? 'Vérifier l’installation de l’atelier et le site actuel.' : '')).trim();
     if (!task || task.length > 6_000) throw new Error('Décris une mission de 1 à 6 000 caractères.');
@@ -262,11 +262,16 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
     // The trusted HEAD and clean worktree were checked above. Restoration changes only
     // this isolated candidate; its entire diff still needs fresh checks and independent model approval.
     const checkpoint = checkpointPath ? await restoreCheckpoint(repo, checkpointPath) : undefined;
+    // A diagnostic may replay exactly the restored proposal, but never edit it.
+    // Audits and diagnostics without a checkpoint must retain their clean base.
+    const readOnlyPatch = mode === 'diagnostic' && checkpoint ? candidatePatch(repo) : '';
     if (checkpoint) {
       plan = checkpoint.plan;
       changedFiles = checkpoint.changedFiles;
       changesInspected = true;
-      log(`Reprise ciblée de la mission ${checkpoint.sourceRunId} : ${changedFiles.length} fichier(s) restauré(s) dans la copie isolée ; plan GPT conservé.`);
+      log(mode === 'diagnostic'
+        ? `Diagnostic de la mission ${checkpoint.sourceRunId} : ${changedFiles.length} fichier(s) restauré(s) dans la copie isolée ; aucun appel API ni correction.`
+        : `Reprise ciblée de la mission ${checkpoint.sourceRunId} : ${changedFiles.length} fichier(s) restauré(s) dans la copie isolée ; plan GPT conservé.`);
     }
     const shared = context(repo);
     const call = async (phase: ActivityPhase, request: AgentRequest) => {
@@ -298,8 +303,8 @@ export async function execute(options: { env?: Env; agent?: typeof runAgent; ver
     for (let round = 0; round <= (mode === 'modifier' ? repairs : 0); round++) {
       changedFiles = validateCandidateChanges(repo);
       changesInspected = true;
-      if (mode !== 'modifier' && changedFiles.length) throw new Error('Un mode sans modification a produit un changement inattendu.');
       patch = candidatePatch(repo);
+      if (mode !== 'modifier' && patch !== readOnlyPatch) throw new Error('Un mode sans modification a produit un changement inattendu.');
       if (Buffer.byteLength(patch) > 150_000) throw new Error('Le diff est trop grand pour une revue fiable dans une seule mission.');
       lastFolder = join(output, `validation-${round}`);
       mkdirSync(lastFolder, { recursive: true });

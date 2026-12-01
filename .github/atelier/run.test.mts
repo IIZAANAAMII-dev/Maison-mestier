@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { execute, parseReview, parseRoutes, parseVerificationProfile, parseImplementer, reviewImages, verifyDocker, type Verification } from './run.mts';
 import { prepareStaticPreview } from './deploy.mts';
@@ -92,14 +92,15 @@ function checkpointFixture(f: ReturnType<typeof fixture>) {
   const plan = 'Plan existant : conserver le titre et terminer le texte.';
   const review = 'Remplacer À finir par Vérifié, puis refaire les contrôles.';
   const before = readFileSync(join(f.repo, 'app/page.tsx'), 'utf8');
+  const content = 'export default function Page() { return <><h1>Mestier</h1><p>À finir</p></>; }\n';
   mkdirSync(join(f.repo, 'docs/atelier/checkpoints'), { recursive: true });
   writeFileSync(join(f.repo, path), JSON.stringify({ version: 1, sourceRunId: '46639216317', plan, review,
-    files: [{ path: 'app/page.tsx', beforeSha256: createHash('sha256').update(before).digest('hex'), content: 'export default function Page() { return <><h1>Mestier</h1><p>À finir</p></>; }\n' }],
+    files: [{ path: 'app/page.tsx', beforeSha256: createHash('sha256').update(before).digest('hex'), content }],
   }));
   execFileSync('git', ['add', '.'], { cwd: f.repo });
   execFileSync('git', ['-c', 'user.name=Tests', '-c', 'user.email=tests@example.invalid', 'commit', '-m', 'checkpoint fixture'], { cwd: f.repo, stdio: 'ignore' });
   const baseSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: f.repo, encoding: 'utf8' }).trim();
-  return { path, plan, review, baseSha, before };
+  return { path, plan, review, baseSha, before, content };
 }
 
 test('le rédacteur est une enum fermée, refusée avant création de résultats, restauration ou API', async t => {
@@ -161,17 +162,100 @@ for (const implementer of [undefined, 'gpt'] as const) test(`la reprise conserve
   assert.match(patch, /\+export.*Mestier.*Vérifié/);
 });
 
-for (const mode of ['diagnostic', 'audit']) test(`la reprise est refusée en mode ${mode} avant restauration ou API`, async t => {
+test('la reprise est refusée en mode audit avant restauration ou API', async t => {
   const f = fixture(t);
   const checkpoint = checkpointFixture(f);
   const result = await execute({
-    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: mode, ATELIER_CHECKPOINT: checkpoint.path, ATELIER_TASK: 'Examiner le titre', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude' },
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'audit', ATELIER_CHECKPOINT: checkpoint.path, ATELIER_TASK: 'Examiner le titre', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude' },
     agent: async () => { assert.fail('Aucun appel modèle attendu'); },
     verify: async () => { assert.fail('Aucune vérification attendue'); },
   });
   assert.equal(result.verdict, 'blocked');
   assert.equal(readFileSync(join(f.repo, 'app/page.tsx'), 'utf8'), checkpoint.before);
-  assert.match(readFileSync(join(f.output, 'report.md'), 'utf8'), /réservée au mode modifier/);
+  assert.match(readFileSync(join(f.output, 'report.md'), 'utf8'), /réservée aux modes diagnostic et modifier/);
+});
+
+for (const passed of [true, false]) test(`le diagnostic rejoue exactement le checkpoint sans clé, API ou réparation (${passed ? 'réussi' : 'échoué'})`, async t => {
+  const f = fixture(t), checkpoint = checkpointFixture(f);
+  let verifications = 0;
+  const result = await execute({
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'diagnostic', ATELIER_CHECKPOINT: checkpoint.path, ATELIER_REPAIR_ROUNDS: '1' },
+    agent: async () => assert.fail('Aucun appel modèle, même pour un diagnostic échoué'),
+    verify: async repo => {
+      verifications++;
+      assert.equal(readFileSync(join(repo, 'app/page.tsx'), 'utf8'), checkpoint.content);
+      return verification(passed);
+    },
+  });
+  const verdict = passed ? 'diagnostic_passed' : 'diagnostic_failed';
+  assert.deepEqual(result, { success: passed, verdict });
+  assert.equal(verifications, 1);
+  const usage = JSON.parse(readFileSync(join(f.output, 'usage.json'), 'utf8'));
+  assert.equal(usage.requests, 0);
+  assert.equal(usage.actualTokens, 0);
+  assert.equal(readFileSync(join(f.output, 'activity.jsonl'), 'utf8'), '');
+  assert.equal(readFileSync(join(f.repo, 'app/page.tsx'), 'utf8'), checkpoint.content);
+  assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: f.repo, encoding: 'utf8' }).trim(), checkpoint.baseSha);
+  const candidate = JSON.parse(readFileSync(join(f.output, 'candidate.json'), 'utf8'));
+  assert.equal(candidate.mode, 'diagnostic');
+  assert.equal(candidate.verdict, verdict);
+  assert.equal(candidate.checksPassed, passed);
+  assert.equal(candidate.baseSha, checkpoint.baseSha);
+  assert.deepEqual(candidate.changedFiles, ['app/page.tsx']);
+  const patch = readFileSync(join(f.output, 'candidate.patch'));
+  assert.equal(candidate.patchSha256, createHash('sha256').update(patch).digest('hex'));
+  assert.match(patch.toString('utf8'), /\+export.*Mestier.*À finir/);
+
+  if (passed) {
+    // Exercise the unchanged application gate against a clean fixture repository.
+    execFileSync('git', ['reset', '--hard', 'HEAD'], { cwd: f.repo, stdio: 'ignore' });
+    for (const claimedVerdict of ['diagnostic_passed', 'approved']) {
+      writeFileSync(join(f.output, 'candidate.json'), JSON.stringify({ ...candidate, verdict: claimedVerdict }));
+      const applied = spawnSync(process.execPath, [join(import.meta.dirname, 'apply.mts')], {
+        cwd: f.repo, encoding: 'utf8',
+        env: { PATH: process.env.PATH, GITHUB_ACTIONS: 'false', ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output },
+      });
+      assert.equal(applied.status, 1);
+      assert.match(applied.stderr, /Seule une modification approuvée/);
+      assert.equal(readFileSync(join(f.repo, 'app/page.tsx'), 'utf8'), checkpoint.before);
+      assert.equal(execFileSync('git', ['status', '--porcelain'], { cwd: f.repo, encoding: 'utf8' }), '');
+    }
+  }
+});
+
+test('le diagnostic refuse une modification du checkpoint pendant la vérification', async t => {
+  const f = fixture(t), checkpoint = checkpointFixture(f);
+  const result = await execute({
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'diagnostic', ATELIER_CHECKPOINT: checkpoint.path },
+    agent: async () => assert.fail('Aucun appel modèle'),
+    verify: async repo => {
+      assert.equal(readFileSync(join(repo, 'app/page.tsx'), 'utf8'), checkpoint.content);
+      writeFileSync(join(repo, 'app/page.tsx'), checkpoint.content + '// changement pendant la vérification\n');
+      return verification();
+    },
+  });
+  assert.deepEqual(result, { success: false, verdict: 'blocked' });
+  assert.match(readFileSync(join(f.output, 'report.md'), 'utf8'), /La vérification a modifié les sources/);
+  const candidate = JSON.parse(readFileSync(join(f.output, 'candidate.json'), 'utf8'));
+  assert.equal(candidate.mode, 'diagnostic');
+  assert.equal(candidate.checksPassed, false);
+  assert.equal(JSON.parse(readFileSync(join(f.output, 'usage.json'), 'utf8')).requests, 0);
+});
+
+test('le diagnostic refuse un checkpoint dont la base diffère avant écriture ou vérification', async t => {
+  const f = fixture(t), checkpoint = checkpointFixture(f);
+  const saved = JSON.parse(readFileSync(join(f.repo, checkpoint.path), 'utf8'));
+  saved.files[0].beforeSha256 = '0'.repeat(64);
+  writeFileSync(join(f.repo, checkpoint.path), JSON.stringify(saved));
+  execFileSync('git', ['add', checkpoint.path], { cwd: f.repo });
+  execFileSync('git', ['-c', 'user.name=Tests', '-c', 'user.email=tests@example.invalid', 'commit', '-m', 'mismatched checkpoint fixture'], { cwd: f.repo, stdio: 'ignore' });
+  const result = await execute({
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'diagnostic', ATELIER_CHECKPOINT: checkpoint.path },
+    agent: async () => assert.fail('Aucun appel modèle'), verify: async () => assert.fail('Aucune vérification attendue'),
+  });
+  assert.equal(result.verdict, 'blocked');
+  assert.equal(readFileSync(join(f.repo, 'app/page.tsx'), 'utf8'), checkpoint.before);
+  assert.match(readFileSync(join(f.output, 'report.md'), 'utf8'), /contenu de base ne correspond pas/);
 });
 
 for (const failure of ['refused', 'interrupted']) test(`une reprise ne contourne pas une nouvelle revue ${failure}`, async t => {

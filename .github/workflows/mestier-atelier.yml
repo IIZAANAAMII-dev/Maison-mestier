@@ -32,7 +32,7 @@ on:
         default: '1'
         options: ['0', '1']
       checkpoint:
-        description: Point de reprise facultatif dans docs/atelier/checkpoints, uniquement en mode modifier
+        description: Point de reprise facultatif dans docs/atelier/checkpoints, modes diagnostic ou modifier
         type: string
         required: false
         default: ''
