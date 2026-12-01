@@ -487,11 +487,67 @@ export default function Galerie() {
     }
 
     /* ── Settle; the jump's arrival (« Aller aux ateliers », the menu, #ateliers) glides through the entry ───── */
-    let idleT = 0, touching = false, dragging = false, jumpAt = 0;
-    function settle() {
+    let idleT = 0, touching = false, dragging = false, jumpAt = 0, jumpFrom = "", jumpOk = false, jumpWatch = 0, navT = 0;
+    // The document this gallery belongs to: exact pathname (trailing slash kept) and query, fixed at mount.
+    const docPath = location.pathname, docSearch = location.search;
+    const cancelJump = () => { jumpAt = 0; jumpOk = false; window.clearInterval(jumpWatch); jumpWatch = 0; window.clearTimeout(navT); navT = 0; };
+    /** The location confirms exactly the expected document (exact pathname, query) and #ateliers. */
+    const jumpArrived = () => location.pathname === docPath && location.search === docSearch && location.hash === "#ateliers";
+    /**
+     * Void when: 5 s elapsed; another document or query; once the arrival was confirmed, any exit from #ateliers; before it,
+     * a fragment other than the one we left / #ateliers (a managed navigation fires no hashchange).
+     */
+    const jumpVoid = () => performance.now() - jumpAt >= 5000 || location.pathname !== docPath || location.search !== docSearch
+      || (jumpOk ? location.hash !== "#ateliers" : location.hash !== jumpFrom && location.hash !== "#ateliers");
+    /** Pending → confirmed, once, when the location is exactly the expected document on #ateliers. */
+    const jumpConfirm = () => { if (!jumpOk && jumpArrived()) { jumpOk = true; return true; } return false; };
+    /**
+     * The intent on #ateliers of THIS document. A click only makes it pending (`from` = the fragment we leave); it is
+     * consumable once the location confirms the arrival. Until consumed (or 5 s), the URL stays watched, so a navigation
+     * made with pushState, which fires no event, is confirmed or voided, including a departure after confirmation.
+     */
+    const armJump = (from: string) => {
+      cancelJump();
+      if (location.pathname !== docPath || location.search !== docSearch) return; // not this document: nothing to arm
+      jumpAt = performance.now(); jumpFrom = from;
+      if (jumpConfirm()) navSoon();
+      jumpWatch = window.setInterval(() => {
+        if (!jumpAt || jumpVoid()) { cancelJump(); return; }
+        if (jumpConfirm()) navSoon();
+      }, 100);
+    };
+    /**
+     * Navigation callback, apart from the natural scroll's idle timer: it is bound to the intent that scheduled it, and it
+     * only runs the jump. Absent, replaced, cancelled or unconfirmed at that moment, it does nothing — never an ordinary glide.
+     */
+    const navSoon = () => {
+      window.clearTimeout(navT);
+      const id = jumpAt;
+      if (!id) return;
+      navT = window.setTimeout(() => {
+        navT = 0;
+        if (dead || !id || jumpAt !== id || !jumpLive()) return;
+        moving = false; settle(true); placeHit();
+      }, 150);
+    };
+    const jumpLive = () => {
+      if (!jumpAt) return false;
+      if (jumpVoid()) { cancelJump(); return false; }
+      jumpConfirm();
+      return jumpOk;
+    };
+    function settle(fromNav = false) {
       if (mode !== "monde" || dragging || touching || glideTw) return;
       const st = state();
-      if (jumpAt && performance.now() - jumpAt < 5000 && st.e < 0.05 && Math.abs(window.scrollY - trackTop) < H * 0.2) { jumpAt = 0; glideTo(yOf(0), 1.6); return; }
+      const live = jumpLive();
+      if (fromNav && !live) return; // a navigation callback never reaches the ordinary branches
+      if (live) {
+        // Consumed once, before the glide, so an ordinary scroll never re-arms it. Anywhere in the entry (e < 1) it glides to
+        // the first card: the map, the title and the CTA are all in place without another gesture.
+        if (st.e >= 1 || st.x > 0) cancelJump();
+        else if (window.scrollY >= trackTop - H * 0.2) { cancelJump(); glideTo(yOf(0), st.e < 0.05 ? 1.6 : 0.8); return; }
+      }
+      if (fromNav) return; // the jump had nothing to do here (already past the entry): no ordinary glide from a navigation
       if (st.e >= 0.55 && st.e < 1) { glideTo(yOf(0), 0.6); return; }
       if (st.x > 0 && st.x < 0.12) { glideTo(yOf(N - 1), 0.55); return; }
       if (st.e >= 1 && st.x <= 0) {
@@ -500,9 +556,29 @@ export default function Galerie() {
       }
     }
     on(document, "click", e => {
-      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (a && /#ateliers$/.test(a.getAttribute("href") || "")) jumpAt = performance.now();
+      const ev = e as MouseEvent;
+      const a = (ev.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      // Only a plain navigation counts: modified or non-primary clicks, other targets (new tab) and downloads change nothing here.
+      if (!a || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      if ((a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      let u: URL;
+      try { u = new URL(a.href, location.href); } catch { return; }
+      const here = u.origin === location.origin && u.pathname === location.pathname && u.search === location.search;
+      if (here && u.hash === "#ateliers") armJump(location.hash); // pending until the location confirms the arrival
+      else cancelJump(); // the destination is elsewhere: the pending intent is void
     }, { capture: true });
+    // A direct arrival, back/forward or a typed fragment on this document; any other fragment cancels the intent.
+    const onFragment = () => { if (location.hash === "#ateliers") armJump("#ateliers"); else cancelJump(); };
+    // hashchange carries its own destination: an event whose destination is no longer the current URL is stale (a managed
+    // navigation moved on since) and must neither arm nor re-arm anything; the URL watcher decides for the current one.
+    on(window, "hashchange", e => {
+      let d: URL;
+      try { d = new URL((e as HashChangeEvent).newURL); } catch { return; }
+      if (d.href !== location.href) return;
+      onFragment();
+    });
+    on(window, "popstate", onFragment);
+    if (location.hash === "#ateliers") armJump("#ateliers");
     function idleSoon() {
       window.clearTimeout(idleT);
       idleT = window.setTimeout(() => { moving = false; settle(); placeHit(); }, 150);
@@ -673,7 +749,7 @@ export default function Galerie() {
     const scrollST = ScrollTrigger.create({
       trigger: track, start: "top bottom", end: "bottom top", invalidateOnRefresh: true,
       onUpdate: onScrollFrame,
-      onRefresh: () => { measure(); frame(); veil(); placeBead(); },
+      onRefresh: () => { measure(); frame(); veil(); placeBead(); if (jumpAt) navSoon(); },
     });
     const range = ScrollTrigger.create({
       trigger: track, start: "top top+=2", end: "bottom top",
@@ -705,6 +781,7 @@ export default function Galerie() {
     return () => {
       dead = true;
       window.clearTimeout(idleT);
+      cancelJump();
       glideTw?.kill();
       cleanups.forEach(fn => fn());
       teardownWorld();

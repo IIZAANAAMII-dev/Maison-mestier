@@ -125,6 +125,8 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
   const [shortcut, setShortcut] = useState("Ctrl K");
   const phase = useRef<"closed" | "opening" | "open" | "closing" | "routing">("closed");
   const tl = useRef<gsap.core.Timeline | null>(null);
+  /** Bounded fallback of the current opening or closing: ends it even if its timeline stalls or is interrupted. */
+  const guard = useRef(0);
   const recede = useRef<{ els: { el: HTMLElement; r: DOMRect }[]; p: number; mobile: boolean }>({ els: [], p: 0, mobile: false });
   const intent = useRef<{ timer: number; x: number; y: number; t: number; v: number }>({ timer: 0, x: 0, y: 0, t: 0, v: 0 });
   const hotRef = useRef(-1);
@@ -490,6 +492,8 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
   /* ── Close, and the end of every closing path ─────────────────────── */
   const finish = useCallback((focus: HTMLElement | null | false) => {
     const html = document.documentElement;
+    window.clearTimeout(guard.current);
+    guard.current = 0;
     tl.current?.kill();
     tl.current = null;
     const r = root.current;
@@ -523,12 +527,19 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
   const closeMenu = useCallback((focus: HTMLElement | null | false = null) => {
     if (phase.current !== "open" && phase.current !== "opening") return;
     phase.current = "closing";
+    window.clearTimeout(guard.current);
     tl.current?.kill();
     root.current?.setAttribute("data-state", "closing");
     const mobile = window.matchMedia(MOBILE).matches;
     const state = { p: recede.current.p };
     const t = gsap.timeline({ onComplete: () => finish(focus) });
     tl.current = t;
+    // Secours borné (durée la plus longue 0,71 s + marge) : même `finish`, idempotent, seulement si cette
+    // fermeture est toujours la courante ; annulé par finish (réouverture, route) et au démontage.
+    guard.current = window.setTimeout(() => {
+      guard.current = 0;
+      if (phase.current === "closing" && tl.current === t) finish(focus);
+    }, 1100);
     if (prefersReducedMotion()) {
       t.to(sheet.current, { autoAlpha: 0, duration: 0.2, ease: "mm-ui" }, 0)
         .to(veil.current, { opacity: 0, duration: 0.2, ease: "mm-ui" }, 0);
@@ -596,13 +607,50 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     if (focusSearch && desk) search.current?.focus({ preventScroll: true });
     else closeBtn.current?.focus({ preventScroll: true });
 
-    const done = () => { phase.current = "open"; r.setAttribute("data-state", "open"); tl.current = null; };
+    window.clearTimeout(guard.current);
+    // The motion mode is frozen for this opening: the timeline, its completion and the fallback all follow it.
+    const reduced = prefersReducedMotion();
+    // The only finalisation: bound to this opening (phase + timeline identity), it stops the timeline, paints the final
+    // visual state (lines, contents, window, sheet, background, veil, mobile travel), THEN publishes `open`, once.
+    const done = () => {
+      if (phase.current !== "opening" || tl.current !== t) return;
+      window.clearTimeout(guard.current);
+      guard.current = 0;
+      t.kill();
+      gsap.set(q(".mm-sommaire__line"), { yPercent: 0 });
+      gsap.set(contentEls(), { opacity: 1, y: 0 });
+      gsap.set(win.current, { opacity: 1, clearProps: "clipPath" });
+      if (reduced) {
+        gsap.set(sheet.current, { opacity: 1 });
+        gsap.set(veil.current, { opacity: 0.45 });
+      } else if (mobile) {
+        gsap.set(sheet.current, { y: 0, opacity: 1 });
+        paintRecede(1);
+      } else {
+        gsap.set(bg.current, { clipPath: restClip(), opacity: 1 });
+        gsap.set(shade.current, { opacity: 1 });
+        paintRecede(1);
+      }
+      phase.current = "open";
+      r.setAttribute("data-state", "open");
+      tl.current = null;
+    };
     const state = { p: 0 };
-    const t = gsap.timeline({ onComplete: done });
+    const t: gsap.core.Timeline = gsap.timeline({ onComplete: done });
     tl.current = t;
-    if (prefersReducedMotion()) {
+    // Bounded fallback: if the timeline stalls or was interrupted, the same finalisation runs (if still this opening).
+    const arm = () => {
+      window.clearTimeout(guard.current);
+      guard.current = window.setTimeout(() => {
+        guard.current = 0;
+        if (!r.isConnected) return;
+        done();
+      }, Math.ceil(t.duration() * 1000) + 600);
+    };
+    if (reduced) {
       t.fromTo(sheet.current, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "mm-ui" }, 0)
         .fromTo(veil.current, { opacity: 0 }, { opacity: 0.45, duration: 0.25, ease: "mm-ui" }, 0);
+      arm();
       return;
     }
     const lines = q(".mm-sommaire__line");
@@ -616,6 +664,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
         .fromTo(win.current, { clipPath: winClip.from }, { clipPath: winClip.to, duration: 0.9, ease: "mm-out", clearProps: "clipPath" }, 0.12)
         .fromTo(lines, { yPercent: 140 }, { yPercent: 0, duration: 0.8, ease: "mm-out", stagger: 0.04 }, 0.24)
         .fromTo(ins, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: "mm-out", stagger: 0.05 }, 0.28);
+      arm();
       return;
     }
     const at = contentTime("mm-out", 0.7) * 0.8;
@@ -630,6 +679,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
       .fromTo(lines, { yPercent: 140 }, { yPercent: 0, duration: 0.9, ease: "mm-out", stagger: 0.045 }, at)
       .fromTo(win.current, { clipPath: winClip.from }, { clipPath: winClip.to, duration: 0.9, ease: "mm-out", clearProps: "clipPath" }, at)
       .fromTo(ins, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.6, ease: "mm-out", stagger: 0.05 }, at + 0.14);
+    arm();
   };
 
   /* ── Moving through the house ──────────────────────────────────────── */
@@ -724,6 +774,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     const onStart = (event: Event) => {
       const { kind, href } = (event as CustomEvent<{ kind?: string; href?: string }>).detail ?? {};
       if (phase.current === "closed" || phase.current === "closing") return;
+      window.clearTimeout(guard.current); guard.current = 0; // an opening fallback must not touch a menu that is routing
       const r = root.current!;
       // Reduced motion: the régisseur crossfades the route; the sheet simply fades with it.
       if (kind === "fade") {
@@ -864,6 +915,9 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finish, closeMenu, paintRecede, rooms]);
+
+  // Unmount: a pending opening or closing fallback must never fire afterwards.
+  useEffect(() => () => { window.clearTimeout(guard.current); guard.current = 0; }, []);
 
   // A route that happened without the menu (browser back while open): close at once.
   useEffect(() => {
