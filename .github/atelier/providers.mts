@@ -13,6 +13,7 @@ export type ToolDefinition = {
 export type AgentRequest = {
   provider: Provider;
   model: string;
+  effort?: "medium" | "high";
   instructions: string;
   prompt: string;
   tools: ToolDefinition[];
@@ -198,6 +199,7 @@ function strictSchema(schema: JsonObject, depth = 0): JsonObject {
 function validateRequest(request: AgentRequest): void {
   if (!["openai", "anthropic"].includes(request.provider)
     || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$/.test(request.model)
+    || (request.effort !== undefined && request.effort !== "medium" && request.effort !== "high")
     || !integer(request.maxTurns, 1) || request.maxTurns > 64
     || !integer(request.maxOutputTokens, 1) || request.maxOutputTokens > 128_000
     || typeof request.instructions !== "string" || typeof request.prompt !== "string"
@@ -339,7 +341,11 @@ async function runOpenAI(
   const tools = request.tools.map((tool) => ({ type: "function", name: tool.name, description: tool.description, parameters: strictSchema(tool.parameters), strict: true }));
   const seen = new Set<string>();
   for (let turn = 1; turn <= request.maxTurns; turn++) {
-    const countBody: JsonObject = { model: request.model, instructions: request.instructions, input, ...(tools.length ? { tools, parallel_tool_calls: false } : {}) };
+    const countBody: JsonObject = {
+      model: request.model, instructions: request.instructions, input,
+      ...(request.effort ? { reasoning: { effort: request.effort } } : {}),
+      ...(tools.length ? { tools, parallel_tool_calls: false } : {}),
+    };
     const response = await accountedRequest("openai", request.model, countBody, {
       ...countBody, store: false, include: ["reasoning.encrypted_content"], max_output_tokens: request.maxOutputTokens,
     }, request.maxOutputTokens, ledger, headers, fetchImpl);
@@ -388,7 +394,11 @@ async function runAnthropic(
   const tools = request.tools.map((tool) => ({ name: tool.name, description: tool.description, input_schema: strictSchema(tool.parameters) }));
   const seen = new Set<string>();
   for (let turn = 1; turn <= request.maxTurns; turn++) {
-    const countBody: JsonObject = { model: request.model, system: request.instructions, messages, ...(tools.length ? { tools, tool_choice: { type: "auto", disable_parallel_tool_use: true } } : {}) };
+    const countBody: JsonObject = {
+      model: request.model, system: request.instructions, messages,
+      ...(request.effort ? { output_config: { effort: request.effort }, thinking: { type: "adaptive" } } : {}),
+      ...(tools.length ? { tools, tool_choice: { type: "auto", disable_parallel_tool_use: true } } : {}),
+    };
     const response = await accountedRequest("anthropic", request.model, countBody, {
       ...countBody, max_tokens: request.maxOutputTokens,
     }, request.maxOutputTokens, ledger, headers, fetchImpl);

@@ -2,7 +2,7 @@
 
 L’Atelier fait travailler GPT et Claude sur le dépôt existant, depuis les machines hébergées de GitHub Actions. Tu le pilotes dans ton navigateur ; ton ordinateur peut être éteint pendant l’exécution.
 
-GPT prépare le plan, Claude propose les changements, puis le projet passe ses vérifications dans un conteneur isolé. GPT relit le résultat et les captures disponibles. Une correction supplémentaire est possible. Chaque exécution fournit un rapport, les résultats des vérifications et, en mode modification, un patch consultable.
+GPT propose les idées et prépare le plan ; Claude écrit les changements en mode `modifier`, puis le projet passe ses vérifications dans un conteneur isolé. GPT relit le résultat et les captures disponibles. Claude peut ensuite effectuer une correction supplémentaire à partir de cette revue. Chaque exécution fournit un rapport, les résultats des vérifications et, en mode modification, un patch consultable.
 
 ## Première utilisation
 
@@ -35,6 +35,19 @@ Dans l’onglet **Variables**, les options suivantes sont disponibles :
 | `ANTHROPIC_WORKSPACE_ID` | Facultatif ; nécessaire uniquement si ta clé Anthropic l’exige |
 
 Le modèle choisi doit être accessible à ton compte API. Tu peux changer ces variables sans modifier le workflow.
+
+## Rôles et efforts
+
+L’orchestrateur envoie explicitement les réglages suivants aux API :
+
+| Étape | Modèle | Effort | Sortie maximale par appel |
+| --- | --- | --- | --- |
+| Idées et plan | GPT | `medium` | 4 000 tokens |
+| Réalisation ou audit | Claude | `high`, réflexion adaptative | 8 000 tokens |
+| Revue du résultat et des captures | GPT | `high` | 8 000 tokens |
+| Correction demandée par la revue | Claude | `high`, réflexion adaptative | 8 000 tokens |
+
+L’effort guide la profondeur du travail ; il est distinct du budget de **120 000 tokens cumulés** par défaut pour toute la mission. Les plafonds de sortie incluent le raisonnement et la réponse. En mode `audit`, Claude examine le code sans le modifier ; GPT prépare le plan puis relit les constats.
 
 ## Donner une mission
 
@@ -100,4 +113,6 @@ La mémoire utile du projet peut être conservée dans `docs/atelier/MEMORY.md`.
 - [GitHub Actions : lancement manuel](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 - [GitHub Actions : calcul inclus et stockage](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 - [OpenAI : appels d’outils](https://developers.openai.com/api/docs/guides/function-calling)
+- [OpenAI : effort de raisonnement](https://developers.openai.com/api/docs/guides/reasoning)
 - [Anthropic : résultats des appels d’outils](https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls)
+- [Anthropic : effort](https://platform.claude.com/docs/en/build-with-claude/effort)

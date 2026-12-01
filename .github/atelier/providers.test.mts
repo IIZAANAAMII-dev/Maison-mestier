@@ -41,7 +41,7 @@ test("OpenAI replays complete output and matching tool IDs without exposing reas
   const mock = mockFetch([count(), intermediate, count(200), openaiFinal()]);
   const budget = ledger();
   const executed: unknown[] = [];
-  const result = await runAgent(request("openai", { onTool: async (name, args) => {
+  const result = await runAgent(request("openai", { effort: "high", onTool: async (name, args) => {
     executed.push({ name, args });
     return { value: `safe ${env.OPENAI_API_KEY}` };
   } }), budget, { env, fetchImpl: mock.fetchImpl });
@@ -52,6 +52,7 @@ test("OpenAI replays complete output and matching tool IDs without exposing reas
   assert.deepEqual(mock.calls[2].body.input, mock.calls[3].body.input);
   assert.equal(mock.calls[1].body.store, false);
   assert.deepEqual(mock.calls[1].body.include, ["reasoning.encrypted_content"]);
+  for (const call of mock.calls) assert.deepEqual(call.body.reasoning, { effort: "high" });
   const schema = ((mock.calls[1].body.tools as Record<string, unknown>[])[0].parameters as Record<string, unknown>);
   assert.deepEqual(schema.required, ["path"]);
   assert.equal(schema.additionalProperties, false);
@@ -68,7 +69,7 @@ test("Claude preserves thinking signatures and sends all tool results immediatel
     { type: "tool_use", id: "tool_2", name: "read_file", input: { path: "app/layout.tsx" } },
   ];
   const mock = mockFetch([count(), { stop_reason: "tool_use", content: blocks, usage: { input_tokens: 100, output_tokens: 50 } }, count(250), claudeFinal()]);
-  const result = await runAgent(request("anthropic"), ledger(), { env: { ...env, ANTHROPIC_WORKSPACE_ID: "wrkspc_example" }, fetchImpl: mock.fetchImpl });
+  const result = await runAgent(request("anthropic", { effort: "high" }), ledger(), { env: { ...env, ANTHROPIC_WORKSPACE_ID: "wrkspc_example" }, fetchImpl: mock.fetchImpl });
   assert.deepEqual(result, { text: "Finished.", turns: 2 });
   const messages = mock.calls[3].body.messages as Array<Record<string, unknown>>;
   assert.deepEqual(messages[1], { role: "assistant", content: blocks });
@@ -83,6 +84,41 @@ test("Claude preserves thinking signatures and sends all tool results immediatel
   assert.equal(mock.calls[1].body.temperature, undefined);
   assert.equal(mock.calls[1].body.max_tokens, 200);
   assert.equal(mock.calls[0].body.max_tokens, undefined);
+  for (const call of mock.calls) {
+    assert.deepEqual(call.body.output_config, { effort: "high" });
+    assert.deepEqual(call.body.thinking, { type: "adaptive" });
+  }
+});
+
+for (const provider of ["openai", "anthropic"] as const) {
+  test(`${provider} counts and generates with medium effort and preserves omission`, async () => {
+    for (const effort of ["medium", undefined] as const) {
+      const mock = mockFetch([count(), provider === "openai" ? openaiFinal() : claudeFinal()]);
+      await runAgent(request(provider, { effort }), ledger(), { env, fetchImpl: mock.fetchImpl });
+      assert.equal(mock.calls.length, 2);
+      for (const call of mock.calls) {
+        if (provider === "openai") {
+          assert.deepEqual(call.body.reasoning, effort ? { effort } : undefined);
+        } else {
+          assert.deepEqual(call.body.output_config, effort ? { effort } : undefined);
+          assert.deepEqual(call.body.thinking, effort ? { type: "adaptive" } : undefined);
+        }
+      }
+    }
+  });
+}
+
+test("invalid effort is rejected before any network request or reservation", async () => {
+  for (const provider of ["openai", "anthropic"] as const) {
+    for (const value of ["low", "max", "HIGH", "", null, 1, {}]) {
+      const mock = mockFetch([]);
+      const budget = ledger();
+      const invalid = { ...request(provider), effort: value } as unknown as AgentRequest;
+      await assert.rejects(runAgent(invalid, budget, { env, fetchImpl: mock.fetchImpl }), hasCode("INVALID_REQUEST"));
+      assert.equal(mock.calls.length, 0);
+      assert.equal(budget.snapshot().requests, 0);
+    }
+  }
 });
 
 test("a request that cannot fit is refused after counting and before generation", async () => {
