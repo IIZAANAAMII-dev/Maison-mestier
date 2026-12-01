@@ -130,7 +130,7 @@ for (const implementer of [undefined, 'gpt'] as const) test(`la reprise conserve
         assert.match(readFileSync(join(f.repo, 'app/page.tsx'), 'utf8'), /Mestier.*À finir/);
         assert.match(request.prompt, /REPRISE CIBLÉE.*DÉJÀ présent/s);
         assert.ok(request.prompt.includes(checkpoint.review));
-        assert.equal(request.maxTurns, 6);
+        assert.equal(request.maxTurns, 12);
         assert.match(request.prompt, /read_file doit couvrir au maximum 200 lignes inclusives/);
         assert.match(request.prompt, /remplacements courts : ne remplace pas une longue fonction entière quand quelques fragments suffisent/);
         await request.onTool('read_file', { path: 'app/page.tsx', start_line: 1, end_line: 2 });
