@@ -377,27 +377,120 @@ function errorSummary(error) {
   return message.length <= 1500 ? message : `${message.slice(0, 200)}\n[…]\n${message.slice(-1200)}`;
 }
 
+const TRACE_EVENTS = ['mm:route-start', 'mm:curtain-cover', 'mm:menu-covered', 'mm:curtain-lift', 'mm:menu', 'mm:curtain-done', 'mm:ready'];
+let traceId = 0;
+
+// Observe existing events and rendered attributes only. The receiving buffer lives
+// in Playwright, so a document replacement cannot erase the preceding evidence.
+export async function startNavigationTrace(page) {
+  const name = `__atelierTrace${++traceId}`, started = Date.now(), until = started + 15_000;
+  const events = [], limit = 24;
+  let active = true, dropped = 0, latest = {}, previous = {};
+  const record = (event, state = {}, terminal = false) => {
+    if (!active || (!terminal && Date.now() > until)) return;
+    const changed = Object.fromEntries(Object.entries(state).filter(([key, value]) => previous[key] !== value));
+    previous = { ...previous, ...state };
+    // Keep the first observation plus the most recent changes, without repeating
+    // a full DOM snapshot for every event in the reviewer’s input.
+    if (events.length === limit) { events.splice(1, 1); dropped++; }
+    events.push({ ms: Date.now() - started, event, ...changed });
+  };
+  const locationPath = value => {
+    try { const u = new URL(value); return u.pathname + (/^#[a-zA-Z0-9_-]{1,80}$/.test(u.hash) ? u.hash : ''); } catch { return ''; }
+  };
+  const navigation = frame => {
+    if (frame === page.mainFrame()) record('navigation', { url: locationPath(frame.url()) });
+  };
+  await page.exposeBinding(name, ({ frame }, value) => {
+    if (!active || Date.now() > until || frame !== page.mainFrame() || !value || !['document', 'dom', 'pageshow', 'pagehide', ...TRACE_EVENTS].includes(value.event)) return;
+    const state = {};
+    for (const key of ['url', 'route', 'curtain', 'viewTransition', 'menuState', 'navigationType', 'kind', 'readyPage']) {
+      if (typeof value[key] === 'string') state[key] = key === 'url' ? locationPath(value[key]) : value[key].slice(0, 80);
+    }
+    for (const key of ['scrollY', 'documentTime']) if (Number.isFinite(value[key])) state[key] = Math.round(value[key]);
+    for (const key of ['menuHidden', 'menuOpen', 'scrollLocked', 'inert', 'headerMenu', 'open', 'persisted']) {
+      if (typeof value[key] === 'boolean') state[key] = value[key];
+    }
+    latest = state;
+    record(value.event, state);
+  });
+  const observe = ({ name, until, eventNames }) => {
+    if (window !== window.top || Date.now() >= until) return;
+    const abort = new AbortController();
+    let last = '';
+    const send = (event, detail = {}) => {
+      const html = document.documentElement, menu = document.getElementById('sommaire');
+      const state = { url: location.origin + location.pathname + location.hash, scrollY, documentTime: performance.timeOrigin,
+        route: html?.getAttribute('data-route') ?? '', curtain: html?.getAttribute('data-curtain') ?? '', viewTransition: html?.getAttribute('data-vt') ?? '',
+        menuState: menu?.getAttribute('data-state') ?? '', menuHidden: !menu || menu.hidden,
+        menuOpen: html?.hasAttribute('data-menu-open') ?? false, scrollLocked: html?.hasAttribute('data-scroll-locked') ?? false,
+        inert: Boolean(document.querySelector('main[inert], body > footer[inert]')), headerMenu: Boolean(document.querySelector('.mm-head[data-menu]')),
+        navigationType: performance.getEntriesByType('navigation')[0]?.type ?? '' };
+      const encoded = JSON.stringify(state);
+      if (event === 'dom' && encoded === last) return;
+      last = encoded;
+      void window[name]({ event, ...state, ...detail }).catch(() => {});
+    };
+    const observer = new MutationObserver(() => send('dom'));
+    observer.observe(document, { subtree: true, attributes: true,
+      attributeFilter: ['data-route', 'data-curtain', 'data-vt', 'data-menu-open', 'data-scroll-locked', 'data-state', 'hidden', 'inert', 'data-menu'] });
+    for (const event of eventNames) window.addEventListener(event, e => {
+      const d = e.detail ?? {};
+      send(event, { ...(typeof d.kind === 'string' ? { kind: d.kind } : {}), ...(typeof d.open === 'boolean' ? { open: d.open } : {}),
+        ...(event === 'mm:ready' && typeof d.page === 'string' ? { readyPage: d.page } : {}) });
+    }, { signal: abort.signal });
+    for (const event of ['pageshow', 'pagehide']) window.addEventListener(event, e => send(event, { persisted: e.persisted }), { signal: abort.signal });
+    document.addEventListener('DOMContentLoaded', () => send('dom'), { once: true, signal: abort.signal });
+    const stop = () => { observer.disconnect(); abort.abort(); clearTimeout(timer); };
+    const timer = setTimeout(stop, Math.max(0, until - Date.now()));
+    window.addEventListener(name + ':stop', stop, { once: true, signal: abort.signal });
+    send('document');
+  };
+  const args = { name, until, eventNames: TRACE_EVENTS };
+  page.on('framenavigated', navigation);
+  try {
+    await page.addInitScript(observe, args);
+    await page.evaluate(observe, args);
+  } catch { record('observer-unavailable'); }
+  return {
+    mark: event => record(event, latest, true),
+    snapshot: () => ({ events: events.map(event => ({ ...event })), lastState: { ...latest }, dropped, durationLimitMs: 15_000 }),
+    stop: () => {
+      active = false;
+      page.off('framenavigated', navigation);
+      void page.evaluate(name => window.dispatchEvent(new Event(name + ':stop')), name).catch(() => {});
+    },
+  };
+}
+
 async function inspectMenu(page, label, timeoutMs = 10_000) {
   const toggle = page.locator('button[data-menu-toggle]');
   if (!await toggle.isVisible().catch(() => false)) return null;
   const dialog = page.locator('#sommaire[role="dialog"][aria-label="Menu"]');
+  const trace = await startNavigationTrace(page);
   let opened = false;
   try {
+    trace.mark('before-menu-click');
     await toggle.click();
     await dialog.waitFor({ state: 'visible', timeout: timeoutMs });
+    trace.mark('dialog-visible');
     // HeaderClient marks the actual end of its GSAP opening timeline. A
     // visible sheet can still be opening, especially on a busy cloud CPU.
     await page.locator('#sommaire[data-state="open"]').waitFor({ state: 'visible', timeout: timeoutMs });
+    trace.mark('menu-open');
     opened = true;
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden', timeout: timeoutMs });
-    return { name: `${label} : menu`, passed: true, detail: 'Ouverture terminée, fermeture Échap confirmée par la disparition du dialogue.' };
+    trace.mark('menu-hidden');
+    return { name: `${label} : menu`, passed: true, detail: 'Ouverture terminée, fermeture Échap confirmée par la disparition du dialogue.', trace: trace.snapshot() };
   } catch (error) {
+    trace.mark('menu-failed');
     return {
       name: `${label} : menu`, passed: false,
       detail: `${opened ? 'Fermeture Échap' : 'Ouverture'} non confirmée dans le délai de ${timeoutMs / 1000} s. ${errorSummary(error)}`,
+      trace: trace.snapshot(),
     };
-  }
+  } finally { trace.stop(); }
 }
 
 // This function runs in the page. Read rendered DOM only, never app debug hooks,
@@ -568,7 +661,14 @@ async function inspectNavigationJourney(browser, origin, kind, resultDir, report
     await page.waitForTimeout(1800);
     const skip = page.locator('button.trait-skip');
     if (await skip.isVisible().catch(() => false)) { await skip.click(); await page.waitForTimeout(1000); }
-    const check = await inspectNavigation(page, kind, { label });
+    const trace = await startNavigationTrace(page);
+    let check;
+    try {
+      trace.mark('before-journey');
+      check = await inspectNavigation(page, kind, { label });
+      trace.mark(check.passed ? 'journey-passed' : 'journey-failed');
+      check.trace = trace.snapshot();
+    } finally { trace.stop(); }
     report.checks.push(check);
     await takeScreenshot(page, resultDir, report, `navigation-${kind}`, `${label} · ${check.passed ? 'arrivée confirmée' : 'état après échec, voir diagnostic au délai'}`);
   } catch (error) {

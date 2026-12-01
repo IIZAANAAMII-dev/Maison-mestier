@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { request } from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { createStaticServer, inspectNavigation, inspectEssentiels, essentielsDom, essentielsStable, parsePaths, parseVerificationProfile, parseRange, resolveStaticFile, verify } from './verify.mjs';
+import { EventEmitter } from 'node:events';
+import { createStaticServer, startNavigationTrace, inspectNavigation, inspectEssentiels, essentielsDom, essentielsStable, parsePaths, parseVerificationProfile, parseRange, resolveStaticFile, verify } from './verify.mjs';
 
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'mestier-static-'));
@@ -123,6 +124,42 @@ test('navigation deadlines and kinds are validated before any browser interactio
   for (const [kind, timeoutMs] of [['other', 1000], ['home', 0], ['home', 10_001], ['breadcrumb', NaN]]) {
     await assert.rejects(inspectNavigation({}, kind, { timeoutMs }), /invalide/);
   }
+});
+
+test('the bounded trace survives document loss, excludes fields and URL parameters, and releases its navigation listener', async () => {
+  const page = new EventEmitter(), frame = { url: () => 'http://fixture.test/ateliers/?private=hidden' };
+  let receive;
+  page.mainFrame = () => frame;
+  page.exposeBinding = async (_name, callback) => { receive = callback; };
+  page.addInitScript = async () => {};
+  page.evaluate = async () => {};
+  const trace = await startNavigationTrace(page);
+  receive({ frame }, { event: 'dom', url: 'http://fixture.test/?private=hidden#ateliers', scrollY: 10, menuState: 'opening', input: 'private-input', storage: 'private-storage' });
+  receive({ frame: {} }, { event: 'dom', menuState: 'foreign-frame' });
+  page.emit('framenavigated', frame);
+  page.evaluate = async () => { throw new Error('Document unavailable'); };
+  trace.mark('menu-failed');
+  assert.ok(trace.snapshot().events.some(event => event.event === 'navigation' && event.url === '/ateliers/'));
+  assert.ok(trace.snapshot().events.some(event => event.menuState === 'opening'));
+  for (let i = 0; i < 80; i++) receive({ frame }, { event: 'dom', scrollY: i });
+  const now = Date.now;
+  Date.now = () => now() + 16_000;
+  try {
+    receive({ frame }, { event: 'dom', scrollY: 999 });
+    trace.mark('menu-failed');
+  } finally { Date.now = now; }
+  const snapshot = trace.snapshot();
+  assert.equal(snapshot.events.length, 24);
+  assert.ok(snapshot.dropped > 0);
+  assert.equal(snapshot.events[0].menuState, 'opening');
+  assert.equal(snapshot.lastState.scrollY, 79);
+  assert.equal(snapshot.events.at(-1).event, 'menu-failed');
+  assert.ok(snapshot.events.at(-1).ms >= 15_000);
+  assert.doesNotMatch(JSON.stringify(snapshot), /private|foreign-frame/);
+  trace.stop();
+  assert.equal(page.listenerCount('framenavigated'), 0);
+  trace.mark('too-late');
+  assert.deepEqual(trace.snapshot(), snapshot);
 });
 
 test('one deadline covers menu opening, clicking and arrival; late recovery cannot turn a failure into success', async t => {
