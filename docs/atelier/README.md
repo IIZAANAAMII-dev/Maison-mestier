@@ -24,6 +24,8 @@ Dans **Settings → Secrets and variables → Actions → Secrets**, ajoute les 
 
 Les clés restent dans les secrets GitHub. Elles ne doivent pas figurer dans le code du site, les tâches, la mémoire ou les rapports. Les deux sont nécessaires pour les modes `audit` et `modifier`.
 
+Le dépôt accepte également le secret existant `ANTRHOPIC_API_KEY` pour Claude. Le nom standard `ANTHROPIC_API_KEY` reste prioritaire si les deux existent ; aucune copie de la valeur n’est nécessaire.
+
 Dans l’onglet **Variables**, les options suivantes sont disponibles :
 
 | Variable | Valeur par défaut ou usage |

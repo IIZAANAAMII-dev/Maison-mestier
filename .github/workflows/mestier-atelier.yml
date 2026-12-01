@@ -119,9 +119,10 @@ jobs:
         id: atelier
         env:
           ATELIER_OPENAI_CONFIGURED: ${{ secrets.OPENAI_API_KEY != '' }}
-          ATELIER_ANTHROPIC_CONFIGURED: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          # Accept the existing repository secret spelling; prefer the canonical name when available.
+          ATELIER_ANTHROPIC_CONFIGURED: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.ANTRHOPIC_API_KEY != '' }}
           OPENAI_API_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'diagnostic' && secrets.OPENAI_API_KEY || '' }}
-          ANTHROPIC_API_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'diagnostic' && secrets.ANTHROPIC_API_KEY || '' }}
+          ANTHROPIC_API_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'diagnostic' && (secrets.ANTHROPIC_API_KEY || secrets.ANTRHOPIC_API_KEY) || '' }}
           ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
         run: node .github/atelier/run.mts
 
