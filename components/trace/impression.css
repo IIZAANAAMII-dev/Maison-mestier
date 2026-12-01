@@ -41,14 +41,14 @@
 
 /* the ink: the pen (2 px on screen while it writes), the solid letter, the 1.25 px rim of the window */
 .trait-pen { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.2; stroke-dashoffset: 1; opacity: 0; }
-/* the weight of the ink behind the nib (written by the script: reach by the dash, width per layer) */
-.trait-lac { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.2; stroke-dashoffset: 1; opacity: 0; }
 .trait-fill { opacity: 0; }
 .trait-rim { fill: none; stroke: #B8463A; stroke-width: 1.25px; vector-effect: non-scaling-stroke; opacity: 0; }
 
-/* the points of light and the two planes of dust (canvases placed by the script, translations only) */
-.trait-points, .trait-dust { position: absolute; left: 0; top: 0; display: block; pointer-events: none; will-change: transform; }
-.trait-dust { left: -48px; top: -48px; }
+/* the points of light, the weight of the ink and the two planes of dust (canvases placed by the script, translations
+   only) */
+/* (the points and the ink are placed once per size: only the dust moves every frame, so only the dust is promoted) */
+.trait-points, .trait-encre, .trait-dust { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
+.trait-dust { left: -48px; top: -48px; will-change: transform; }
 
 /* ── The title card, on the diagonal the letter is written on: « Maison » upper left, « Mestier » lower right
    (the « display » role: Newsreader 300, clamp(52px, 8vw, 116px)); each word rises through the mask of its line. */
