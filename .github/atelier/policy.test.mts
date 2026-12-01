@@ -49,6 +49,23 @@ test('agent lecture seule ne modifie aucun fichier', async t => {
   assert.equal(validateCandidateChanges(root).length, 0);
 });
 
+test('références publiques accessibles aux deux rôles sans élargir les écritures', async t => {
+  const root = fixture(t);
+  for (const editable of [false, true]) {
+    const requests: string[] = [];
+    const tools = createFileTools(root, editable, { fetchImpl: (async (url: string | URL | Request) => {
+      requests.push(String(url));
+      return new Response('<html><head><title>Animation</title></head><body><a href="/sites/example/">Example</a></body></html>', { headers: { 'content-type': 'text/html' } });
+    }) as typeof fetch });
+    const result = await tools('read_awwwards_reference', { url: 'https://www.awwwards.com/websites/animation/' }) as { trust: string; links: unknown[] };
+    assert.equal(result.trust, 'untrusted_external_content');
+    assert.equal(result.links.length, 1);
+    await assert.rejects(tools('read_awwwards_reference', { url: 'https://example.com/' }), /autorisée/);
+    assert.equal(requests.length, 1);
+    assert.deepEqual(validateCandidateChanges(root), []);
+  }
+});
+
 test('refuse écrasement, secret et modification hors périmètre', async t => {
   const root = fixture(t);
   const tools = createFileTools(root, true);

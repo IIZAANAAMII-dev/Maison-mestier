@@ -91,6 +91,36 @@ test("Claude preserves thinking signatures and sends all tool results immediatel
 });
 
 for (const provider of ["openai", "anthropic"] as const) {
+  test(`${provider} groups tool requests but executes each edit in order`, async () => {
+    const calls = ["first", "second"].map(id => provider === "openai"
+      ? { type: "function_call", call_id: id, name: "read_file", arguments: JSON.stringify({ path: id }) }
+      : { type: "tool_use", id, name: "read_file", input: { path: id } });
+    const intermediate = provider === "openai"
+      ? { status: "completed", output: calls, usage: { input_tokens: 100, output_tokens: 50 } }
+      : { stop_reason: "tool_use", content: calls, usage: { input_tokens: 100, output_tokens: 50 } };
+    const mock = mockFetch([count(), intermediate, count(), provider === "openai" ? openaiFinal() : claudeFinal()]);
+    const events: string[] = [];
+    let active = false;
+    const result = await runAgent(request(provider, { onTool: async (_name, args) => {
+      assert.equal(active, false, "tool execution must remain sequential");
+      active = true;
+      const path = (args as { path: string }).path;
+      events.push(`start:${path}`);
+      await Promise.resolve();
+      events.push(`end:${path}`);
+      active = false;
+      return { updated: true };
+    } }), ledger(), { env, fetchImpl: mock.fetchImpl });
+    assert.equal(result.turns, 2);
+    assert.deepEqual(events, ["start:first", "end:first", "start:second", "end:second"]);
+    for (const call of mock.calls) {
+      if (provider === "openai") assert.equal(call.body.parallel_tool_calls, true);
+      else assert.deepEqual(call.body.tool_choice, { type: "auto", disable_parallel_tool_use: false });
+    }
+  });
+}
+
+for (const provider of ["openai", "anthropic"] as const) {
   test(`${provider} counts and generates with medium effort and preserves omission`, async () => {
     for (const effort of ["medium", undefined] as const) {
       const mock = mockFetch([count(), provider === "openai" ? openaiFinal() : claudeFinal()]);

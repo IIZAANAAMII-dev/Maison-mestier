@@ -95,7 +95,7 @@ test('efforts et sorties explicites du plan à la seconde revue, sans élargir l
   assert.equal(result.verdict, 'approved');
   assert.equal(verifications, 2);
   assert.deepEqual(calls, [
-    { provider: 'openai', effort: 'medium', maxOutputTokens: 4_000, maxTurns: 5, canEdit: false },
+    { provider: 'openai', effort: 'medium', maxOutputTokens: 4_000, maxTurns: 3, canEdit: false },
     { provider: 'anthropic', effort: 'high', maxOutputTokens: 8_000, maxTurns: 14, canEdit: true },
     { provider: 'openai', effort: 'high', maxOutputTokens: 8_000, maxTurns: 1, canEdit: false },
     { provider: 'anthropic', effort: 'high', maxOutputTokens: 8_000, maxTurns: 9, canEdit: true },
@@ -105,6 +105,125 @@ test('efforts et sorties explicites du plan à la seconde revue, sans élargir l
   assert.equal(usage.maxTokens, 120_000);
   assert.equal(usage.maxRequests, 24);
   assert.match(readFileSync(join(f.output, 'candidate.patch'), 'utf8'), /\+export.*Maison Mestier/);
+});
+
+test('un arrêt API récupère les écritures partielles sans les approuver et trace uniquement les métadonnées', async t => {
+  const f = fixture(t);
+  const githubOutput = join(f.folder, 'github-output');
+  let verified = false;
+  const result = await execute({
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'modifier', ATELIER_TASK: 'Corriger le titre', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude', GITHUB_OUTPUT: githubOutput },
+    verify: async () => { verified = true; return verification(); },
+    agent: async request => {
+      if (request.provider === 'openai') {
+        await request.onTool('search_text', { query: 'PRIVATE_QUERY', prefix: 'app/', max_results: 1 });
+        return { text: 'Corriger le titre.', turns: 1 };
+      }
+      await request.onTool('read_file', { path: 'app/page.tsx', start_line: 1, end_line: 2 });
+      await assert.rejects(request.onTool('read_file', { path: 'app/fixture-openai.tsx', start_line: 1, end_line: 2 }));
+      await assert.rejects(request.onTool('replace_text', { path: 'app/page.tsx', old_text: 'absent', new_text: 'PRIVATE_REPLACEMENT' }));
+      await request.onTool('replace_text', { path: 'app/page.tsx', old_text: 'Maison', new_text: 'Mestier' });
+      throw new Error('Budget épuisé fixture-openai');
+    },
+  });
+  assert.deepEqual(result, { success: false, verdict: 'blocked' });
+  assert.equal(verified, false);
+  const candidate = JSON.parse(readFileSync(join(f.output, 'candidate.json'), 'utf8'));
+  assert.deepEqual(candidate.changedFiles, ['app/page.tsx']);
+  assert.equal(candidate.checksPassed, false);
+  assert.equal(candidate.verdict, 'blocked');
+  assert.match(readFileSync(join(f.output, 'candidate.patch'), 'utf8'), /\+export.*Mestier/);
+  assert.match(readFileSync(githubOutput, 'utf8'), /checks_passed=false/);
+  const report = readFileSync(join(f.output, 'report.md'), 'utf8');
+  assert.match(report, /Aucune correction validée/);
+  assert.doesNotMatch(report, /Aucun fichier du site modifié|fixture-openai/);
+  const raw = readFileSync(join(f.output, 'activity.jsonl'), 'utf8');
+  const activity = raw.trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(activity.map(a => [a.phase, a.tool, a.status]), [
+    ['plan', 'search_text', 'success'],
+    ['implementation', 'read_file', 'success'],
+    ['implementation', 'read_file', 'error'],
+    ['implementation', 'replace_text', 'error'],
+    ['implementation', 'replace_text', 'success'],
+  ]);
+  assert.equal(activity[1].path, 'app/page.tsx');
+  assert.equal(activity[1].start_line, 1);
+  assert.match(activity[2].path, /secret masqué/);
+  assert.doesNotMatch(raw, /PRIVATE_QUERY|PRIVATE_REPLACEMENT|export default|fixture-openai|Budget épuisé/);
+});
+
+test('un échec de la revue invalide checksPassed même après un build réussi', async t => {
+  const f = fixture(t);
+  const result = await execute({
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'modifier', ATELIER_TASK: 'Corriger le titre', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude' },
+    verify: async () => verification(),
+    agent: async request => {
+      if (request.images) throw new Error('Revue interrompue');
+      if (request.provider === 'anthropic') {
+        await request.onTool('read_file', { path: 'app/page.tsx', start_line: 1, end_line: 2 });
+        await request.onTool('replace_text', { path: 'app/page.tsx', old_text: 'Maison', new_text: 'Mestier' });
+      }
+      return { text: 'Titre traité.', turns: 1 };
+    },
+  });
+  assert.equal(result.verdict, 'blocked');
+  const candidate = JSON.parse(readFileSync(join(f.output, 'candidate.json'), 'utf8'));
+  assert.equal(candidate.checksPassed, false);
+  assert.deepEqual(candidate.changedFiles, ['app/page.tsx']);
+  assert.match(readFileSync(join(f.output, 'candidate.patch'), 'utf8'), /\+export.*Mestier/);
+});
+
+test('la récupération refuse une copie qui ne respecte plus la policy', async t => {
+  const f = fixture(t);
+  const result = await execute({
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'modifier', ATELIER_TASK: 'Corriger le titre', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude' },
+    agent: async request => {
+      if (request.provider === 'anthropic') {
+        await request.onTool('read_file', { path: 'app/page.tsx', start_line: 1, end_line: 2 });
+        await request.onTool('replace_text', { path: 'app/page.tsx', old_text: 'Maison', new_text: 'Mestier' });
+        writeFileSync(join(f.repo, 'package.json'), '{"private":true}');
+        throw new Error('Arrêt');
+      }
+      return { text: 'Corriger le titre.', turns: 1 };
+    },
+  });
+  assert.equal(result.verdict, 'blocked');
+  assert.equal(readFileSync(join(f.output, 'candidate.patch'), 'utf8'), '');
+  const candidate = JSON.parse(readFileSync(join(f.output, 'candidate.json'), 'utf8'));
+  assert.equal(candidate.checksPassed, false);
+  assert.deepEqual(candidate.changedFiles, []);
+  const report = readFileSync(join(f.output, 'report.md'), 'utf8');
+  assert.match(report, /récupération des modifications partielles a échoué/);
+  assert.match(report, /L’état des fichiers n’a pas pu être confirmé/);
+  assert.doesNotMatch(report, /Aucun fichier du site modifié/);
+});
+
+test('le contexte compact garde les sources longues découvrables par les outils', async t => {
+  const f = fixture(t);
+  const marker = 'README_LONG_DISPONIBLE_PAR_OUTIL';
+  writeFileSync(join(f.repo, 'README.md'), marker.repeat(400));
+  writeFileSync(join(f.repo, 'app/context-probe.tsx'), 'export const probe = true;\n');
+  execFileSync('git', ['add', '.'], { cwd: f.repo });
+  execFileSync('git', ['-c', 'user.name=Tests', '-c', 'user.email=tests@example.invalid', 'commit', '-m', 'context fixture'], { cwd: f.repo, stdio: 'ignore' });
+  let readAvailable = false;
+  const result = await execute({
+    env: { ATELIER_REPO: f.repo, ATELIER_OUTPUT: f.output, ATELIER_MODE: 'audit', ATELIER_TASK: 'Examiner le titre', OPENAI_API_KEY: 'fixture-openai', ANTHROPIC_API_KEY: 'fixture-claude' },
+    verify: async () => verification(),
+    agent: async request => {
+      if (request.images) return { text: '{"verdict":"approved","summary":"Audit terminé.","issues":[]}', turns: 1 };
+      assert.doesNotMatch(request.prompt, new RegExp(marker));
+      assert.doesNotMatch(request.prompt, /context-probe\.tsx/);
+      assert.match(request.prompt, /README\.md est disponible par read_file/);
+      const paths = await request.onTool('list_files', { prefix: 'app/', limit: 20 }) as string[];
+      assert.ok(paths.includes('app/context-probe.tsx'));
+      const read = await request.onTool('read_file', { path: 'README.md', start_line: 1, end_line: 1 }) as { content: string };
+      assert.ok(read.content.includes(marker));
+      readAvailable = true;
+      return { text: 'Audit ciblé.', turns: 1 };
+    },
+  });
+  assert.equal(result.verdict, 'audited');
+  assert.equal(readAvailable, true);
 });
 
 test('routes strictement internes et limitées', () => {

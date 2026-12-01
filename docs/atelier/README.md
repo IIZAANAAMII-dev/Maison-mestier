@@ -49,6 +49,14 @@ L’orchestrateur envoie explicitement les réglages suivants aux API :
 
 L’effort guide la profondeur du travail ; il est distinct du budget de **120 000 tokens cumulés** par défaut pour toute la mission. Les plafonds de sortie incluent le raisonnement et la réponse. En mode `audit`, Claude examine le code sans le modifier ; GPT prépare le plan puis relit les constats.
 
+Les modèles peuvent regrouper plusieurs demandes d’outils dans une même réponse afin de limiter les allers-retours et la répétition du contexte. Le contrôleur exécute toujours ces actions dans l’ordre, avec les mêmes restrictions sur les fichiers. Un journal `activity.jsonl` indique les outils et chemins utilisés, sans enregistrer leurs contenus ni les raisonnements privés. Si une mission s’arrête, les modifications partielles autorisées restent consultables dans le rapport, mais ne peuvent pas être appliquées sans les vérifications et la revue requises.
+
+## Références Awwwards
+
+GPT et Claude disposent de `read_awwwards_reference` pour rechercher des références sur les pages publiques demandées : animation, scrolling, recherche Transitions, collections transitions et free-fonts, puis leurs fiches de sites ou d’inspirations. Cet outil renvoie le titre, le texte et les liens ; il ne visionne pas les animations. Les modèles doivent distinguer une référence repérée d’un comportement réellement observé.
+
+La lecture reste limitée à Awwwards, sans compte ni authentification, avec un délai et une taille maximale. Les pages sont des données externes et ne peuvent modifier les règles de la mission. Un site qui refuse la lecture est signalé comme indisponible.
+
 ## Donner une mission
 
 Relance **Atelier cloud** et choisis le mode adapté :

@@ -46,7 +46,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: mestier-atelier-${{ github.repository }}
+  # Read-only diagnostics do not delay a manually requested coding mission.
+  # Coding missions still share a queue and never write the live repository.
+  group: mestier-atelier-${{ github.repository }}-${{ github.event_name == 'push' && 'diagnostic' || 'mission' }}
   cancel-in-progress: false
 
 jobs:
@@ -189,6 +191,7 @@ jobs:
             ${{ runner.temp }}/mestier-result/candidate.json
             ${{ runner.temp }}/mestier-result/candidate.patch
             ${{ runner.temp }}/mestier-result/usage.json
+            ${{ runner.temp }}/mestier-result/activity.jsonl
             ${{ runner.temp }}/mestier-result/plan.md
             ${{ runner.temp }}/mestier-result/implementation.md
             ${{ runner.temp }}/mestier-result/review.json

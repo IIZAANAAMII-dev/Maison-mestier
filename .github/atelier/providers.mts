@@ -344,7 +344,9 @@ async function runOpenAI(
     const countBody: JsonObject = {
       model: request.model, instructions: request.instructions, input,
       ...(request.effort ? { reasoning: { effort: request.effort } } : {}),
-      ...(tools.length ? { tools, parallel_tool_calls: false } : {}),
+      // Several tool requests may share one generation. Execution below stays
+      // sequential, so dependent edits never race and permissions stay unchanged.
+      ...(tools.length ? { tools, parallel_tool_calls: true } : {}),
     };
     const response = await accountedRequest("openai", request.model, countBody, {
       ...countBody, store: false, include: ["reasoning.encrypted_content"], max_output_tokens: request.maxOutputTokens,
@@ -397,7 +399,7 @@ async function runAnthropic(
     const countBody: JsonObject = {
       model: request.model, system: request.instructions, messages,
       ...(request.effort ? { output_config: { effort: request.effort }, thinking: { type: "adaptive" } } : {}),
-      ...(tools.length ? { tools, tool_choice: { type: "auto", disable_parallel_tool_use: true } } : {}),
+      ...(tools.length ? { tools, tool_choice: { type: "auto", disable_parallel_tool_use: false } } : {}),
     };
     const response = await accountedRequest("anthropic", request.model, countBody, {
       ...countBody, max_tokens: request.maxOutputTokens,
