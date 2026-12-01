@@ -1,6 +1,6 @@
 "use client";
 // « Le M » in its three states (direction §1.3, §3.4). The M is the only ornament of the house:
-//   trait     the brush-script M in currentColor; written along M_TRAIT (draw / drawn), or rewritten once
+//   trait     the logo's brush M in currentColor; written along M_TRAIT (draw / drawn), or rewritten once
 //             on hover of its link (drawOnHover, .9 s, fine pointers and keyboard focus). Header, menu, cards.
 //   fenetre   a full-viewport porcelain veil with an M-shaped hole onto whatever lies beneath (the live hero),
 //             plus an ink overlay (pen line, solid letter, 1.25 px rim). The intro drives it (see below).
@@ -9,7 +9,11 @@
 import "./graphics.css";
 import { useEffect, useId, useRef } from "react";
 import { graphicsUrl } from "./asset";
-import { M_BOX, M_PATH, M_RATIO, M_TRAIT, M_TRAIT_WIDTH, M_VIEWBOX, M_WIDE } from "./paths";
+// the logo's brush M (paths.ts LOGO_*), under the names this file has always used
+import {
+  LOGO_M_BOX as M_BOX, LOGO_M_PATH as M_PATH, LOGO_M_RATIO as M_RATIO, LOGO_M_TRAIT as M_TRAIT,
+  LOGO_M_TRAIT_WIDTH as M_TRAIT_WIDTH, LOGO_M_VIEWBOX as M_VIEWBOX, LOGO_M_WIDE as M_WIDE,
+} from "./paths";
 import { cx, px, TONE, type CSSVars, type GraphicBase, type Tone } from "./types";
 
 export type MonogramState = "trait" | "fenetre" | "gaufrage";

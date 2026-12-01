@@ -74,13 +74,18 @@ const pub = (p) => join(ROOT, "public", p.replace(/^\//, ""));
 const serif = (size, color, extra = {}) => ({ fontFamily: "MM Serif", fontWeight: 300, fontSize: size, lineHeight: 1, letterSpacing: -0.022 * size, color, ...extra });
 const sans = (size, color, extra = {}) => ({ fontFamily: "MM Sans", fontWeight: 500, fontSize: size, lineHeight: 1.32, letterSpacing: -0.012 * size, color, ...extra });
 
-/* The script M of the header, and the wordmark beside it (as the site’s header). */
-const mInk = uri(readFileSync(pub("charte/monogramme-encre.svg")), "image/svg+xml");
-const mIvory = uri(readFileSync(pub("charte/monogramme-ivoire.svg")), "image/svg+xml");
+/* The logo of the house (public/logo/maison-mestier-logo.svg, art/logo): the brush M, the rule and « aison / estier »,
+   72 px tall; the script and the rule get a 12-unit stroke (≈ .55 px here) so their hairlines survive the raster. */
 const M_AR = 1938 / 1512;
-const sign = (tone) => h("div", { display: "flex", alignItems: "center" },
-  img(tone === "ink" ? mInk : mIvory, { width: Math.round(26 * M_AR), height: 26 }),
-  h("div", { ...sans(22, tone === "ink" ? C.ink : tone === "red" ? C.onRed : C.onDark), lineHeight: 1, marginLeft: 12, letterSpacing: -0.22 }, "Maison Mestier"));
+const LOCKUP = readFileSync(pub("logo/maison-mestier-logo.svg"), "utf8");
+const LOCK_VB = LOCKUP.match(/viewBox="([^"]+)"/)[1].split(" ").map(Number);
+const lockup = (color) => uri(Buffer.from(LOCKUP
+  .replace(/currentColor/g, color)
+  .replace(/<rect /, `<rect stroke="${color}" stroke-width="12" `)
+  .replace(/<path d="([^"]+)"\/><\/g>/, `<path stroke="${color}" stroke-width="12" stroke-linejoin="round" d="$1"/></g>`)), "image/svg+xml");
+const LOCK_H = 72;
+const sign = (tone) => h("div", { display: "flex", alignItems: "center", marginTop: -14 },
+  img(lockup(tone === "ink" ? "#1C2333" : tone === "red" ? C.onRed : C.onDark), { width: Math.round(LOCK_H * LOCK_VB[2] / LOCK_VB[3]), height: LOCK_H }));
 
 /* Continuous corners: CSS corner-shape superellipse(1.8) over 1.6 × r (direction §2.2), as an alpha mask. */
 function squirclePath(w, h, r) {

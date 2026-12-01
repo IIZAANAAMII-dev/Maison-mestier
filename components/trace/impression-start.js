@@ -6,7 +6,9 @@
 // One real number drives the screen: p, the share of the first screen that has loaded (the two preloaded faces and
 // the two first plates of the hero, decoded, in the orientation actually used). The pen, the hairline and the
 // counter show the same p, followed by a hand that cannot write faster than a hand writes and never stops moving.
-// The type is staged by what has arrived. The ink spreads behind the nib as it writes (a hairline at the pen's head,
+// Minimal (1 Dec, client: « keep Maison Mestier, remove Écouter, Donner forme, Faire vivre »): the logo itself is the
+// only type. The pen writes the logo's brush M; beside it the rule draws down and « aison » / « estier » are revealed
+// as on the logo; the bars carry only the skip and a discreet hairline with its counter. The ink spreads behind the nib as it writes (a hairline at the pen's head,
 // the full weight of the letter behind it); when p reaches 1 the spreading catches up with the head along the writing
 // direction, the letter is full, becomes a hole onto the live hero and opens; the bars leave with it. Past 5.3 s the door opens with whatever has loaded (open by about 6 s).
 // QA: ?intro=revoir replays; &trait=1.45 freezes the frame at t = 1.45 s (a cached visit, deterministic).
@@ -47,8 +49,10 @@
   try { w.sessionStorage.setItem(KEY, "1"); } catch { /* ignore */ }
 
   const G = __GEOM__;
-  const BOX = G.box, WIDE = G.wide, RATIO = BOX.w / BOX.h;
+  const BOX = G.box, WIDE = G.wide;
   const CX = BOX.x + BOX.w / 2, CY = BOX.y + BOX.h / 2;
+  // the lockup (the M, the rule, the script) is what is centred, not the M alone
+  const LOCK_W = G.lock.x1 - G.lock.x0, LOCK_C = (G.lock.x0 + G.lock.x1) / 2, SB = G.script, RL = G.rule;
 
   // ── The score (seconds). Before completion the clock is the wall clock and the real progress; after it (tC)
   // everything is counted from it (u = t − tC), so a slow connection only stretches the writing, never the ending.
@@ -65,6 +69,7 @@
   const CAP = 5.3;               // wall clock: past it the door opens with whatever has loaded
   const SKIP_RATE = 5;           // the rest in about .4 s
   const SKIP_HOLD = 0.8;         // after a skip, the solid M waits at most this long for the first plates
+  const WIPE = 0.9;              // each line of the script is revealed in this long (mm-out), the rule draws in .6 s
 
   // ── What is loaded, and what each piece weighs in p (all of it blocks the door, until CAP)
   const WEIGHT = { serif: 0.14, sans: 0.12, fond: 0.3, sujet: 0.44 };
@@ -94,14 +99,12 @@
 
   // ── Elements (the hero is parsed after this script: looked up lazily)
   const $ = s => dialog.querySelector(s);
-  const fieldSvg = $(".trait-scene--field"), inkSvg = $(".trait-scene--ink");
+  const fieldSvg = $(".trait-scene--field"), inkSvg = $(".trait-scene--ink"), signSvg = $(".trait-scene--sign");
   const ground = $(".trait-ground"), hole = $(".trait-hole"), ink = $(".trait-ink"), leak = $(".trait-leak"), leakGrad = d.getElementById("trait-leak");
   const pen = $(".trait-pen"), fill = $(".trait-fill"), rim = $(".trait-rim");
   const canvas = $(".trait-points"), dustFar = $(".trait-dust--far"), dustNear = $(".trait-dust--near");
-  const motA = $(".trait-mot--a"), motB = $(".trait-mot--b"), lineA = motA.querySelector(".ln > span"), lineB = motB.querySelector(".ln > span");
-  const sous = $(".trait-sous"), sousLine = sous.querySelector(".ln > span");
-  const barHaut = $(".trait-bar--haut"), barBas = $(".trait-bar--bas");
-  const acte = $(".trait-acte"), gestes = Array.from(dialog.querySelectorAll(".trait-gestes span")), hair = $(".trait-progress i");
+  const sign = $(".trait-sign"), rule = $(".trait-rule"), wipeA = $("rect.trait-wipe-a"), wipeB = $("rect.trait-wipe-b");
+  const barHaut = $(".trait-bar--haut"), barBas = $(".trait-bar--bas"), hair = $(".trait-progress i");
   const count = $(".trait-count"), zero = $(".trait-zero"), num = $(".trait-num");
   const skipBtn = $(".trait-skip"), status = $("[role=status]");
   const M_PATH = fill.getAttribute("d");
@@ -122,13 +125,11 @@
     else el.style[key] = value;
   }
 
-  // ── Geometry. Desktop: the M in the middle of the picture (58 % of its height), the two words on its diagonal.
-  // Phones: the M in the air between « Maison » and « Mestier ». It grows about its widest stroke until the screen is
-  // inside the ink, never inside a counter.
+  // ── Geometry. The lockup centred in the picture: desktop 56 % of its height (≤ 62 % of the width), phones 82 % of
+  // the width. The M grows about its widest stroke until the screen is inside the ink, never inside a counter.
   let W = 0, H = 0, phone = false, s0 = 1, mcx = 0, mcy = 0, wx = 0, wy = 0, Z = 40, DROP = 0, barH = 0;
   let pw = 0, ph = 0, pdpr = 1, ctx = null, ictx = null, laque = null, inkDrawn = -1;
   let OUTLINE = null;
-  const geo = { up: 300, down: 300 };
   // the glow of the wave: a buffer five times smaller than the points' canvas, drawn back enlarged (a soft light that
   // comes from the points themselves, capped at 12 %)
   const GK = 0.2, GLOW = 0.1, glow = d.createElement("canvas"), gctx = glow.getContext("2d");
@@ -146,28 +147,25 @@
     DROP = (phone ? 0.1 : 0.26) * H;      // how much lower the hero sits under the letter (the stand's crown shows through)
     barH = barHaut.offsetHeight;
     const picture = H - 2 * barH;
-    geo.up = motA.offsetTop + motA.offsetHeight + 12;
-    geo.down = H - motB.offsetTop + 12;
     let mh;
+    const fit = k => (W * k * BOX.h) / LOCK_W;     // the M's height for a lockup k of the width wide
     if (side) {
-      mh = Math.max(96, Math.min(H * 0.6, (W * 0.4) / RATIO));
+      mh = Math.max(96, Math.min(H * 0.6, fit(0.62)));
       mcy = H * 0.5;
     } else if (phone) {
-      const a = motA.getBoundingClientRect(), b = motB.getBoundingClientRect();
-      const top = a.bottom + 4, bottom = b.top + 4;
-      mh = Math.max(96, Math.min(bottom - top - 28, (W * 0.82) / RATIO));
-      mcy = (top + bottom) / 2;
+      mh = Math.max(96, Math.min(picture * 0.5, fit(0.82)));
+      mcy = barH + picture * 0.47;
     } else {
-      mh = Math.max(120, Math.min(picture * 0.58, (W * 0.36) / RATIO));
+      mh = Math.max(120, Math.min(picture * 0.56, fit(0.62)));
       mcy = barH + picture * 0.47;
     }
     s0 = mh / BOX.h;
-    mcx = W / 2;
+    mcx = W / 2 + (CX - LOCK_C) * s0;
     wx = mcx + (WIDE.x - CX) * s0;
     wy = mcy + (WIDE.y - CY) * s0;
     const far = Math.max(Math.hypot(wx, wy), Math.hypot(W - wx, wy), Math.hypot(wx, H - wy), Math.hypot(W - wx, H - wy));
     Z = (far + 6) / (WIDE.r * s0 * 0.96);
-    for (const svg of [fieldSvg, inkSvg]) svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    for (const svg of [fieldSvg, inkSvg, signSvg]) svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     leakGrad.setAttribute("cx", mcx.toFixed(1)); leakGrad.setAttribute("cy", mcy.toFixed(1));
     leakGrad.setAttribute("r", Math.max(BOX.w * s0 * 1.1, Math.min(W, H) * 0.5).toFixed(1));
     // the points' canvas: a box around the M (the cloud it gathers from), device pixels capped at 2 × and at
@@ -417,8 +415,8 @@
   const emit = (n, detail) => w.dispatchEvent(new CustomEvent(n, { detail }));
   const got = {};
   let now = 0, tw = 0, rate = 1, p = 0, pq = 0, vel = 0, acc = 0, loaded = 0, lastEvt = 0, ready = false, forced = false;
-  let tS = null, tC = null, tX = null, T0 = null, T1 = null, Ts = null, Tc = null, Ta = null, Tk = null, skipAt = null;
-  let noTitle = false, noSous = false, gOn = [0, 0, 0], skipped = false, focusMain = false;
+  let tS = null, tC = null, tX = null, T0 = null, T1 = null, Tc = null, Tk = null, skipAt = null;
+  let Tr = null, noTitle = false, skipped = false, focusMain = false;
   let raf = 0, last = 0, aperture = false, revealed = false, closed = false, announced = false;
   const startedAt = performance.now();
   // the pen's history (score time, share of the line): when each part of the letter was written, so the ink can
@@ -432,7 +430,6 @@
     return mix(hT[lo], hT[hi], (q - hQ[lo]) / (hQ[hi] - hQ[lo] || 1));
   }
   let px = 0, py = 0, tpx = 0, tpy = 0;     // pointer drift (fine pointers only), eased
-  const italicIn = { v: false };
 
   function arrive(key) {
     if (got[key] !== undefined || closed) return;
@@ -441,14 +438,13 @@
 
   function advance(dt) {
     now += dt; tw += dt * rate;
-    // the type is staged by what has arrived (a face that lands when the letter is nearly written is not staged):
-    // « Maison » as the pen sets off, « Mestier » at 30 % of the letter, the sentence at 50 %: the words are p too
-    const serif = got.serif !== undefined, sans = got.sans !== undefined;
-    if (T0 === null && !noTitle && serif) { if (skipped || p > 0.6) noTitle = true; else T0 = Math.max(tw, 0.1); }
+    // the rest of the logo is staged with the pen (it is vector: it waits for no face): the rule as the pen sets off,
+    // « aison » just after, « estier » at 30 % of the letter: the logo is p too
+    const sans = got.sans !== undefined;
+    if (Tr === null && !noTitle && tw >= PEN_START) { if (skipped) noTitle = true; else Tr = tw; }
+    if (T0 === null && Tr !== null && tw >= Tr + 0.1) T0 = tw;
     if (T1 === null && T0 !== null && !skipped && p >= 0.3 && tw >= T0 + 0.25) T1 = tw;
-    if (Ts === null && !noSous && italicIn.v && (T1 !== null || noTitle)) { if (skipped || noTitle || p > 0.85) noSous = true; else if (p >= 0.5 && tw >= T1 + 0.2) Ts = tw; }
     if (Tc === null && sans) Tc = Math.max(tw, 0.05);
-    if (Ta === null && sans) Ta = Math.max(tw, 0.08);
     if (Tk === null && (sans ? tw >= 0.6 : tw >= 1.4)) Tk = tw;   // the skip is never held back for long by a face
     forced = (frozen ? now : (performance.now() - startedAt) / 1000) >= CAP;   // the wall clock: slow frames never delay the cap
     ready = forced || KEYS.every(key => got[key] !== undefined);
@@ -471,7 +467,7 @@
     // what the pen shows (pq) is p; after a skip it finishes the letter at once. The hairline and the counter keep
     // the real p throughout.
     pq = skipped ? Math.min(1, Math.max(p, pq + 12 * dt)) : p;
-    const read = forced || T0 === null || tw >= Math.max(T0 + MIN_SHOW, (T1 === null ? 0 : T1) + 0.6, (Ts === null ? 0 : Ts) + 0.4);
+    const read = forced || T0 === null || tw >= Math.max(T0 + MIN_SHOW, (T1 === null ? 0 : T1) + 0.6);
     if (tS === null && pq >= 0.9995 && (skipped || (ready && read))) { pq = 1; tS = tw; }
     if (pq > hQ[hQ.length - 1]) { hT.push(tw); hQ.push(pq); }
     const go = ready || (skipped && now - skipAt >= SKIP_HOLD);
@@ -479,10 +475,6 @@
       tC = Math.max(tS, tw - SWELL[1]); if (tX === null) tX = tw;
     }
     if (tC !== null) p = Math.min(1, p + Math.max(vel, 1.5) * dt * rate);
-    // the top bar lights the gesture on screen: the points (« Écouter »), the pen (« Donner forme »), the matter
-    const gi = tS !== null ? 2 : pq >= 0.12 ? 1 : 0;
-    const k = 1 - Math.exp(-(dt * rate) / 0.11);
-    for (let i = 0; i < 3; i++) gOn[i] += ((i === gi ? 1 : 0) - gOn[i]) * k;
     // the pointer drift eases toward its target (≈ .06 per frame at 60 fps)
     const kp = 1 - Math.exp(-dt / 0.27);
     px += (tpx - px) * kp; py += (tpy - py) * kp;
@@ -538,20 +530,21 @@
     put(dustFar, "transform", `translate3d(${(now * 2.4 - 8 - px * 3).toFixed(2)}px, ${(now * -1.1 - py * 2).toFixed(2)}px, 0)`);
     put(dustNear, "transform", `translate3d(${(now * -7 + 14 + px * 6).toFixed(2)}px, ${(now * 3 - 6 + py * 4).toFixed(2)}px, 0)`);
 
-    // the title card: each word rises through the mask of its line (1 s, mm-out). It holds while the letter fills
-    // and clears (« Maison », the window, « Mestier »: the poster frame), then parts with the bars as the door opens.
-    // Translations only: text never scales.
+    // the rest of the logo, at the M's scale beside it (as on the logo): the rule draws down, « aison » and « estier »
+    // are revealed left to right by a soft wipe (WIPE s, mm-out). It holds while the letter fills and clears (the
+    // whole logo, then the window), then leaves to the right as the door opens; it never scales with the door.
     const part = mmInOut(span(u, OPEN[0], OPEN[0] + 0.48));
-    const word = (el, line, at, travel, drift) => {
-      const gone2 = at === null || part >= 0.999;
-      put(el, "visibility", gone2 ? "hidden" : "visible");
-      if (gone2) return;
-      put(line, "transform", `translate3d(0, ${(112 * (1 - mmOut(span(tw, at, at + 1.0)))).toFixed(2)}%, 0)`);
-      put(el, "transform", `translate3d(${(-px * drift).toFixed(2)}px, ${(travel * part - py * drift).toFixed(1)}px, 0)`);
-    };
-    word(motA, lineA, T0, -geo.up, 1.2);
-    word(motB, lineB, T1, geo.down, 1.2);
-    word(sous, sousLine, Ts, geo.down * 0.86, 0.8);
+    const hide = Tr === null || part >= 0.999;
+    put(signSvg, "visibility", hide ? "hidden" : "visible");
+    if (!hide) {
+      const sx = mcx - CX * s0 - px * 1.2 + part * W * 0.08, sy = mcy - CY * s0 - py * 1.2;
+      put(sign, "@transform", `translate(${sx.toFixed(2)} ${sy.toFixed(2)}) scale(${s0.toFixed(5)})`);
+      put(sign, "opacity", (1 - part).toFixed(3));
+      put(rule, "@height", (RL.h * mmOut(span(tw, Tr, Tr + 0.6))).toFixed(1));
+      const travel = SB.w * 1.3 + 30;
+      put(wipeA, "@transform", `translate(${(travel * (T0 === null ? 0 : mmOut(span(tw, T0, T0 + WIPE)))).toFixed(1)} 0)`);
+      put(wipeB, "@transform", `translate(${(travel * (T1 === null ? 0 : mmOut(span(tw, T1, T1 + WIPE)))).toFixed(1)} 0)`);
+    }
     if (!announced && T0 !== null) { announced = true; status.textContent = "Maison Mestier"; }
 
     // the bars and their credit line
@@ -559,13 +552,11 @@
     put(barHaut, "transform", `translate3d(0, ${(-100.5 * bars).toFixed(2)}%, 0)`);
     put(barBas, "transform", `translate3d(0, ${(100.5 * bars).toFixed(2)}%, 0)`);
     const lit = Tc === null ? 0 : mmUi(span(tw, Tc, Tc + 0.45));
-    put(acte, "opacity", (Ta === null ? 0 : mmUi(span(tw, Ta, Ta + 0.45))).toFixed(3));
     put(count, "opacity", lit.toFixed(3));
     put(hair, "transform", `scaleX(${p.toFixed(4)})`);
     const n = tC !== null && p >= 0.999 ? 100 : Math.min(99, Math.floor(p * 100));
     put(zero, "text", n >= 100 ? "" : n >= 10 ? "0" : "00");
     put(num, "text", String(n));
-    gestes.forEach((el, i) => put(el, "opacity", (lit * (0.46 + 0.46 * gOn[i])).toFixed(3)));
     // « Passer l’introduction » (its opacity and visibility through the dialog: React hydrates the button)
     const sk = (Tk === null ? 0 : mmUi(span(tw, Tk, Tk + 0.3))) * (1 - mmUi(span(u, 0.15, 0.4))) * (skipped ? 1 - span(x, 0, 0.2) : 1);
     put(dialog, "--trait-skip", sk.toFixed(3));
@@ -645,8 +636,8 @@
     html.style.setProperty("--intro-rate", String(SKIP_RATE));
   }
 
-  // ── The real loads: the two preloaded faces (the italic of the sentence is staged by its arrival, it never
-  // blocks) and the first plates of the hero, decoded, in the orientation the <picture> chose.
+  // ── The real loads: the two preloaded faces (the hero's masthead needs them) and the first plates of the hero,
+  // decoded, in the orientation the <picture> chose.
   function load() {
     const cs = getComputedStyle(html);
     const serif = cs.getPropertyValue("--serif").trim() || "\"MM Serif\"", sans = cs.getPropertyValue("--sans").trim() || "\"MM Sans\"";
@@ -656,8 +647,6 @@
     };
     face("serif", `300 64px ${serif}`);
     face("sans", `500 13px ${sans}`);
-    if (d.fonts && d.fonts.load) d.fonts.load(`italic 300 40px ${serif}`, "Tout commence par un trait.").catch(() => null).then(() => { italicIn.v = true; });
-    else italicIn.v = true;
     // the plates: as soon as the hero is parsed (just after this script)
     let asked = false;
     const look = final => {
@@ -697,7 +686,6 @@
   if (frozen) {
     // a cached visit, replayed to t in fixed steps (deterministic captures)
     for (const key of KEYS) arrive(key);
-    italicIn.v = true;
     const at = t => {
       const step = 1 / 120;
       while (now < t - 1e-9) advance(step);

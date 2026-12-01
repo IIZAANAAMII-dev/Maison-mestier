@@ -5,10 +5,10 @@ import { CARD, GEOM, SCENE } from "./seuil/generique";
 import "./impression.css";
 
 // « Le générique » (owner: the loader team · direction §9.21 B « Decision », replaces §4.1 / §5.5 « Loading »).
-// Tout commence par un trait: the film's title sequence. In the cinema bars, on the graphite night, the letter
-// gathers as a survey of points of light, a red pen writes it at the pace of the real loading (the fonts, the
-// first hero plates), « Maison » and « Mestier » set on its diagonal; the line swells into a lacquer M that becomes
-// a true window onto the live red room (the hero under it, not a picture of it) and opens like a door.
+// Minimal (1 Dec): in the cinema bars, on the graphite night, the logo's brush M gathers as a survey of points of
+// light, a red pen writes it at the pace of the real loading (the fonts, the first hero plates) while the rule and
+// « aison / estier » of the logo appear beside it; the line swells into a lacquer M that becomes a true window onto
+// the live red room (the hero under it, not a picture of it) and opens like a door. No other words.
 //
 // The dialog is server-rendered closed. impression-start.js, inline and synchronous, opens it (non-modal: nothing
 // traps focus) before the first paint when the intro plays, owns the clock (no GSAP: it must not wait for

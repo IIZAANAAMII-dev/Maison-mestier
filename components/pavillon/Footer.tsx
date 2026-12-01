@@ -25,7 +25,11 @@ import { basePath, path } from "../../lib/maison";
 import { studioEmail } from "../../lib/pavillon";
 import { EASE, MQ, gsap, isRouteRunning, navigate, prefersReducedMotion, reposLevel, respiration, scrollToTarget, useMotion } from "../../lib/motion";
 import { ATELIER_FAMILIES, fold, menuRooms, searchIndex } from "../../lib/motion/destinations";
-import { Icon, M_BOX, M_PATH, M_TRAIT, M_TRAIT_WIDTH, M_VIEWBOX } from "../graphics";
+// the logo's brush M (graphics/paths.ts LOGO_*), under the names this file has always used
+import {
+  Icon, LOGO_M_BOX as M_BOX, LOGO_M_PATH as M_PATH, LOGO_M_TRAIT as M_TRAIT, LOGO_M_TRAIT_WIDTH as M_TRAIT_WIDTH,
+  LOGO_M_VIEWBOX as M_VIEWBOX,
+} from "../graphics";
 import { CopyButton } from "../global/ui";
 import "./correspondance.css";
 

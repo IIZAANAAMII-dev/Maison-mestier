@@ -61,8 +61,9 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
   transition: opacity var(--t-ui) var(--ease-ui);
 }
 
-/* Left: the M (28 px, rewrites itself on hover) and « Maison Mestier » (Inter 600 17). The link is the M’s
-   44 px capsule: no glass at the top of a page (the hero is calm there), its own glass after 40 px. */
+/* Left: the logo. The brush M (--mh tall, rewrites itself on hover) and, beside it, the rule and « aison / estier »
+   of the lockup (LogoSuite, hairlines thickened for the size). The link is the M’s 44 px capsule: no glass at the top
+   of a page (the hero is calm there), its own glass after 40 px, where the M alone stays (26 px). */
 .mm-head__brand {
   position: relative; pointer-events: auto; isolation: isolate; flex: none;
   display: grid; place-items: center; width: 44px; height: 44px; margin-left: -4px; border-radius: var(--r-pill);
@@ -77,17 +78,26 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
   opacity: 0; transition: opacity var(--t-hover) var(--ease-ui), background-color var(--t-ui) var(--ease-ui);
 }
 .mm-head__brand::before, .mm-head__brand::after { opacity: 0; transition: opacity var(--t-hover) var(--ease-ui); }
-.mm-head__m { display: block; flex: none; transform-origin: 50% 54%; transition: transform var(--t-ui) var(--ease-out); }
+.mm-head__brand {
+  /* the M's box, read by the suite of the lockup: centred in the capsule, then moved right so that its left edge
+     sits on the page margin at the top of a page (--_in: how far the capsule starts outside the margin) */
+  --mh: 38px; --_c: 22px; --_in: 4px;
+  --_shift: max(0px, calc(var(--mh) * .640875 - var(--_c) + var(--_in)));
+  --mx: calc(var(--_c) - var(--mh) * .640875 + var(--_shift)); --my: calc(var(--_c) - var(--mh) / 2);
+}
+.mm-head__m {
+  display: block; flex: none; transform-origin: 50% 50%; transform: translateX(var(--_shift));
+  transition: transform var(--t-ui) var(--ease-out);
+}
 .mm-head__word {
-  position: absolute; left: 52px; top: 50%; margin-top: -.5em;
-  font-family: var(--font-sans); font-size: 17px; line-height: 1; font-weight: 600; letter-spacing: -.015em; white-space: nowrap;
+  overflow: visible; pointer-events: none;
   transition: opacity var(--t-hover) var(--ease-ui), transform var(--t-hover) var(--ease-ui), visibility 0s linear 0s;
 }
 /* After 40 px (and while the menu is open): the wordmark steps back (−8 px, fades), the M takes its own capsule. */
 :is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__glass { opacity: 1; }
 :is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__brand::before { opacity: 1; }
 :is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__brand::after { opacity: var(--g-drop); }
-:is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__m { transform: scale(.84); }
+:is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__m { transform: scale(.7); }
 :is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__word { opacity: 0; transform: translateX(-8px); visibility: hidden; transition-delay: 0s, 0s, var(--t-hover); }
 @media (hover: hover) and (pointer: fine) {
   .mm-head[data-scrolled] .mm-head__brand:hover .mm-head__glass { background-color: color-mix(in srgb, currentColor 7%, var(--g-bg)); }
@@ -130,7 +140,8 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
   .mm-head__item { height: 32px; }
   .mm-head__item::before { inset: -6px -4px; }
   .mm-head__write, .mm-head__sep { display: none; }
-  .mm-head__brand { width: 40px; height: 40px; margin-left: -2px; }
+  .mm-head__brand { width: 40px; height: 40px; margin-left: -2px; --mh: 34px; --_c: 20px; --_in: 2px; }
+  :is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__m { transform: scale(.72); }
   .mm-head[data-menu] { opacity: 0; visibility: hidden; transition: opacity .3s var(--ease-ui), visibility 0s linear .3s; }
 }
 

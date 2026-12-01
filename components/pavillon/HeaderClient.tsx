@@ -7,7 +7,7 @@ import { studioEmail } from "../../lib/pavillon";
 import { emit, gsap, lockScroll, onScroll, prefersReducedMotion, unlockScroll } from "../../lib/motion";
 import { getForcedHeaderGround, getForcedHeaderTone, type HeaderGround } from "../../lib/motion/route";
 import { LEGAL, destinationOf, fold, menuRooms, searchIndex, type BuiltPages, type MenuEntry, type SearchItem } from "../../lib/motion/destinations";
-import { Icon, Monogram } from "../graphics";
+import { Icon, Logo, LogoSuite, Monogram } from "../graphics";
 import { Fenetre, buildFlight } from "./fenetre";
 import "./header-motion.css";
 
@@ -1166,8 +1166,10 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
       <a className="mm-head__brand" ref={brand} href={path("/")} aria-label="Maison Mestier, accueil">
         <span className="mm-head__glass" aria-hidden="true" />
         <span className="mm-glint" aria-hidden="true"><i /></span>
-        <Monogram state="trait" height={28} drawOnHover className="mm-head__m" />
-        <span className="mm-head__word" aria-hidden="true">Maison Mestier</span>
+        {/* the logo: the brush M (it rewrites itself on hover) and, beside it at the top of a page, the rule and
+            « aison / estier » of the lockup (they step back after 40 px: the M keeps its own capsule) */}
+        <Monogram state="trait" height="var(--mh)" drawOnHover className="mm-head__m" />
+        <LogoSuite optical={0.45} className="mm-head__word" />
       </a>
       <div className="mm-head__capsule" ref={capsule}
         onPointerEnter={() => ensureEngine()} onFocus={() => ensureEngine()}>
@@ -1195,8 +1197,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
           <div className="mm-sommaire__head">
             <span className="mm-sommaire__grab" aria-hidden="true" />
             <span className="mm-sommaire__brand" data-sheet-in="" aria-hidden="true">
-              <Monogram state="trait" height={22} className="mm-sommaire__m" />
-              <span>Maison Mestier</span>
+              <Logo variant="logo" height={36} optical={0.6} className="mm-sommaire__m" />
             </span>
             <div className="mm-search" data-sheet-in="">
               <label className="sr-only" htmlFor="mm-fen-q">Rechercher dans le site</label>

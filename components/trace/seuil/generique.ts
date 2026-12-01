@@ -3,9 +3,14 @@
 // markup (React never hydrates inside), and impression-start.js drives them before the first paint.
 //
 // Layers, back to front: the night field (with the M-shaped hole of the window) · the far dust · the survey points of
-// the M · the weight of the ink (a canvas: one variable-width stroke) · the ink (pen, lacquer letter, rim) · the near dust · the title card (« Maison », « Mestier », the sentence)
-// · the two cinema bars (the three gestures; « Acte I · Le seuil », the hairline and the counter).
-import { M_BOX, M_PATH, M_TRAIT, M_TRAIT_WIDTH, M_WIDE } from "../../graphics/paths";
+// the M · the weight of the ink (a canvas: one variable-width stroke) · the ink (pen, lacquer letter, rim) · the near
+// dust · the rest of the logo (the rule and « aison / estier », beside the M as on the logo) · the two cinema bars
+// (the skip above; the hairline and the counter below). Nothing else: no words in the bars, no sentence (1 Dec).
+// the logo (graphics/paths.ts LOGO_*): the brush M the pen writes, and the rule and « aison / estier » beside it
+import {
+  LOGO_AISON, LOGO_ESTIER, LOGO_M_BOX as M_BOX, LOGO_M_PATH as M_PATH, LOGO_M_TRAIT as M_TRAIT,
+  LOGO_M_TRAIT_WIDTH as M_TRAIT_WIDTH, LOGO_M_WIDE as M_WIDE, LOGO_RULE, LOGO_SCRIPT_BOX,
+} from "../../graphics/paths";
 import { path } from "../../../lib/maison";
 
 /** Points along M_TRAIT at equal arclength (the pen's line, as the dash measures it), and its length. Measured here,
@@ -40,6 +45,8 @@ function sampleLine(d: string, n: number) {
 /** Geometry and addresses handed to the inline director (replaces __GEOM__ in impression-start.js). */
 export const GEOM = JSON.stringify({
   box: M_BOX, wide: M_WIDE, trait: M_TRAIT_WIDTH, swell: M_TRAIT_WIDTH * 1.15,
+  // the whole lockup's horizontal extent (the M's left edge → the script's right edge) and the script's box
+  lock: { x0: M_BOX.x, x1: LOGO_SCRIPT_BOX.x + LOGO_SCRIPT_BOX.w }, script: LOGO_SCRIPT_BOX, rule: LOGO_RULE,
   ...sampleLine(M_TRAIT, LINE_SAMPLES),
   core: path("/releve/releve-core.bin"),
 });
@@ -81,14 +88,26 @@ export const SCENE =
   + `</g></svg>`
   + `<canvas class="trait-dust trait-dust--near"></canvas>`;
 
-/** The title card and the bars (existing words only). aria-hidden by its wrapper. */
+/** The rest of the logo and the bars (no words but the skip). aria-hidden by its wrapper. The rule draws down, then
+ *  « aison » and « estier » are revealed left to right by a soft wipe (a mask per line, moved by the script). */
+const SB = LOGO_SCRIPT_BOX, RL = LOGO_RULE;
+// each mask covers the whole script (each one masks its own line only)
+const LINE_A = { y: SB.y - 80, h: SB.h + 160 }, LINE_B = LINE_A;
+const wipe = (id: string, l: { y: number; h: number }) =>
+  `<linearGradient id="${id}g" gradientUnits="objectBoundingBox" x1="0" x2="1" y1="0" y2="0">`
+  + `<stop offset="0" stop-color="#fff"/><stop offset=".78" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`
+  + `<mask id="${id}" maskUnits="userSpaceOnUse" x="${SB.x - 200}" y="${l.y}" width="${SB.w + 400}" height="${l.h}">`
+  + `<rect class="${id}" x="${SB.x - 60 - SB.w * 1.3}" y="${l.y}" width="${SB.w * 1.3}" height="${l.h}" fill="url(#${id}g)"/></mask>`;
 export const CARD =
-  `<p class="trait-mot trait-mot--a nh"><span class="ln"><span>Maison</span></span></p>`
-  + `<p class="trait-mot trait-mot--b nh"><span class="ln"><span>Mestier</span></span></p>`
-  + `<p class="trait-sous"><span class="ln"><span>Tout commence par un trait.</span></span></p>`
-  + `<div class="trait-bar trait-bar--haut"><div class="trait-gestes"><span>Écouter</span><span>Donner forme</span><span>Faire vivre</span></div></div>`
+  `<svg class="trait-scene trait-scene--sign" ${box} focusable="false">`
+  + `<defs>${wipe("trait-wipe-a", LINE_A)}${wipe("trait-wipe-b", LINE_B)}</defs>`
+  + `<g class="trait-sign" transform="scale(0)">`
+  + `<rect class="trait-rule" x="${RL.x}" y="${RL.y}" width="${RL.w}" height="${RL.h}"/>`
+  + `<path class="trait-aison" d="${LOGO_AISON}" mask="url(#trait-wipe-a)"/>`
+  + `<path class="trait-estier" d="${LOGO_ESTIER}" mask="url(#trait-wipe-b)"/>`
+  + `</g></svg>`
+  + `<div class="trait-bar trait-bar--haut"></div>`
   + `<div class="trait-bar trait-bar--bas"><div class="trait-credit">`
-  + `<span class="trait-acte"><i class="trait-n">Acte I</i><span class="trait-sep">·</span><span>Le seuil</span></span>`
   + `<span class="trait-fin"><span class="trait-progress"><i></i></span>`
   + `<span class="trait-count"><span class="trait-zero">00</span><span class="trait-num">0</span></span></span>`
   + `</div></div>`;
