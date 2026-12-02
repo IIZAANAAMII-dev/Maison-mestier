@@ -1,5 +1,5 @@
 {
-  "name": "Maison Mestier — Claude + GPT (cloud gratuit)",
+  "name": "Maison Mestier — Claude Code + Codex",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
   "hostRequirements": {
     "cpus": 2,
@@ -16,14 +16,6 @@
     }
   },
   "postCreateCommand": "bash .devcontainer/setup.sh",
-  "secrets": {
-    "ANTHROPIC_API_KEY": {
-      "description": "Clé Anthropic personnelle : ajouter directement dans les secrets GitHub Codespaces (jamais dans le dépôt). Les appels API peuvent être facturés."
-    },
-    "OPENAI_API_KEY": {
-      "description": "Nouvelle clé OpenAI après révocation de toute clé divulguée. Les appels API peuvent être facturés."
-    }
-  },
   "customizations": {
     "vscode": {
       "settings": {
