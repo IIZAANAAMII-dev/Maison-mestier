@@ -13,17 +13,16 @@
   --ne-floor: clamp(128px, 22svh, 220px);
   --ne-travel: 400svh;
   --ne-nfs: clamp(52px, 8vw, 116px);   /* .t-display, the numerals */
-  /* the chapter's ground (« Nos essentiels » is no longer on red, client review 1 Dec: see direction §9.22 G) and the
-     voice on it; the whole sheet is drawn from these five tokens */
-  --ne-sol: #5F6B60;            /* SAUGE (the brand sheet): a mid-value ground between the white rotonde and the night */
-  --ne-sol-low: #4A554C;        /* its falloff at the foot */
-  --ne-lumiere: rgb(242 238 230 / .07);
-  --ne-on: #F2EEE6;             /* VERGÉ: 4.8 : 1 on the sage (5.6 : 1 on its falloff); every reading line in full vergé */
-  --ne-accent: #F2EEE6;         /* the drawings' accent in vergé (CACHET red reads 1.5 : 1 on sage: not a line colour here) */
+  /* DA Maison Mestier : noir graphite neutre, typographie ivoire, accents rouge Maison */
+  --ne-sol: #161618;
+  --ne-sol-low: #0D0D0F;
+  --ne-lumiere: rgb(242 238 230 / .06);
+  --ne-on: #F2EEE6;
+  --ne-accent: #E0675A;
   /* second voice on the ground: ≥ 4.5 : 1 under the lamp's highlight too */
-  --text-2: var(--ne-on);
-  --line: color-mix(in srgb, var(--ne-on) 16%, transparent);
-  --line-strong: color-mix(in srgb, var(--ne-on) 28%, transparent);
+  --text-2: rgb(242 238 230 / .72);
+  --line: color-mix(in srgb, var(--ne-on) 14%, transparent);
+  --line-strong: color-mix(in srgb, var(--ne-on) 26%, transparent);
   --focus: var(--ne-on);
   color-scheme: dark;
   --ne-fil: var(--ne-on);
@@ -69,11 +68,13 @@
     radial-gradient(130% 70% at 50% 128%, var(--ne-sol-low), transparent 64%),
     linear-gradient(90deg, color-mix(in srgb, var(--ne-lumiere) 70%, transparent), transparent 62%), var(--ne-sol);
 }
-/* the slow specular band (§9.9), carried by the scroll */
+/* subtle studio sheen on matte graphite, carried by scroll and pointer light */
 .ne[data-scene] .ne-laque::after {
   content: ""; position: absolute; inset: -10% -50%;
-  background: linear-gradient(104deg, transparent 38%, rgb(255 236 226 / .028) 47%, rgb(255 244 236 / .04) 50%, rgb(255 236 226 / .028) 53%, transparent 62%);
-  transform: translate3d(calc(var(--ne-p, 0) * 46% - 20%), 0, 0);
+  background:
+    linear-gradient(104deg, transparent 36%, rgb(242 238 230 / .024) 46%, rgb(224 103 90 / .042) 50%, rgb(242 238 230 / .022) 54%, transparent 64%);
+  transform: translate3d(calc(var(--ne-p, 0) * 42% - 18% + var(--light-x, 0) * 2.5%), 0, 0);
+  transition: transform .4s var(--ease-ui);
 }
 .ne-nuit { display: none; }
 /* the fold's lit edge (a warm lift, never a band) */
@@ -117,7 +118,10 @@
 .ne-n {
   grid-column: 1 / span 5; grid-row: 1; align-self: start;
   display: block; color: var(--ne-on); font-variant-numeric: tabular-nums lining-nums;
+  transition: color .45s var(--ease-ui);
 }
+.ne-item[data-on] .ne-n,
+.ne-item:has(.ne-item-node[data-on]) .ne-n { color: var(--ne-accent); }
 .ne-copy { grid-column: 1 / span 5; grid-row: 2; align-self: end; margin-top: var(--s-7); }
 .ne-statement { margin: 0; color: var(--ne-on); }
 .ne-plain { margin: var(--gap-title) 0 0; max-width: 32em; color: var(--ne-on); }
@@ -170,20 +174,20 @@
   background: var(--ne-sol); box-shadow: inset 0 0 0 1px var(--line-strong);
   transition: background-color .45s var(--ease-ui), box-shadow .45s var(--ease-ui);
 }
-.ne-node[data-on] { background: var(--ne-fil); box-shadow: inset 0 0 0 1px var(--ne-fil), 0 0 0 5px color-mix(in srgb, var(--ne-on) 7%, transparent); }
+.ne-node[data-on] { background: var(--maison-signal); box-shadow: inset 0 0 0 1px var(--maison-signal), 0 0 0 6px rgb(224 103 90 / .16); transform: scale(1.15); }
 .ne-label {
-  position: absolute; top: 30px; left: 4.5px; white-space: nowrap; color: color-mix(in srgb, var(--ne-on) 74%, transparent);
-  transition: color .45s var(--ease-ui), opacity .4s var(--ease-ui);
+  position: absolute; top: 30px; left: 4.5px; white-space: nowrap; color: color-mix(in srgb, var(--ne-on) 58%, transparent);
+  transition: color .45s var(--ease-ui), opacity .4s var(--ease-ui), transform .45s var(--ease-out);
 }
-.ne-label[data-on] { color: var(--ne-on); }
+.ne-label[data-on] { color: var(--ne-on); transform: translateY(-2px); }
 .ne-fil[data-sortie] .ne-label { opacity: 0; transition: opacity .3s var(--ease-in); }
 /* « L'horizon »: once the bars have closed on it and the night is behind, the fil is the night's horizon: one line
    of Maison signal (70 %), no nodes (the passage's one red) */
 .ne-fil[data-horizon] :is(.ne-fil-base, .ne-node) { opacity: 0; }
-.ne-fil[data-horizon] .ne-fil-ink { background: color-mix(in srgb, var(--maison-signal) 70%, transparent); }
-/* the held beat: a light travels along the fil and breathes */
+.ne-fil[data-horizon] .ne-fil-ink { background: color-mix(in srgb, var(--maison-signal) 78%, transparent); }
+/* the held beat: crisp warm light along the fil without artificial pulsing */
 .ne-fil-halo { position: absolute; left: 0; right: 0; top: -24px; height: 49px; overflow: hidden; opacity: 0; transition: opacity .5s var(--ease-ui); pointer-events: none; }
-.ne-fil[data-tenue] .ne-fil-halo { opacity: 1; animation: ne-souffle 2.8s var(--ease-in-out, ease-in-out) infinite alternate; }
+.ne-fil[data-tenue] .ne-fil-halo { opacity: .9; }
 .ne-fil-lueur {
   position: absolute; top: 0; left: 0; width: 30vw; height: 100%; margin-left: -15vw; will-change: transform;
   background:

@@ -7,7 +7,32 @@
   --r: var(--r-m);
   position: relative; padding: 0 8px 8px;
   background: var(--paper);
-  box-shadow: var(--e1), inset 0 0 0 1px var(--line);
+  box-shadow:
+    inset calc(var(--light-x, -0.4) * -1px) calc(var(--light-y, -0.4) * -1px) 0 rgb(255 255 255 / .9),
+    var(--e1), inset 0 0 0 1px var(--line);
+  transition: transform .55s var(--ease-out), box-shadow .45s var(--ease-ui);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .numerique-devices[data-holo-on] .ds-browser {
+    transform: perspective(1200px) rotateX(calc(var(--hty, 0) * -2.8deg)) rotateY(calc(var(--htx, 0) * 3.2deg));
+    box-shadow:
+      inset calc(var(--light-x, -0.4) * -1.5px) calc(var(--light-y, -0.4) * -1.5px) 0 rgb(255 255 255 / .95),
+      0 32px 68px -24px rgb(21 24 31 / .22), inset 0 0 0 1px var(--line);
+  }
+  .numerique-devices[data-holo-on] .ds-phone {
+    transform: perspective(1200px) translate3d(calc(var(--htx, 0) * 10px), calc(var(--hty, 0) * 8px), 26px) rotateX(calc(var(--hty, 0) * -4.2deg)) rotateY(calc(var(--htx, 0) * 5deg));
+    box-shadow: 0 0 0 1px rgb(21 24 31 / .22), inset 0 0 0 1px rgb(255 255 255 / .12), 0 34px 64px -20px rgb(21 24 31 / .36);
+  }
+  .ds-phone { transition: transform .55s var(--ease-out), box-shadow .55s var(--ease-out); }
+  .ds-browser__screen::after,
+  .ds-phone__screen::after {
+    content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+    opacity: 0; transition: opacity .45s var(--ease-ui);
+    background:
+      radial-gradient(65% 55% at var(--hx, 50%) var(--hy, 50%), rgb(255 255 255 / .18), transparent 70%),
+      linear-gradient(120deg, transparent 35%, rgb(255 255 255 / .08) 50%, transparent 65%);
+  }
+  .numerique-devices[data-holo-on] :is(.ds-browser__screen, .ds-phone__screen)::after { opacity: 1; }
 }
 .ds-browser__bar { display: grid; place-items: center; height: 36px; }
 .ds-browser__label {

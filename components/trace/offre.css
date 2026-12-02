@@ -29,6 +29,18 @@
 /* §9.19: a title and its text 24 → 32, a text and its action 32 → 48, the second action 24 under the first */
 .numerique-lead { margin-top: var(--gap-title); max-width: 24em; color: var(--text-2); }
 .numerique-seg--desk { margin-top: var(--gap-action); }
+.numerique-meta {
+  margin-top: 20px; display: grid; gap: 10px; max-width: 26em;
+  animation: numerique-meta-in .45s var(--ease-out) both;
+}
+.numerique-meta__heading { margin: 0; font-size: 16px; font-weight: 500; color: var(--ink); letter-spacing: -.01em; }
+.numerique-meta__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.numerique-meta__item {
+  padding: 5px 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: rgb(252 251 248 / .72);
+  color: var(--text-2); font-size: 12px; line-height: 1.2;
+}
+@keyframes numerique-meta-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .numerique-copy .link-go { margin-top: var(--s-5); }
 .numerique-track { position: relative; z-index: 2; height: 260svh; margin-top: -100svh; pointer-events: none; }
 .numerique-stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
@@ -36,7 +48,24 @@
   height: 100%;
   display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); align-items: center;
 }
-.numerique-devices { grid-column: 6 / span 7; padding-top: calc(var(--head) * .5); pointer-events: auto; }
+.numerique-devices {
+  position: relative; grid-column: 6 / span 7; padding-top: calc(var(--head) * .5); pointer-events: auto;
+  transform-style: preserve-3d;
+}
+/* Halo studio ambiant derrière les écrans, teinté subtilement selon le prototype actif */
+.numerique-devices::before {
+  content: ""; position: absolute; inset: -12% -10%; z-index: -1; pointer-events: none;
+  border-radius: 50%; filter: blur(48px); opacity: .75;
+  transform: translate3d(calc(var(--light-x, 0) * 18px), calc(var(--light-y, 0) * 14px), 0);
+  transition: background .7s var(--ease-ui), transform .45s var(--ease-out);
+  background: radial-gradient(55% 55% at 50% 50%, rgb(214 198 176 / .42), transparent 72%);
+}
+.numerique-devices[data-mode="site"]::before {
+  background: radial-gradient(55% 55% at 50% 50%, rgb(142 42 35 / .14), transparent 72%);
+}
+.numerique-devices[data-mode="app"]::before {
+  background: radial-gradient(55% 55% at 50% 50%, rgb(118 142 174 / .18), transparent 72%);
+}
 .numerique-seg-bar { display: none; }
 .numerique-stills { display: none; }
 

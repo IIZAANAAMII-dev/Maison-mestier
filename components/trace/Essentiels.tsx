@@ -930,7 +930,7 @@ export default function Essentiels() {
           {/* the night behind the lacquer: the room's lamp of « Trois études » and the points that rise from the fil */}
           <div className="ne-nuit" aria-hidden="true" data-chrome-ground="" data-ground="nuit"><canvas className="ne-points"/></div>
           {/* the sage: one sheet; « L'horizon » hides it behind the closed bars */}
-          <div className="ne-feuille ne-feuille--haut ne-feuille--corps" data-chrome-ground="" data-ground="laque">
+          <div className="ne-feuille ne-feuille--haut ne-feuille--corps" data-chrome-ground="" data-ground="nuit">
             <div className="ne-laque" aria-hidden="true"/>
             <svg className="ne-pli" aria-hidden="true" focusable="false"><path className="ne-pli-leve"/></svg>
             {/* the act's intertitle, written on the lacquer while it rises (the chapter's real heading follows) */}
@@ -992,7 +992,7 @@ export default function Essentiels() {
         <div className="ne-sortie" aria-hidden="true">
           <div className="ne-sortie-stage">
             <div className="ne-nuit" data-chrome-ground="" data-ground="nuit"><canvas className="ne-points"/></div>
-            <div className="ne-feuille ne-feuille--haut" data-chrome-ground="" data-ground="laque">
+            <div className="ne-feuille ne-feuille--haut" data-chrome-ground="" data-ground="nuit">
               <div className="ne-laque"/>
               <div className="ne-recap">
                 <p className="t-caption ne-recap-t" data-ne-lines="">Nos essentiels</p>

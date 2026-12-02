@@ -55,7 +55,10 @@
 .projet-lumiere__vue { position: sticky; top: 0; display: block; height: min(100%, 100svh); }
 .projet-lumiere b, .projet-lumiere i { position: absolute; display: block; }
 .projet-lumiere b { inset: 0 16%; }
-.projet-lumiere i { inset: 0 7%; background: radial-gradient(ellipse 32% 50% at 50% 50%, rgb(255 226 214 / .08), transparent); }
+.projet-lumiere i {
+  inset: 0 7%;
+  background: radial-gradient(ellipse 36% 52% at calc(50% + var(--light-x, 0) * 8%) calc(50% + var(--light-y, 0) * 6%), rgb(255 226 214 / .11), transparent);
+}
 @media (prefers-reduced-motion: no-preference) {
   .projet-lumiere i { animation: projet-lumiere-repos 9s cubic-bezier(.45, .05, .55, .95) infinite alternate paused; }
   html[data-repos] .projet-lumiere i { animation-play-state: running; }

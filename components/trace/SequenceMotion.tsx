@@ -559,12 +559,8 @@ function film(section: HTMLElement): () => void {
     drift.mast.style.transform = dr(2, lag[1]);
     op(plane.mast, 1 - span(p, SCORE.mast[0] + 0.006, SCORE.mast[1]));
 
-    // ── Handrail (P+2.5): passes close to the lens while the hero leaves (desktop)
-    if (plane.avant) {
-      const onA = !floors && has("avant") && p < sv(76);
-      op(plane.avant, onA ? win(p, [0.02, 0.032, sv(58), sv(74)]) : 0);
-      if (onA) { plane.avant.style.transform = `translate3d(0, ${(mix(55, -45, span(p, 0.02, sv(74))) * H / 100).toFixed(2)}px, 0)`; if (drift.avant) drift.avant.style.transform = dr(4); }
-    }
+    // ── Handrail (P+2.5): disabled so no red shape sweeps across the hero on scroll
+    if (plane.avant) op(plane.avant, 0);
 
     // ── The room: the red studio dims to the graphite night; the house fold raises the day from the floor
     op(fond.rouge, 1 - glide(span(p, SCORE.lightsDown[0], SCORE.lightsDown[1])));
@@ -575,31 +571,24 @@ function film(section: HTMLElement): () => void {
     op(glowEl, r > 0 && r < 1 ? 1 : 0);
     if (fold && r < 1) foldVars(frameFond, fold, compose(mf, IDENT));
 
-    // ── The stand: the scan front lifts the photograph into its points (world), or the plates play the same beats
+    // ── The stand: smooth crossfade from hero photograph into its points (world), or into its drawing (plates)
     const ws = u;
     if (world) {
-      // the DOM plate is masked by the very line the points lift behind (full resolution until the last pixel)
-      flag(sujet.rouge, "data-front", ws.front > 0 && ws.front < 1);
-      if (ws.front > 0 && ws.front < 1) setVar(sujet.rouge, "--front", `${frontT(o, ws.front).toFixed(3)}%`);
-      op(sujet.rouge, ws.front < 1 ? 1 : 0);
+      flag(sujet.rouge, "data-front", false);
+      op(sujet.rouge, 1 - glide(ws.front));
       op(sujet.traitNuit, 0); op(sujet.trait, 0);
     } else {
-      // plates: the scan front itself wipes the photograph into its drawing, ivory on the night, while the room
-      // dims (the same line, the same moment as the world's points): the room-lit photograph never stands on the
-      // graphite, and nothing changes scale (§9.21 A). The drawing is a sketch through « Écouter », whole for
-      // « Donner forme ». A drawing that arrives late (after the front) comes in by a short fade, never a pop.
       const traitOn = has("trait-nuit") && ws.front > 0;
       if (traitOn && ws.front >= 1 && !wiped && late.v === 0 && !lateTween) lateTween = gsap.to(late, { v: 1, duration: 0.5, ease: "mm-ui", onUpdate: () => { dirty = true; } });
       if (traitOn && ws.front < 1) { wiped = true; late.v = 1; }
       if (ws.front <= 0) { wiped = false; if (!lateTween) late.v = 0; }
-      const wiping = traitOn && ws.front < 1;
-      flag(sujet.rouge, "data-front", wiping);
-      flag(sujet.traitNuit, "data-front-in", wiping);
-      if (wiping) { const t = `${frontT(o, ws.front).toFixed(3)}%`; setVar(sujet.rouge, "--front", t); setVar(sujet.traitNuit, "--front", t); }
-      op(sujet.rouge, traitOn ? (ws.front >= 1 ? 1 - late.v : 1) : 1);
+      const dissolve = glide(ws.front);
+      flag(sujet.rouge, "data-front", false);
+      flag(sujet.traitNuit, "data-front-in", false);
+      op(sujet.rouge, traitOn ? (ws.front >= 1 ? 1 - late.v : 1 - dissolve) : 1);
       const sketch = 1 - 0.38 * win(pre, [sv(150), sv(176), sv(236), sv(262)]);
       const linesO = u.lines;
-      op(sujet.traitNuit, traitOn ? linesO * sketch * (ws.front >= 1 ? late.v : 1) : 0);
+      op(sujet.traitNuit, traitOn ? linesO * sketch * (ws.front >= 1 ? late.v : dissolve) : 0);
       // ink where the day has risen: the same fold, in the sujet frame's own px
       const inkOn = has("trait") && r > 0 && traitOn;
       op(sujet.trait, inkOn ? linesO : 0);

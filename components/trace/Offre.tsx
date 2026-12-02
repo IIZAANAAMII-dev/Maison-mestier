@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import { path } from "../../lib/maison";
 import { MQ, depthScene, lineDelays, scrollToTarget, splitText, useMotion } from "../../lib/motion";
-import { Segmented, TextLink } from "../global/ui";
+import { Pill, Segmented } from "../global/ui";
 import { Devices, MODES, examples, type Mode } from "../pavillon/DigitalShowcase";
 import { TRAIT_SVH } from "./passages/dernier-trait";
 import "../pavillon/digital-showcase.css";
@@ -248,14 +248,21 @@ export function OffreDigitale() {
           <h2 id="numerique-title" className="t-statement numerique-title">Du papier à l’écran.</h2>
           <p className="t-lead numerique-lead">Trois prototypes de la Maison&#8239;: une boutique, un site vitrine et une application de suivi de projet.</p>
           {seg("numerique-seg numerique-seg--desk")}
-          <TextLink kind="go" href={prototypes}>Voir les prototypes</TextLink>
+          <div className="numerique-meta" key={mode}>
+            <p className="t-title numerique-meta__heading">{examples[mode].heading}</p>
+            <ul className="numerique-meta__list">
+              {examples[mode].features.map(feat => <li key={feat} className="t-caption numerique-meta__item">{feat}</li>)}
+            </ul>
+          </div>
+          <hr className="gaufrage-trait" style={{ marginBlock: "18px", maxWidth: "240px" }}/>
+          <Pill href={prototypes} variant="red" icon="fleche" magnetic>Voir les prototypes</Pill>
           <p className="sr-only" aria-live="polite">{examples[mode].label + "\u202f: " + examples[mode].heading}</p>
         </div>
       </div>
       <div className="numerique-track">
         <div className="numerique-stage" data-depth-scene="pin">
           <div className="wrap numerique-stage-grid">
-            <div className="numerique-devices" aria-hidden="true">
+            <div className="numerique-devices" data-holo="" data-mode={mode} aria-hidden="true">
               <Devices mode={mode} screen="store" dock={dock} planes={[-1, 1.5]} className="ds-devices--home"/>
             </div>
           </div>

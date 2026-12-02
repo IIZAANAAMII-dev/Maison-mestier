@@ -190,13 +190,11 @@ void main() {
     float dz = lin(hc.z / hc.w * .5 + .5), sd = lin(textureLod(uHeroDepth, huv, 0.).r);
     seen = 1. - smoothstep(sd + .05, sd + .14, dz);
   }
-  // the scan front on the photograph (plate px, y down): behind it the pixel has become this point
-  vec2 px = vec2(huv.x, 1. - huv.y) * uPlateSize;
-  float behind = uFront - dot(px - .5 * uPlateSize, uDir);
-  float appear = smoothstep(-4., 22., behind + (r1 - .5) * 14.);
-  float lifted = smoothstep(0., 420., behind);
-  p += n * (.02 + .06 * r3) * lifted;                                   // 2–8 cm along the normal
-  float glow = exp(-pow((behind - 10.) / 26., 2.)) * step(.5, 1. - uScanCol);
+  // smooth uniform dissolve from photograph into points (no diagonal scan cut)
+  float appear = smoothstep(0.0, 0.72, uFront - r1 * 0.28);
+  float lifted = smoothstep(0.0, 1.0, uFront);
+  p += n * (.015 + .045 * r3) * lifted;                                 // gentle lift along the normal
+  float glow = 0.;
   float shade = .42 + .58 * max(dot(n, normalize(vec3(-.26, .74, .62))), 0.);
   bool lacquer = (aPart > 8.5 && aPart < 10.5) || (aPart > 2.5 && aPart < 3.5);
   // a hologram on the night: a warm-white core, lit rather than shaded; the lacquer keeps the Maison's red
@@ -641,7 +639,7 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     // the world's fog: the night of the survey fades its far points to transparency
     monde.uniforms.uFogOn.value = 0; monde.uniforms.uFogNear.value = 48; monde.uniforms.uFogFar.value = 90;
 
-    U.uFront.value = frontS(o, u.front <= 0 ? -0.2 : u.front);
+    U.uFront.value = glide(u.front);
     U.uScanCol.value = glide(u.scanCol);
     U.uRed.value = u.portiqueRed;
     // the survey's cloud gives way as its points arrive on the edges (in place: nothing streams past the lens)

@@ -36,7 +36,8 @@
   transition: opacity var(--t-hover) var(--ease-ui), transform var(--t-hover) var(--ease-ui);
 }
 .hub-link[data-active] .hub-name { color: var(--ink); }
-.hub-link[data-active] .hub-go { opacity: 1; transform: none; }
+.hub-link[data-active] .hub-go { opacity: 1; transform: none; color: var(--maison); }
+.hub-row:has(.hub-link[data-active]) { border-top-color: color-mix(in srgb, var(--maison) 38%, var(--line)); transition: border-color .35s var(--ease-ui); }
 .hub-index[data-pointing] .hub-link:not([data-active]) .hub-delivery { color: var(--text-3); }
 @media (hover: hover) and (pointer: fine) { .hub-link:hover .hub-go { opacity: 1; transform: translateX(3px); } }
 .hub-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
@@ -50,6 +51,13 @@
   --r: var(--r-l);
   position: relative; display: block; aspect-ratio: 3 / 2; overflow: hidden; isolation: isolate;
   background: var(--ivory);
+  box-shadow:
+    inset calc(var(--light-x, -0.4) * -1px) calc(var(--light-y, -0.4) * -1px) 0 rgb(255 255 255 / .7),
+    0 24px 54px -26px rgb(21 24 31 / .24);
+  transition: transform .55s var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hub-window:hover { transform: translateY(-2px); }
 }
 .hub-dolly { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; }
 .hub-view { position: absolute; inset: 0; visibility: hidden; }

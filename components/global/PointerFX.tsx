@@ -18,6 +18,8 @@ const CONTROLS = 'button, [role="button"], input, textarea, select, a.pill, .pil
 export default function PointerFX() {
   const root = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLSpanElement>(null);
+  const orb = useRef<HTMLDivElement>(null);
+  const prog = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -33,9 +35,27 @@ export default function PointerFX() {
     const cleanups: (() => void)[] = [];
     let unsubscribe = () => {};
     let enabled = false;
-    let px = -200, py = -200, x = -200, y = -200;
+    let px = -200, py = -200, x = -200, y = -200, ox = -200, oy = -200;
+    let lx = -0.4, ly = -0.4, tlx = -0.4, tly = -0.4;
+    let holoEl: HTMLElement | null = null;
+    let orbMode = "";
     let shown = false;
     let current = "";
+    const orbEl = orb.current;
+    const setOrbMode = (m: string) => {
+      if (!orbEl || m === orbMode) return;
+      orbMode = m;
+      if (m) orbEl.setAttribute("data-mode", m);
+      else orbEl.removeAttribute("data-mode");
+    };
+
+    const clearHolo = () => {
+      if (!holoEl) return;
+      holoEl.removeAttribute("data-holo-on");
+      holoEl.style.setProperty("--htx", "0");
+      holoEl.style.setProperty("--hty", "0");
+      holoEl = null;
+    };
 
     // Quiet while a menu, a dialog, a route, a View Transition or a cover runs, and while the page moves fast.
     let quietUntil = 0;
@@ -62,33 +82,77 @@ export default function PointerFX() {
     }
 
     function resolve(el: Element | null) {
-      if (!el || blocked()) return hide();
+      if (!el || blocked()) { clearHolo(); setOrbMode("off"); return hide(); }
+      // Section & element-aware Awwwards cursor halo mode
+      if (el.closest("input, textarea, select")) setOrbMode("off");
+      else if (el.closest(".etude-card, .eh-card")) setOrbMode("view");
+      else if (el.closest(".gx-stage")) setOrbMode("drag");
+      else if (el.closest(".numerique-devices")) setOrbMode("inspect");
+      else if (el.closest("a, button, [role='button'], .pill, .chip")) setOrbMode("action");
+      else setOrbMode("idle");
       const zone = el.closest<HTMLElement>("[data-cursor-label]");
       const value = zone?.dataset.cursorLabel?.trim();
-      if (!zone || !value) return hide();
-      // Over running text or over a control inside the zone: the words already say it.
-      const t = el.closest(TEXT);
-      const c = el.closest(CONTROLS);
-      if ((t && zone.contains(t) && t !== zone) || (c && zone.contains(c) && c !== zone)) return hide();
-      show(value);
+      if (!zone || !value) hide();
+      else {
+        // Over running text or over a control inside the zone: the words already say it.
+        const t = el.closest(TEXT);
+        const c = el.closest(CONTROLS);
+        if ((t && zone.contains(t) && t !== zone) || (c && zone.contains(c) && c !== zone)) hide();
+        else show(value);
+      }
+      // Interactive holographic / tilt surfaces (3 études on home & /recherches/, plus any [data-holo])
+      const h = el.closest<HTMLElement>("[data-holo], .etude-card, .eh-card");
+      if (h !== holoEl) clearHolo();
+      if (h) {
+        holoEl = h;
+        const r = h.getBoundingClientRect();
+        if (r.width > 1 && r.height > 1) {
+          const rx = Math.max(0, Math.min(1, (px - r.left) / r.width));
+          const ry = Math.max(0, Math.min(1, (py - r.top) / r.height));
+          h.style.setProperty("--hx", (rx * 100).toFixed(1) + "%");
+          h.style.setProperty("--hy", (ry * 100).toFixed(1) + "%");
+          h.style.setProperty("--htx", ((rx - 0.5) * 2).toFixed(3));
+          h.style.setProperty("--hty", ((ry - 0.5) * 2).toFixed(3));
+          h.setAttribute("data-holo-on", "");
+        }
+      }
     }
 
     function tick(_t: number, deltaMs: number) {
-      if (!enabled || !shown) return;
-      const k = 1 - Math.pow(1 - 0.18, Math.min(deltaMs, 64) / 16.667);
+      if (!enabled) return;
+      const dt = Math.min(deltaMs, 64) / 16.667;
+      // Smooth global directional light for gaufrage & studio surfaces
+      if (Math.abs(tlx - lx) > 0.002 || Math.abs(tly - ly) > 0.002) {
+        const kl = 1 - Math.pow(1 - 0.1, dt);
+        lx += (tlx - lx) * kl;
+        ly += (tly - ly) * kl;
+        html.style.setProperty("--light-x", lx.toFixed(3));
+        html.style.setProperty("--light-y", ly.toFixed(3));
+      }
+      // Smooth trailing architectural cursor orb
+      if (orbEl && px >= 0) {
+        const ko = 1 - Math.pow(1 - 0.16, dt);
+        if (ox < -100) { ox = px; oy = py; }
+        else { ox += (px - ox) * ko; oy += (py - oy) * ko; }
+        orbEl.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0)`;
+      }
+      if (!shown) return;
+      const k = 1 - Math.pow(1 - 0.18, dt);
       x += (px - x) * k;
       y += (py - y) * k;
       holder!.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
     }
 
     function onMove(event: PointerEvent) {
-      if (event.pointerType !== "mouse") { hide(); return; }
+      if (event.pointerType !== "mouse") { hide(); clearHolo(); return; }
       px = event.clientX; py = event.clientY;
+      tlx = (px / Math.max(1, window.innerWidth)) * 2 - 1;
+      tly = (py / Math.max(1, window.innerHeight)) * 2 - 1;
       resolve(event.target as Element);
-      const magnet = (event.target as Element)?.closest?.("[data-magnetic]") as HTMLElement | null;
+      const magnet = (event.target as Element)?.closest?.("[data-magnetic], .pill--red, .pill--on-red, .pill--ink") as HTMLElement | null;
       if (magnet && !magnets.has(magnet)) {
         const strength = parseFloat(magnet.dataset.magnetic || "");
-        const off = magnetic(magnet, Number.isFinite(strength) && strength > 0 ? Math.min(strength, 0.3) : 0.25);
+        const off = magnetic(magnet, Number.isFinite(strength) && strength > 0 ? Math.min(strength, 0.3) : 0.22);
         magnets.set(magnet, off);
         cleanups.push(off);
       }
@@ -98,9 +162,9 @@ export default function PointerFX() {
       if (enabled) return;
       enabled = true;
       document.addEventListener("pointermove", onMove, { passive: true, signal });
-      document.documentElement.addEventListener("pointerleave", hide, { signal });
-      document.addEventListener("pointerdown", event => { if (event.pointerType !== "mouse") hide(); }, { passive: true, signal });
-      document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); }, { signal });
+      document.documentElement.addEventListener("pointerleave", () => { hide(); clearHolo(); }, { signal });
+      document.addEventListener("pointerdown", event => { if (event.pointerType !== "mouse") { hide(); clearHolo(); } }, { passive: true, signal });
+      document.addEventListener("visibilitychange", () => { if (document.hidden) { hide(); clearHolo(); } }, { signal });
       // Content moves under a still mouse while scrolling; menus, dialogs and routes change what is under it.
       let settleTimer = 0;
       unsubscribe = onScroll(state => {
@@ -123,6 +187,21 @@ export default function PointerFX() {
       hide();
       gsap.ticker.remove(tick);
     }
+    // Architectural 2 px reading progress hairline (desktop + mobile, GPU scaleX only)
+    const progWrap = prog.current;
+    const progBar = progWrap?.querySelector<HTMLElement>("i") ?? null;
+    const updateProg = () => {
+      if (!progWrap || !progBar) return;
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const y = window.scrollY;
+      const p = Math.max(0, Math.min(1, y / max));
+      progBar.style.transform = `scaleX(${p.toFixed(4)})`;
+      progWrap.toggleAttribute("data-on", y > 40);
+    };
+    window.addEventListener("scroll", updateProg, { passive: true, signal });
+    window.addEventListener("resize", updateProg, { passive: true, signal });
+    updateProg();
+
     if (query.matches) enable();
     const onChange = () => { if (query.matches) enable(); else disable(); };
     query.addEventListener("change", onChange);
@@ -136,7 +215,11 @@ export default function PointerFX() {
     };
   }, [pathname]);
 
-  return <div className="mm-cursor-label" ref={root} aria-hidden="true">
-    <span className="mm-cursor-label__pill glass-dark"><span ref={text} className="mm-cursor-label__text" /></span>
-  </div>;
+  return <>
+    <div className="mm-read-progress" ref={prog} aria-hidden="true"><i/></div>
+    <div className="mm-cursor-orb" ref={orb} aria-hidden="true"/>
+    <div className="mm-cursor-label" ref={root} aria-hidden="true">
+      <span className="mm-cursor-label__pill glass-dark"><span ref={text} className="mm-cursor-label__text" /></span>
+    </div>
+  </>;
 }

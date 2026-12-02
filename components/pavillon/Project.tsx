@@ -329,8 +329,14 @@ function Summary({ brief, prepared, message }: { brief: Brief; prepared: boolean
     </div>;
   }
   const project = snippet(brief.message, 120);
+  const hasDraft = brief.message.trim().length > 0 || brief.slugs.length > 0 || brief.unsure;
   return <div className="projet-card__body" key="compose">
-    <p className="projet-card__title">Votre message</p>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+      <p className="projet-card__title" style={{ margin: 0 }}>Votre message</p>
+      <span className="gaufrage-sceau" aria-hidden="true" title="Maison Mestier">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 19V5l8 8.5L20 5v14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      </span>
+    </div>
     <dl className="projet-card__list">
       <div>
         <dt>Ateliers</dt>
@@ -345,9 +351,12 @@ function Summary({ brief, prepared, message }: { brief: Brief; prepared: boolean
         <dd>{project || <span className="projet-card__empty">Un lieu, une date ou une idée.</span>}</dd>
       </div>
     </dl>
-    <hr className="rule"/>
+    <hr className="gaufrage-trait"/>
     <p className="projet-card__to">À{NNBSP}: <span className="nh">{studioEmail}</span></p>
-    <CopyButton text={studioEmail} toast="Adresse copiée." size="sm" className="projet-card__copy">Copier l’adresse</CopyButton>
+    <div className="projet-card__actions">
+      <CopyButton text={studioEmail} toast="Adresse copiée." size="sm" className="projet-card__copy">Copier l’adresse</CopyButton>
+      {hasDraft && <CopyButton text={message} toast="Message copié." size="sm">Copier le message</CopyButton>}
+    </div>
   </div>;
 }
 
@@ -819,7 +828,7 @@ export default function Project() {
       <aside className="projet-aside" aria-label="Votre message" data-depth-scene="pin">
         <div className="projet-aside__sticky">
           <div className="projet-float" data-depth="1.5">
-            <div className="projet-card card card--on-red on-light sq">
+            <div className="projet-card gaufrage-papier card card--on-red on-light sq">
               <Summary brief={brief} prepared={prepared} message={message}/>
             </div>
           </div>

@@ -14,6 +14,8 @@
   margin: 0; padding: 0; border: 0; overflow: hidden;
   background: var(--night); color: var(--on-dark);
   -webkit-user-select: none; user-select: none; contain: layout style;
+  will-change: transform;
+  box-shadow: 0 36px 90px rgb(0 0 0 / .45);
 }
 .trait-intro:not([open]) { display: none; }
 .trait-intro::backdrop { background: transparent; }
@@ -47,8 +49,7 @@
 /* the points of light, the weight of the ink and the two planes of dust (canvases placed by the script, translations
    only) */
 /* (the points and the ink are placed once per size: only the dust moves every frame, so only the dust is promoted) */
-.trait-points, .trait-encre, .trait-dust { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
-.trait-dust { left: -48px; top: -48px; will-change: transform; }
+.trait-points, .trait-encre, .trait-dust { display: none; }
 
 /* ── The rest of the logo, beside the M as on the logo (placed and revealed by the script, at the M's scale): the
    fine rule and « aison » / « estier » in the logo's script, in the ivory of the night. No other type on screen. */
@@ -56,19 +57,19 @@
 .trait-sign { fill: rgb(243 238 230 / .94); }
 .trait-rule { fill: rgb(243 238 230 / .6); }
 
-/* ── The bars: matte deep ink, a 1 px ivory hairline (6 %) on the inner edge (cinema.css) */
-.trait-bar { position: absolute; left: 0; right: 0; height: var(--cine-h); background: var(--cine-ink); will-change: transform; }
-.trait-bar--haut { top: 0; box-shadow: inset 0 -1px 0 rgb(237 230 216 / .06); }
-.trait-bar--bas { bottom: 0; box-shadow: inset 0 1px 0 rgb(237 230 216 / .06); }
+/* Architectural clean loader: no cinema letterbox bars here (bars begin at step 1 of « Trois gestes »). */
+.trait-bar { position: absolute; left: 0; right: 0; height: var(--cine-h); background: transparent; will-change: opacity; }
+.trait-bar--haut { top: 0; }
+.trait-bar--bas { bottom: 0; }
 
-/* the bottom bar: only the real progress, kept quiet (a hairline and three small tabular figures on the right) */
+/* the bottom bar: only the real progress, kept quiet (a crimson hairline and three small tabular figures on the right) */
 .trait-credit {
   position: absolute; inset: 0; padding: 0 var(--margin); display: flex; align-items: center; justify-content: flex-end;
-  color: var(--cine-fg); font-family: var(--font-sans); font-size: 11px; line-height: 1.38; font-weight: 500; letter-spacing: .02em;
+  color: var(--cine-fg); font-family: var(--font-sans); font-size: 11px; line-height: 1.38; font-weight: 500; letter-spacing: .04em;
 }
 .trait-fin { display: inline-flex; align-items: center; gap: 14px; flex: none; }
-.trait-progress { position: relative; display: block; width: clamp(64px, 9vw, 128px); height: 1px; background: rgb(237 230 216 / .1); }
-.trait-progress i { position: absolute; inset: 0; background: rgb(237 230 216 / .5); transform-origin: 0 50%; transform: scaleX(0); will-change: transform; }
+.trait-progress { position: relative; display: block; width: clamp(80px, 11vw, 150px); height: 1px; background: rgb(237 230 216 / .12); }
+.trait-progress i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--maison), var(--maison-signal)); transform-origin: 0 50%; transform: scaleX(0); will-change: transform; }
 /* three tabular figures; the leading zeros are set back (a detail for the second look) */
 .trait-count {
   display: inline-block; min-width: 3ch; text-align: right; color: rgb(237 230 216 / .52);

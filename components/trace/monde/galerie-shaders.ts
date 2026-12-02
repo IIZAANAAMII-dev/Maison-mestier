@@ -48,7 +48,8 @@ in vec4 aSize;   // w, h, tile, presence
 in vec4 aFx;     // bend, lift, sweep, zoom
 in vec4 aDev;    // wave, side, lattice columns, rows
 in vec4 aPar;    // hover (eased), depth pivot, depth gain, plate rim
-uniform float uMirror, uGap, uFlow;
+uniform float uMirror, uGap, uFlow, uY0;
+uniform vec2 uPtr;
 uniform vec4 uAtlas; uniform vec2 uPad;
 out vec2 vUv; out vec3 vN; out vec3 vW; out float vDist; out float vPhi; out float vTrail;
 flat out vec4 vDev; flat out vec4 vPar;
@@ -57,23 +58,30 @@ ${COMMON}
 void main() {
   vec2 q = position.xy * aSize.xy;
   float R0 = aCard.y + aFx.y, R = R0, th = aCard.x;
-  // LIQUID 1/3, the sheet (§7.2, middle dose): the leading edge is on time, the trailing edge lags (t²: a stretch,
-  // never a rigid skew, ≤ 6 % of the width), the middle thins (≤ 3 %), the card rides the world-fixed swell (≤ 3 cm).
-  // Every term × L × the card's bend: a flat card (the door, a pressed card) never flows; at rest L is exactly 0.
+  // LIQUID 1/3, the sheet (Awwwards sculptural inertia): leading edge leads, trailing edge stretches & bows smoothly
+  // with angular velocity; every term × L × bend so flat/resting cards stay crisp.
   float fl = abs(uFlow) * aFx.x, sg = uFlow < 0. ? -1. : 1.;
   float trail = .5 - position.x * sg;
-  q.x -= sg * fl * .06 * aSize.x * trail * trail;
-  q.y *= 1. - .03 * fl * (1. - 4. * position.x * position.x);
-  // the lacquer is the liquid (D19): the reflection lags the card a little (≤ 10 % of a width)
-  if (uMirror > .5) q.x -= uFlow * aFx.x * .1 * aSize.x;
+  q.x -= sg * fl * .095 * aSize.x * trail * trail;
+  q.y *= 1. - .045 * fl * (1. - 4. * position.x * position.x);
+  // subtle velocity-driven perspective shear on fast swipes
+  q.y += uFlow * aFx.x * .032 * aSize.y * position.x;
+  // the lacquer is the liquid (D19): the reflection lags the card a little
+  if (uMirror > .5) q.x -= uFlow * aFx.x * .12 * aSize.x;
   float phi = th + q.x / R0;
-  R += .03 * fl * swell(phi, q.y).x;
+  R += .045 * fl * swell(phi, q.y).x + .035 * fl * (1. - abs(position.x) * 2.);
+  // tactile 3D pointer tilt on the hovered card (turns gently toward the cursor & catches gallery light)
+  float tilt = aPar.x * aFx.x * (1. - uMirror);
+  R += tilt * (position.x * uPtr.x * .085 + position.y * uPtr.y * .065);
   vec3 bent = vec3(R * sin(phi), aCard.z + q.y, R * cos(phi));
   vec3 c = vec3(R0 * sin(th), aCard.z, R0 * cos(th));
   vec3 flatP = c + vec3(cos(th), 0., -sin(th)) * q.x + vec3(0., q.y, 0.);
   vec3 p = mix(flatP, bent, aFx.x);
-  if (uMirror > .5) p.y = 2. * (aCard.z - aSize.y * .5 - uGap) - p.y;
-  vN = normalize(mix(vec3(sin(th), 0., cos(th)), vec3(sin(phi), 0., cos(phi)), aFx.x));
+  // true planar mirror across the floor plane uY0 (zero per-card height mismatch)
+  if (uMirror > .5) p.y = 2. * uY0 - p.y;
+  vec3 nBase = mix(vec3(sin(th), 0., cos(th)), vec3(sin(phi), 0., cos(phi)), aFx.x);
+  // tilt the normal slightly with the hover tilt so specular gallery light glides over the surface
+  vN = normalize(nBase + vec3(-uPtr.x * .16, -uPtr.y * .14, 0.) * tilt);
   vec4 w = modelMatrix * vec4(p, 1.);
   vW = w.xyz;
   vec4 mv = viewMatrix * w;
@@ -92,7 +100,7 @@ uniform float uRadius, uFocus, uBlurK, uBlurMax;
 uniform float uFogNear, uFogFar, uFogMax;
 uniform vec3 uFogColor, uLight, uSun;
 uniform float uSheen, uFeather, uMirror, uReflect, uFlow, uLiqFrag, uParIter, uExposure, uY0;
-uniform vec2 uPtr, uDrag, uTrack;   // pointer on the hovered card (−1 … 1), the finger's offset (card widths), the lacquer annulus
+uniform vec2 uPtr, uStagePtr, uDrag, uTrack;   // hovered card pointer, stage pointer (−1 … 1), touch drag, lacquer annulus
 uniform vec4 uMask;                 // the copy's box + 24 px (device px, GL origin): no reflection over the copy
 in vec2 vUv; in vec3 vN; in vec3 vW; in float vDist; in float vPhi; in float vTrail;
 flat in vec4 vDev; flat in vec4 vPar;
@@ -101,7 +109,15 @@ out vec4 outColor;
 const vec3 WARM = vec3(.972, .71, .62);
 ${COMMON}
 void main() {
-  if (uMirror > .5 && gl_FragCoord.x > uMask.x && gl_FragCoord.x < uMask.z && gl_FragCoord.y > uMask.y && gl_FragCoord.y < uMask.w) discard;
+  // soft feathered fade near the copy band (never a hard rectangular cut through the reflection)
+  float copyFade = 1.;
+  if (uMirror > .5 && uMask.z > uMask.x) {
+    float dx = max(uMask.x - gl_FragCoord.x, gl_FragCoord.x - uMask.z);
+    float dy = max(uMask.y - gl_FragCoord.y, gl_FragCoord.y - uMask.w);
+    float distBox = length(max(vec2(dx, dy), 0.)) + min(max(dx, dy), 0.);
+    copyFade = smoothstep(-8., 56., distBox);
+    if (copyFade < .004) discard;
+  }
   vec2 p = (vUv - .5) * vSize;
   float fl = abs(uFlow) * vBend;
   vec3 sw = fl > 0. ? swell(vPhi, p.y) : vec3(0.);
@@ -110,16 +126,17 @@ void main() {
   float aa = max(fwidth(d), 1e-5) * .75;
   float mask = 1. - smoothstep(-aa, aa, d);
   if (mask < .02 || vPres < .002) discard;
-  // the reflection (§6.3): the foot in the glaze, gone within 40 % of the card's height (× .6 beyond ±30°), strong on
-  // the lacquer (.36), faint on the stone (.09): where the eye's ray meets the floor
-  float refl = 1.;
+  // refined lacquer reflection: soft contact fade (no rounded-corner pinch), smooth cubic falloff, soft annulus edge
+  float refl = 1., reflLac = 0.;
   if (uMirror > .5) {
-    float len = .4 * mix(1., .6, smoothstep(.45, .6, abs(vTheta)));
-    refl = 1. - smoothstep(0., len, vUv.y); refl *= refl;
+    float len = .36 * mix(1., .55, smoothstep(.4, .65, abs(vTheta)));
+    float contact = smoothstep(0., .032, vUv.y);
+    float fade = 1. - smoothstep(0., len, vUv.y);
+    refl = contact * fade * fade * fade;
     float t = (uY0 - cameraPosition.y) / min(vW.y - cameraPosition.y, -1e-4);
     float r = length((cameraPosition + (vW - cameraPosition) * t).xz);
-    float lac = smoothstep(uTrack.x - .05, uTrack.x + .05, r) * (1. - smoothstep(uTrack.y - .1, uTrack.y + .1, r));
-    refl *= uReflect * mix(.09, .36, lac);
+    reflLac = smoothstep(uTrack.x - .35, uTrack.x + .25, r) * (1. - smoothstep(uTrack.y - .35, uTrack.y + .25, r));
+    refl *= uReflect * mix(.045, .24, reflLac) * copyFade;
     if (refl < .004) discard;
   }
   // points → matière (§9.17, as « Le relevé »'s « Faire vivre »): behind the wave the card is its photograph, ahead of
@@ -147,24 +164,46 @@ void main() {
   }
   vec3 col;
   if (vKind < .5) {
-    // DEPTH (§8): what is near in the photograph moves more than what is far; the subject's plane (pivot) stays still.
-    // The pointer on the hovered card, the card's own angle to the eye, the finger's drag; × the bend (the door and
-    // a pressed card are flat pictures). At θ 0 with no pointer and no drag, par is 0: the picture is exact.
-    vec2 par = (uPtr * vPar.x * .015 + vec2(-sin(vTheta) * .012, 0.) * (1. - vPar.x) + uDrag * .005) * vBend;
+    // 2.5D DEPTH PARALLAX (multi-step parallax occlusion): responds to hovered pointer, ambient stage pointer,
+    // card angle to the camera (true perspective window shift as cards glide across the ring), and touch drag.
+    vec2 amb = uStagePtr * .014 * (1. - vPar.x) * smoothstep(1.2, 0., abs(vTheta));
+    vec2 par = (uPtr * vPar.x * .038 + amb + vec2(-sin(vTheta) * .026, 0.) * (1. - .6 * vPar.x) + uDrag * .014) * vBend;
     float pl = length(par);
-    if (pl > .015) par *= .015 / pl;
+    if (pl > .042) par *= .042 / pl;
     if (back) par.x = -par.x;
-    par.y *= 1.5;
+    par.y *= 1.35;
     if (vPar.z > 0. && pl > 1e-6) {
       float z = texture(uPhotos, tileUV(clamp(uv, .002, .998), vTile)).a;
       vec2 uvp = uv - par * (z - vPar.y) * vPar.z;
-      if (uParIter > 1.5) { z = texture(uPhotos, tileUV(clamp(uvp, .002, .998), vTile)).a; uvp = uv - par * (z - vPar.y) * vPar.z; }
+      if (uParIter > 1.5) {
+        z = texture(uPhotos, tileUV(clamp(uvp, .002, .998), vTile)).a;
+        uvp = uv - par * (z - vPar.y) * vPar.z;
+      }
+      if (uParIter > 2.5) {
+        float z3 = texture(uPhotos, tileUV(clamp(uvp, .002, .998), vTile)).a;
+        uvp = mix(uvp, uv - par * (z3 - vPar.y) * vPar.z, .65);
+        float z4 = texture(uPhotos, tileUV(clamp(uvp, .002, .998), vTile)).a;
+        uvp = mix(uvp, uv - par * (z4 - vPar.y) * vPar.z, .5);
+      }
       uv = uvp;
     }
     uv = clamp(uv, .002, .998);
-    col = texture(uPhotos, tileUV(uv, vTile), bias).rgb;
-    if (abs(vTile - uHeroTile) < .5 && uHeroMix > 0.) col = mix(col, texture(uHero, uv, bias).rgb, uHeroMix);
-    if (echo != 0.) {
+    if (uMirror > .5) {
+      // soft 5-tap distance-dependent blur in the lacquer glaze (sharp near contact, silky blur further down)
+      float rBlur = (.004 + .022 * vUv.y);
+      col = texture(uPhotos, tileUV(uv, vTile), bias).rgb * .36;
+      col += texture(uPhotos, tileUV(clamp(uv + vec2(rBlur, rBlur * .7), .002, .998), vTile), bias + .6).rgb * .16;
+      col += texture(uPhotos, tileUV(clamp(uv + vec2(-rBlur, rBlur * .7), .002, .998), vTile), bias + .6).rgb * .16;
+      col += texture(uPhotos, tileUV(clamp(uv + vec2(0., rBlur * 1.6), .002, .998), vTile), bias + 1.).rgb * .16;
+      col += texture(uPhotos, tileUV(clamp(uv + vec2(0., -rBlur * .8), .002, .998), vTile), bias + .4).rgb * .16;
+      // warm oxblood glaze tint on the lacquer track so reflections integrate organically into the red floor
+      float lum = dot(col, vec3(.299, .587, .114));
+      col = mix(col, vec3(lum) * vec3(1.06, .64, .58), reflLac * (.32 + .35 * vUv.y));
+    } else {
+      col = texture(uPhotos, tileUV(uv, vTile), bias).rgb;
+      if (abs(vTile - uHeroTile) < .5 && uHeroMix > 0.) col = mix(col, texture(uHero, uv, bias).rgb, uHeroMix);
+    }
+    if (echo != 0. && uMirror < .5) {
       vec2 ue = clamp(uv + vec2(echo, 0.), .002, .998);
       float r2 = texture(uPhotos, tileUV(ue, vTile), bias).r;
       if (abs(vTile - uHeroTile) < .5 && uHeroMix > 0.) r2 = mix(r2, texture(uHero, ue, bias).r, uHeroMix);
@@ -195,17 +234,25 @@ void main() {
     float glint = smoothstep(.86, 1., sw.y * .7) * fl * fl * .12 * (back ? 0. : 1.);
     col += glint * (vec3(1.) - col);
   }
-  // hover: one light band crosses the card once
+  // hover: one light band crosses the card once + museum-glass pointer spotlight
   float diag = (vUv.x + vUv.y) * .5;
   float band = exp(-pow((diag - vSweep) / .12, 2.)) * step(-.2, vSweep) * step(vSweep, 1.2);
-  col += band * .08 * (vec3(1.) - col);
-  // the plate's rim (D7): a ≤ 3.5 px white edge on the lit top-left, a 16 % shade bottom-right; developed cards only
+  col += band * .11 * (vec3(1.) - col);
+  if (uMirror < .5 && vPar.x > .001 && !back) {
+    vec2 pUv = uPtr * .5 + .5;
+    float spot = exp(-dot(vUv - pUv, vUv - pUv) * 4.5) * vPar.x;
+    col += spot * .075 * mix(vec3(1.), WARM, .25) * (vec3(1.) - col);
+  }
+  // subtle edge framing & focus clarity: front card pops slightly brighter, side cards settle gently
+  float centerFocus = smoothstep(1.15, 0., abs(vTheta));
+  col *= mix(.94, 1.015, centerFocus);
+  // refined museum-frame bevel rim: crisp 2.2 px subtle glass highlight top-left, gentle grounding shade bottom-right
   if (uMirror < .5 && vPar.w > 0. && !back) {
     float px = max(fwidth(p.x), 1e-5);
-    float edge = (1. - smoothstep(0., 3.5 * px, -d)) * joined * vPar.w;
+    float edge = (1. - smoothstep(0., 2.2 * px, -d)) * joined * (vPar.w + vPar.x * .25);
     vec2 dir = normalize(p / (vSize * .5) + 1e-5);
-    col = mix(col, vec3(1.), edge * clamp(dot(dir, vec2(-.832, .555)), 0., 1.) * .9);
-    col *= 1. - edge * clamp(dot(dir, vec2(.832, -.555)), 0., 1.) * .16;
+    col = mix(col, vec3(1., .99, .97), edge * clamp(dot(dir, vec2(-.832, .555)), 0., 1.) * .42);
+    col *= 1. - edge * clamp(dot(dir, vec2(.832, -.555)), 0., 1.) * .18;
   }
   col *= uExposure;
   float fog = smoothstep(uFogNear, uFogFar, vDist) * uFogMax;
@@ -462,7 +509,7 @@ void main() {
           ring += exp(-pow((ex - rad) / .05, 2.)) * (1. - uLand[i]);
         }
       }
-      col = mix(col, SHADOW, clamp(sh * uShadowK, 0., .22));
+      col = mix(col, SHADOW, clamp(sh * uShadowK * 1.25, 0., .30));
       col = mix(col, LAC_LIT * 1.12, clamp(ring * .06, 0., .06) * lac);
     }
     // the exit: the rotonde at its brightest, a white of ivory light (the track has drained first)

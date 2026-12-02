@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { basePath, studies } from "./maison";
 import { atelierFamilies, atelierPlate, plates, studioEmail } from "./pavillon";
+import { atelierView } from "../app/ateliers/[slug]/data";
 
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════════
    SEO of Maison Mestier (owner: add-seo · direction §9.6, v4/ideas/seo.md). One module for every page:
@@ -227,12 +228,35 @@ const breadcrumbNode = (route: string, trail: [string, string][]): Node => ({
   itemListElement: trail.map(([name, r], i) => ({ "@type": "ListItem", position: i + 1, name, item: siteUrl(r) })),
 });
 const serviceId = (slug: string) => siteUrl(`/ateliers/${slug}/`) + "#service";
-const serviceNode = (slug: string): Node => clean({
-  "@type": "Service", "@id": serviceId(slug), name: atelierName(slug), serviceType: atelierPlate[slug]?.family,
-  description: SEO[`/ateliers/${slug}/`]?.description, url: siteUrl(`/ateliers/${slug}/`),
-  image: cardImage("atelier-" + slug).url, provider: { "@id": ORG }, inLanguage: "fr-FR",
-  areaServed: identity.areaServed.length ? identity.areaServed : undefined,
-});
+const serviceNode = (slug: string): Node => {
+  const view = atelierView(slug);
+  return clean({
+    "@type": "Service", "@id": serviceId(slug), name: atelierName(slug), serviceType: atelierPlate[slug]?.family,
+    description: SEO[`/ateliers/${slug}/`]?.description, url: siteUrl(`/ateliers/${slug}/`),
+    image: cardImage("atelier-" + slug).url, provider: { "@id": ORG }, inLanguage: "fr-FR",
+    areaServed: identity.areaServed.length ? identity.areaServed : undefined,
+    serviceOutput: view?.receive?.length ? view.receive.join(" · ") : undefined,
+    hasOfferCatalog: view?.receive?.length ? {
+      "@type": "OfferCatalog",
+      name: `Livrables — ${atelierName(slug)}`,
+      itemListElement: view.receive.map(r => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: r } })),
+    } : undefined,
+  });
+};
+const faqNode = (slug: string): Node | null => {
+  const view = atelierView(slug);
+  if (!view?.faq?.length) return null;
+  return {
+    "@type": "FAQPage",
+    "@id": siteUrl(`/ateliers/${slug}/`) + "#faq",
+    inLanguage: "fr-FR",
+    mainEntity: view.faq.map(f => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
+  };
+};
 const studyId = (slug: string) => siteUrl(`/recherches/${slug}/`) + "#etude";
 const studyNode = (slug: string): Node | null => {
   const s = studies.find(x => x.slug === slug);
@@ -276,6 +300,8 @@ export function routeGraph(pathname: string, routes: Routes): Node[] {
     const parent: [string, string][] = routes.ateliers ? [["Les ateliers", "/ateliers/"]] : [];
     graph.push(...withCrumb(pageNode(route, "WebPage", { mainEntity: { "@id": serviceId(b) } }), [...parent, [atelierName(b), route]]));
     graph.push(serviceNode(b));
+    const faq = faqNode(b);
+    if (faq) graph.push(faq);
   } else if (a === "recherches" && !b) {
     graph.push(...withCrumb(pageNode(route, "CollectionPage", { mainEntity: { "@id": siteUrl(route) + "#liste" } }), [["Les études", route]]));
     graph.push({ "@type": "ItemList", "@id": siteUrl(route) + "#liste", numberOfItems: studyOrder.length,

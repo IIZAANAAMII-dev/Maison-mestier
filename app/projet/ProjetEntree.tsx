@@ -80,12 +80,17 @@ export default function ProjetEntree() {
       <p className="t-lead salle-entree__lead pj-lead" data-entree="lead">
         Choisissez les ateliers qui vous concernent et décrivez votre projet en deux lignes{NNBSP}: votre messagerie s’ouvre avec le message prêt.
       </p>
-      <div className="pj-ecrire" data-entree="more">
-        <p className="t-caption pj-ecrire__label">Écrire à la Maison</p>
+      <div className="pj-ecrire gaufrage-papier" data-entree="more" style={{ padding: "20px 24px", borderRadius: "var(--r-l)" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", marginBottom: "6px" }}>
+          <p className="t-caption pj-ecrire__label" style={{ margin: 0 }}>Écrire à la Maison</p>
+          <span className="gaufrage-sceau" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 19V5l8 8.5L20 5v14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </span>
+        </div>
         <a className="link t-ui pj-ecrire__mail" href={"mailto:" + studioEmail}>{local}<wbr />@{domain}</a>
         <CopyButton text={studioEmail} toast="Adresse copiée." size="sm" className="pj-ecrire__copy">Copier l’adresse</CopyButton>
       </div>
-      <figure className="pj-window sq" data-depth-frame="" aria-hidden="true">
+      <figure className="pj-window sq" data-depth-frame="" data-holo="" aria-hidden="true">
         <span className="pj-window__plane" data-depth="-2"><Plate name="jour-fond" w={1264} h={2734} /></span>
         <span className="pj-window__plane" data-depth="-1"><Plate name="trait" w={1460} h={3160} /></span>
       </figure>

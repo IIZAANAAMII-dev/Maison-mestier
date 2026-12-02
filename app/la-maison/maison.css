@@ -58,7 +58,10 @@
 .lm-lit { margin: 0; max-width: 24em; color: var(--ink); text-wrap: pretty; }
 .lm-roles__title { margin: var(--gap-block) 0 0; color: var(--text-2); }
 .lm-roles { margin: var(--s-4) 0 0; padding: 0; }
-.lm-role { padding: var(--s-5) 0; border-top: 1px solid var(--line); }
+.lm-role { padding: var(--s-5) 0; border-top: 1px solid var(--line); transition: border-color .35s var(--ease-ui), padding-left .4s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .lm-role:hover { border-top-color: color-mix(in srgb, var(--maison) 45%, var(--line)); padding-left: 8px; }
+}
 .lm-role__name { font-size: 17px; line-height: 1.4; font-weight: 600; letter-spacing: -.006em; color: var(--ink); }
 .lm-role__text { margin: var(--s-2) 0 0; max-width: 30em; color: var(--text-2); }
 

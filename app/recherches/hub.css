@@ -8,7 +8,7 @@
   position: sticky; top: 0; z-index: 0; display: block; height: 100svh; margin-bottom: -100svh;
   pointer-events: none;
   background:
-    radial-gradient(64% 58% at 8% -4%, rgb(255 228 200 / .06), transparent 72%),
+    radial-gradient(64% 58% at calc(8% + var(--light-x, 0) * 6%) calc(-4% + var(--light-y, 0) * 4%), rgb(255 228 200 / .07), transparent 72%),
     radial-gradient(120% 80% at 50% 120%, rgb(0 0 0 / .18), transparent 60%);
 }
 .eh > :not(.eh-light) { position: relative; z-index: 1; }

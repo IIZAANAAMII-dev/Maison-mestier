@@ -56,20 +56,20 @@
 
   // ── The score (seconds). Before completion the clock is the wall clock and the real progress; after it (tC)
   // everything is counted from it (u = t − tC), so a slow connection only stretches the writing, never the ending.
-  const PEN_START = 0.15;        // the survey leads the pen
-  const PEN_SPEED = 1.05;        // the fastest the hand writes: the whole M in about a second
-  const MIN_SHOW = 0.9;          // the title card is read before the letter fills
-  const SWELL = [0, 0.35];       // the ink catches up with the nib: the letter is full lacquer at its end
-  const INK = 1.0;               // how long a point of the line takes to swell from the hairline to the full weight
-  const CLEAR = [0.35, 0.62];    // the red clears: the window onto the red studio (it melts into the door's start)
-  const OPEN = [0.5, 1.5];       // the door opens toward you; the bars leave with it
-  const BARS = [0.5, 1.3];
-  const REVEAL = 1.2;            // masthead, line, actions, cue (sequence.css; the hero resolves last)
-  const END = 1.5;               // interactive
-  const CAP = 5.3;               // wall clock: past it the door opens with whatever has loaded
-  const SKIP_RATE = 5;           // the rest in about .4 s
-  const SKIP_HOLD = 0.8;         // after a skip, the solid M waits at most this long for the first plates
-  const WIPE = 0.9;              // each line of the script is revealed in this long (mm-out), the rule draws in .6 s
+  const PEN_START = 0.05;        // snappy Awwwards start
+  const PEN_SPEED = 1.65;        // clean, confident stroke pace
+  const MIN_SHOW = 0.42;         // brief editorial hold on the full lockup
+  const SWELL = [0, 0.22];       // smooth settle into solid lacquer
+  const INK = 0.5;               // unused by clean curtain mode
+  const CLEAR = [0.22, 0.34];    // brief glow peak before curtain lift
+  const OPEN = [0.26, 1.02];     // architectural curtain glides cleanly upward
+  const BARS = [0.26, 0.86];
+  const REVEAL = 0.72;           // masthead, line, actions, cue rise as curtain clears
+  const END = 1.05;              // interactive
+  const CAP = 4.2;               // wall clock cap
+  const SKIP_RATE = 5;           // instant skip
+  const SKIP_HOLD = 0.5;
+  const WIPE = 0.55;             // crisp lockup script reveal
 
   // ── What is loaded, and what each piece weighs in p (all of it blocks the door, until CAP)
   const WEIGHT = { serif: 0.14, sans: 0.12, fond: 0.3, sujet: 0.44 };
@@ -481,93 +481,67 @@
   }
 
   function paint() {
-    const us = tS === null ? -1 : tw - tS;         // since the letter was complete: it swells
-    const u = tC === null ? -1 : tw - tC;          // the door's clock
-    const x = tX === null ? -1 : tw - tX;          // since the type was asked to leave
-    const solid = us >= SWELL[1] && u >= SWELL[1];
+    const u = tC === null ? -1 : tw - tC;          // the curtain's clock
+    const x = tX === null ? -1 : tw - tX;          // since skip was requested
     const open = mmInOut(span(u, OPEN[0], OPEN[1]));
-    const S = Math.exp(Math.log(Z) * open);        // exponential: a constant feeling of approach
-    const s = s0 * S;
-    const tr = `translate(${(wx - WIDE.x * s).toFixed(2)} ${(wy - WIDE.y * s).toFixed(2)}) scale(${s.toFixed(5)})`;
-    put(ink, "@transform", tr); put(hole, "@transform", tr);
 
-    // the pen: pq of the line, a 2 px hairline on screen at its head. Behind it the ink spreads with its age (smooth
-    // over INK s: like a brush's pressure, ink soaking the paper): one stroke along the line whose width at each point
-    // follows how long ago the nib passed there (paintInk). Once the letter is complete its ink ages ahead of the
-    // clock (inkNow), eased in (the newest, thinnest ink is caught up gently, the rest faster), by INK − SWELL: the
-    // newest ink is full weight exactly when the window cuts, never earlier, never a jump. The weight runs along the
-    // writing direction to the tail: one continuous gesture into the window.
-    const swell = span(us, SWELL[0], SWELL[1]) ** 2;
-    const inkNow = tw + (INK - SWELL[1]) * swell;
-    const thin = (phone ? 1.75 : 2) / s0;
+    // Architectural Awwwards curtain: keep the lockup centered (no keyhole M zoom), lift the entire sheet cleanly upward.
+    const liftY = -102 * open;
+    put(dialog, "transform", `translate3d(0, ${liftY.toFixed(3)}%, 0)`);
+    const tr = `translate(${(mcx - CX * s0 - px * 1.4).toFixed(2)} ${(mcy - CY * s0 - py * 1.4 - open * 28).toFixed(2)}) scale(${s0.toFixed(5)})`;
+    put(ink, "@transform", tr);
+
+    // Clean pen stroke + smooth lacquer fill (no blobby canvas swell, no keyhole cut)
+    const thin = (phone ? 1.8 : 2.1) / s0;
+    const fillAlpha = smooth(span(pq, 0.35, 1)) * (1 - smooth(span(open, 0.05, 0.65)));
     put(pen, "strokeDashoffset", (1 - pq).toFixed(4));
     put(pen, "strokeWidth", thin.toFixed(2));
-    put(pen, "opacity", solid || pq <= 0 ? "0" : "1");
-    const area = solid ? 1 : paintInk(pq, inkNow, thin);
-    put(encre, "visibility", solid ? "hidden" : "visible");
-    // the solid letter, then the window: the red clears onto the studio, a fine lit line stays on the edge
-    const clear = smooth(span(u, CLEAR[0], CLEAR[1]));
-    put(fill, "opacity", solid ? (1 - clear).toFixed(3) : "0");
-    // the mask is on the night from the first frame (switching it on mid-film costs a frame of half-rendered mask):
-    // only its hole turns from white (nothing cut) to black (the window)
-    put(hole, "@fill", solid ? "#000" : "#fff");
-    // the last blades of night melt as they leave (the door is wide open by then: the room is the screen)
-    put(ground, "opacity", (1 - smooth(span(open, 0.5, 0.92))).toFixed(3));
-    put(dialog, "@data-window", solid ? "" : null);
-    put(rim, "opacity", solid ? (clamp(1 - (S - 1.5) / 2.5) * smooth(span(u, CLEAR[0], CLEAR[0] + 0.2))).toFixed(3) : "0");   // it lights as the red clears
-    // the red light of the lacquer on the night: it rises as the letter fills, leaves as the door opens
-    put(leak, "opacity", (smooth(area) * (1 - span(u, OPEN[0], OPEN[0] + 0.5))).toFixed(3));
+    put(pen, "opacity", (smooth(span(pq, 0, 0.12)) * (1 - fillAlpha * 0.85) * (1 - open)).toFixed(3));
+    put(fill, "opacity", fillAlpha.toFixed(3));
+    put(encre, "visibility", "hidden");
+    put(canvas, "visibility", "hidden");
+    put(hole, "@fill", "#fff");
+    put(ground, "opacity", "1");
+    put(rim, "opacity", "0");
+    put(leak, "opacity", (smooth(pq) * (1 - open)).toFixed(3));
+    put(dustFar, "opacity", "0");
+    put(dustNear, "opacity", "0");
 
-    // the points and the dust (two planes in opposite drifts: depth without a camera move)
-    const gone = span(us, 0.2, 0.42);
-    const waiting = !ready && tS === null && now - lastEvt > 0.9 && p > 0.01;
-    if (gone < 1) paintPoints(now, pq, us >= 0, inkNow, gone, waiting);
-    else if (canvas.style.visibility !== "hidden") { put(canvas, "visibility", "hidden"); }
-    const dustOut = 1 - smooth(span(u, CLEAR[0], OPEN[0] + 0.3));
-    const dustIn = 0.72 + 0.28 * smooth(now / 0.5);
-    put(dustFar, "opacity", (dustIn * dustOut).toFixed(3));
-    put(dustNear, "opacity", (dustIn * dustOut * (1 - smooth(area))).toFixed(3));
-    put(dustFar, "transform", `translate3d(${(now * 2.4 - 8 - px * 3).toFixed(2)}px, ${(now * -1.1 - py * 2).toFixed(2)}px, 0)`);
-    put(dustNear, "transform", `translate3d(${(now * -7 + 14 + px * 6).toFixed(2)}px, ${(now * 3 - 6 + py * 4).toFixed(2)}px, 0)`);
-
-    // the rest of the logo, at the M's scale beside it (as on the logo): the rule draws down, « aison » and « estier »
-    // are revealed left to right by a soft wipe (WIPE s, mm-out). It holds while the letter fills and clears (the
-    // whole logo, then the window), then leaves to the right as the door opens; it never scales with the door.
-    const part = mmInOut(span(u, OPEN[0], OPEN[0] + 0.48));
+    // The rest of the logo beside the M, gliding subtly upward with the M as the curtain lifts
+    const part = mmInOut(span(u, OPEN[0], OPEN[0] + 0.45));
     const hide = Tr === null || part >= 0.999;
     put(signSvg, "visibility", hide ? "hidden" : "visible");
     if (!hide) {
-      const sx = mcx - CX * s0 - px * 1.2 + part * W * 0.08, sy = mcy - CY * s0 - py * 1.2;
+      const sx = mcx - CX * s0 - px * 1.4, sy = mcy - CY * s0 - py * 1.4 - open * 28;
       put(sign, "@transform", `translate(${sx.toFixed(2)} ${sy.toFixed(2)}) scale(${s0.toFixed(5)})`);
       put(sign, "opacity", (1 - part).toFixed(3));
-      put(rule, "@height", (RL.h * mmOut(span(tw, Tr, Tr + 0.6))).toFixed(1));
+      put(rule, "@height", (RL.h * mmOut(span(tw, Tr, Tr + 0.48))).toFixed(1));
       const travel = SB.w * 1.3 + 30;
       put(wipeA, "@transform", `translate(${(travel * (T0 === null ? 0 : mmOut(span(tw, T0, T0 + WIPE)))).toFixed(1)} 0)`);
       put(wipeB, "@transform", `translate(${(travel * (T1 === null ? 0 : mmOut(span(tw, T1, T1 + WIPE)))).toFixed(1)} 0)`);
     }
     if (!announced && T0 !== null) { announced = true; status.textContent = "Maison Mestier"; }
 
-    // the bars and their credit line
+    // Progress bar & tabular counter fade gently as the curtain starts lifting
     const bars = mmInOut(span(u, BARS[0], BARS[1]));
-    put(barHaut, "transform", `translate3d(0, ${(-100.5 * bars).toFixed(2)}%, 0)`);
-    put(barBas, "transform", `translate3d(0, ${(100.5 * bars).toFixed(2)}%, 0)`);
-    const lit = Tc === null ? 0 : mmUi(span(tw, Tc, Tc + 0.45));
-    put(count, "opacity", lit.toFixed(3));
+    put(barHaut, "opacity", (1 - bars).toFixed(3));
+    put(barBas, "opacity", (1 - bars).toFixed(3));
+    const lit = Tc === null ? 0 : mmUi(span(tw, Tc, Tc + 0.35));
+    put(count, "opacity", (lit * (1 - bars)).toFixed(3));
     put(hair, "transform", `scaleX(${p.toFixed(4)})`);
     const n = tC !== null && p >= 0.999 ? 100 : Math.min(99, Math.floor(p * 100));
     put(zero, "text", n >= 100 ? "" : n >= 10 ? "0" : "00");
     put(num, "text", String(n));
-    // « Passer l’introduction » (its opacity and visibility through the dialog: React hydrates the button)
-    const sk = (Tk === null ? 0 : mmUi(span(tw, Tk, Tk + 0.3))) * (1 - mmUi(span(u, 0.15, 0.4))) * (skipped ? 1 - span(x, 0, 0.2) : 1);
+    // « Passer l’introduction »
+    const sk = (Tk === null ? 0 : mmUi(span(tw, Tk, Tk + 0.3))) * (1 - mmUi(span(u, 0.1, 0.3))) * (skipped ? 1 - span(x, 0, 0.2) : 1);
     put(dialog, "--trait-skip", sk.toFixed(3));
     put(dialog, "@data-skip", sk > 0.01 ? "" : null);
 
-    // the hero under the window counter-zooms 1.12 → 1 and rises into place while the door opens (the rise leads:
-    // the room is in place before the hole reaches the top edge)
+    // Subtle cinematic hero settle (1.06 → 1) as the curtain lifts
     const z = zoom();
     if (z) {
-      const settle = mmOut(span(u, OPEN[0], OPEN[1])), rise = mmInOut(span(u, OPEN[0], OPEN[0] + 0.72));
-      put(z, "transform", `translate3d(0, ${(DROP * (1 - rise)).toFixed(2)}px, 0) scale(${(1.12 - 0.12 * settle).toFixed(5)})`);
+      const settle = mmOut(span(u, OPEN[0], OPEN[1])), rise = mmInOut(span(u, OPEN[0], OPEN[0] + 0.65));
+      put(z, "transform", `translate3d(0, ${(DROP * 0.55 * (1 - rise)).toFixed(2)}px, 0) scale(${(1.06 - 0.06 * settle).toFixed(5)})`);
     }
     // hand-over (the same contract as before: html[data-intro], mm:intro-aperture, html[data-intro-reveal])
     if (!aperture && u >= OPEN[0]) {

@@ -55,6 +55,8 @@ export type GalerieFrame = {
   hover: number;
   /** The pointer on the hovered card, −1 … 1 (x right, y up), or null. */
   ptr?: readonly [number, number] | null;
+  /** Normalized pointer across the whole stage (−1 … 1), for subtle 3D camera & ambient photo parallax. */
+  stagePtr?: readonly [number, number] | null;
   /** The finger's offset from its press (card widths, ±1), touch only. */
   drag?: number;
   /** Card unbending (pressed, before the route's flight) or −1. */
@@ -115,8 +117,8 @@ const DEV = { a0: (50 * Math.PI) / 180, a1: (80 * Math.PI) / 180, feather: 0.17,
 const LATTICE = { desk: { p: [96, 64], d: [30, 20] }, phone: { p: [66, 44], d: [24, 16] } } as const;
 /** The drawing the points gather into on the way out: « 01 », eight ateliers around one interlocutor. */
 const PLAN = PLAN_HUIT_ATELIERS, PLAN_C: [number, number] = [300, 200];
-/** « Nos essentiels »' ground, SAUGE (essentiels.css --ne-sol, --ne-sol-low, --ne-lumiere) and its ink, VERGÉ (--ne-on). */
-const SOL = { sol: 0x5f6b60, low: 0x4a554c, lum: [242 / 255, 238 / 255, 230 / 255, 0.07] as const, on: 0xf2eee6 };
+/** « Nos essentiels »' ground, NOIR GRAPHITE (essentiels.css --ne-sol, --ne-sol-low, --ne-lumiere) and its ink, IVOIRE (--ne-on). */
+const SOL = { sol: 0x161618, low: 0x0d0d0f, lum: [242 / 255, 238 / 255, 230 / 255, 0.06] as const, on: 0xf2eee6 };
 
 /** Samples the drawing's lines (plan units): one place per point, uniform along the ink, x y and 1 on the accent. */
 function sampleDrawing(n: number): Float32Array {
@@ -333,8 +335,8 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     uSun: { value: new THREE.Vector3(0.404, -0.184, 0.897) },
     uSheen: { value: 0.09 }, uFeather: { value: DEV.feather },
     uMirror: { value: 0 }, uGap: { value: RING.floorGap }, uReflect: { value: 0 }, uY0: { value: -RING.floorGap },
-    uFlow: { value: 0 }, uLiqFrag: { value: 1 }, uParIter: { value: phone ? 1 : 2 }, uExposure: { value: 1 },
-    uPtr: { value: new THREE.Vector2() }, uDrag: { value: new THREE.Vector2() }, uTrack: { value: new THREE.Vector2(RING.rP - 0.07, 6.5) },
+    uFlow: { value: 0 }, uLiqFrag: { value: 1 }, uParIter: { value: phone ? 1 : 4 }, uExposure: { value: 1 },
+    uPtr: { value: new THREE.Vector2() }, uStagePtr: { value: new THREE.Vector2() }, uDrag: { value: new THREE.Vector2() }, uTrack: { value: new THREE.Vector2(RING.rP - 0.07, 6.5) },
     uMask: { value: new THREE.Vector4(-1, -1, -1, -1) },
   };
   const lat = phone ? LATTICE.phone : LATTICE.desk;
@@ -489,7 +491,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     hGeo.setDrawRange(0, Math.round(nPts * Math.min(1, q.points) * (phone ? 0.1 : 0.2)));
     PU.uDense.value = 1 / Math.sqrt(Math.max(0.25, q.points));
     haloOn = q.level === 0;
-    U.uParIter.value = q1 || phone ? 1 : 2;
+    U.uParIter.value = q1 || phone ? 1 : 4;
     U.uLiqFrag.value = q1 ? 0 : 1;
   };
   applyQuality(monde.quality);
@@ -574,7 +576,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   const theta = new Float32Array(16), pres = new Float32Array(16), bend = new Float32Array(16), zoom = new Float32Array(16), depth = new Float32Array(16);
   const wave = new Float32Array(16), side = new Float32Array(16).fill(1), cloudA = new Float32Array(16), rim = new Float32Array(16);
   const rr = new Float32Array(16), yy = new Float32Array(16);
-  const pos = new THREE.Vector3(), tmp = new THREE.Vector3(), ptr = new THREE.Vector2();
+  const pos = new THREE.Vector3(), tmp = new THREE.Vector3(), ptr = new THREE.Vector2(), camPtr = new THREE.Vector2();
   let rho = 0, rhoMid = 0, rhoTo = 0, rhoAt = -1, grab = 0, rhoPrev = 0;
   let dragNow = 0, openK = 0;
   const MASS = 15;
@@ -631,8 +633,17 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       shot = { eye: [0, eyeY, eyeZ], target: [0, lerp(EY0, 0, t), lerp(Z0 - d0, 0, t)], fov: FOV, sx: lerp(sx0, fit.sx, t), sy: lerp(sy0, fit.sy, t), lv: 1 };
     } else {
       // out: the eye rises a little and looks down (z constant: never a round trip) while the ring becomes points
-      eyeY = lerp(fit.E, fit.E + (phone ? 1.6 : 1.3), away);
-      shot = { eye: [0, eyeY, fit.D], target: [0, 0.15 * away, 0], fov: FOV, sx: fit.sx, sy: lerp(fit.sy, fit.sy - 0.06, away), lv: 1 - 0.45 * away };
+      // during the visit (away ≈ 0), subtle damped camera parallax answers the pointer across the stage
+      const spW = f.stagePtr && !phone ? f.stagePtr : null;
+      const cpx = ease(camPtr.x, spW ? spW[0] : 0, dt, spW ? 0.18 : 0.35);
+      const cpy = ease(camPtr.y, spW ? spW[1] : 0, dt, spW ? 0.18 : 0.35);
+      if (cpx !== camPtr.x || cpy !== camPtr.y) anim = true;
+      camPtr.set(cpx, cpy);
+      U.uStagePtr.value.copy(camPtr);
+      const parK = (1 - away) * smooth(0.85, 1, e);
+      eyeY = lerp(fit.E, fit.E + (phone ? 1.6 : 1.3), away) + camPtr.y * 0.11 * parK;
+      const eyeX = camPtr.x * 0.26 * parK;
+      shot = { eye: [eyeX, eyeY, fit.D], target: [camPtr.x * 0.05 * parK, 0.15 * away + camPtr.y * 0.03 * parK, 0], fov: FOV, sx: fit.sx, sy: lerp(fit.sy, fit.sy - 0.06, away), lv: 1 - 0.45 * away };
     }
     const cam = monde.place(shot);
     FU.uInvVP.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
@@ -719,7 +730,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       if (np !== press[i]) anim = true;
       press[i] = np;
       bend[i] = bb * (1 - press[i]);
-      zoom[i] = lerp(1, 0.95, bend[i]);
+      zoom[i] = lerp(1, lerp(0.935, 0.965, smooth(1.2, 0, ang)), bend[i]);
       rim[i] = i === 0 && f.door ? 0.8 * smooth(0.3, 0.8, e) * (1 - press[i]) : lerp(0.3, 0.8, develop) * (1 - press[i]);
     }
 
@@ -736,7 +747,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     U.uDrag.value.set(dragNow, 0);
     for (let i = 0; i < 16; i++) {
       const reach = Math.max(1, eyeZ - CARDS[i].r);
-      const want = (i === hovered ? 0.02 * reach : 0) - 0.012 * reach * tap[i];
+      const want = (i === hovered ? 0.044 * reach : 0) - 0.015 * reach * tap[i];
       const nl = ease(lift[i], want, dt, 0.16);
       if (nl !== lift[i]) anim = true;
       lift[i] = nl;

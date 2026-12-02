@@ -800,3 +800,151 @@ sup { font-size: .62em; line-height: 0; vertical-align: .6em; }
 
 /* Headlines speak in one voice: an <em> inside a display role never turns italic or coloured (§7.2). */
 :is(.t-hero, .t-display, .t-statement) :is(em, i) { font-style: normal; color: inherit; }
+
+/* ════════════════════════════════════════════════════════════════════
+   Hologramme (3 études & cartes de création) + Gaufrage DA (papier & sceau)
+   Pilotés par PointerFX (--light-x/y, --hx/hy, --htx/hty).
+   ════════════════════════════════════════════════════════════════════ */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.etude-card, .eh-card, [data-holo]) .media {
+    transition: transform .55s var(--ease-out), box-shadow .55s var(--ease-out);
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  :is(.etude-card, .eh-card, [data-holo])[data-holo-on] .media {
+    transform: perspective(1000px) rotateX(calc(var(--hty, 0) * -4.2deg)) rotateY(calc(var(--htx, 0) * 4.8deg)) scale(1.022);
+    box-shadow: 0 28px 64px -22px rgb(0 0 0 / .68), 0 0 0 1px rgb(246 239 232 / .22);
+  }
+  /* Multi-layer luxury holographic foil + fine optical diffraction scanlines */
+  :is(.etude-card, .eh-card, [data-holo]) .media::before {
+    content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
+    opacity: 0; mix-blend-mode: screen;
+    background-image:
+      radial-gradient(52% 48% at var(--hx, 50%) var(--hy, 50%), rgb(255 250 244 / .42), rgb(224 103 90 / .16) 36%, transparent 72%),
+      linear-gradient(calc(115deg + var(--htx, 0) * 35deg),
+        transparent 10%,
+        rgb(246 239 232 / .18) 26%,
+        rgb(158 197 232 / .24) 38%,
+        rgb(224 103 90 / .24) 50%,
+        rgb(196 181 253 / .22) 62%,
+        rgb(246 239 232 / .18) 74%,
+        transparent 90%),
+      repeating-linear-gradient(0deg, rgb(255 255 255 / .055) 0 1px, transparent 1px 3px);
+    background-size: 100% 100%, 240% 240%, 100% 3px;
+    background-position: 0 0, calc(50% + var(--htx, 0) * 38%) calc(50% + var(--hty, 0) * 38%), 0 0;
+    transition: opacity .42s var(--ease-ui);
+  }
+  :is(.etude-card, .eh-card, [data-holo])[data-holo-on] .media::before { opacity: .82; }
+}
+
+/* Gaufrage (emboss / deboss) réactif à la lumière du pointeur */
+.gaufrage-papier {
+  position: relative;
+  background: linear-gradient(145deg, var(--paper) 0%, #F5F1E9 100%);
+  box-shadow:
+    inset calc(var(--light-x, -0.4) * -1.5px) calc(var(--light-y, -0.4) * -1.5px) 0 rgb(255 255 255 / .85),
+    inset calc(var(--light-x, -0.4) * 1.5px) calc(var(--light-y, -0.4) * 1.5px) 2px rgb(21 24 31 / .08),
+    var(--e2);
+}
+.gaufrage-sceau {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: linear-gradient(145deg, #F3EFE6, #FAF8F3);
+  color: color-mix(in srgb, var(--ink) 32%, transparent);
+  box-shadow:
+    inset calc(var(--light-x, -0.4) * 2.5px) calc(var(--light-y, -0.4) * 2.5px) 4px rgb(21 24 31 / .13),
+    inset calc(var(--light-x, -0.4) * -2.5px) calc(var(--light-y, -0.4) * -2.5px) 4px rgb(255 255 255 / .95),
+    0 1px 2px rgb(21 24 31 / .05);
+  transition: box-shadow .3s var(--ease-ui), color .3s var(--ease-ui);
+}
+.gaufrage-sceau:hover { color: var(--maison); }
+.gaufrage-trait {
+  height: 1px; width: 100%; border: 0;
+  background: linear-gradient(90deg, transparent, rgb(21 24 31 / .12) 15%, rgb(21 24 31 / .12) 85%, transparent);
+  box-shadow: 0 1px 0 rgb(255 255 255 / .8);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Signatures Awwwards : fil de progression 2 px, grain papier coton /
+   pellicule ultra-subtil, vernis sélectif au survol des CTAs & chips.
+   ════════════════════════════════════════════════════════════════════ */
+.mm-read-progress {
+  position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: calc(var(--z-header) + 2);
+  pointer-events: none; opacity: 0; transition: opacity .45s var(--ease-ui);
+}
+.mm-read-progress[data-on] { opacity: 1; }
+html[data-cine] .mm-read-progress { opacity: 0; }
+.mm-read-progress i {
+  display: block; width: 100%; height: 100%; transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, var(--maison), var(--maison-signal));
+  will-change: transform;
+}
+
+/* Grain papier d’art / pellicule argentique ultra-fin (statique, zéro coût GPU) */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 9000; pointer-events: none;
+  opacity: .028; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* Vernis sélectif au survol des CTAs principaux & relief gaufré sur les chips choisies */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .pill--red, .pill--on-red, .pill--ink { position: relative; overflow: hidden; }
+  .pill--red::after, .pill--on-red::after, .pill--ink::after {
+    content: ""; position: absolute; inset: -40% -20%; pointer-events: none;
+    background: linear-gradient(108deg, transparent 36%, rgb(255 255 255 / .24) 49%, transparent 62%);
+    transform: translate3d(-120%, 0, 0);
+    transition: transform .72s var(--ease-out);
+  }
+  .pill--red:hover::after, .pill--on-red:hover::after, .pill--ink:hover::after {
+    transform: translate3d(120%, 0, 0);
+  }
+}
+.chip[aria-pressed="true"] {
+  box-shadow:
+    inset calc(var(--light-x, -0.4) * -1px) calc(var(--light-y, -0.4) * -1px) 0 rgb(255 255 255 / .45),
+    0 4px 14px -6px rgb(21 24 31 / .22);
+}
+
+@media print {
+  .mm-read-progress, .mm-cursor-orb, body::after { display: none !important; }
+}
+
+/* Anneau de curseur architectural contextuel par section (desktop pointeur fin uniquement) */
+.mm-cursor-orb { display: none; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .mm-cursor-orb {
+    display: block; position: fixed; left: 0; top: 0; z-index: calc(var(--z-modal) + 1);
+    width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+    pointer-events: none; will-change: transform, width, height, opacity;
+    border: 1px solid rgb(142 42 35 / .45);
+    background: rgb(224 103 90 / .08);
+    opacity: 0;
+    transition: width .35s var(--ease-out), height .35s var(--ease-out), margin .35s var(--ease-out),
+      border-color .3s var(--ease-ui), background-color .3s var(--ease-ui), opacity .3s var(--ease-ui);
+  }
+  .mm-cursor-orb[data-mode="idle"] { opacity: .55; }
+  .mm-cursor-orb[data-mode="action"] {
+    opacity: .92; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+    border-color: var(--maison-signal); background: rgb(142 42 35 / .09);
+  }
+  .mm-cursor-orb[data-mode="drag"] {
+    opacity: .88; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+    border-color: rgb(246 239 232 / .72); background: rgb(246 239 232 / .07);
+  }
+  .mm-cursor-orb[data-mode="view"] {
+    opacity: .92; width: 42px; height: 42px; margin: -21px 0 0 -21px;
+    border-color: rgb(246 239 232 / .8); background: radial-gradient(circle, rgb(224 103 90 / .16), transparent 70%);
+  }
+  .mm-cursor-orb[data-mode="inspect"] {
+    opacity: .85; width: 32px; height: 32px; margin: -16px 0 0 -16px;
+    border-color: rgb(142 42 35 / .65); background: rgb(142 42 35 / .06);
+  }
+  .mm-cursor-orb[data-mode="off"] { opacity: 0; }
+  .mm-cursor-label__pill { display: inline-flex; align-items: center; gap: 7px; }
+  .mm-cursor-label__pill::before {
+    content: ""; width: 5px; height: 5px; border-radius: 50%; flex: none;
+    background: var(--maison-signal); box-shadow: 0 0 8px rgb(224 103 90 / .75);
+  }
+}

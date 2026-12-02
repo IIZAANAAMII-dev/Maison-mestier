@@ -49,6 +49,21 @@
 /* Newsreader’s capital accents (« É ») rise well above the cap height: the caption keeps its air */
 .ws-cover__title { margin-top: var(--s-6); color: var(--ink); text-wrap: balance; }
 .ws-cover__headline { margin-top: var(--gap-title); max-width: 22em; color: var(--text-2); text-wrap: pretty; }
+.ws-cover__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 24px; }
+.ws-cover__jump { color: var(--text-2); font-size: 14px; }
+.ws-cover__jump:hover { color: var(--ink); }
+.ws-overview {
+  margin-top: 22px; display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(92px, 1fr);
+  border-radius: var(--r-m); overflow: hidden;
+}
+.ws-overview__cell {
+  display: grid; gap: 3px; padding: 10px 16px; text-decoration: none;
+  border-left: 1px solid var(--line); transition: background-color .3s var(--ease-ui);
+}
+.ws-overview__cell:first-child { border-left: 0; }
+.ws-overview__cell:hover { background: rgb(142 42 35 / .05); }
+.ws-overview__k { color: var(--text-2); }
+.ws-overview__v { color: var(--maison); font-variant-numeric: tabular-nums; font-weight: 600; }
 .ws-cover__title[tabindex="-1"]:focus { outline: none; }
 
 /* ── The window ─────────────────────────────────────────────────────────────────────────────────── */
@@ -59,6 +74,9 @@
   --r: var(--r-l);
   position: relative; display: block; margin: 0; aspect-ratio: 3 / 2; overflow: hidden; isolation: isolate;
   background: var(--ivory);
+  box-shadow:
+    inset calc(var(--light-x, -0.4) * -1px) calc(var(--light-y, -0.4) * -1px) 0 rgb(255 255 255 / .7),
+    0 24px 54px -26px rgb(21 24 31 / .22);
 }
 .ws-window__plane, .ws-window__dolly, .ws-window__settle { position: absolute; inset: 0; }
 .ws-window__dolly { transform-origin: 50% 50%; will-change: transform; }
@@ -115,7 +133,15 @@
 .ws-pair--faq { grid-row: 5; }
 .ws-receive, .ws-faq { margin: var(--s-7) 0 0; }
 .ws-receive { padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
-.ws-receive__item { padding-block: var(--s-5); border-top: 1px solid var(--line); color: var(--ink); text-wrap: pretty; }
+.ws-receive__item {
+  display: grid; grid-template-columns: 28px 1fr; align-items: baseline; gap: 14px;
+  padding-block: var(--s-5); border-top: 1px solid var(--line); color: var(--ink); text-wrap: pretty;
+  transition: border-color .3s var(--ease-ui), padding-left .35s var(--ease-out);
+}
+.ws-receive__num { color: var(--maison); font-variant-numeric: tabular-nums; font-weight: 600; }
+@media (hover: hover) and (pointer: fine) {
+  .ws-receive__item:hover { border-top-color: color-mix(in srgb, var(--maison) 40%, var(--line)); padding-left: 6px; }
+}
 
 .ws-faq { border-bottom: 1px solid var(--line); }
 .ws-faq__item { border-top: 1px solid var(--line); }

@@ -165,24 +165,19 @@ export default function CinemaBars() {
     };
     function update() {
       const H = window.innerHeight;
-      // I–II · the stand film (its sticky stage): from the dissolve's end to « Faire vivre »
       if (track && seuil?.hasAttribute("data-film") && !reduce) {
         const r = track.getBoundingClientRect();
         const p = clamp01(-r.top / Math.max(1, r.height - H));
-        const seen = r.bottom > 0;
-        // (the bars stay in through « Faire vivre » and the turning stand: the film is one take until the ring)
-        const on = seen ? Math.min(span(p, sv(64), sv(100)), 1 - span(p, 0.896, 0.93)) : 0;
-        cinema("gestes", on > 0 ? {
-          on, act: ACTES.gestes, progress: span(p, sv(100), sv(528)),
-          link: fineMQ.matches ? { href: "#ateliers", label: "Aller aux ateliers" } : null,
-        } : null);
+        // II · « Trois gestes »: letterbox enters right at step 1 (01 · Écouter, sv 158 → 176), after the title
+        // « Un projet, trois gestes. » has cleared, and stays through steps 1, 2 and 3 until « Replier » (p .88).
+        const on2 = p < 0.88 ? span(p, sv(158), sv(176)) : 0;
+        const link = p >= 0.06 && p <= 0.87 ? { href: "#ateliers", label: "Aller aux ateliers" } : null;
+        cinema("gestes", on2 > 0 ? { on: on2, act: ACTES.gestes, progress: span(p, sv(160), 0.88), link } : null);
         // III · « Replier » folds the film into the first card, which bends onto the ring
         if (gx?.dataset.gx === "monde") {
           const g = gx.getBoundingClientRect();
           const entry = g.top > 0 ? 0 : gxEntry ?? clamp01(-g.top / ((phoneMQ.matches ? GX_ENTRY.phone : GX_ENTRY.desk) * H / 100));
-          // (in before act II lets go: the letterbox never moves between the two, only the credit changes; they open
-          // on the « bam » of the door, scrubbed over entry .34 → .50, the credit line leaving with the bottom bar)
-          const on3 = Math.min(span(p, 0.86, 0.895), 1 - span(entry, 0.34, 0.5));
+          const on3 = p >= 0.88 ? 1 - span(entry, 0.34, 0.5) : 0;
           cinema("ateliers", on3 > 0 ? { on: on3, act: ACTES.ateliers, progress: (span(p, 0.88, 1) + entry) / 2 } : null);
         } else cinema("ateliers", null);
       } else { cinema("gestes", null); cinema("ateliers", null); }

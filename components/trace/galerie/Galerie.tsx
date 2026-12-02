@@ -306,6 +306,7 @@ export default function Galerie() {
         countN.textContent = String(k + 1);
         if (prev >= 0 && !reduce) gsap.fromTo(countN, { yPercent: k > prev ? 100 : -100 }, { yPercent: 0, duration: 0.45, ease: "mm-out", overwrite: true });
       }
+      scope.style.setProperty("--gx-prog", ((k + 1) / N).toFixed(4));
       placeBead();
       const chip = chips[k];
       const row = chip?.parentElement;
@@ -331,7 +332,7 @@ export default function Galerie() {
     let mountG: typeof import("../monde/galerie").mountGalerie | null = null;
     let ac: AbortController | null = null, starting = false, inRange = false;
     let hover = -1, press = -1, gone = -1, tap = -1, opening = false;
-    let ptr: [number, number] | null = null, dragPar = 0;
+    let ptr: [number, number] | null = null, stagePtr: [number, number] | null = null, dragPar = 0;
     const drawing = () => mode === "monde" && glReady && !!gl && !monde?.isFallback;
     function toPlat() {
       if (mode === "plat") return;
@@ -438,7 +439,7 @@ export default function Galerie() {
       const away = drawing() && st.e > 0.004;
       doorEl.toggleAttribute("data-away", away);
       if (gl && glReady && inRange && window.scrollY >= trackTop - 2) {
-        gl.draw({ u: st.u, entry: st.e, exit: st.x, out: st.out, door, box, hover, ptr, drag: dragPar, press, tap, grab: dragging, gone, open: opening, active: st.active, copy: copyBox, name: nameBox });
+        gl.draw({ u: st.u, entry: st.e, exit: st.x, out: st.out, door, box, hover, ptr, stagePtr, drag: dragPar, press, tap, grab: dragging, gone, open: opening, active: st.active, copy: copyBox, name: nameBox });
       }
     }
 
@@ -603,21 +604,25 @@ export default function Galerie() {
       const st = state();
       const h = st.e >= 0.9 && st.x < 0.1 ? id : -1;
       stage.toggleAttribute("data-pointing", h >= 0 && !(ev.target as Element).closest("a, button"));
-      // a side card names itself in the glass label (the front card's pill already says « Ouvrir l’atelier »)
-      const label = h >= 0 && h % N !== st.active && Math.abs(flowL) <= 0.1 ? atelierPlate[ORDER[h % N]].name : "";
+      // contextual Awwwards cursor label: atelier name on flanking cards, « Ouvrir » on active card
+      const label = Math.abs(flowL) <= 0.1
+        ? (h >= 0 ? (h % N !== st.active ? atelierPlate[ORDER[h % N]].name : "Ouvrir") : "")
+        : "";
       if (label) stage.setAttribute("data-cursor-label", label); else stage.removeAttribute("data-cursor-label");
+      const sp: [number, number] = [Math.max(-1, Math.min(1, (x / Math.max(1, W)) * 2 - 1)), Math.max(-1, Math.min(1, 1 - (y / Math.max(1, stageH)) * 2))];
       let p: [number, number] | null = null;
       if (h >= 0) {
         const rc = gl!.cardRect(h);
         if (rc && rc.w > 1) p = [Math.max(-1, Math.min(1, ((x - rc.x) / rc.w) * 2 - 1)), Math.max(-1, Math.min(1, 1 - ((y - rc.y) / rc.h) * 2))];
       }
-      const changed = h !== hover || (p && (!ptr || Math.abs(p[0] - ptr[0]) + Math.abs(p[1] - ptr[1]) > 0.01));
-      hover = h; ptr = p;
+      const spMoved = !stagePtr || Math.abs(sp[0] - stagePtr[0]) + Math.abs(sp[1] - stagePtr[1]) > 0.012;
+      const changed = h !== hover || spMoved || (p && (!ptr || Math.abs(p[0] - ptr[0]) + Math.abs(p[1] - ptr[1]) > 0.01));
+      hover = h; ptr = p; stagePtr = sp;
       if (changed) frame();
     });
     on(stage, "pointerleave", () => {
       stage.removeAttribute("data-cursor-label");
-      if (hover !== -1) { hover = -1; ptr = null; stage.removeAttribute("data-pointing"); frame(); }
+      if (hover !== -1 || stagePtr) { hover = -1; ptr = null; stagePtr = null; stage.removeAttribute("data-pointing"); frame(); }
     });
     on(stage, "pointerdown", e => {
       const ev = e as PointerEvent;
@@ -720,6 +725,10 @@ export default function Galerie() {
       on(a, "pointerleave", () => window.clearTimeout(t));
     });
     chips.forEach((c, i) => on(c, "click", () => travel(i, true)));
+    const prevBtn = $<HTMLButtonElement>(".gx-arrow--prev");
+    const nextBtn = $<HTMLButtonElement>(".gx-arrow--next");
+    if (prevBtn) on(prevBtn, "click", () => travel((state().active - 1 + N) % N, true));
+    if (nextBtn) on(nextBtn, "click", () => travel((state().active + 1) % N, true));
     on(scope, "keydown", e => {
       const ev = e as KeyboardEvent;
       if (mode !== "monde" || !["ArrowRight", "ArrowLeft", "Home", "End"].includes(ev.key)) return;
@@ -857,12 +866,23 @@ export default function Galerie() {
               return <div key={slug} className="gx-room" data-i={i} role="group" aria-labelledby={"gx-nom-" + slug} aria-hidden="true">
                 <p className="t-caption gx-room-fam"><span>{FAMILY[slug]}</span><span className="gx-room-n"><span aria-hidden="true"> · </span><span>{i + 1}&nbsp;sur&nbsp;{N}</span></span></p>
                 <p className="t-lead gx-room-line">{a.delivery}</p>
-                <p className="gx-room-go"><Pill href={atelierPath(slug)} variant="on-red" icon="fleche" aria-label={"Ouvrir l’atelier " + a.name}>Ouvrir l’atelier</Pill></p>
+                <p className="gx-room-go"><Pill href={atelierPath(slug)} variant="on-red" icon="fleche" magnetic aria-label={"Ouvrir l’atelier " + a.name}>Ouvrir l’atelier</Pill></p>
               </div>;
             })}
           </div>
           <div className="gx-side">
-            <p className="t-caption gx-count" aria-hidden="true"><span className="gx-count-m"><span className="gx-count-n">1</span></span>&nbsp;sur&nbsp;{N}</p>
+            <div className="gx-side-top">
+              <div className="gx-arrows" role="group" aria-label="Naviguer dans les ateliers">
+                <button type="button" className="gx-arrow gx-arrow--prev" data-magnetic="0.22" aria-label="Atelier précédent">
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                </button>
+                <button type="button" className="gx-arrow gx-arrow--next" data-magnetic="0.22" aria-label="Atelier suivant">
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                </button>
+              </div>
+              <p className="t-caption gx-count" aria-hidden="true"><span className="gx-count-m"><span className="gx-count-n">1</span></span>&nbsp;/&nbsp;{N}</p>
+            </div>
+            <div className="gx-prog" aria-hidden="true"><i className="gx-prog-bar"/></div>
             {index(false)}
           </div>
           <div className="gx-chips" role="group" aria-label="Choisir un atelier" data-collide-ignore="">

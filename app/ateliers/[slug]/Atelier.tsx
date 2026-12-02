@@ -585,6 +585,26 @@ export default function Atelier({ slug }: { slug: string }) {
             <p className="t-caption ws-family" data-entree="soft">{item.family}</p>
             <h1 className="t-statement ws-cover__title" id="atelier-titre" data-shared-title={shared}>{item.name}</h1>
             <p className="t-lead ws-cover__headline" data-entree="lead">{item.headline}</p>
+            <div className="ws-cover__actions" data-entree="more">
+              <Pill variant="red" icon="fleche" href={brief} magnetic data-brief-open="" data-brief-atelier={slug} aria-haspopup="dialog">
+                {item.action}
+              </Pill>
+              <a className="t-ui link ws-cover__jump" href="#atelier-etapes">Voir les étapes</a>
+            </div>
+            <nav className="ws-overview gaufrage-papier" aria-label="Repères de l’atelier" data-entree="more">
+              <a href="#atelier-etapes" className="ws-overview__cell">
+                <span className="t-caption ws-overview__k">Étapes</span>
+                <strong className="t-ui ws-overview__v">{String(item.steps.length).padStart(2, "0")}</strong>
+              </a>
+              {item.receive.length > 0 && <a href="#atelier-recevez" className="ws-overview__cell">
+                <span className="t-caption ws-overview__k">Livrables</span>
+                <strong className="t-ui ws-overview__v">{String(item.receive.length).padStart(2, "0")}</strong>
+              </a>}
+              {item.faq.length > 0 && <a href="#atelier-faq" className="ws-overview__cell">
+                <span className="t-caption ws-overview__k">Questions</span>
+                <strong className="t-ui ws-overview__v">{String(item.faq.length).padStart(2, "0")}</strong>
+              </a>}
+            </nav>
           </div>
         </header>
 
@@ -608,7 +628,10 @@ export default function Atelier({ slug }: { slug: string }) {
         {item.receive.length > 0 && <section className="ws-pair ws-pair--receive" aria-labelledby="atelier-recevez">
           <h2 className="t-index ws-h2 ws-pair__title" id="atelier-recevez">Ce que vous recevez</h2>
           <ul className="ws-receive" role="list">
-            {item.receive.map(r => <li key={r} className="t-lead ws-receive__item" data-reveal="rise">{r}</li>)}
+            {item.receive.map((r, idx) => <li key={r} className="t-lead ws-receive__item" data-reveal="rise">
+              <span className="t-caption ws-receive__num" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>
+              <span>{r}</span>
+            </li>)}
           </ul>
         </section>}
 
