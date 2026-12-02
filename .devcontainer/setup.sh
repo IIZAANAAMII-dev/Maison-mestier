@@ -17,7 +17,7 @@ fi
 
 printf '\n[Maison Mestier] Setup complete.\n'
 printf 'Tools are installed, but NO AI request has been sent.\n'
-printf 'To use them later, add ANTHROPIC_API_KEY and a FRESH OPENAI_API_KEY as Codespaces secrets.\n'
+printf 'Recommended: log in to Claude Code with Claude Pro and Codex with ChatGPT; no API keys needed.\n'
 printf 'Then open a NEW terminal and run: claude  (implementation), codex  (review).\n'
-printf 'API usage can incur Anthropic/OpenAI charges; GitHub free quotas do not cover API tokens.\n'
+printf 'Avoid API keys if you want no pay-as-you-go charges. Plans have their own usage limits.\n'
 printf 'Do not run AI agents automatically and do not push changes to main without review.\n'
