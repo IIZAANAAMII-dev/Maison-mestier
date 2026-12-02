@@ -3,7 +3,7 @@ import { atelierPlate } from "../../lib/pavillon";
 import { routeMetadata } from "../../lib/seo";
 import ModelViewer from "../../components/pavillon/ModelViewer";
 import { Media } from "../../components/graphics";
-import { TextLink } from "../../components/global/ui";
+import { Pill, TextLink } from "../../components/global/ui";
 import { StandEnPlan } from "../../components/dessins/StandEnPlan";
 import "./laboratoire.css";
 
@@ -22,7 +22,12 @@ export default function Laboratoire() {
       <div className="lab-next__text">
         <p className="t-index lab-next__name">{stands.name}</p>
         <p className="t-ui lab-next__delivery">{stands.delivery}</p>
-        <TextLink kind="go" href={atelierPath("stands-salons")} className="lab-next__go">Découvrir l’atelier Stands de salon</TextLink>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px 24px", marginTop: "20px" }}>
+          <Pill variant="red" icon="fleche" href={path("/projet/?atelier=stands-salons")} magnetic data-brief-open="" data-brief-atelier="stands-salons" aria-haspopup="dialog">
+            Parler d’un stand
+          </Pill>
+          <TextLink kind="go" href={atelierPath("stands-salons")} className="lab-next__go">Découvrir l’atelier</TextLink>
+        </div>
       </div>
       <div className="lab-next__plan">
         <StandEnPlan tone="ink" />

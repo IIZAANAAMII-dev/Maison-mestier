@@ -175,6 +175,7 @@ const snippet = (text: string, n: number) => {
   return t.length > n ? t.slice(0, n - 1).replace(/[\s,;.:]+\S*$/, "") + "…" : t;
 };
 const toast = (message: string) => window.dispatchEvent(new CustomEvent("mm:toast", { detail: { message, tone: "info" } }));
+const CONTACT_ENDPOINT = (process.env.NEXT_PUBLIC_CONTACT_ENDPOINT || "").trim();
 const openMail = (href: string) => {
   const a = document.createElement("a");
   a.href = href;
@@ -185,6 +186,33 @@ const openMail = (href: string) => {
   a.click();
   a.remove();
 };
+async function deliverBrief(b: Brief, body: string) {
+  if (!CONTACT_ENDPOINT) {
+    openMail(mailto(body));
+    toast("Message préparé. Votre messagerie s’ouvre.");
+    return;
+  }
+  try {
+    const res = await fetch(CONTACT_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        subject: SUBJECT,
+        name: b.name.trim(),
+        email: b.email.trim(),
+        ateliers: b.unsure ? ["À définir"] : b.slugs.map(nameOf),
+        message: b.message.trim(),
+        body,
+      }),
+    });
+    if (res.ok) {
+      toast("Message envoyé à la Maison.");
+      return;
+    }
+  } catch { /* fallback to mailto below */ }
+  openMail(mailto(body));
+  toast("Message préparé. Votre messagerie s’ouvre.");
+}
 
 /* ════════════════════════════════════════════════════════════════════
    The three steps (shared by the red room and the dialog)
@@ -673,9 +701,9 @@ export default function Project() {
       recap.close();
     }
     if (!submit()) { setPrepared(false); return; }
-    openMail(mailto(compose(read())));
+    const current = read();
     setPrepared(true);
-    toast("Message préparé. Votre messagerie s’ouvre.");
+    void deliverBrief(current, compose(current));
   }
 
   useMotion(root, ({ mm, reduce, scope }) => {
