@@ -66,6 +66,9 @@
 .numerique-devices[data-mode="app"]::before {
   background: radial-gradient(55% 55% at 50% 50%, rgb(118 142 174 / .18), transparent 72%);
 }
+@media (max-width: 767px) {
+  .numerique-devices::before { filter: none; inset: -6% -4%; opacity: .55; transform: none; }
+}
 .numerique-seg-bar { display: none; }
 .numerique-stills { display: none; }
 

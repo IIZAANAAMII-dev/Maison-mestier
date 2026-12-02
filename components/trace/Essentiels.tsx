@@ -369,7 +369,8 @@ export default function Essentiels() {
     const ring = prev?.matches(".gx") ? prev : null;
     let leve = false, refreshRaf = 0;
     const syncLeve = () => {
-      const want = !!ring && ring.dataset.gx === "monde";
+      const phoneNow = window.matchMedia("(max-width: 767px)").matches;
+      const want = !phoneNow && !!ring && ring.dataset.gx === "monde";
       if (want === leve) return;
       leve = want;
       scope.toggleAttribute("data-leve", want);
@@ -750,12 +751,19 @@ export default function Essentiels() {
     /* ════════════════════════════ In flow (phones, short screens) ════════════════════════════ */
     function armFlow() {
       scope.setAttribute("data-flux", "");
-      // (phones keep their own night behind the lacquer: the gallery's title is in its flow there, and would pass
-      // unseen behind the recap if the gallery waited under it; it rises from the fil instead)
+      const isPhone = window.matchMedia("(max-width: 767px)").matches;
       let alive = true, sorti = 0;
       const triggers: ScrollTrigger[] = [];
-      const points = nightPoints(sCanvas, true);
+      const points = isPhone ? null : nightPoints(sCanvas, true);
       const reveal = (block: HTMLElement) => {
+        if (isPhone) {
+          // Lightweight GPU-only reveal on phones (avoids heavy splitText DOM mutations & iOS URL-bar stall)
+          gsap.fromTo(block, { autoAlpha: 0, y: 14 }, {
+            autoAlpha: 1, y: 0, duration: 0.55, ease: EASE.out, clearProps: "transform,opacity,visibility",
+            scrollTrigger: { trigger: block, start: "top 92%", once: true },
+          });
+          return;
+        }
         const parts = linesOf(block);
         const all = parts.flatMap(x => x.inners);
         gsap.set(all, { yPercent: 150 });
@@ -774,9 +782,10 @@ export default function Essentiels() {
       };
       const setClip = (el: HTMLElement, v: string) => { if (el.style.clipPath !== v) { el.style.clipPath = v; el.style.setProperty("-webkit-clip-path", v); } };
 
-      // the recap's geometry and state
+      // the recap's geometry and state (tablets/short desktop screens only; skipped on phones for smooth 60fps flow)
       let W = 1, H = 1, yf = 0, crane = 0, nodeX = [0, 0, 0], e = 0, seen = false, exiting = false, swapped = false, filNow = 0, pRecap = 0;
       const measureRecap = () => {
+        if (isPhone) return;
         W = sStage.clientWidth || window.innerWidth; H = sStage.clientHeight || window.innerHeight;
         const keep = sFil.style.transform; sFil.style.transform = "";
         yf = sFil.offsetTop;
@@ -784,9 +793,10 @@ export default function Essentiels() {
         nodeX = sNodes.map(n => { const r = n.getBoundingClientRect(); return r.left + r.width / 2 - fr.left; });
         sFil.style.transform = keep;
         crane = Math.max(0, H - sonde.offsetHeight - yf - 1);
-        points.resize();
+        points?.resize();
       };
       const renderRecap = (px: number, activeNow: boolean) => {
+        if (isPhone) return;
         const svh = (px / Math.max(1, H)) * 100;
         pRecap = clamp01(svh / RECAP.travel);
         const ink = g(span(svh, -40, RECAP.fil));                   // the fil draws as the recap arrives
@@ -797,8 +807,8 @@ export default function Essentiels() {
         if (out !== exiting) {
           exiting = out;
           sStage.toggleAttribute("data-sortie", out);
-          if (!out) points.clear();
-          tickPoints(out ? (t) => { if (seen && !pilote) points.draw(t, e, filNow, nodeX); } : null);
+          if (!out) points?.clear();
+          tickPoints(out ? (t) => { if (seen && !pilote) points?.draw(t, e, filNow, nodeX); } : null);
         }
         setNuit(e, sorti);
         const filO = pilote ? +(1 - span(e, SORTIE.horizon[0], SORTIE.horizon[1])).toFixed(3) : 1;
@@ -821,13 +831,15 @@ export default function Essentiels() {
         if (!alive) return;
         reveal(head);
         copies.forEach(reveal);
-        reveal(recap);
-        // the way in: the lacquer's top edge is the fold while the section's top crosses the screen
-        triggers.push(ScrollTrigger.create({
-          trigger: corps, start: "top bottom", end: "top top", invalidateOnRefresh: true,
-          onUpdate: self => leveFlow(self.progress), onRefresh: self => leveFlow(self.progress),
-          onLeave: () => leveFlow(1), onLeaveBack: () => leveFlow(0),
-        }));
+        if (!isPhone) {
+          reveal(recap);
+          // the way in: the lacquer's top edge is the fold while the section's top crosses the screen (skipped on phones)
+          triggers.push(ScrollTrigger.create({
+            trigger: corps, start: "top bottom", end: "top top", invalidateOnRefresh: true,
+            onUpdate: self => leveFlow(self.progress), onRefresh: self => leveFlow(self.progress),
+            onLeave: () => leveFlow(1), onLeaveBack: () => leveFlow(0),
+          }));
+        }
         triggers.push(ScrollTrigger.create({
           trigger: vInk.parentElement!, start: "top 72%", end: "bottom 72%", scrub: true, invalidateOnRefresh: true,
           onRefresh: measure,
@@ -844,30 +856,31 @@ export default function Essentiels() {
           }));
           pilotes[i].current?.progression(0);
         });
-        // the recap (the held beat) and the passage into the night
-        const rst = ScrollTrigger.create({
-          trigger: sortie, start: "top top", end: "bottom bottom", invalidateOnRefresh: true,
-          onRefresh: self => { measureRecap(); renderRecap(window.scrollY - self.start, self.isActive); },
-          onUpdate: self => renderRecap(window.scrollY - self.start, self.isActive),
-          onToggle: self => renderRecap(window.scrollY - self.start, self.isActive),
-        });
-        triggers.push(rst);
-        // (the fil starts to draw while the recap is still arriving: follow the scroll from one screen before)
-        triggers.push(ScrollTrigger.create({
-          trigger: sortie, start: "top bottom", end: "top top",
-          onUpdate: () => renderRecap(window.scrollY - rst.start, false),
-        }));
-        const vst = ScrollTrigger.create({
-          trigger: sortie, start: "top bottom", end: "bottom top", invalidateOnRefresh: true,
-          onToggle: self => { seen = self.isActive; },
-          onUpdate: () => { const v = clamp01((window.scrollY - rst.end) / Math.max(1, window.innerHeight)); if (v !== sorti) { sorti = v; if (pilote) renderRecap(window.scrollY - rst.start, rst.isActive); } },
-          onRefresh: () => { voirPilote(); },
-        });
-        triggers.push(vst);
-        seen = vst.isActive;
+        if (!isPhone) {
+          // the recap (the held beat) and the passage into the night (tablets/short desktop only)
+          const rst = ScrollTrigger.create({
+            trigger: sortie, start: "top top", end: "bottom bottom", invalidateOnRefresh: true,
+            onRefresh: self => { measureRecap(); renderRecap(window.scrollY - self.start, self.isActive); },
+            onUpdate: self => renderRecap(window.scrollY - self.start, self.isActive),
+            onToggle: self => renderRecap(window.scrollY - self.start, self.isActive),
+          });
+          triggers.push(rst);
+          triggers.push(ScrollTrigger.create({
+            trigger: sortie, start: "top bottom", end: "top top",
+            onUpdate: () => renderRecap(window.scrollY - rst.start, false),
+          }));
+          const vst = ScrollTrigger.create({
+            trigger: sortie, start: "top bottom", end: "bottom top", invalidateOnRefresh: true,
+            onToggle: self => { seen = self.isActive; },
+            onUpdate: () => { const v = clamp01((window.scrollY - rst.end) / Math.max(1, window.innerHeight)); if (v !== sorti) { sorti = v; if (pilote) renderRecap(window.scrollY - rst.start, rst.isActive); } },
+            onRefresh: () => { voirPilote(); },
+          });
+          triggers.push(vst);
+          seen = vst.isActive;
+          measureRecap();
+        }
         vInk.style.transform = "scaleY(0)";
         measure();
-        measureRecap();
         ScrollTrigger.refresh();
       });
       function leveFlow(a: number) {
@@ -884,7 +897,7 @@ export default function Essentiels() {
         alive = false;
         triggers.forEach(t => t.kill());
         tickPoints(null);
-        points.clear();
+        points?.clear();
         [head, ...copies, recap].forEach(b => { const all = Array.from(b.querySelectorAll<HTMLElement>(".mm-wi")); gsap.killTweensOf(all); gsap.set(all, { clearProps: "transform" }); });
         vInk.style.removeProperty("transform");
         vNodes.forEach(n => n.removeAttribute("data-on"));

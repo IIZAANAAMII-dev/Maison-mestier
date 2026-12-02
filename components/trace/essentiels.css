@@ -153,14 +153,17 @@
   .ne-fig { grid-column: 5 / span 4; }
 }
 
-/* Phones: one column, the fil 28 px left of the copy */
+/* Phones: one column, the fil 28 px left of the copy — clean flow without heavy pinned recap or wave clip-path */
 @media (max-width: 767px) {
+  .ne[data-leve] { margin-top: 0; }
   .ne-listwrap { margin-top: var(--s-9); padding-left: 28px; }
   .ne-item { display: block; }
   .ne-item + .ne-item { margin-top: var(--s-11); }
   .ne-copy { margin-top: var(--s-5); }
   .ne-fig { margin-top: var(--s-8); }
   .ne-item-node { left: -28px; }
+  .ne[data-flux] .ne-sortie { display: none !important; }
+  .ne[data-flux] .ne-feuille--corps { padding-bottom: calc(var(--section) + var(--ne-overlap)); }
 }
 
 /* ── « Le fil », horizontal (the scene's, the recap's): the line, its light, its nodes ── */

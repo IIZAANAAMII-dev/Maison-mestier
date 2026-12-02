@@ -293,8 +293,8 @@ class World implements Monde {
 
   private dprFor(W: number, H: number) {
     if (this.quality.level === 1) return 1;
-    const cap = Math.min(window.devicePixelRatio || 1, 2);
-    const budget = this.phone.matches ? 2.6e6 : 3.7e6; // device pixels (§9.13.4): points are cheap, overdraw is not
+    const cap = Math.min(window.devicePixelRatio || 1, this.phone.matches ? 1.35 : 2);
+    const budget = this.phone.matches ? 1.0e6 : 3.7e6; // device pixels: leaner fill-rate on phones for 60fps
     return Math.max(1, Math.min(cap, Math.sqrt(budget / Math.max(1, W * H))));
   }
 
