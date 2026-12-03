@@ -73,20 +73,6 @@ export default function Gallery() {
         index = selected;
       };
 
-      const measure = () => {
-        // Large type and short viewports can make the index taller than the window.
-        // Let the stage travel naturally until its last link can be reached.
-        const top = Math.min(0, document.documentElement.clientHeight - stage.offsetHeight);
-        stage.style.top = top + "px";
-        return overlap - top;
-      };
-      const focus = ScrollTrigger.create({
-        trigger: scope, start: () => `top+=${measure()} top`,
-        end: () => "+=" + runway.offsetHeight,
-        onUpdate: s => expose(s.progress), onRefresh: s => expose(s.progress),
-      });
-      expose(focus.progress);
-
       // The preceding lacquer scene can unveil the first photograph in place on
       // desktop. The shared anchor helper already accounts for this overlap.
       const onNight = (e: Event) => {
@@ -142,8 +128,11 @@ export default function Gallery() {
           const to = () => target.getBoundingClientRect();
           const feedback = { onLand: () => notify("land"), onLeave: () => notify("leave") };
           const radii: [number, number] = [2, parseFloat(getComputedStyle(target).borderRadius) || 0];
-          flyer = printFlight(source, to, { ease: glide, radius: radii, phone: phone.matches, ...feedback })
-            ?? flight(source, to, { radius: radii, ...feedback });
+          // Mobile WebKit can leave the first freshly composited WebGL frame
+          // transparent after the DOM print has departed. Keep the photographic
+          // transfer on that path; the larger stage keeps its halftone treatment.
+          flyer = phone.matches ? null : printFlight(source, to, { ease: glide, radius: radii, ...feedback });
+          flyer ??= flight(source, to, { radius: radii, ...feedback });
         }
         if (p < 1) {
           if (!flying) notify("start");
@@ -153,19 +142,46 @@ export default function Gallery() {
         flying = p < 1;
         flyer.set(p);
       };
-      const passage = ScrollTrigger.create({
-        trigger: boundary,
-        start: () => `top ${Math.round(Math.min(innerHeight * .86, stage.offsetHeight - 8))}px`,
-        end: "top top", onUpdate: s => handoff(s.progress), onRefresh: s => handoff(s.progress),
-      });
-      const onSource = () => handoff(passage.progress);
-      sourceImage.addEventListener("load", onSource);
+      // Upstream sticky scenes can change this section's document offset after
+      // hydration. Read the painted frame for both the gate and the handoff so
+      // the optical cut cannot trail the actual window by a stale pin offset.
+      let frame = 0;
+      let watching = false;
+      const sync = () => {
+        const rect = scope.getBoundingClientRect();
+        const stageHeight = stage.offsetHeight;
+        const top = Math.min(0, document.documentElement.clientHeight - stageHeight);
+        if (stage.style.top !== top + "px") stage.style.top = top + "px";
+        expose(clamp((top - rect.top - overlap) / Math.max(1, runway.offsetHeight)));
+        const flightDistance = Math.max(1, Math.min(innerHeight * .86, stageHeight - 8));
+        handoff(clamp(1 - rect.bottom / flightDistance));
+      };
+      const schedule = () => {
+        if (!frame) frame = requestAnimationFrame(() => { frame = 0; sync(); });
+      };
+      const observe = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting !== watching) {
+          watching = entry.isIntersecting;
+          if (watching) window.addEventListener("scroll", sync, { passive: true });
+          else window.removeEventListener("scroll", sync);
+        }
+        schedule();
+      }, { rootMargin: "90% 0px" });
+      const resize = new ResizeObserver(schedule);
+      resize.observe(stage); resize.observe(runway);
+      observe.observe(scope);
+      ScrollTrigger.addEventListener("refresh", schedule);
+      sourceImage.addEventListener("load", schedule);
+      sync();
       return () => {
         cancelAnimationFrame(refreshFrame);
-        prepare.disconnect();
+        cancelAnimationFrame(frame);
+        prepare.disconnect(); observe.disconnect(); resize.disconnect();
+        window.removeEventListener("scroll", sync);
         window.removeEventListener("mm:nuit", onNight);
-        sourceImage.removeEventListener("load", onSource);
-        focus.kill(); passage.kill(); release(); notify("land"); releaseLight();
+        ScrollTrigger.removeEventListener("refresh", schedule);
+        sourceImage.removeEventListener("load", schedule);
+        release(); notify("land"); releaseLight();
         stage.style.removeProperty("top");
         scope.removeAttribute("data-lens");
         scope.style.removeProperty("--nuit-recouvre");

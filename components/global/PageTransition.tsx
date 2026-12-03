@@ -66,6 +66,25 @@ const once = (name: string, ms: number, test?: (e: Event) => boolean, signal?: A
   signal?.addEventListener("abort", cancel, { once: true });
 });
 
+// A native link opens the study in a separate document. Keep the contact sheet's
+// reading position on the originating history entry so the next visit starts fresh.
+function takeStudyReturn(): number | null {
+  const state = history.state;
+  const saved = state?.mmStudyReturn;
+  if (!saved) return null;
+  const { mmStudyReturn: _, ...rest } = state;
+  history.replaceState(rest, "");
+  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  return navigation?.type !== "reload" && saved.href === location.href && Number.isFinite(saved.position) ? saved.position : null;
+}
+
+function restoreStudyReturn(position: number) {
+  const sheet = document.getElementById("etudes");
+  if (!sheet?.offsetHeight) return;
+  const distance = sheet.getBoundingClientRect().top + position * sheet.offsetHeight;
+  if (Math.abs(distance) > 1) scrollToTarget(window.scrollY + distance, { immediate: true, focus: false });
+}
+
 function focusPageTarget(target: Element | null) {
   if (!(target instanceof HTMLElement)) return;
   if (!target.matches("a[href],button,input,textarea,select,[tabindex]")) target.setAttribute("tabindex", "-1");
@@ -801,6 +820,11 @@ export default function PageTransition() {
         if (current.phase === "cover") current.tl?.timeScale(3);
         return;
       }
+      const studyIndex = link.closest<HTMLElement>("#etudes");
+      if (studyIndex?.offsetHeight && cleanPath(url.pathname).startsWith("/recherches/")) {
+        const position = -studyIndex.getBoundingClientRect().top / studyIndex.offsetHeight;
+        history.replaceState({ ...history.state, mmStudyReturn: { href: location.href, position } }, "");
+      }
       void start(link, url, () => event.preventDefault(), link.dataset.transition);
     };
     const onNavigate = (event: Event) => {
@@ -876,6 +900,8 @@ export default function PageTransition() {
 
     const onShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
+      const studyReturn = takeStudyReturn();
+      if (studyReturn !== null) restoreStudyReturn(studyReturn);
       if (run.current?.menu) { window.clearTimeout(run.current.menu.timer); run.current.menu.abort.abort(); emit("mm:route-cancel", { kind: "menu" }); }
       html.removeAttribute("data-curtain");
       html.removeAttribute("data-vt");
@@ -929,9 +955,14 @@ export default function PageTransition() {
     window.addEventListener("pageshow", onShow);
     // The browser resolves a direct fragment before the galleries measure their pinned tracks.
     const initialHash = location.hash;
+    const studyReturn = takeStudyReturn();
     const arrival = new AbortController();
     const alignFragment = () => {
       if (arrival.signal.aborted || location.hash !== initialHash) return;
+      if (studyReturn !== null) {
+        restoreStudyReturn(studyReturn);
+        return;
+      }
       const el = document.getElementById(initialHash.slice(1));
       if (el) scrollToTarget(el, { immediate: true, focus: false });
     };
@@ -939,13 +970,20 @@ export default function PageTransition() {
       arrival.abort();
       ScrollTrigger.removeEventListener("refresh", alignFragment);
     };
-    // On Back or Forward the browser restores this entry's reading position, which may be past its original fragment.
-    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    if (navigation?.type !== "back_forward" && ["#ateliers", "#essentiels", "#etudes", "#offre-web"].includes(initialHash)) {
+    if (studyReturn !== null || ["#ateliers", "#essentiels", "#etudes", "#offre-web"].includes(initialHash)) {
       for (const type of ["wheel", "touchstart", "keydown", "pointerdown", "pagehide", "hashchange"]) {
         window.addEventListener(type, stopAlignment, { passive: true, signal: arrival.signal });
       }
       ScrollTrigger.addEventListener("refresh", alignFragment);
+      if (studyReturn !== null) {
+        const sheet = document.getElementById("etudes");
+        if (sheet) {
+          const size = new ResizeObserver(alignFragment);
+          size.observe(sheet);
+          arrival.signal.addEventListener("abort", () => size.disconnect(), { once: true });
+        }
+        window.addEventListener("pageshow", alignFragment, { signal: arrival.signal });
+      }
       void document.fonts.ready.then(alignFragment);
     }
 

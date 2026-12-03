@@ -101,6 +101,10 @@
     linear-gradient(to bottom, var(--blanc) 0, var(--blanc) 58%, #FAF8F4 calc(var(--gx-pied) - var(--gx-gorge)), #F1EDE5 calc(var(--gx-pied) + var(--gx-gorge) * .6), #F1EDE5 100%);
 }
 
+/* As the canvas scrolls offscreen its transparent edge reveals the hall
+   behind it. At this point the floor shader is already fully graphite. */
+.gx[data-gx="monde"][data-gx-phase="apres"] .gx-salle { background: #161618; }
+
 /* the name on the far wall (D11): the display voice, ink on white, centred; one at a time, behind the far points */
 .gx[data-gx="monde"] .gx-noms {
   display: block; position: absolute; z-index: 1; left: var(--margin); right: var(--margin); top: calc(var(--head) + 24px);

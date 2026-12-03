@@ -85,7 +85,7 @@ export default function Essentiels() {
         const focusLine = height * .47;
         const turn = (i: number) => {
           const distance = Math.min(height * .18, (labels[i].top - labels[i - 1].top) * .5);
-          const t = clamp(1 + (focusLine - labels[i].top) / Math.max(1, distance));
+          const t = clamp(.5 + (focusLine - labels[i].top) / Math.max(1, distance));
           return t * t * (3 - 2 * t);
         };
         const second = turn(1), third = turn(2);
