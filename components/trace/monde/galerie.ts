@@ -569,6 +569,19 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     tex.needsUpdate = true;
     photoTex = tex;
     U.uPhotos.value = tex;
+    if (relief) {
+      // Match tileUV() in the gallery shader. The atlas stores RGB in colour
+      // and depth in alpha; ownership stays here until the stage is released.
+      const atlas = U.uAtlas.value, pad = U.uPad.value;
+      const tile = (index: number) => new THREE.Vector4(
+        (index % 2) * atlas.z + pad.x, 1 - Math.floor(index / 2) * atlas.w - pad.y - atlas.y,
+        atlas.x, atlas.y,
+      );
+      const lastCardTile = tile(N - 1);
+      relief.setCardPhoto(tex, lastCardTile);
+      const following = ["digital", "evenement"].map(slug => tile(opts.cards.findIndex(card => card.slug === slug)));
+      relief.setPlanPhotos(tex, [lastCardTile, ...following]);
+    }
     renderer.compile(root, monde.camera);
     isReady = true;
     monde.invalidate();
@@ -584,6 +597,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   const rr = new Float32Array(16), yy = new Float32Array(16);
   const pos = new THREE.Vector3(), tmp = new THREE.Vector3(), ptr = new THREE.Vector2(), camPtr = new THREE.Vector2();
   let rho = 0, rhoMid = 0, rhoTo = 0, rhoAt = -1, grab = 0, rhoPrev = 0;
+  let previousExit = 0;
   let dragNow = 0, openK = 0;
   const MASS = 15;
   const visc = createViscous();
@@ -663,7 +677,11 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     const uc = Math.min(N - 1, Math.max(0, f.u));
     rhoTo = -STEP * lerp(detent(f.u), uc, grab) - STEP * 0.6 * away - STEP * 0.5 * clamp01(f.out ?? 0);
     const now = performance.now();
-    const reset = rhoAt < 0 || now - rhoAt > 400 || entering;
+    // A cut from the plan back to its source must recover the actual last
+    // photograph on the first rendered frame. Ordinary drags keep their spring.
+    const backToCard = !!relief && previousExit > .35 && x < .012 && Math.abs(f.u - (N - 1)) < .012;
+    previousExit = x;
+    const reset = rhoAt < 0 || now - rhoAt > 400 || entering || backToCard;
     if (reset) rho = rhoMid = rhoTo;
     else {
       const k = 1 - Math.exp(-Math.min(dt, 0.064) * MASS);
@@ -731,6 +749,13 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       tap[i] = nt;
       pres[i] = i === f.gone || cd.kind ? 0 : 1 - 0.05 * tap[i];
       shade[i] = i === f.gone || cd.kind ? 0 : ca * (0.3 + 0.7 * dv) * (i === 0 && f.door ? smooth(0.3, 0.8, e) : 1);
+      if (relief && i === N - 1) {
+        // The curved sheet now paints these same pixels. Leave the original
+        // points alive to trace the hinge and then the outline of the stand.
+        const remainingFace = 1 - smooth(.06, .23, x);
+        pres[i] *= remainingFace;
+        shade[i] *= remainingFace;
+      }
       const bb = i === 0 && f.door ? b0 : 1;
       const want = i === f.press ? 1 : 0;
       const np = ease(press[i], want, dt, 0.07);

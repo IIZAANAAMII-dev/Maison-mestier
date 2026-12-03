@@ -516,6 +516,12 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       const st = state();
       // On phones the opening card travels first; its introduction stays in place.
       if (shared && reel) {
+        // Scrolling can retire the link while the mouse rests on its photograph.
+        if (st.x >= .04 && hover >= 0) {
+          hover = -1; ptr = null;
+          stage.removeAttribute("data-cursor-label");
+          stage.removeAttribute("data-pointing");
+        }
         const canSeeRoom = drawing() && scope.hasAttribute("data-gx-camera");
         const introduction = clamp01((reel.transfer - .26) / .28) *
           (canSeeRoom ? 1 - clamp01((st.e - .22) / .32) : 1);
@@ -642,7 +648,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       const [x, y] = localXY(ev);
       const id = gl!.pick(x, y);
       const st = state();
-      const h = st.e >= 0.9 && st.x < 0.1 ? id : -1;
+      const h = st.e >= 0.9 && st.x < (shared ? .04 : .1) ? id : -1;
       stage.toggleAttribute("data-pointing", h >= 0 && !(ev.target as Element).closest("a, button"));
       // contextual Awwwards cursor label: atelier name on flanking cards, « Ouvrir » on active card
       const label = Math.abs(flowL) <= 0.1

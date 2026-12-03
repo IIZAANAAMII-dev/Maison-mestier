@@ -30,6 +30,50 @@ export function planAttention(p: number) {
   return [1 - second, second - third, third];
 }
 
+export type PlanSheet = PlanRect & { weight: number; shade: number; bow: number; hem: number; alpha: number };
+
+/** Coordinates before a sheet's own curvature. The first photograph stays at
+ * its detent until it has bowed; the following leaf is already on the same axis. */
+export function planSheets(progress: number, width: number, height: number, exit = 1, card = latestCard): PlanSheet[] {
+  const phone = width < 768;
+  const restW = Math.min(width * (phone ? .62 : .32), height * (phone ? .365 : .57));
+  const sourceW = Math.min(width * (phone ? .76 : .43), height * .59);
+  const source = card && card.w > 4 ? card : { x:(width-sourceW)/2, y:height*.51-sourceW/3, w:sourceW, h:sourceW/1.5 };
+  const settle = ramp(.55, .99, exit);
+  const focus = progress <= .52 ? clampPlan((progress - .22) / .30) : 1 + clampPlan((progress - .52) / .31);
+  const w = lerp(source.w, restW, settle);
+  const centerX = lerp(source.x+source.w/2, width/2, settle);
+  const centerY = lerp(source.y+source.h/2, height*(phone ? .355 : .49), settle);
+  return [0,1,2].map(i => {
+    const d = i - focus, distance = Math.abs(d), weight = 1 - ramp(.04, .90, distance);
+    const scale = .72 + .28 * weight, innerW = w*scale, innerH = innerW/1.5;
+    const spacing = w/1.5 * .965;
+    // The wider original card can lift without cutting off either side on a
+    // narrow phone. Once in the pile there is room for the full depth.
+    const maxWidth = 2*Math.min(centerX,width-centerX) - Math.min(16, width*.04);
+    const crownLimit = innerW*1.05*Math.max(0, 1-innerW/maxWidth)/.66;
+    const bow = Math.min(innerW*.445,crownLimit) * weight * ramp(.08,.46,exit) * (i === 2 ? 1-ramp(.87,1,progress) : 1);
+    // Once the first photo has registered, its lower selvedge curls too.
+    // The corners stay pinned to their shared axis with the neighbouring print.
+    const hem = bow * .64 * ramp(.55,.95,exit);
+    const visible = 1 - ramp(1.32,1.98,distance);
+    const alpha = visible * (i === 0 ? ramp(.055,.23,exit) : ramp(.14,.42,exit));
+    return { x:centerX-innerW/2, y:centerY+d*spacing-innerH/2, w:innerW, h:innerH,
+      weight, shade:1-weight, bow, hem, alpha };
+  });
+}
+
+/** The real camera and the Canvas 2D fallback use the same perspective divide.
+ * The corners remain fixed. The two sides widen; after the handoff the lower
+ * edge curls forward at its centre while the top remains registered. */
+export function sheetPoint(s: PlanSheet, u: number, v: number) {
+  const across = Math.sin(Math.PI*u);
+  const z = s.bow * Math.sin(Math.PI*v) * (.66+.34*across) + s.hem*across*(1-v)**3;
+  const perspective = 1/(1-z/(s.w*1.05));
+  return { x:s.x+s.w/2 + (u-.5)*s.w*perspective,
+    y:s.y+s.h/2 - ((v-.5)*s.h + .065*z)*perspective };
+}
+
 /** Both the real solids and the ink plate use this same camera framing in stage pixels. */
 export function planPose(frame: FramePlan, w: number, h: number, plate: PlanRect, card = latestCard) {
   const phone = w < 768, fold = foldedFloor();
@@ -57,5 +101,6 @@ export function planPose(frame: FramePlan, w: number, h: number, plate: PlanRect
   const floor = new DOMMatrix().translate(x, y).scale(k).rotate(angle * open)
     .multiply(new DOMMatrix([...mix, 0, 0])).translate(-centre[0] - dx, -centre[1] - dy);
   const axo = floor.multiply(fold.inverse());
-  return { floor, axo, yPerMetre: -k * lerp(67.4, 37, open), raise: ramp(.13, .78, frame.exit), weights, open };
+  const yPerMetre = -k * lerp(67.4, 37, open);
+  return { floor, axo, yPerMetre, raise: ramp(.29, .86, frame.exit), weights, open };
 }

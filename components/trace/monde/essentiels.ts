@@ -1,6 +1,6 @@
 import type * as Three from "three";
 import { COUNTER, PLINTH, RIBBON, SHOES, WALL, Y0, knots, ribbonFrames, squircleRect } from "../hero/stand-v4";
-import { measurePlanPlate, planPose, ramp, rememberPlanCard, type FramePlan, type PlanRect } from "./plan-cadrage";
+import { measurePlanPlate, planPose, planSheets, ramp, rememberPlanCard, type FramePlan, type PlanRect } from "./plan-cadrage";
 
 /** A measured, low-poly assembly rendered by the gallery camera and its existing context. */
 export function mountPlanScene(T: typeof Three, parent: Three.Group) {
@@ -45,6 +45,59 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
     const object = mesh(new T.BoxGeometry(w, h, d), mat, raised, label, true);
     object.position.set(x, y, z); return object;
   }
+  // These are three subdivided photographic prints in the same camera. Local
+  // world units are CSS pixels on their rest planes, with Z toward the lens.
+  const sheetGeometry = new T.PlaneGeometry(1, 1, 40, 28);
+  geometries.push(sheetGeometry);
+  const stack = new T.Group(); stack.name = "Trois épreuves photographiques"; parent.add(stack);
+  const leaves = Array.from({length: 3}, (_,i) => {
+    const uniforms = {
+      uPhoto: { value: null as Three.Texture | null }, uTile: { value: new T.Vector4(0,0,1,1) },
+      uSize: { value: new T.Vector2(1,1) }, uBow: { value: 0 }, uHem: { value: 0 }, uGrey: { value: 1 },
+      uAlpha: { value: 0 }, uSeam: { value: i === 0 ? 1 : .55 },
+    };
+    const material = new T.ShaderMaterial({
+      uniforms, side:T.DoubleSide, transparent:true, depthWrite:false, toneMapped:false,
+      vertexShader: `
+        uniform vec2 uSize;
+        uniform float uBow, uHem;
+        varying vec2 vPrint;
+        varying float vSide;
+        void main(){
+          vec2 a = 3.14159265*uv;
+          float arch = sin(a.y)*(.66+.34*sin(a.x));
+          float z = uBow*arch + uHem*sin(a.x)*pow(1.-uv.y,3.);
+          vec3 p = vec3(position.xy*uSize, z);
+          p.y += .065*z;
+          vPrint=uv;
+          vSide = .34*cos(a.x)*sin(a.y) - .35*cos(a.y)*(.66+.34*sin(a.x));
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
+        }`,
+      fragmentShader: `
+        uniform sampler2D uPhoto;
+        uniform vec4 uTile;
+        uniform vec2 uSize;
+        uniform float uBow,uGrey,uAlpha,uSeam;
+        varying vec2 vPrint;
+        varying float vSide;
+        void main(){
+          vec2 uv = clamp(vPrint,vec2(.002),vec2(.998));
+          vec3 rgb = texture2D(uPhoto,uTile.xy + uv*uTile.zw).rgb;
+          float grey = dot(rgb,vec3(.2126,.7152,.0722));
+          rgb = mix(rgb,vec3(grey)*.53,uGrey);
+          float curved = clamp(uBow / (uSize.x*.43),0.,1.);
+          rgb *= 1.+vSide*.36*curved;
+          float rule = (1.-smoothstep(.003,.014,vPrint.y)) * uSeam;
+          rgb = mix(rgb,vec3(.72,.18,.15),rule);
+          gl_FragColor=vec4(rgb,uAlpha);
+        }`,
+    });
+    const object = new T.Mesh(sheetGeometry,material);
+    object.matrixAutoUpdate=false; object.frustumCulled=false; object.renderOrder=33;
+    object.name=["Visibilité","Digital","Événements"][i]; stack.add(object);
+    return {object,material,uniforms};
+  });
+
   const outline = new T.Shape(squircleRect(PLINTH.w, PLINTH.d, PLINTH.r, PLINTH.n, 8).map(([x,y]) => new T.Vector2(x,y)));
   const slab = new T.ExtrudeGeometry(outline, { depth: PLINTH.slab, bevelEnabled: false, steps: 1 });
   slab.rotateX(-Math.PI / 2); slab.translate(PLINTH.cx, -PLINTH.slab, PLINTH.cz);
@@ -82,13 +135,42 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
   const plate = document.querySelector<HTMLElement>("#essentiels .ne-map");
   const stage = document.querySelector<HTMLElement>(".home-reel-stage");
 
+  const registration = new T.Matrix4();
+  stack.visible = false;
   return {
+    setCardPhoto(texture: Three.Texture, uv: Three.Vector4) {
+      leaves[0].uniforms.uPhoto.value = texture; leaves[0].uniforms.uTile.value.copy(uv);
+    },
+    setPlanPhotos(texture: Three.Texture, tiles: readonly Three.Vector4[]) {
+      leaves.forEach((leaf,i) => {
+        if (tiles[i]) { leaf.uniforms.uPhoto.value=texture; leaf.uniforms.uTile.value.copy(tiles[i]); }
+      });
+    },
     draw(frame: FramePlan, camera: Three.Camera, width: number, height: number, card: PlanRect | null) {
       rememberPlanCard(card);
       const stageRect = stage?.getBoundingClientRect();
       const rect = plate && stageRect ? measurePlanPlate(plate, stageRect) : { x: width * .05, y: height * .26, w: width * .42, h: height * .45 };
       const pose = planPose(frame, width, height, rect, card);
-      group.visible = frame.exit > .12 && frame.studyEntry < 1;
+      group.visible = frame.exit > .43 && frame.studyEntry < 1;
+      stack.visible = frame.exit > .055 && frame.studyEntry < .95;
+      if (stack.visible || group.visible) {
+        parent.updateWorldMatrix(true, false); parentInverse.copy(parent.matrixWorld).invert();
+        registration.copy(parentInverse).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
+      }
+      if (stack.visible) {
+        const poses = planSheets(frame.plan,width,height,frame.exit,card);
+        leaves.forEach(({object,uniforms},i) => {
+          const s=poses[i], fade = (1-ramp(.85,1,frame.plan)*.50) * (1-ramp(.02,.95,frame.studyEntry));
+          object.visible=!!uniforms.uPhoto.value && s.alpha*fade>.002;
+          if (!object.visible) return;
+          uniforms.uSize.value.set(s.w,s.h); uniforms.uBow.value=s.bow; uniforms.uHem.value=s.hem;
+          uniforms.uGrey.value=s.shade; uniforms.uAlpha.value=s.alpha*fade;
+          const cx=(2*s.x+s.w)/width-1, cy=1-(2*s.y+s.h)/height, f=s.w*1.05;
+          projection.set(2/width,0,-cx/f,cx, 0,2/height,-cy/f,cy, 0,0,-.1/f,-.43, 0,0,-1/f,1);
+          object.matrix.copy(registration).multiply(projection); object.matrixWorldNeedsUpdate=true;
+          object.renderOrder = 33 + Math.round(s.weight*3);
+        });
+      }
       if (group.visible) {
         const m = pose.floor;
         // The model remains three-dimensional. Register its orthographic technical
@@ -102,12 +184,16 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
           -.008, -.035, -.015, -.35,
           0, 0, 0, 1,
         );
-        parent.updateWorldMatrix(true, false);
-        parentInverse.copy(parent.matrixWorld).invert();
-        group.matrix.copy(parentInverse).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse).multiply(projection);
+        group.matrix.copy(registration).multiply(projection);
         group.matrixWorldNeedsUpdate = true;
         raised.scale.y = Math.max(.015, pose.raise);
-        const opacity = ramp(.16, .46, frame.exit) * (1 - ramp(.25, 1, frame.studyEntry));
+        // Only its true cut edge accompanies the prints. The complete relief
+        // returns as the third leaf yields to the study.
+        const end = ramp(.86,1,frame.plan);
+        raised.visible = end>.04;
+        const opacity = (.17 + .83*end) * (1-ramp(.20,1,frame.studyEntry));
+        stone.visible = end>.04;
+        ink.color.copy(end>.04 ? counterLight : lacquer.color);
         materials.forEach(m => { m.opacity = opacity; });
         // Move the light to the component discussed by the current note.
         ivory.color.copy(counterColour).lerp(counterLight, pose.weights[2]);
@@ -117,6 +203,7 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
     },
     dispose() {
       group.removeFromParent();
+      stack.removeFromParent(); leaves.forEach(leaf => leaf.material.dispose());
       geometries.forEach(g => g.dispose());
       materials.forEach(m => m.dispose());
       rememberPlanCard(null);
