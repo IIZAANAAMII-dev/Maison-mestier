@@ -1,4 +1,5 @@
 import { gsap, ScrollTrigger } from "./gsap";
+import { mountHomeSnap, type HomeStop } from "./homeSnap";
 
 export type HomeReelFrame = {
   hero: number; transfer: number; entry: number; ring: number; exit: number; plan: number;
@@ -79,6 +80,7 @@ export function mountHomeReel(root: HTMLElement) {
   let timeline = gsap.timeline({ paused: true });
   let raf = 0;
   let disposed = false;
+  let snapStops: HomeStop[] = [];
   const position = (el: Element) => el.getBoundingClientRect().top + window.scrollY;
   function paint() {
     if (!marks || disposed) return;
@@ -144,6 +146,23 @@ export function mountHomeReel(root: HTMLElement) {
     const studyTop = position(studies) - top;
     const paperTop = position(boundary) - top;
     const contactTop = position(contact) - top;
+    // Land where each composition is already legible, never in the fade.
+    // The stand poses match the starts of its readable blocks (portrait
+    // and landscape share the score); the notes use their authored marks.
+    const heroPoses: [number, string][] = [
+      [0, "Ouverture"], [.205, "Le relevé"], [.340, "Écouter"], [.543, "Donner forme"],
+      [.76, "Faire vivre"], [.935, "Le plan"],
+    ];
+    const beats: [number, string][] = [
+      ...heroPoses.map(([p, key]): [number, string] => [p * heroEnd, key]),
+      ...Array.from({ length: 8 }, (_, i): [number, string] => [ringStart + i * step + 2, "Savoir-faire " + (i + 1)]),
+      ...[.22, .52, .83].map((p, i): [number, string] => [planStart + p * (release - planStart), "Essentiels " + (i + 1)]),
+      [studyTop, "Trois études"], [paperTop, "Du papier à l’écran"], [contactTop, "Parlons projet"],
+    ];
+    snapStops = beats.sort(([a], [b]) => a - b).reduce<HomeStop[]>((out, [at, key]) => {
+      if (!out.length || (top + at) - out[out.length - 1].at > .10 * height) out.push({ at: top + at, key });
+      return out;
+    }, []);
     phase("studyEntry", studyTop - height, studyTop - .04 * height);
     phase("paper", paperTop - height, paperTop);
     phase("contact", contactTop - height, contactTop);
@@ -172,6 +191,7 @@ export function mountHomeReel(root: HTMLElement) {
   function queueMeasure() { if (!raf) raf = requestAnimationFrame(measure); }
   root.dataset.reel = "on";
   measure();
+  const unmountSnap = mountHomeSnap(root, () => snapStops, () => marks?.height ?? 0);
   plan.addEventListener("click", bookmarkNote, true);
   window.addEventListener("pointerdown", clearArrival, { passive: true });
   window.addEventListener("keydown", clearArrival);
@@ -186,6 +206,7 @@ export function mountHomeReel(root: HTMLElement) {
   document.fonts.ready.then(() => { if (!disposed) queueMeasure(); });
   return () => {
     disposed = true;
+    unmountSnap();
     resize.disconnect();
     window.clearTimeout(bootLimit);
     plan.removeEventListener("click", bookmarkNote, true);
