@@ -554,16 +554,19 @@ function film(section: HTMLElement): () => void {
     else win_.style.clipPath = "";
 
     // ── Masthead (P−2): rises and fades, never sliced by a mask
-    const half = floors ? 0.5 : 1, mt = glide(span(p, SCORE.mast[0], SCORE.mast[1]));
-    plane.mast.style.transform = `translate3d(0, ${(-120 * mt * half).toFixed(2)}px, 0)`;
+    const half = floors ? 0.5 : 1;
+    const mastStart = mobile ? sv(25) : SCORE.mast[0];
+    const mastEnd = mobile ? sv(76) : SCORE.mast[1];
+    const mt = glide(span(p, mastStart, mastEnd));
+    plane.mast.style.transform = `translate3d(0, ${((mobile ? -44 : -120) * mt * half).toFixed(2)}px, 0)`;
     drift.mast.style.transform = dr(2, lag[1]);
-    op(plane.mast, 1 - span(p, SCORE.mast[0] + 0.006, SCORE.mast[1]));
+    op(plane.mast, 1 - span(p, mastStart + 0.006, mastEnd));
 
     // ── Handrail (P+2.5): disabled so no red shape sweeps across the hero on scroll
     if (plane.avant) op(plane.avant, 0);
 
     // ── The room: the red studio dims to the graphite night; the house fold raises the day from the floor
-    op(fond.rouge, 1 - glide(span(p, SCORE.lightsDown[0], SCORE.lightsDown[1])));
+    op(fond.rouge, 1 - glide(span(p, mobile ? sv(68) : SCORE.lightsDown[0], mobile ? sv(122) : SCORE.lightsDown[1])));
     const r = has("jour-fond") ? glide(riseAt(pre)) : 0;
     const fold = foldAt(r);
     op(fond.jour, r > 0 ? 1 : 0);
@@ -664,7 +667,7 @@ function film(section: HTMLElement): () => void {
     }
 
     // ── Copy: one block at a time; the column (numerals over a 1 px progress line) through the three gestures
-    target = copyAt(p);
+    target = mobile && p < sv(27) ? "hero" : copyAt(p);
     director();
     op(column, win(p, SCORE.column), true);
     const ch = chapterAt(p);
@@ -810,7 +813,7 @@ function film(section: HTMLElement): () => void {
   fontsReady.then(() => {
     if (ac.signal.aborted) return;
     buildBlocks();
-    target = copyAt(p);
+    target = mobile && p < sv(27) ? "hero" : copyAt(p);
     if (target !== "hero") { blocks.hero.tl.progress(0); heroBox.setAttribute("data-away", ""); cur = null; }
     director();
     measure(); dirty = true; ScrollTrigger.refresh();

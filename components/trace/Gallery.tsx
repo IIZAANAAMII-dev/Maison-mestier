@@ -738,11 +738,6 @@ export default function Gallery() {
     });
 
     /* ── Text resolves on its own clock (masked lines, once): the opening as the sheet rises, the quote. ── */
-    mm.add(MQ.mobile, () => {
-      const t = q<HTMLElement>(".etudes-open__title"), l = q<HTMLElement>(".etudes-open__lead");
-      revealLines(t, { scrollTrigger: { trigger: t, start: "top 88%", once: true } });
-      revealRise(l, { delay: 0.2, scrollTrigger: { trigger: t, start: "top 88%", once: true } });
-    });
     mm.add("(min-width: 768px)", () => {
       const t = q<HTMLElement>(".etudes-head__title"), l = q<HTMLElement>(".etudes-head__lead");
       // As soon as the night shows it (the entrance at .28: the sheet’s top at 72 % of the viewport, or the

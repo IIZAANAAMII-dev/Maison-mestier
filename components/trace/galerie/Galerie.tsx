@@ -172,7 +172,7 @@ export default function Galerie() {
 
     /* ── « Replier »: the stand film folds into the door (desktop) or the first card (phones) ──────────────── */
     let folding = false, cleared = true, docking = false;
-    const inFilm = () => scope.getBoundingClientRect().top > -2;
+    const inFilm = () => scope.getBoundingClientRect().top > (phoneMQ.matches ? 2 : -2);
     function veil() {
       const onF = folding && inFilm();
       const clip = onF ? dockClip() : null;
@@ -210,10 +210,11 @@ export default function Galerie() {
       if (spT) headTl.fromTo(spT.inners, { yPercent: 125 }, { yPercent: 0, duration: 1.1, ease: "mm-out" }, 0);
       if (spH) headTl.fromTo(spH.inners, { yPercent: 125 }, { yPercent: 0, duration: 1.1, ease: "mm-out", stagger: lineDelays(spH, desk ? 0.08 : 0.07) }, 0.06);
       if (lead) headTl.fromTo(lead, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "mm-out" }, 0.24);
-      headTl.progress(0);
+      headTl.progress(phoneMQ.matches ? 1 : 0);
     }
     let headPassed = false, headWanted = false, headIn = true;
     function headPlay() {
+      if (phoneMQ.matches) { headTl.pause().progress(1); return; }
       const want = headPassed && headIn && (cleared || !folding);
       if (want === headWanted || reduce) return;
       headWanted = want;
@@ -234,7 +235,7 @@ export default function Galerie() {
     let nameShown = -1, nameWant = -1, flowL = 0;
     function syncName(force = false) {
       if (nameWant === nameShown) return;
-      if (!force && nameWant >= 0 && nameShown >= 0 && Math.abs(flowL) >= 0.25) return;
+      if (!phoneMQ.matches && !force && nameWant >= 0 && nameShown >= 0 && Math.abs(flowL) >= 0.25) return;
       const prev = nameShown;
       nameShown = nameWant;
       names.forEach((el, k) => { el.toggleAttribute("data-on", k === nameShown); el.setAttribute("aria-hidden", String(k !== nameShown)); });
@@ -244,6 +245,11 @@ export default function Galerie() {
         if (k === prev || k === nameShown || !el.hasAttribute("data-leaving")) return;
         gsap.killTweensOf(nameLines[k]); gsap.set(nameLines[k], { yPercent: 115 }); el.removeAttribute("data-leaving");
       });
+      if (phoneMQ.matches) {
+        if (prev >= 0) gsap.set(nameLines[prev], { yPercent: 115, overwrite: true });
+        if (nameShown >= 0) gsap.set(nameLines[nameShown], { yPercent: 0, overwrite: true });
+        return;
+      }
       if (prev >= 0) {
         const pl = nameLines[prev], pe = names[prev];
         pe.setAttribute("data-leaving", "");
@@ -269,6 +275,11 @@ export default function Galerie() {
       const hurried = cut || Math.abs(flowL) >= 0.25;
       roomShown = i;
       setRoomA11y(i);
+      if (phoneMQ.matches) {
+        if (prev) gsap.set([...prev.rest, ...prev.go], { opacity: 0, overwrite: true });
+        if (i >= 0) gsap.set([...R[i].rest, ...R[i].go], { opacity: 1, y: 0, overwrite: true });
+        return;
+      }
       if (prev && hurried) {
         prev.el.removeAttribute("data-leaving");
         gsap.set([...prev.rest, ...prev.go], { opacity: 0, overwrite: true });
@@ -340,6 +351,7 @@ export default function Galerie() {
       mode = "plat";
       teardownWorld();
       scope.dataset.gx = "plat";
+      head.style.removeProperty("opacity");
       scope.removeAttribute("data-gx-ready");
       setRoomA11y(-1);
       headerGround("galerie", null);
@@ -414,9 +426,12 @@ export default function Galerie() {
     function frame() {
       if (mode !== "monde") return;
       const st = state();
+      // On phones the opening card travels first; its introduction stays in place.
+      if (phoneMQ.matches) head.style.opacity = String(1 - clamp01((st.e - 0.22) / 0.34));
+      else if (head.style.opacity) head.style.removeProperty("opacity");
       const wantHead = st.e < 0.09;
       if (wantHead !== headIn) { headIn = wantHead; headPlay(); }
-      if (st.e > 0.2 && !reduce && headTl.progress() > 0) headTl.pause(0);
+      if (!phoneMQ.matches && st.e > 0.2 && !reduce && headTl.progress() > 0) headTl.pause(0);
       const barred = barH > 0 && barEase(cineLevel) * barH > barClear;
       // the name rises on the wall at e ≥ .80; the copy and the index arrive on the lacquer at e ≥ .93, bars gone
       nameWant = st.e >= 0.8 && st.x < 0.04 && drawing() ? st.active : -1;
@@ -436,7 +451,7 @@ export default function Galerie() {
         scope.style.setProperty("--gx-exit", st.x.toFixed(3));
         scope.style.setProperty("--gx-out", st.out.toFixed(3));
         if (phoneMQ.matches && scope.nextElementSibling instanceof HTMLElement) {
-          scope.nextElementSibling.style.setProperty("--ne-handoff", Math.min(1, Math.max(0, (st.out - 0.22) / 0.14)).toFixed(3));
+          scope.nextElementSibling.style.setProperty("--ne-handoff", Math.min(1, Math.max(0, (st.out - 0.12) / 0.34)).toFixed(3));
         }
         window.dispatchEvent(new CustomEvent("mm:galerie", { detail: { mode, phase, entry: st.e, exit: st.x, out: st.out, u: st.u, active: st.active, liquid: flowL } }));
       }
@@ -706,7 +721,7 @@ export default function Galerie() {
     if (mode === "monde") near.observe(scope);
     cleanups.push(() => near.disconnect());
 
-    const onBreak = () => { ScrollTrigger.refresh(); if (mode === "monde" && monde) mountWorld(); };
+    const onBreak = () => { headWanted = !headWanted; headPlay(); ScrollTrigger.refresh(); if (mode === "monde" && monde) mountWorld(); };
     phoneMQ.addEventListener("change", onBreak);
     cleanups.push(() => phoneMQ.removeEventListener("change", onBreak));
     if (document.fonts?.ready) document.fonts.ready.then(() => { if (!dead) { measure(); placeBead(); frame(); } });
@@ -734,6 +749,7 @@ export default function Galerie() {
       stage.removeAttribute("data-cursor-label");
       scope.removeAttribute("data-gx-ready"); scope.removeAttribute("data-gx-ring");
       for (const v of ["--gx-entry", "--gx-exit", "--gx-out", "--gx-pied"]) scope.style.removeProperty(v);
+      head.style.removeProperty("opacity");
       delete scope.dataset.gx; delete scope.dataset.gxPhase;
     };
   }, []);

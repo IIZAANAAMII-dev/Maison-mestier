@@ -105,27 +105,30 @@ export function OffreDigitale() {
       }
     }
     if (!reduce) {
-      /* ── Copy: resolves as the ground passes 50 % on its way to day (T03), so the title is legible through
-         the flight instead of a dead grey band; the thread line rises in the title’s mask, 60 ms ahead ── */
-      const thread = q(".numerique-thread")[0];
-      const title = q(".numerique-title")[0];
-      const rest = q(".numerique-copy > :not(.numerique-title):not(.numerique-thread)");
-      const splitThread = thread ? splitText(thread) : null;
-      const split = title ? splitText(title) : null;
-      const tl = gsap.timeline({ paused: true });
-      if (splitThread) tl.fromTo(splitThread.inners, { yPercent: 125 }, { yPercent: 0, duration: 1.1, ease: "mm-out" }, 0);
-      if (split) tl.fromTo(split.inners, { yPercent: 125 }, { yPercent: 0, duration: 1.1, ease: "mm-out", stagger: lineDelays(split, 0.08) }, 0.06);
-      const restTl = gsap.timeline({ paused: true })
-        .fromTo(rest, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "mm-out", stagger: 0.08 }, 0.2);
-      const tablet = () => window.matchMedia(MQ.tablet).matches;
-      const st = ScrollTrigger.create({
-        // desktop: on the light's midpoint (the header flips on the same frame), never ink over a ground still dark
-        trigger: scope, start: "top 50%", end: "max",
-        onEnter: () => { tl.timeScale(1).play(); if (!tablet()) restTl.timeScale(1).play(); },
-        onLeaveBack: () => { tl.timeScale(1.6).reverse(); if (!tablet()) restTl.timeScale(1.6).reverse(); },
+      mm.add("(min-width: 768px)", () => {
+        /* ── Copy: resolves as the ground passes 50 % on its way to day (T03), so the title is legible through
+           the flight instead of a dead grey band; the thread line rises in the title’s mask, 60 ms ahead ── */
+        const thread = q(".numerique-thread")[0];
+        const title = q(".numerique-title")[0];
+        const rest = q(".numerique-copy > :not(.numerique-title):not(.numerique-thread)");
+        const splitThread = thread ? splitText(thread) : null;
+        const split = title ? splitText(title) : null;
+        const tl = gsap.timeline({ paused: true });
+        if (splitThread) tl.fromTo(splitThread.inners, { yPercent: 125 }, { yPercent: 0, duration: 1.1, ease: "mm-out" }, 0);
+        if (split) tl.fromTo(split.inners, { yPercent: 125 }, { yPercent: 0, duration: 1.1, ease: "mm-out", stagger: lineDelays(split, 0.08) }, 0.06);
+        const restTl = gsap.timeline({ paused: true })
+          .fromTo(rest, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "mm-out", stagger: 0.08 }, 0.2);
+        const tablet = () => window.matchMedia(MQ.tablet).matches;
+        const st = ScrollTrigger.create({
+          // desktop: on the light's midpoint (the header flips on the same frame), never ink over a ground still dark
+          trigger: scope, start: "top 50%", end: "max",
+          onEnter: () => { tl.timeScale(1).play(); if (!tablet()) restTl.timeScale(1).play(); },
+          onLeaveBack: () => { tl.timeScale(1.6).reverse(); if (!tablet()) restTl.timeScale(1.6).reverse(); },
+        });
+        if (tablet()) restTl.progress(1);
+        if (st.isActive) { tl.progress(1); restTl.progress(1); }
+        return () => { splitThread?.revert(); split?.revert(); };
       });
-      if (tablet()) restTl.progress(1);
-      if (st.isActive) { tl.progress(1); restTl.progress(1); }
 
       /* ── The pin: three thirds; the screens scroll; the segmented control follows ── */
       mm.add("(min-width: 768px)", () => {
