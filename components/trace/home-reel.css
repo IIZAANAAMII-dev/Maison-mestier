@@ -49,3 +49,34 @@
   top: calc(var(--at) * var(--reel-hero-run));
   transform: translateY(calc(-1 * var(--reel-played, 0px)));
 }
+
+/* The browser resolves a fragment before React can install the shared stage.
+   On an arrival at a card, place its ordinary, linked photograph at that same
+   stop. The first card rests at 523svh, then each advances by 23svh
+   (mountHomeReel). The existing hero fills the route up to that photograph. */
+@media (max-width: 767px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
+  .home-reel[data-reel-boot]:not([data-reel]) .seuil[data-film] .seuil-track {
+    height: calc(523svh + var(--reel-card, 0) * 23svh);
+  }
+  .home-reel[data-reel-boot]:not([data-reel]) .seuil[data-film] + .gx { margin-top: 0; }
+  .home-reel[data-reel-boot]:not([data-reel]) .gx-offres {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+  }
+  .home-reel[data-reel-boot]:not([data-reel]) .gx-ring-stop {
+    /* Native fragment placement includes both the document's scroll padding
+       and the marker's scroll margin. */
+    top: calc(var(--head-safe) + var(--head) + 24px);
+  }
+  .home-reel[data-reel-boot]:not([data-reel]) .gx .gx-stage {
+    display: grid;
+    align-content: center;
+    min-height: 100svh;
+  }
+  .home-reel[data-reel-boot]:not([data-reel]) .gx .gx-head {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden; clip-path: inset(50%);
+  }
+}
