@@ -19,9 +19,9 @@ import { GEOM } from "../seuil/generique";
 import { ACTES, cinema } from "./cinema";
 
 /** The passage's length, in svh of scroll, added at the end of the numérique's pin (Offre.tsx reads it). */
-export const TRAIT_SVH = { desk: 70, phone: 60 } as const;
+export const TRAIT_SVH = { desk: 54, phone: 48 } as const;
 /** The passage, u 0 → 1: the pen writes (write), the ink soaks the frame (flood), the clip lets go (done). */
-const T = { write: [0.04, 0.56], ink: 0.12, flood: [0.5, 0.93], done: 0.935, bars: [0, 0.14, 0.8, 0.96], arrive: 0.66 } as const;
+const T = { write: [0.01, 0.48], ink: 0.10, flood: [0.52, 0.92], done: 0.925, bars: [0, 0.14, 0.8, 0.96], arrive: 0.66 } as const;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const span = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
@@ -65,9 +65,8 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
   const measure = () => {
     W = window.innerWidth; H = window.innerHeight;
     const phone = o.phone();
-    // desktop: the letter a little taller than the frame (its feet and peaks leave it); phones: its middle, the
-    // two peaks, about twice the width of the screen
-    s = phone ? (1.75 * W) / LOGO_M_BOX.w : (1.12 * H) / LOGO_M_BOX.h;
+    // Cross the prototype scene without covering its edges at the first pen stroke.
+    s = phone ? (.66 * W) / LOGO_M_BOX.w : Math.min(.61 * H / LOGO_M_BOX.h, .46 * W / LOGO_M_BOX.w);
     const cx = W / 2, cy = H * (phone ? 0.5 : 0.52);
     const tx = cx - (LOGO_M_BOX.x + LOGO_M_BOX.w / 2) * s, ty = cy - (LOGO_M_BOX.y + LOGO_M_BOX.h / 2) * s;
     outline.setAttribute("transform", `matrix(${s.toFixed(5)} 0 0 ${s.toFixed(5)} ${tx.toFixed(2)} ${ty.toFixed(2)})`);
@@ -111,6 +110,13 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
     u = v;
     // the room under the table: hidden before, held at the top while the pen writes, released at the end
     const natural = naturalTop();
+    const writing = v > 0 && v < T.done;
+    room.toggleAttribute("data-trait-writing", writing);
+    // Keep the monogram solid until the lacquer reads as a room. Otherwise
+    // white form fields cut back through the ink while only the letter fits.
+    if (writing) room.style.setProperty("--trait-copy", f1(smooth(span(v, 0.72, 0.88))));
+    else room.style.removeProperty("--trait-copy");
+    table.toggleAttribute("data-trait-paper", v > 0 && v < 1);
     if (v <= 0) { setClip("inset(50%)"); room.style.transform = ""; }
     else if (v >= T.done) { setClip(""); room.style.transform = natural > 0.5 ? `translate3d(0, ${(-natural).toFixed(2)}px, 0)` : ""; }
     else {
@@ -148,7 +154,9 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
   // a keyboard visit into the room while it is still being written: land where it is whole
   const onFocus = () => {
     if (u >= T.done) return;
-    window.scrollBy(0, Math.max(0, naturalTop()) + 2);
+    const position = window.scrollY + Math.max(0, naturalTop()) + 2;
+    window.scrollTo({ top: position, behavior: "instant" });
+    render(at());
   };
   room.addEventListener("focusin", onFocus);
   return {
@@ -157,6 +165,8 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
       room.removeEventListener("focusin", onFocus);
       cinema("projet", null);
       room.style.removeProperty("clip-path"); room.style.removeProperty("-webkit-clip-path"); room.style.removeProperty("transform");
+      room.removeAttribute("data-trait-writing"); room.style.removeProperty("--trait-copy");
+      table.removeAttribute("data-trait-paper");
       svg.remove();
     },
   };

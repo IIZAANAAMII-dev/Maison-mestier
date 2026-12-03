@@ -110,6 +110,7 @@ export default function Essentiels() {
     const entries = Array.from(scope.querySelectorAll<HTMLElement>(".ne-step"));
     const photos = Array.from(scope.querySelectorAll<HTMLImageElement>(".ne-flat-photo"));
     const canvases = Array.from(scope.querySelectorAll<HTMLCanvasElement>(".ne-sheet"));
+    const register = scope.querySelector<SVGPathElement>(".ne-print-register")!;
     const trace = scope.querySelector<SVGPathElement>(".ne-return-trace")!;
     const outlet = scope.querySelector<SVGPathElement>(".ne-study-edge")!;
     const match = scope.querySelector<HTMLElement>(".ne-portique-match")!;
@@ -138,10 +139,12 @@ export default function Essentiels() {
         }
         const { exit, studyEntry } = frame;
         const leaving = ramp(.07, .64, studyEntry);
-        const reading = ramp(.68, .86, exit) * (1 - leaving);
+        // Clear the caption before the Portique print crosses its reading area.
+        const reading = ramp(.68, .86, exit) * (1 - ramp(.045, .36, studyEntry));
         scope.style.setProperty("--ne-ground-in", String(ramp(.14,.43,exit)));
-        scope.style.setProperty("--ne-letter-in", String(ramp(.23,.40,exit)));
-        scope.style.setProperty("--ne-letter-lift", String(ramp(.25,.79,exit)));
+        scope.style.setProperty("--ne-letter-lift", String(ramp(.23,.89,exit)));
+        scope.style.setProperty("--ne-letter-pass", String(ramp(.22,.32,exit) * (1-ramp(.72,.86,exit)) * (1-leaving)));
+        scope.style.setProperty("--ne-letter-rest", String(ramp(.74,.86,exit) * (1-leaving)));
         scope.style.setProperty("--ne-read", String(reading));
         scope.style.setProperty("--ne-leave", String(1-leaving));
         scope.style.setProperty("--ne-progress", String(index+1));
@@ -176,6 +179,16 @@ export default function Essentiels() {
         // survives the turn, rather than a separate diagram/screen.
         const first = sheets[0];
         const scan = ramp(.015,.18,exit);
+        // Paper registration follows the most visible print, including its
+        // real projected corners, instead of drawing a second still frame.
+        const active = sheets[index];
+        const ticks = [[0,0],[1,0],[1,1],[0,1]].map(([u,v]) => {
+          const p = sheetPoint(active,u,v);
+          const x = p.x + (u ? 7 : -7), y = p.y + (v ? -7 : 7);
+          return `M${x+(u ? 10 : -10)} ${y}H${x}v${v ? -10 : 10}`;
+        }).join(" ");
+        register.setAttribute("d", ticks);
+        register.style.opacity = String(ramp(.49,.85,exit) * active.weight * (1-ramp(.03,.46,studyEntry)));
         trace.setAttribute("d", `M${first.x} ${first.y+first.h}V${first.y}H${first.x+first.w}V${first.y+first.h}Z M${first.x} ${first.y+first.h*(1-scan)}H${first.x+first.w}`);
         trace.style.opacity = String(ramp(.025,.15,exit) * (1-ramp(.25,.57,exit)));
 
@@ -236,21 +249,23 @@ export default function Essentiels() {
           <img src={path("/images/v4/portique.webp")} width="2560" height="1920" alt="" loading="lazy" decoding="async" />
         </picture>
         <svg className="ne-construction" focusable="false">
-          <path className="ne-return-trace"/><path className="ne-study-edge"/>
+          <path className="ne-print-register"/><path className="ne-return-trace"/><path className="ne-study-edge"/>
         </svg>
       </div>
       <div className="ne-spread">
         <header className="ne-letter">
-          <p className="ne-kicker t-caption">Du premier trait au jour J</p>
+          <p className="ne-kicker t-caption">Maison Mestier · Le carnet</p>
           <h2 id="ne-title" className="t-statement">Nos essentiels<span>.</span></h2>
         </header>
-        <div className="ne-index t-caption" aria-hidden="true"><span>Les matières en mouvement</span><span className="ne-index__count" /></div>
+        <div className="ne-type-pass" aria-hidden="true">Nos essentiels<span>.</span></div>
+        <div className="ne-index t-caption" aria-hidden="true"><span className="ne-index__count" /><i /></div>
         <ol className="ne-notes" aria-labelledby="ne-title">
           {notes.map(({ photo, title, detail, offers }, i) => {
             const image = atelierPlate[photo].window;
             return <li key={photo} className="ne-step">
               <img className="ne-still" src={path(image.webp)} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async"/>
               <div className="ne-reading">
+                <span className="ne-folio-no t-caption" aria-hidden="true">0{i+1} / 03</span>
                 <h3>{title}</h3><p className="ne-detail">{detail}</p>
                 <div className="ne-offers">{offers.map(({ name, slug }) =>
                   <TextLink key={slug} kind="go" href={atelierPath(slug)}>{name}</TextLink>)}

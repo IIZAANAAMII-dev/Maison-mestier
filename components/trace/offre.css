@@ -117,14 +117,21 @@
 
 /* « Le dernier trait » (passages/dernier-trait.ts): the pin holds the white table still a little longer at its end
    while the brush M writes the red room into being (the room lies under this last screen) */
-.numerique[data-trait-suite] { --np-fin: 70svh; z-index: 0; isolation: isolate; }   /* (the room above it, whole) */
+.numerique[data-trait-suite] { --np-fin: 54svh; z-index: 0; isolation: isolate; }   /* (the room above it, whole) */
 .numerique[data-trait-suite] .numerique-scene { height: calc(260svh + var(--np-fin)); }
 .numerique[data-trait-suite] .numerique-track { height: calc(260svh + var(--np-fin)); }
 @media (max-width: 1023px) {
   .numerique[data-trait-suite] .numerique-scene { height: auto; }
   .numerique[data-trait-suite] .numerique-track { height: calc(200svh + var(--np-fin)); }
 }
-@media (max-width: 767px) { .numerique[data-trait-suite] { --np-fin: 60svh; } }
+@media (max-width: 767px) {
+  /* Phones already use an in-flow prototype, so don't add scroll padding just
+     to hold the paperback at the seam. Extend the paper only during the ink. */
+  .numerique[data-trait-paper]::after {
+    content: ""; position: absolute; top: 100%; inset-inline: 0; height: 100svh;
+    background: var(--porcelain); pointer-events: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) { .numerique[data-trait-suite] .numerique-scene { height: auto; } }
 
 .numerique-mobile-preview { display: none; }

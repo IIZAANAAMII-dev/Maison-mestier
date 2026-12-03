@@ -32,8 +32,6 @@ import {
   type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
-import { homeReelMedia, usesHomeReel } from "../../lib/motion/homeReel";
-import { filContact } from "../trace/passages/fil-contact";
 import { carnetAteliers, path } from "../../lib/maison";
 import { studioEmail } from "../../lib/pavillon";
 import {
@@ -759,10 +757,20 @@ export default function Project({ home = false }: { home?: boolean }) {
 
   useMotion(root, ({ mm, reduce, scope }) => {
     if (home) {
-      mm.add(homeReelMedia, () => {
-        const source = scope.previousElementSibling?.querySelector<HTMLElement>(".numerique-fil");
-        const invitation = scope.querySelector<HTMLElement>(".projet-invitation");
-        if (source && invitation && usesHomeReel(scope)) return filContact(scope, source, invitation);
+      mm.add("(prefers-reduced-motion: no-preference) and (min-height: 501px)", () => {
+        const table = scope.previousElementSibling;
+        if (!(table instanceof HTMLElement) || !table.matches('[data-section="numerique"]')
+          || !CSS.supports("clip-path", 'url("#mm-trait")')) return;
+        scope.setAttribute("data-trait", "");
+        table.setAttribute("data-trait-suite", "");
+        const t = dernierTrait(scope, table, { phone: () => matchMedia(MQ.mobile).matches, onArrive: () => {} });
+        const frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+        return () => {
+          cancelAnimationFrame(frame);
+          t.kill();
+          scope.removeAttribute("data-trait");
+          table.removeAttribute("data-trait-suite");
+        };
       });
     }
     if (reduce) {

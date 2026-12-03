@@ -667,6 +667,9 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
    clipped to the ink, held at the top of the screen, and released into the scroll at the frame it sits there. */
 .projet[data-trait] { margin-top: -100svh; border-top-left-radius: 0; border-top-right-radius: 0; }
 .projet[data-trait].sheet-rise::before { content: none; }
+.projet[data-trait-writing] { pointer-events: none; }
+.projet[data-trait-writing] .projet-grid { opacity: var(--trait-copy, 0); }
+@media (max-width: 767px) { .projet[data-trait] { margin-top: 0; } }
 
 /* The home contact closes the prototype's rule on a real, stationary heading.
    A static underline is present on direct loads, in reduced motion and without JS. */

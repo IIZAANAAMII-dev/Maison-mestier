@@ -267,6 +267,17 @@
 }
 
 
+/* On a 320px phone, equal-width prototype buttons must fit the column rather
+   than set its intrinsic width and push the case-study copy offscreen. */
+@media (max-width: 359px) {
+  .ds-showcase, .ds-showcase__head, .ds-showcase__details,
+  .ds-showcase__copy, .ds-showcase__static, .ds-workshop-journey > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds-showcase__head > .seg { width: 100%; grid-auto-columns: minmax(0, 1fr); }
+  .ds-showcase__head .seg__item { height: 44px; padding-inline: 5px; }
+}
+
 @media (scripting: none) {
   .ds-showcase .seg { display: none; }
   .ds-showcase noscript { display: contents; }
