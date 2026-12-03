@@ -422,6 +422,14 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
 
       mode = "plat";
       cancelGlide();
+      down = null;
+      dragging = false;
+      hover = press = tap = -1;
+      ptr = stagePtr = null;
+      dragPar = 0;
+      scope.removeAttribute("data-gx-drag");
+      stage.removeAttribute("data-cursor-label");
+      stage.removeAttribute("data-pointing");
       releasePlinth();
       plinthSection?.removeAttribute("data-plan-world");
       teardownWorld();

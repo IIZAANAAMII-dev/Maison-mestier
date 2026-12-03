@@ -543,3 +543,40 @@
 .gx[data-gx-shared][data-gx="monde"][data-gx-ring]:not([data-gx-lacquer]) .pill--on-red {
   --bg:var(--ink); --fg:var(--paper); --bg-hover:var(--ink-hover); --bg-press:var(--ink);
 }
+
+/* The Folio is the same rotonde in plane layers when the renderer retires.
+   Its true scroll boxes never transform: hit targets, snap-free native panning
+   and the measured first Essentiels print all use the original card geometry. */
+@media (prefers-reduced-motion: no-preference) {
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-list { scroll-snap-type: none; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-slide {
+    --gx-plane-angle: 17deg; --gx-plane-drop: 25px; --gx-plane-compress: .143;
+  }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-slide .gx-folio-media {
+    transform-origin: center;
+    transform: translateY(calc(var(--gx-depth, 0) * var(--gx-plane-drop)))
+      perspective(980px) rotateY(calc(var(--gx-signed, 0) * -1 * var(--gx-plane-angle)))
+      translateZ(calc(var(--gx-depth, 0) * -55px))
+      scale(calc(1 - var(--gx-depth, 0) * var(--gx-plane-compress)));
+    opacity: calc(1 - var(--gx-depth, 0) * .32);
+  }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-slide .gx-folio-media picture {
+    transform: translateX(calc(var(--gx-signed, 0) * 2.8%)) scale(calc(1 + .058 * var(--gx-depth, 0)));
+  }
+  /* Keep the same edges for the handoff's rectangle. Selection alone
+     must not flatten the print early while it is still crossing the rail. */
+  .home-reel[data-reel-exit] .gx[data-gx="folio"] .gx-folio-slide[data-subject][data-plan-source] .gx-folio-media,
+  .home-reel[data-reel-exit] .gx[data-gx="folio"] .gx-folio-slide[data-subject][data-plan-source] .gx-folio-media picture {
+    transform: none;
+    opacity: 1;
+  }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-bookend { opacity: calc(.22 * var(--gx-flat-in, 0) * (1 - var(--gx-flat-exit, 0))); }
+  @media (max-width: 767px) {
+    .gx[data-gx-shared][data-gx="folio"] .gx-folio-slide {
+      --gx-plane-angle: 14deg; --gx-plane-drop: 11px; --gx-plane-compress: .105;
+    }
+  }
+}
+/* A stationary pointer can still have the retired WebGL label in flight
+   until the global pointer layer observes an input event. */
+html:has(.gx[data-gx="folio"] .gx-stage:hover) .mm-cursor-label { opacity: 0; }

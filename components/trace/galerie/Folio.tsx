@@ -17,7 +17,7 @@ export function Folio({ order }: { order: string[] }) {
         const card = atelierPlate[slug];
         return <li className="gx-folio-slide" key={slug} data-first={index === 0 ? "" : undefined}
           data-plan-source={index === order.length - 1 ? "" : undefined} data-src={path(card.windowMobile.webp)}>
-          <a className={index === 0 ? "gx-folio-media gx-door" : "gx-folio-media"} href={atelierPath(slug)} tabIndex={-1} aria-hidden="true" data-cursor-label="Ouvrir l’atelier" draggable={false}>
+          <a className={index === 0 ? "gx-folio-media gx-door" : "gx-folio-media"} href={atelierPath(slug)} tabIndex={-1} aria-hidden="true" draggable={false}>
             <picture>
               <source media="(max-width: 767px)" srcSet={path(card.windowMobile.webp)}/>
               <img src={path(card.window.webp)} alt="" width={card.window.width} height={card.window.height}
@@ -70,6 +70,7 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   door.href = cards[0].querySelector<HTMLAnchorElement>(".gx-folio-go")!.href;
   const shared = usesHomeReel(scope);
   let followScroll = false;
+  let gestureY = 0, depthPosition = -1;
   let lastClockIndex = -1;
   let releaseReel: (() => void) | null = null;
   let commitTimer = 0;
@@ -110,8 +111,19 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
       void image.decode().catch(() => decoded.delete(image));
     }
   };
+  const paintDepth = (position: number) => {
+    if (!shared || reduced.matches || Math.abs(position - depthPosition) < .008) return;
+    depthPosition = position;
+    for (let i = 0; i < cards.length; i++) {
+      const offset = Math.max(-2, Math.min(2, i - position));
+      cards[i].style.setProperty("--gx-depth", Math.abs(offset).toFixed(3));
+      cards[i].style.setProperty("--gx-signed", offset.toFixed(3));
+    }
+  };
   const update = () => {
-    const index = Math.max(0, Math.min(cards.length - 1, Math.round(rail.scrollLeft / stride)));
+    const position = Math.max(0, Math.min(cards.length - 1, rail.scrollLeft / stride));
+    paintDepth(position);
+    const index = Math.round(position);
     if (requested !== null && Math.abs(rail.scrollLeft - requested * stride) < 1) requested = null;
     if (index === selected) return;
     cards[selected]?.removeAttribute("data-subject");
@@ -156,7 +168,12 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   };
   const prevClick = () => go((requested ?? selected) - 1);
   const nextClick = () => go((requested ?? selected) + 1);
-  const interrupt = () => { requested = null; followScroll = shared; window.clearTimeout(commitTimer); };
+  const interrupt = () => {
+    requested = null;
+    followScroll = shared;
+    gestureY = window.scrollY;
+    window.clearTimeout(commitTimer);
+  };
   const railMoved = () => {
     // A native resize can emit a scroll before ResizeObserver. Measure the
     // new width before using scrollLeft to publish a different card.
@@ -168,7 +185,7 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
       followScroll = false;
       const frame = readHomeReel();
       const y = homeCardY(selected);
-      if (y !== null && frame?.phase === "ring" && Math.round(frame.ring) !== selected) {
+      if (y !== null && frame?.phase === "ring" && Math.abs(y - window.scrollY) > 1) {
         scrollToTarget(y, { immediate: true, focus: false });
       }
     }, 160);
@@ -197,7 +214,9 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   const opt = { signal: events.signal };
   rail.addEventListener("scroll", railMoved, { ...opt, passive: true });
   rail.addEventListener("pointerdown", interrupt, { ...opt, passive: true });
-  rail.addEventListener("wheel", interrupt, { ...opt, passive: true });
+  rail.addEventListener("wheel", e => {
+    if (!e.ctrlKey && (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey && e.deltaY !== 0)) interrupt();
+  }, { ...opt, passive: true });
   rail.addEventListener("click", (e: MouseEvent) => {
     const node = e.target instanceof Element ? e.target : null;
     const image = node?.closest(".gx-folio-media, .gx-folio-bookend");
@@ -234,11 +253,20 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
       scope.style.setProperty("--gx-flat-exit", Math.max(0, Math.min(1, pose.exit)).toFixed(3));
       scope.toggleAttribute("data-gx-handoff", pose.transfer < 1);
       scope.toggleAttribute("data-gx-opening", pose.entry < .48 && pose.exit === 0);
-      const target = Math.max(0, Math.min(cards.length - 1, Math.round(pose.ring)));
-      if (target === lastClockIndex) return;
-      followScroll = false;
+      // Vertical travel and horizontal touch both use the same physical
+      // rail. Don't replace a native horizontal gesture unless the page
+      // itself moved. The next image advances continuously, not by detents.
+      if (followScroll && Math.abs(pose.absoluteY - gestureY) <= 2) return;
+      if (followScroll) {
+        followScroll = false;
+        window.clearTimeout(commitTimer);
+      }
+      const moving = !reduced.matches && pose.entry >= .96 && pose.exit === 0;
+      const position = Math.max(0, Math.min(cards.length - 1, pose.ring));
+      const target = Math.round(position);
       lastClockIndex = target;
-      rail.scrollTo({ left: target * stride, behavior: "instant" });
+      const left = (moving ? position : target) * stride;
+      if (Math.abs(rail.scrollLeft - left) > .5) rail.scrollTo({ left, behavior: "instant" });
       update();
     };
     releaseReel = subscribeHomeReel(present);
@@ -255,6 +283,10 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
     proximity.disconnect();
     cancelAnimationFrame(exitFrame);
     cards[selected]?.removeAttribute("data-subject");
+    cards.forEach(card => {
+      card.style.removeProperty("--gx-depth");
+      card.style.removeProperty("--gx-signed");
+    });
     scope.style.removeProperty("--gx-etch");
     scope.removeAttribute("data-etching");
     scope.removeAttribute("data-folding");
