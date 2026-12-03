@@ -690,10 +690,9 @@ export default function Project({ home = false }: { home?: boolean }) {
   // the form changes height, keep the current editor inside the *visible* page.
   useEffect(() => {
     const room = root.current;
-    const page = room?.closest(".trace-home");
-    if (!home || !room || !page) return;
+    if (!home || !room) return;
     const viewport = window.visualViewport;
-    let raf = 0, timer = 0;
+    let raf = 0;
     let editor: HTMLElement | null = null;
     const align = () => {
       raf = 0;
@@ -708,26 +707,33 @@ export default function Project({ home = false }: { home?: boolean }) {
       window.scrollBy({ top: bounds.top - target, behavior: "instant" });
     };
     const queue = () => { if (editor && !raf) raf = requestAnimationFrame(align); };
+    const geometry = new ResizeObserver(queue);
     const cancel = () => {
-      editor = null; clearTimeout(timer); cancelAnimationFrame(raf); raf = 0;
+      editor = null; geometry.disconnect(); cancelAnimationFrame(raf); raf = 0;
     };
     const resized = () => {
       const el = document.activeElement;
       if (!(el instanceof HTMLElement) || !room.contains(el) || !el.matches("textarea,input") ||
           !matchMedia("(max-width: 767px)").matches) return;
-      editor = el;
+      if (editor !== el) {
+        cancel();
+        editor = el;
+        // A cold scene can finish sizing seconds after the keyboard settles.
+        // Observe only the layout above the room, never the field being typed in.
+        for (let section = room.previousElementSibling; section; section = section.previousElementSibling) {
+          geometry.observe(section);
+        }
+      }
       queue();
-      clearTimeout(timer);
-      timer = window.setTimeout(() => { align(); cancel(); }, 450);
     };
-    const geometry = new ResizeObserver(queue);
-    geometry.observe(page);
+    room.addEventListener("focusout", cancel);
     window.addEventListener("resize", resized);
     viewport?.addEventListener("resize", resized);
     window.addEventListener("pointerdown", cancel, { passive: true });
     window.addEventListener("wheel", cancel, { passive: true });
     return () => {
-      cancel(); geometry.disconnect();
+      cancel();
+      room.removeEventListener("focusout", cancel);
       window.removeEventListener("resize", resized);
       viewport?.removeEventListener("resize", resized);
       window.removeEventListener("pointerdown", cancel);
