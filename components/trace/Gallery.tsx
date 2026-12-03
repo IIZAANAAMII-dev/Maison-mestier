@@ -549,8 +549,13 @@ export default function Gallery() {
         else if (croquisAway && cap > 0) { croquisAway = false; if (courant === 0) croquisPortique.current?.rejouer(); }
       }
       scrim.style.opacity = (clamp01((p - S.scrimIn[0]) / (S.scrimIn[1] - S.scrimIn[0])) * clamp01((S.hold + 0.02 - p) / 0.04)).toFixed(3);
-      showCopy(p >= S.copyIn && p < S.copyOut);
-      if (!open) return;
+      showCopy(open && p >= S.copyIn && p < S.copyOut);
+      if (!open) {
+        // A fast jump can skip the whole closing phase. The static card now
+        // owns the name and link, so finish the departing caption immediately.
+        if (hold.hasAttribute("data-on")) { copy?.pause(0); hold.removeAttribute("data-on"); }
+        return;
+      }
       win.style.clipPath = rad < 0.01 && rect.width >= W - 0.5 && rect.height >= H - 0.5 ? "inset(0px round 0px)" : insetFromRect(rect, rad, W, H);
       const fit = coverFit(w0, h0, rect);
       const s = fit.scale * z;
