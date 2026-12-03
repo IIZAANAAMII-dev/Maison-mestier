@@ -729,13 +729,13 @@ export default function Project() {
     const prev = (document.querySelector<HTMLElement>('[data-section="numerique"]') ?? scope.previousElementSibling) as HTMLElement | null;
     const trait = !!prev && prev !== scope && prev.matches('[data-section="numerique"]') && prev.nextElementSibling === scope;
     let arrive: ((on: boolean) => void) | null = null;
-    if (trait) {
+    if (trait && !isMobile()) {
       scope.setAttribute("data-trait", "");
       prev!.setAttribute("data-trait-suite", "");
       const t = dernierTrait(scope, prev!, { phone: () => window.matchMedia(MQ.mobile).matches, onArrive: on => arrive?.(on) });
       cleanups.push(() => { t.kill(); scope.removeAttribute("data-trait"); prev!.removeAttribute("data-trait-suite"); });
       requestAnimationFrame(() => ScrollTrigger.refresh());
-    } else if (prev && prev !== scope) cleanups.push(recede(prev, scope));
+    } else if (!isMobile() && prev && prev !== scope) cleanups.push(recede(prev, scope));
     // The question resolves as the sheet arrives (time-based, once): the thread line, then the title in masked
     // lines 60 ms later, then the paper card .16 s after the title. It starts when the sheet’s top edge has risen
     // 12 % into the screen, a breath before the words enter it, so the red sheet never climbs empty, a paused
@@ -744,7 +744,7 @@ export default function Project() {
     const title = scope.querySelector<HTMLElement>(".projet-title");
     const thread = scope.querySelector<HTMLElement>(".projet-thread");
     const card = scope.querySelector<HTMLElement>(".projet-card");
-    if (title && (trait || title.getBoundingClientRect().top > window.innerHeight * 0.92)) {
+    if (title && !isMobile() && (trait || title.getBoundingClientRect().top > window.innerHeight * 0.92)) {
       const split = splitText(title);
       const threadSplit = thread ? splitText(thread) : null;
       const delays = lineDelays(split, isMobile() ? 0.07 : STAGGER.lines);

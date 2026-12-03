@@ -128,7 +128,7 @@ export function OffreDigitale() {
       if (st.isActive) { tl.progress(1); restTl.progress(1); }
 
       /* ── The pin: three thirds; the screens scroll; the segmented control follows ── */
-      mm.add("(min-width: 0px)", () => {
+      mm.add("(min-width: 768px)", () => {
         const track = q(".numerique-track")[0];
         const stage = q(".numerique-stage")[0];
         if (!track || !stage) return;
@@ -241,6 +241,9 @@ export function OffreDigitale() {
           <h2 id="numerique-title" className="t-statement numerique-title">Du papier à l’écran.</h2>
           <p className="t-lead numerique-lead">Trois prototypes de la Maison&#8239;: une boutique, un site vitrine et une application de suivi de projet.</p>
           {seg("numerique-seg numerique-seg--desk")}
+          <div className="numerique-mobile-preview" aria-hidden="true" data-mode={mode}>
+            <Devices mode={mode} only={mode} />
+          </div>
           <div className="numerique-meta" key={mode}>
             <p className="t-title numerique-meta__heading">{examples[mode].heading}</p>
             <ul className="numerique-meta__list">

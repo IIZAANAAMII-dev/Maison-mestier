@@ -305,3 +305,21 @@
 /* over the gallery (data-leve): the ground below is already this sage (the world's gooey arrival), so the
    fold that rises on phones has no lit edge: the sheet comes up seamless, its words first */
 .ne[data-leve] .ne-pli-leve { opacity: 0 !important; }
+
+.ne-confluence { display: none; }
+@media (max-width: 767px) {
+  .gx[data-gx="monde"] + .ne { margin-top: -18svh; }
+  .ne .ne-feuille--corps { padding-top: 0; }
+  .ne .ne-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ne .ne-acte { display: none; }
+  .ne-listwrap { margin: 0; padding: 82px 0 0 24px; }
+  .ne-confluence { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 82px; color: var(--ne-fil); }
+  .ne-vfil { top: 82px; }
+  .ne-item { display: grid; grid-template-columns: 1fr; align-items: start; }
+  .ne-item-node { left: -24px; top: 0; }
+  .ne-n { grid-area: auto; font-size: 18px; }
+  .ne-copy, .ne-fig { grid-area: auto; margin-top: 10px; }
+  .ne-fig { width: 100%; max-width: 330px; }
+  .ne-item + .ne-item { margin-top: 44px; }
+  .ne[data-flux] .ne-feuille--corps { padding-bottom: 40px; }
+}

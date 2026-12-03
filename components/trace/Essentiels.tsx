@@ -756,14 +756,7 @@ export default function Essentiels() {
       const triggers: ScrollTrigger[] = [];
       const points = isPhone ? null : nightPoints(sCanvas, true);
       const reveal = (block: HTMLElement) => {
-        if (isPhone) {
-          // Lightweight GPU-only reveal on phones (avoids heavy splitText DOM mutations & iOS URL-bar stall)
-          gsap.fromTo(block, { autoAlpha: 0, y: 14 }, {
-            autoAlpha: 1, y: 0, duration: 0.55, ease: EASE.out, clearProps: "transform,opacity,visibility",
-            scrollTrigger: { trigger: block, start: "top 92%", once: true },
-          });
-          return;
-        }
+        if (isPhone) return;
         const parts = linesOf(block);
         const all = parts.flatMap(x => x.inners);
         gsap.set(all, { yPercent: 150 });
@@ -964,6 +957,11 @@ export default function Essentiels() {
                     <p className="t-lead ne-lead" data-ne-lines="">Ce que comprend chaque projet, quel que soit l’atelier.</p>
                   </header>
                   <div className="ne-listwrap">
+                    <svg className="ne-confluence" viewBox="0 0 320 82" preserveAspectRatio="none" aria-hidden="true">
+                      <g fill="none" stroke="currentColor" strokeWidth="1">
+                        <path d="M60 0Q60 37 0 82M160 0C160 48 0 30 0 82M260 0C260 58 0 25 0 82"/>
+                      </g>
+                    </svg>
                     <span className="ne-vfil" aria-hidden="true"><i /></span>
                     <ol className="ne-list" aria-labelledby="ne-title">
                       {ESSENTIELS.map(({ statement, plain, Drawing, plan }, i) => (

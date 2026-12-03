@@ -126,3 +126,16 @@
 }
 @media (max-width: 767px) { .numerique[data-trait-suite] { --np-fin: 60svh; } }
 @media (prefers-reduced-motion: reduce) { .numerique[data-trait-suite] .numerique-scene { height: auto; } }
+
+.numerique-mobile-preview { display: none; }
+@media (max-width: 767px) {
+  .numerique .numerique-copy-wrap { padding-block: 36px 48px; }
+  .numerique .numerique-track, .numerique .numerique-stills { display: none; }
+  .numerique .numerique-seg--desk { display: inline-flex; }
+  .numerique .numerique-seg button { min-height: 44px; }
+  .numerique-mobile-preview { display: block; margin-block: 16px; width: 100%; }
+  .numerique-mobile-preview .ds-devices { padding: 0; }
+  .numerique-mobile-preview .ds-devices__browser { width: 100%; }
+  .numerique-mobile-preview .ds-devices__phone { display: none; }
+  .numerique-copy > *, .numerique-copy .mm-wi { opacity: 1 !important; visibility: visible !important; transform: none !important; }
+}

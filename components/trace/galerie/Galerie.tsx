@@ -51,7 +51,7 @@ const DESSIN: Record<string, string> = {
   digital: "/dessins/atelier-digital.svg", visibilite: "/dessins/atelier-visibilite.svg",
 };
 /** The score, in svh of scroll (spec §3): the entry (the door becomes the ring), one step per atelier, the exit. */
-const SCORE = { desk: { entry: 90, step: 28, exit: 60 }, phone: { entry: 64, step: 24, exit: 48 } } as const;
+const SCORE = { desk: { entry: 90, step: 28, exit: 60 }, phone: { entry: 48, step: 21, exit: 48 } } as const;
 type Score = (typeof SCORE)["desk"] | (typeof SCORE)["phone"];
 const travelOf = (s: Score) => s.entry + (N - 1) * s.step + s.exit;
 
@@ -490,7 +490,7 @@ export default function Galerie() {
 
     let idleT = 0, touching = false, dragging = false;
     function settle() {
-      if (mode !== "monde" || dragging || touching || glideTw) return;
+      if (phoneMQ.matches || mode !== "monde" || dragging || touching || glideTw) return;
       const st = state();
       if (st.e >= 0.55 && st.e < 1) { glideTo(yOf(0), 0.6); return; }
       if (st.x > 0 && st.x < 0.12) { glideTo(yOf(N - 1), 0.55); return; }
