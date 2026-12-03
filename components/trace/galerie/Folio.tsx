@@ -81,6 +81,7 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   let selected = -1;
   let requested: number | null = null;
   let stride = 1;
+  let railWidth = 0;
   let near = false;
   let exitFrame = 0;
   let lastExit = "";
@@ -126,7 +127,8 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   };
   const measure = () => {
     const nextStride = Math.max(1, cards[1].getBoundingClientRect().left - cards[0].getBoundingClientRect().left);
-    const card = requested ?? selected;
+    const card = requested ?? (shared && lastClockIndex >= 0 ? lastClockIndex : selected);
+    railWidth = rail.clientWidth;
     const resized = Math.abs(stride - nextStride) > .5;
     stride = nextStride;
     // The old left offset no longer identifies the same card after a width
@@ -156,7 +158,10 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   const nextClick = () => go((requested ?? selected) + 1);
   const interrupt = () => { requested = null; followScroll = shared; window.clearTimeout(commitTimer); };
   const railMoved = () => {
-    update();
+    // A native resize can emit a scroll before ResizeObserver. Measure the
+    // new width before using scrollLeft to publish a different card.
+    if (railWidth !== rail.clientWidth) measure();
+    else update();
     if (!shared || !followScroll) return;
     window.clearTimeout(commitTimer);
     commitTimer = window.setTimeout(() => {
