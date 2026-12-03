@@ -390,18 +390,27 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 }
 @keyframes seuil-fade { from { opacity: 0; } }
 
-/* Keep the photographic cutout in front of the masthead. Only the opening
-   photograph moves: the survey plates keep their calibrated coordinates. */
+/* Center the opening cutout between the masthead ink and the signature.
+   The opaque portrait artwork spans 35.6%–58.7% of the source height. */
 @media (max-width: 767px) and (max-aspect-ratio: 4/5) {
   .trace-home { overflow-x: clip; }
-  .seuil-stage { --opening-rise: clamp(20px, 3svh, 28px); --stand-drop: 15px; }
+  .seuil-stage { --opening-rise: clamp(20px, 3svh, 28px); --signature-offset: 260px; }
   .seuil-plane--mast { translate: 0 calc(12px - var(--opening-rise)); }
   .seuil-plate--rouge, .seuil-sheen { translate: 0 calc(-1 * var(--opening-rise)); }
-  .seuil-plane--sujet :is(.seuil-plate--rouge, .seuil-sheen) { translate: 0 calc(var(--stand-drop) - var(--opening-rise)); }
+  .seuil-frame--sujet {
+    --frame-top: max(calc(50cqh - var(--fh) / 2), calc(195px - var(--crown) * var(--fh)));
+    --title-bottom: calc(var(--frame-top) + var(--crown) * var(--fh) + 22px - var(--opening-rise));
+    --stand-center: calc((var(--title-bottom) + 100cqh - var(--signature-offset)) / 2);
+  }
+  .seuil-plane--sujet :is(.seuil-plate--rouge, .seuil-sheen) {
+    translate: 0 calc(var(--stand-center) - var(--frame-top) - .4715 * var(--fh));
+    transform-origin: 50% 47.15%;
+    scale: var(--stand-scale, 1);
+  }
   .seuil-hero .seuil-acte { color: #fff5e9; }
 }
 @media (max-width: 767px) and (max-aspect-ratio: 4/5) and (max-height: 690px) {
-  .seuil-stage { --opening-rise: 36px; --stand-drop: 7px; }
+  .seuil-stage { --opening-rise: 36px; --signature-offset: 222px; --stand-scale: .84; }
   .seuil-hero { bottom: max(12px, env(safe-area-inset-bottom)); }
   .seuil-lead { margin-bottom: 14px; }
 }
