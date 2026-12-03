@@ -53,43 +53,45 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
   const leaves = Array.from({length: 3}, (_,i) => {
     const uniforms = {
       uPhoto: { value: null as Three.Texture | null }, uTile: { value: new T.Vector4(0,0,1,1) },
-      uSize: { value: new T.Vector2(1,1) }, uBow: { value: 0 }, uHem: { value: 0 }, uGrey: { value: 1 },
+      uSize: { value: new T.Vector2(1,1) }, uBow: { value: 0 }, uGrey: { value: 1 },
       uAlpha: { value: 0 }, uSeam: { value: i === 0 ? 1 : .55 },
     };
     const material = new T.ShaderMaterial({
       uniforms, side:T.DoubleSide, transparent:true, depthWrite:false, toneMapped:false,
       vertexShader: `
         uniform vec2 uSize;
-        uniform float uBow, uHem;
+        uniform float uBow;
         varying vec2 vPrint;
-        varying float vSide;
-        void main(){
-          vec2 a = 3.14159265*uv;
-          float arch = sin(a.y)*(.66+.34*sin(a.x));
-          float z = uBow*arch + uHem*sin(a.x)*pow(1.-uv.y,3.);
-          vec3 p = vec3(position.xy*uSize, z);
-          p.y += .065*z;
-          vPrint=uv;
-          vSide = .34*cos(a.x)*sin(a.y) - .35*cos(a.y)*(.66+.34*sin(a.x));
+        varying float vLight;
+        void main() {
+          vec2 envelope = 4. * uv * (1. - uv);
+          float patchHeight = envelope.x * envelope.y;
+          float surface = patchHeight * patchHeight;
+          float z = uBow * surface;
+          vec3 p = vec3(position.xy * uSize, z);
+          p.y += .035 * z;
+          // The derivative also vanishes at the edges. Light changes on the
+          // printed matter while the shared border preserves its original tone.
+          vec2 slope = 8. * uBow * patchHeight * (1. - 2. * uv) * envelope.yx / uSize;
+          vLight = clamp(dot(slope, vec2(.23, -.12)), -.055, .055) + .10 * z / uSize.x;
+          vPrint = uv;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
         }`,
       fragmentShader: `
         uniform sampler2D uPhoto;
         uniform vec4 uTile;
         uniform vec2 uSize;
-        uniform float uBow,uGrey,uAlpha,uSeam;
+        uniform float uGrey, uAlpha, uSeam;
         varying vec2 vPrint;
-        varying float vSide;
-        void main(){
-          vec2 uv = clamp(vPrint,vec2(.002),vec2(.998));
-          vec3 rgb = texture2D(uPhoto,uTile.xy + uv*uTile.zw).rgb;
-          float grey = dot(rgb,vec3(.2126,.7152,.0722));
-          rgb = mix(rgb,vec3(grey)*.53,uGrey);
-          float curved = clamp(uBow / (uSize.x*.43),0.,1.);
-          rgb *= 1.+vSide*.36*curved;
-          float rule = (1.-smoothstep(.003,.014,vPrint.y)) * uSeam;
-          rgb = mix(rgb,vec3(.72,.18,.15),rule);
-          gl_FragColor=vec4(rgb,uAlpha);
+        varying float vLight;
+        void main() {
+          vec2 uv = clamp(vPrint, vec2(.002), vec2(.998));
+          vec3 rgb = texture2D(uPhoto, uTile.xy + uv * uTile.zw).rgb;
+          float grey = dot(rgb, vec3(.2126,.7152,.0722));
+          rgb = mix(rgb, vec3(grey) * .53, uGrey) * (1. + vLight);
+          float rule = (1. - smoothstep(.5, 1.4, vPrint.y * uSize.y)) * uSeam;
+          rgb = mix(rgb, vec3(.72,.18,.15), rule);
+          gl_FragColor = vec4(rgb, uAlpha);
         }`,
     });
     const object = new T.Mesh(sheetGeometry,material);
@@ -152,7 +154,7 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
       const rect = plate && stageRect ? measurePlanPlate(plate, stageRect) : { x: width * .05, y: height * .26, w: width * .42, h: height * .45 };
       const pose = planPose(frame, width, height, rect, card);
       group.visible = frame.exit > .43 && frame.studyEntry < 1;
-      stack.visible = frame.exit > .055 && frame.studyEntry < .95;
+      stack.visible = frame.exit > 0 && frame.studyEntry < .95;
       if (stack.visible || group.visible) {
         parent.updateWorldMatrix(true, false); parentInverse.copy(parent.matrixWorld).invert();
         registration.copy(parentInverse).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
@@ -163,7 +165,7 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
           const s=poses[i], fade = (1-ramp(.85,1,frame.plan)*.50) * (1-ramp(.02,.95,frame.studyEntry));
           object.visible=!!uniforms.uPhoto.value && s.alpha*fade>.002;
           if (!object.visible) return;
-          uniforms.uSize.value.set(s.w,s.h); uniforms.uBow.value=s.bow; uniforms.uHem.value=s.hem;
+          uniforms.uSize.value.set(s.w,s.h); uniforms.uBow.value=s.bow;
           uniforms.uGrey.value=s.shade; uniforms.uAlpha.value=s.alpha*fade;
           const cx=(2*s.x+s.w)/width-1, cy=1-(2*s.y+s.h)/height, f=s.w*1.05;
           projection.set(2/width,0,-cx/f,cx, 0,2/height,-cy/f,cy, 0,0,-.1/f,-.43, 0,0,-1/f,1);

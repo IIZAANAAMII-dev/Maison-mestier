@@ -15,7 +15,8 @@ export function Folio({ order }: { order: string[] }) {
       {bookend(order[order.length - 1], "first")}
       {order.map((slug, index) => {
         const card = atelierPlate[slug];
-        return <li className="gx-folio-slide" key={slug} data-first={index === 0 ? "" : undefined} data-src={path(card.windowMobile.webp)}>
+        return <li className="gx-folio-slide" key={slug} data-first={index === 0 ? "" : undefined}
+          data-plan-source={index === order.length - 1 ? "" : undefined} data-src={path(card.windowMobile.webp)}>
           <a className={index === 0 ? "gx-folio-media gx-door" : "gx-folio-media"} href={atelierPath(slug)} tabIndex={-1} aria-hidden="true" data-cursor-label="Ouvrir l’atelier" draggable={false}>
             <picture>
               <source media="(max-width: 767px)" srcSet={path(card.windowMobile.webp)}/>

@@ -96,7 +96,7 @@ precision highp float;
 uniform sampler2D uPhotos, uDrawings, uHero;
 uniform vec4 uAtlas; uniform vec2 uPad;
 uniform float uHeroTile, uHeroMix;
-uniform float uRadius, uFocus, uBlurK, uBlurMax;
+uniform float uRadius, uPrint, uFocus, uBlurK, uBlurMax;
 uniform float uFogNear, uFogFar, uFogMax;
 uniform vec3 uFogColor, uLight, uSun;
 uniform float uSheen, uFeather, uMirror, uReflect, uFlow, uLiqFrag, uParIter, uExposure, uY0;
@@ -121,7 +121,9 @@ void main() {
   vec2 p = (vUv - .5) * vSize;
   float fl = abs(uFlow) * vBend;
   vec3 sw = fl > 0. ? swell(vPhi, p.y) : vec3(0.);
-  float d = sdRound(p, vSize * .5, uRadius);
+  // Only the print that travels into the next room develops square corners.
+  float print = vKind < .5 && vTile > 6.5 ? uPrint : 0.;
+  float d = sdRound(p, vSize * .5, uRadius * (1. - print));
   d += fl * .007 * sw.x;                                       // LIQUID 2/3: the rounded edge flows too (≤ 2 px)
   float aa = max(fwidth(d), 1e-5) * .75;
   float mask = 1. - smoothstep(-aa, aa, d);

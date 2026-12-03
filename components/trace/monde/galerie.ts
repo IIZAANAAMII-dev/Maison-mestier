@@ -329,7 +329,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     uHero: { value: drawTex as THREE.Texture }, uHeroTile: { value: -1 }, uHeroMix: { value: 0 },
     uAtlas: { value: new THREE.Vector4(spec.tileW / spec.W, spec.tileH / spec.H, (spec.tileW + 2 * spec.pad) / spec.W, (spec.tileH + 2 * spec.pad) / spec.H) },
     uPad: { value: new THREE.Vector2(spec.pad / spec.W, spec.pad / spec.H) },
-    uRadius: { value: 0.12 }, uFocus: { value: 6 }, uBlurK: { value: 0.38 }, uBlurMax: { value: phone ? 1.6 : 2.4 },
+    uRadius: { value: 0.12 }, uPrint: { value: 0 }, uFocus: { value: 6 }, uBlurK: { value: 0.38 }, uBlurMax: { value: phone ? 1.6 : 2.4 },
     uFogNear: { value: 7 }, uFogFar: { value: 16 }, uFogMax: { value: 0.5 },
     uFogColor: { value: V3(0xf4f1ea) },
     uLight: { value: new THREE.Vector3(-0.42, 0.5, 1).normalize() },
@@ -642,7 +642,11 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     /* the camera: one way. In: forward through the door (one ease for the eye, its rise, the lens and card 0's
        distance). Visit: constant. Out: the eye rises and looks down, z constant. */
     const t = f.door ? glide(span(e, 0, 0.9)) : 1;
-    const away = glide(span(x, 0.1, 1));
+    // Let the second print emerge while the last tile still belongs to the room.
+    // Until the handoff is complete, keep both renderers on its level camera.
+    const print = relief ? smooth(N - 1.55, N - 1, f.u) : 0;
+    U.uPrint.value = print;
+    const away = glide(span(x, relief ? .26 : .1, 1));
     const Z0 = fit.D + WALK;
     let eyeZ = fit.D, eyeY = fit.E, c0R = c0.r, c0Y = c0.y, d0 = 1;
     let shot: MondeShot;
@@ -661,7 +665,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       if (cpx !== camPtr.x || cpy !== camPtr.y) anim = true;
       camPtr.set(cpx, cpy);
       U.uStagePtr.value.copy(camPtr);
-      const parK = (1 - away) * smooth(0.85, 1, e);
+      const parK = (1 - print) * (1 - away) * smooth(0.85, 1, e);
       eyeY = lerp(fit.E, fit.E + (phone ? 1.6 : 1.3), away) + camPtr.y * 0.11 * parK;
       const eyeX = camPtr.x * 0.26 * parK;
       shot = { eye: [eyeX, eyeY, fit.D], target: [camPtr.x * 0.05 * parK, 0.15 * away + camPtr.y * 0.03 * parK, 0], fov: FOV, sx: fit.sx, sy: lerp(fit.sy, fit.sy - 0.06, away), lv: 1 - 0.45 * away };
@@ -720,7 +724,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     openK = ok;
     for (const cd of CARDS) {
       const i = cd.id;
-      theta[i] = wrap(cd.alpha + rho);
+      theta[i] = wrap(cd.alpha + rho) * (i === N - 1 ? 1 - print : 1);
       rr[i] = cd.r; yy[i] = cd.y;
       const ang = Math.abs(theta[i]);
       let dv = 1 - span(ang, DEV.a0, DEV.a1), ca = 1;
@@ -752,16 +756,17 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       if (relief && i === N - 1) {
         // The curved sheet now paints these same pixels. Leave the original
         // points alive to trace the hinge and then the outline of the stand.
-        const remainingFace = 1 - smooth(.06, .23, x);
-        pres[i] *= remainingFace;
-        shade[i] *= remainingFace;
+        // Keep the backing photograph opaque until the print above it is
+        // opaque. Fogging both independently flashed porcelain through it.
+        if (x >= .035) pres[i] = 0;
+        shade[i] *= 1 - smooth(.16, .42, x);
       }
       const bb = i === 0 && f.door ? b0 : 1;
       const want = i === f.press ? 1 : 0;
       const np = ease(press[i], want, dt, 0.07);
       if (np !== press[i]) anim = true;
       press[i] = np;
-      bend[i] = bb * (1 - press[i]);
+      bend[i] = bb * (1 - press[i]) * (i === N - 1 ? 1 - print : 1);
       zoom[i] = lerp(1, lerp(0.935, 0.965, smooth(1.2, 0, ang)), bend[i]);
       rim[i] = i === 0 && f.door ? 0.8 * smooth(0.3, 0.8, e) * (1 - press[i]) : lerp(0.3, 0.8, develop) * (1 - press[i]);
     }
@@ -779,7 +784,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     U.uDrag.value.set(dragNow, 0);
     for (let i = 0; i < 16; i++) {
       const reach = Math.max(1, eyeZ - CARDS[i].r);
-      const want = (i === hovered ? 0.044 * reach : 0) - 0.015 * reach * tap[i];
+      const want = ((i === hovered ? 0.044 * reach : 0) - 0.015 * reach * tap[i]) * (i === N - 1 ? 1 - print : 1);
       const nl = ease(lift[i], want, dt, 0.16);
       if (nl !== lift[i]) anim = true;
       lift[i] = nl;
@@ -864,8 +869,8 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     }
     // The light closes on the same floor while the cards become the plan.
     // The terminal graphite is already present when the receiving SVG arrives.
-    groundMix.value = smooth(0.22, 0.92, x);
-    FU.uDrain.value = smooth(0.06, 0.4, x);
+    groundMix.value = smooth(relief ? .34 : .22, .92, x);
+    FU.uDrain.value = smooth(relief ? .24 : .06, relief ? .63 : .4, x);
     halo.visible = haloOn && PU.uGather.value < 1;
     cloud.visible = PU.uDrawA.value > 0;
     const MU = monde.uniforms;
@@ -889,7 +894,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     const tide = f.door ? smooth(0.36, 0.82, e) : 1;
     FU.uR0.value = r0 * (1 - smooth(0, 0.45, spread));
     // (the track drains on the way out: it closes back onto the ring's foot)
-    FU.uR1.value = lerp(r0, r1Rest, tide * (1 - smooth(0.02, 0.36, x)));
+    FU.uR1.value = lerp(r0, r1Rest, tide * (1 - smooth(relief ? .21 : .02, relief ? .62 : .36, x)));
     FU.uTide.value = tide > 0.002 && tide < 0.998 ? FU.uR1.value : 0;
     FU.uLobe.value = spread;
     FU.uFlood.value = spread;
@@ -1013,7 +1018,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
     }
     const front = Math.max(0.5, monde.camera.position.z - r * Math.cos(th));
-    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, r: U.uRadius.value * (focal(H) / front) };
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, r: U.uRadius.value * (focal(H) / front) * (id === N - 1 ? 1 - U.uPrint.value : 1) };
   }
 
   function horizon(W: number, H: number, box: GRect) {

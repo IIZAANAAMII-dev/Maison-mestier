@@ -51,7 +51,7 @@ function paperRenderer(canvas: HTMLCanvasElement) {
       texture = new Uint32Array(sample.getImageData(0,0,tw,th).data.buffer);
       painted = img; previous = "";
     }
-    const key = [sheet.bow/sheet.w, sheet.hem/sheet.w, sheet.h/sheet.w].map(n => n.toFixed(3)).join("/");
+    const key = [sheet.bow/sheet.w, sheet.h/sheet.w].map(n => n.toFixed(3)).join("/");
     if (key === previous) return true;
     previous = key; pixels.fill(0);
     function point(i: number, j: number) {
@@ -133,12 +133,12 @@ export default function Essentiels() {
           scope.dataset.neStep = String(index+1);
           entries.forEach((el,i) => el.toggleAttribute("data-current", i === index));
         }
-        scope.style.setProperty("--ne-ground-in", String(ramp(.04,.48,frame.exit)));
+        scope.style.setProperty("--ne-ground-in", String(ramp(.26,.84,frame.exit)));
         // On the porcelain half of the handoff the title uses the same dark
         // ink as the outgoing gallery. Switch polarity once the dark stage wins.
-        scope.toggleAttribute("data-ne-light", frame.exit < (scope.hasAttribute("data-plan-world") ? .64 : .34));
-        scope.style.setProperty("--ne-letter-in", String(ramp(.085,.25,frame.exit)));
-        scope.style.setProperty("--ne-letter-lift", String(ramp(.27,1,frame.exit)));
+        scope.toggleAttribute("data-ne-light", frame.exit < (scope.hasAttribute("data-plan-world") ? .67 : .56));
+        scope.style.setProperty("--ne-letter-in", String(ramp(.30,.57,frame.exit)));
+        scope.style.setProperty("--ne-letter-lift", String(ramp(.34,.94,frame.exit)));
         scope.style.setProperty("--ne-read", String(ramp(.50,.81,frame.exit)));
         scope.toggleAttribute("data-ne-reading", frame.exit >= .67 && frame.studyEntry < .6);
         scope.style.setProperty("--ne-leave", String(1-ramp(.1,.8,frame.studyEntry)));
@@ -152,6 +152,9 @@ export default function Essentiels() {
             const surface = i === 0 && source && frame.exit < .55 ? { ...sheet, alpha: 1 } : sheet;
             const img = photos[i], bitmap = subject?.naturalWidth ? subject : img;
             const drawn = draw[i](surface, bitmap);
+            const layer = String(1 + Math.round(3 * sheet.weight));
+            canvases[i].style.zIndex = layer;
+            img.style.zIndex = layer;
             canvases[i].toggleAttribute("data-painted", drawn);
             // Without even a 2D canvas, keep the same native photograph and
             // travel. Only relinquish the outgoing image after it has decoded.

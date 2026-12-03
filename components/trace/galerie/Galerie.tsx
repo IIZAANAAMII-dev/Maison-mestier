@@ -277,7 +277,10 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
         if (k === prev || k === nameShown || !el.hasAttribute("data-leaving")) return;
         gsap.killTweensOf(nameLines[k]); gsap.set(nameLines[k], { yPercent: 115 }); el.removeAttribute("data-leaving");
       });
-      if (phoneMQ.matches) {
+      // At the last detent CSS carries this exact title out and back with the
+      // print. A second timed reveal would restart after a quick reversal.
+      const returningPrint = shared && ((prev < 0 && nameShown === N - 1) || (prev === N - 1 && nameShown < 0));
+      if (phoneMQ.matches || returningPrint) {
         if (prev >= 0) gsap.set(nameLines[prev], { yPercent: 115, overwrite: true });
         if (nameShown >= 0) gsap.set(nameLines[nameShown], { yPercent: 0, overwrite: true });
         return;
@@ -553,7 +556,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       if (!shared && !phoneMQ.matches && st.e > 0.2 && !reduce && headTl.progress() > 0) headTl.pause(0);
       const barred = !shared && barH > 0 && barEase(cineLevel) * barH > barClear;
       // the name rises on the wall at e ≥ .80; the copy and the index arrive on the lacquer at e ≥ .93, bars gone
-      nameWant = st.e >= 0.8 && st.x < 0.04 && drawing() ? st.active : -1;
+      nameWant = st.e >= 0.8 && st.x < (shared ? .50 : .04) && drawing() ? st.active : -1;
       syncName(nameWant < 0);
       showRoom(st.e >= 0.93 && st.x < 0.04 && !barred && drawing() ? st.active : -1, barred || st.x > 0.16);
       scope.toggleAttribute("data-gx-ring", st.e >= 0.93 && st.x < 0.04);

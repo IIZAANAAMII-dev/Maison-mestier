@@ -29,7 +29,10 @@
    notes have their own reading area; the gesture never animates their letters. */
 .ne[data-ne-reel] { margin: 0 !important; background: transparent !important; }
 .ne[data-ne-reel] .ne-stage-art, .ne[data-ne-reel] .ne-spread { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; margin: 0; }
-.ne[data-ne-reel] .ne-stage-art { display: block; overflow: clip; }
+.ne[data-ne-reel] .ne-stage-art { display: block; overflow: clip; isolation: isolate; }
+.gx[data-gx-shared][data-gx-phase="sortie"] .gx-noms {
+  opacity: clamp(0, calc((.50 - var(--gx-exit, 0)) / .21), 1);
+}
 .ne-stage-art::before { content: ""; position: absolute; inset: 0; background: var(--ne-ground); opacity: var(--ne-ground-in, 0); }
 .ne[data-plan-world] .ne-stage-art::before { display: none; }
 .ne-map { position: absolute; left: 24%; top: 20%; width: 52%; height: 59%; }
@@ -39,10 +42,10 @@
 .ne-flat-photo { position: absolute; top: 0; left: 0; max-width: none; object-fit: cover; visibility: hidden; pointer-events: none; }
 .ne[data-ne-flat]:not([data-plan-world]) .ne-flat-photo[data-visible] { visibility: visible; }
 .home-reel-stage:has(.ne[data-ne-flat]) .gx[data-gx="folio"] .gx-folio-slide[data-subject] .gx-folio-media { visibility: hidden; }
-.ne-construction { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ne-construction { position: absolute; z-index: 5; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .ne-study-edge { fill: none; stroke: var(--on-dark); stroke-width: 1.2; opacity: 0; }
 .ne[data-ne-reel] .ne-letter {
-  position: absolute; inset-inline: var(--margin); top: calc(54% - 44% * var(--ne-letter-lift, 0));
+  position: absolute; inset-inline: var(--margin); top: calc(37% - 27% * var(--ne-letter-lift, 0));
   margin: 0; transform-origin: left top; transform: scale(calc(1 - .46 * var(--ne-letter-lift, 0)));
   opacity: calc(var(--ne-letter-in, 0) * var(--ne-leave, 1)); pointer-events: none;
 }
@@ -74,7 +77,7 @@
 }
 @media (max-width: 767px) {
   .ne-map { inset: 12% 10% auto; width: 80%; height: 43%; }
-  .ne[data-ne-reel] .ne-letter { top: calc(56% - 45% * var(--ne-letter-lift, 0)); transform: scale(calc(1 - .43 * var(--ne-letter-lift, 0))); }
+  .ne[data-ne-reel] .ne-letter { top: calc(29% - 18% * var(--ne-letter-lift, 0)); transform: scale(calc(1 - .43 * var(--ne-letter-lift, 0))); }
   .ne[data-ne-reel] .ne-letter h2 { font-size: clamp(2.4rem, 11vw, 5rem); line-height: .96; letter-spacing: -.04em; }
   .ne[data-ne-reel] .ne-notes { top: auto; bottom: max(6.5%,env(safe-area-inset-bottom)); left: var(--margin); right: var(--margin); transform: none; }
   .ne[data-ne-reel] .ne-notes::before {
@@ -85,7 +88,7 @@
   .ne-offers { margin-top: 2px; gap: 0 15px; }
 }
 @media (max-width: 767px) and (max-height: 665px) {
-  .ne[data-ne-reel] .ne-letter { top: calc(54% - 41% * var(--ne-letter-lift, 0)); }
+  .ne[data-ne-reel] .ne-letter { top: calc(27% - 14% * var(--ne-letter-lift, 0)); }
   .ne[data-ne-reel] .ne-notes { bottom: max(2.8%,env(safe-area-inset-bottom)); }
   .ne[data-ne-reel] .ne-detail { line-height: 1.35; }
 }

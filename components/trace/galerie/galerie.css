@@ -476,16 +476,15 @@
   .gx[data-gx-shared] .gx-arrival-head .gx-thread { margin-bottom:6px; }
   .gx[data-gx-shared] .gx-arrival-head .gx-lead { font-size:1rem; margin-top:6px; }
 }
-/* When the renderer retires, the same front image is the source of the
-   printed points; the substrate darkens underneath the emerging plan. */
+/* The same native photograph receives the first leaf at its measured edges. */
 .gx[data-gx-shared][data-gx="folio"] .gx-stage::before {
   background: color-mix(in srgb, var(--porcelain), #161618 calc(100% * var(--gx-flat-exit, 0)));
 }
-.gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-subject] .gx-folio-media {
-  --etch: clamp(0, calc((var(--gx-flat-exit, 0) - .14) / .65), 1);
-  opacity: calc(1 - var(--etch) * var(--etch));
-  mask-image: radial-gradient(circle, #000 calc(4px - 3.2px * var(--etch)), transparent calc(4.6px - 3.2px * var(--etch)));
-  mask-size: 5px 5px;
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-plan-source] .gx-folio-media {
+  position: relative; border-radius: 0; box-shadow: none;
+}
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-plan-source] .gx-folio-media::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 1px; background: #a23932; pointer-events: none;
 }
 .gx[data-gx-shared][data-gx="folio"]:not([data-gx-handoff]) .gx-folio-slide:not([data-subject]) .gx-folio-copy { visibility:hidden; }
 
@@ -519,6 +518,27 @@
 .gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-subject] .gx-folio-copy,
 .gx[data-gx-shared][data-gx="folio"] .gx-folio-controls {
   opacity:calc(max(var(--gx-introduction,0),var(--gx-flat-in,0)) * clamp(0,calc(1 - var(--gx-flat-exit,0) / .17),1));
+}
+/* Move the existing title over the last photograph without shifting its
+   registration or the rail. The next leaf enters the space below it. */
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-list:has([data-plan-source][data-subject]) {
+  --gx-title-clear: 4rem;
+  margin-top: calc(-1 * var(--gx-title-clear)); padding-top: var(--gx-title-clear);
+}
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-plan-source][data-subject] .gx-folio-copy {
+  opacity: 1;
+}
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-plan-source][data-subject] h3 {
+  translate: 0 calc(-100% - var(--front) / 1.5 - 28px);
+  color: var(--ink); opacity: clamp(0, calc((.25 - var(--gx-flat-exit, 0)) / .12), 1);
+}
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-plan-source][data-subject] .gx-folio-copy :is(p, a) {
+  translate: 0 -1rem;
+  opacity: clamp(0, calc(1 - var(--gx-flat-exit, 0) / .13), 1);
+}
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-list:has([data-plan-source][data-subject])
+  :is(.gx-folio-bookend, .gx-folio-slide:not([data-subject])) {
+  opacity: clamp(0, calc(1 - var(--gx-flat-exit, 0) / .18), 1);
 }
 .gx[data-gx-shared][data-gx="monde"][data-gx-ring]:not([data-gx-lacquer]) .pill--on-red {
   --bg:var(--ink); --fg:var(--paper); --bg-hover:var(--ink-hover); --bg-press:var(--ink);
