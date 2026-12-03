@@ -191,7 +191,10 @@ export function mountHomeReel(root: HTMLElement) {
   function queueMeasure() { if (!raf) raf = requestAnimationFrame(measure); }
   root.dataset.reel = "on";
   measure();
-  const unmountSnap = mountHomeSnap(root, () => snapStops, () => marks?.height ?? 0);
+  // A scripted scroll may not dispatch a timely native scroll event on
+  // a heavily loaded renderer. Paint the actual offset without doubling work.
+  const syncReel = () => { if (last?.absoluteY !== window.scrollY) paint(); };
+  const unmountSnap = mountHomeSnap(root, () => snapStops, () => marks?.height ?? 0, syncReel);
   plan.addEventListener("click", bookmarkNote, true);
   window.addEventListener("pointerdown", clearArrival, { passive: true });
   window.addEventListener("keydown", clearArrival);
@@ -201,7 +204,7 @@ export function mountHomeReel(root: HTMLElement) {
   const resize = new ResizeObserver(queueMeasure);
   for (const el of [stage, studies, contact, home]) resize.observe(el);
   ScrollTrigger.addEventListener("refresh", queueMeasure);
-  window.addEventListener("scroll", paint, { passive: true });
+  window.addEventListener("scroll", syncReel, { passive: true });
   window.addEventListener("pageshow", queueMeasure);
   document.fonts.ready.then(() => { if (!disposed) queueMeasure(); });
   return () => {
@@ -216,7 +219,7 @@ export function mountHomeReel(root: HTMLElement) {
     window.removeEventListener("touchstart", clearArrival);
     window.removeEventListener("hashchange", clearArrival);
     ScrollTrigger.removeEventListener("refresh", queueMeasure);
-    window.removeEventListener("scroll", paint);
+    window.removeEventListener("scroll", syncReel);
     window.removeEventListener("pageshow", queueMeasure);
     cancelAnimationFrame(raf);
     timeline.kill();

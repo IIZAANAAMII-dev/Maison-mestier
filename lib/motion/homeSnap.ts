@@ -33,7 +33,7 @@ function nextStop(stops: HomeStop[], y: number, intent: Intent, h: number): Home
 
 /* Home only; it listens rather than replacing native scroll. Gallery
    controls and anchor/history arrival are not treated as scroll gestures. */
-export function mountHomeSnap(reel: HTMLElement, stopsNow: () => HomeStop[], height: () => number) {
+export function mountHomeSnap(reel: HTMLElement, stopsNow: () => HomeStop[], height: () => number, syncReel: () => void) {
   const abort = new AbortController();
   const passive: AddEventListenerOptions = { passive: true, capture: true, signal: abort.signal };
   const page = document.documentElement;
@@ -76,7 +76,7 @@ export function mountHomeSnap(reel: HTMLElement, stopsNow: () => HomeStop[], hei
       glide = 0;
       if (!canSnap()) return;
       const t = Math.max(0, Math.min(1, (now - from) / duration));
-      scrollToTarget(y + distance * ease(t), { immediate: true, focus: false });
+      scrollToTarget(y + distance * ease(t), { immediate: true, focus: false, onComplete: syncReel });
       if (t < 1) glide = requestAnimationFrame(frame);
     };
     glide = requestAnimationFrame(frame);
