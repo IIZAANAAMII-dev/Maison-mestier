@@ -17,7 +17,8 @@
 
 import { useRef } from "react";
 import { atelierPath, path } from "../../lib/maison";
-import { atelierFamilies, atelierPlate } from "../../lib/pavillon";
+import { offres } from "../../lib/offres";
+import { atelierPlate } from "../../lib/pavillon";
 import { MQ, isRouteRunning, useMotion } from "../../lib/motion";
 import { Pill, TextLink, UiIcon } from "../../components/global/ui";
 import { Dessin } from "../../components/dessins/Dessin";
@@ -26,7 +27,7 @@ import { Crumbs, Porte, useArrival } from "../_salles/Salle";
 import { atelierCopy } from "../_salles/text";
 import "./hub.css";
 
-const ALL = atelierFamilies.flatMap(f => f.slugs);
+const ALL = offres.map(o => o.slug);
 const HEADLINE: Record<string, string> = Object.fromEntries(ALL.map(slug => [slug, atelierCopy(slug).headline]));
 // The Intendance atelier’s own invitation (ateliers.json « cta »): the right sentence for « plusieurs ateliers ».
 const INVITATION = atelierCopy("intendance").cta;
@@ -72,7 +73,7 @@ export default function AteliersHub() {
       links.forEach((a, k) => a.toggleAttribute("data-active", k === i));
       win.href = atelierPath(slug);
       if (capLink) { capLink.href = atelierPath(slug); capLink.setAttribute("aria-label", "Ouvrir l’atelier " + atelierPlate[slug].name); }
-      if (capName) capName.textContent = atelierPlate[slug].name;
+      if (capName) capName.textContent = offres[i].label;
       if (capLine) capLine.textContent = HEADLINE[slug];
       views.forEach(v => { v.style.zIndex = v === next ? "2" : v === prev ? "1" : "0"; });
       const img = next.querySelector("img");
@@ -188,28 +189,23 @@ export default function AteliersHub() {
   }, []);
 
   const first = atelierPlate[ALL[0]];
-  let n = 0;
   return <main ref={root} id="contenu" className="salle salle--ateliers" tabIndex={-1}>
     <section className="hub" data-hour="jour" aria-labelledby="ateliers-titre">
       <div className="salle-grid hub-grid">
         <header ref={opening} className="salle-entree hub-head">
           <Crumbs items={[{ label: "Accueil", href: path("/") }, { label: "Les ateliers" }]} />
-          <h1 className="t-statement salle-entree__title" id="ateliers-titre" data-entree="title">Huit ateliers.</h1>
+          <h1 className="t-statement salle-entree__title" id="ateliers-titre" data-entree="title">Quatre ateliers.</h1>
           <p className="t-lead salle-entree__lead" data-entree="lead">Un métier pour un besoin précis, ou plusieurs ateliers pour porter votre projet du premier croquis au jour&nbsp;J.</p>
         </header>
 
-        <nav className="hub-index" aria-label="Les huit ateliers">
-          {atelierFamilies.map(family => {
-            const id = "hub-famille-" + family.slugs[0];
-            return <div key={family.name} className="hub-family" role="group" aria-labelledby={id}>
-              <h2 id={id} className="t-caption hub-family__name">{family.name}</h2>
+        <nav className="hub-index" aria-label="Les quatre ateliers">
+          <div className="hub-family">
               <ul className="hub-rows" role="list">
-                {family.slugs.map(slug => {
-                  const i = n++;
+                {offres.map(({ slug, label }, i) => {
                   const plate = atelierPlate[slug];
                   return <li key={slug} className="hub-row">
                     <a className="hub-link" href={atelierPath(slug)} data-active={i === 0 ? "" : undefined}>
-                      <span className="t-index hub-name">{plate.name}</span>
+                      <span className="t-index hub-name">{label}</span>
                       <span className="t-ui hub-delivery">{plate.delivery}</span>
                       <span className="hub-go" aria-hidden="true"><UiIcon name="suite" size={20} /></span>
                       <span className="hub-thumb sq" aria-hidden="true">
@@ -222,8 +218,7 @@ export default function AteliersHub() {
                   </li>;
                 })}
               </ul>
-            </div>;
-          })}
+          </div>
         </nav>
 
         <div className="hub-aside">
@@ -244,7 +239,7 @@ export default function AteliersHub() {
             </a>
             <div className="hub-cap">
               <p className="hub-cap__text">
-                <span className="t-caption hub-cap__name" data-cap-name="">{first.name}</span>
+                <span className="t-caption hub-cap__name" data-cap-name="">{offres[0].label}</span>
                 <span className="t-caption hub-cap__line" data-cap-line="">{HEADLINE[ALL[0]]}</span>
               </p>
               <TextLink kind="go" href={atelierPath(ALL[0])} aria-label={"Ouvrir l’atelier " + first.name}>Ouvrir l’atelier</TextLink>

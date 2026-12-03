@@ -23,7 +23,8 @@
 }
 .gx[data-recede] { position: relative !important; top: auto !important; transform: none !important; clip-path: none !important; opacity: 1; }
 .gx[data-recede]::after { content: none; }
-.gx-anchor { position: absolute; left: 0; top: calc(var(--head) + 24px); width: 1px; height: 1px; pointer-events: none; }
+.gx-offres { position: relative; z-index: 3; display: flex; justify-content: center; gap: 0 1.25rem; flex-wrap: wrap; padding: 1rem var(--margin); background: var(--paper); scroll-margin-top: var(--head); }
+.gx-offres a { padding-block: .75rem; }
 
 /* ── The door and the dock targets (the same rect) ──────────────────────────────────────────────────────── */
 .gx-dock, .gx-door { position: absolute; right: var(--margin); top: var(--gx-door-top); width: var(--gx-door-w); aspect-ratio: 3 / 2; }

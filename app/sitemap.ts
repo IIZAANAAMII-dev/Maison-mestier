@@ -1,3 +1,4 @@
+import { reperes } from "../lib/reperes";
 import type { MetadataRoute } from "next";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -35,6 +36,7 @@ const windowOf = (slug: string) => atelierPlate[slug]?.window?.webp ?? `/metiers
 export default function sitemap(): MetadataRoute.Sitemap {
   const maison = page("la-maison") ? "/la-maison/" : page("maison") ? "/maison/" : null;
   const entries = [
+    ...reperes.map(r => at("/" + r.slug + "/", "2026-12-03", 0.6, "monthly")),
     at("/", UPDATED.home, 1, "monthly", ["/og/accueil.jpg", "/seuil/v4/rouge-sujet-l.webp"]),
     ...(page("ateliers") ? [at("/ateliers/", UPDATED.ateliers, 0.8, "monthly", ["/og/ateliers.jpg"])] : []),
     ...atelierOrder.map(slug => at(`/ateliers/${slug}/`, UPDATED.ateliers, slug === "stands-salons" ? 0.9 : 0.8, "monthly",

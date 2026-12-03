@@ -906,7 +906,28 @@ export default function PageTransition() {
     window.addEventListener("popstate", onPop);
     window.addEventListener("pagehide", onLeave);
     window.addEventListener("pageshow", onShow);
+    // The browser resolves a direct fragment before the galleries measure their pinned tracks.
+    const initialHash = location.hash;
+    const arrival = new AbortController();
+    const alignFragment = () => {
+      if (arrival.signal.aborted || location.hash !== initialHash) return;
+      const el = document.getElementById(initialHash.slice(1));
+      if (el) scrollToTarget(el, { immediate: true, focus: false });
+    };
+    const stopAlignment = () => {
+      arrival.abort();
+      ScrollTrigger.removeEventListener("refresh", alignFragment);
+    };
+    if (["#ateliers", "#etudes", "#offre-web"].includes(initialHash)) {
+      for (const type of ["wheel", "touchstart", "keydown", "pointerdown", "pagehide", "hashchange"]) {
+        window.addEventListener(type, stopAlignment, { passive: true, signal: arrival.signal });
+      }
+      ScrollTrigger.addEventListener("refresh", alignFragment);
+      void document.fonts.ready.then(alignFragment);
+    }
+
     return () => {
+      stopAlignment();
       window.removeEventListener("click", onClick, true);
       window.removeEventListener("mm:navigate", onNavigate);
       window.removeEventListener("mm:ready", onReady);

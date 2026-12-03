@@ -1,3 +1,4 @@
+import { reperes } from "./reperes";
 import type { Metadata } from "next";
 import { basePath, studies } from "./maison";
 import { atelierFamilies, atelierPlate, plates, studioEmail } from "./pavillon";
@@ -44,8 +45,9 @@ export const identityComplete = () => Boolean(identity.legalName && identity.sir
 /* ── Titles and descriptions (direction §9.6, byte for byte) ──────────────────────────────────────────── */
 type Seo = { title: string; description: string };
 export const SEO: Record<string, Seo> = {
-  "/": { title: "Maison Mestier · Stands de salon, événements et identité", description: "Maison de communication : stands de salon sur mesure, événements, pop-up stores, identité visuelle, sites web et applications, du croquis au jour J." },
-  "/ateliers/": { title: "Huit ateliers, du stand de salon au site web", description: "Stands de salon, événements, pop-up stores, intendance, identité, photo et film, sites et applications, visibilité : huit ateliers, un interlocuteur." },
+  ...Object.fromEntries(reperes.map(r => ["/" + r.slug + "/", { title: r.title, description: r.intro }])),
+  "/": { title: "Maison Mestier · Salons, sites, lieux et lancements, de A à Z", description: "Maison de communication : stands de salon sur mesure, événements, pop-up stores, identité visuelle, sites web et applications, du croquis au jour J." },
+  "/ateliers/": { title: "Salons, digital, lieux et lancements", description: "Stands de salon, événements, pop-up stores, intendance, identité, photo et film, sites et applications, visibilité : quatre ateliers, un interlocuteur." },
   "/ateliers/stands-salons/": { title: "Stand de salon sur mesure, du plan 3D au montage", description: "Conception, fabrication et montage de stands sur mesure, en France et à l’étranger. Plan 3D, dossier exposant, chef de projet sur place, contacts relancés." },
   "/ateliers/evenement/": { title: "Agence événementielle : lancements, soirées, conventions", description: "Lancements de produit, soirées clients, conventions et journées presse. Un objectif chiffré, un lieu, un déroulé et un seul interlocuteur jusqu’au bilan." },
   "/ateliers/ephemere/": { title: "Pop-up store et boutique éphémère, du bail au démontage", description: "Pop-up stores, corners en grand magasin ou en hôtel, boutiques temporaires : recherche du lieu, design, mobilier, équipe de vente et soirée d’ouverture." },

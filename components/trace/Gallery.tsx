@@ -843,14 +843,14 @@ export default function Gallery() {
   const eId = "etude-" + ENTRACTE.slug;
   const mId = "etude-" + EMPREINTE.slug;
   return <section ref={root} id="etudes" className="etudes sheet-rise" data-section="etudes" data-hour="nuit"
-    data-chrome-ground="" data-ground="nuit" data-nuit="auto" data-nuit-phase="avant" aria-label="Trois études">
+    data-chrome-ground="" data-ground="nuit" data-nuit="auto" data-nuit-phase="avant" aria-label="Trois études de création">
     {/* The room’s lamp: one warm wall-washer, clipped to the sheet, held in screen space (≤ 6 % lift). */}
     <div className="etudes-light" aria-hidden="true"><span className="etudes-light__lamp" /></div>
 
     {/* The opening: in flow on phones (the one h2), in the stage on larger screens (one of the two is display:
         none, so readers meet one heading at every width). */}
     <header className="etudes-open">
-      <h2 className="t-statement etudes-open__title">Trois études.</h2>
+      <h2 className="t-statement etudes-open__title">Études de création.</h2>
       <p className="t-lead etudes-open__lead">{CHAPEAU}</p>
     </header>
 
@@ -859,7 +859,7 @@ export default function Gallery() {
         {/* « L'horizon »: the three wall-washers that switch on as the night is revealed (decorative) */}
         <div className="etudes-pools" aria-hidden="true"><span/><span/><span/></div>
         <header className="etudes-head">
-          <p className="t-statement etudes-head__title" role="heading" aria-level={2}>Trois études.</p>
+          <p className="t-statement etudes-head__title" role="heading" aria-level={2}>Études de création.</p>
           <p className="t-lead etudes-head__lead">{CHAPEAU}</p>
         </header>
         <div className="etudes-slot">

@@ -77,15 +77,12 @@
   .numerique-scene { height: auto; }
   .numerique-copy-wrap { position: relative; height: auto; display: block; padding-top: var(--section); }
   .numerique-copy { padding-top: 0; }
-  .numerique-seg--desk { display: none; }
+  .numerique-seg--desk { display: inline-flex; }
   .numerique-copy .link-go { margin-top: var(--s-5); }
   .numerique-track { height: 200svh; margin-top: var(--gap-media); }
   .numerique-stage-grid { display: grid; grid-template-columns: 1fr; place-items: center; padding-top: var(--head); padding-bottom: 88px; }
   .numerique-devices { grid-column: 1; width: min(100%, 720px); padding-top: 0; }
-  .numerique-seg-bar {
-    position: absolute; left: 0; right: 0; bottom: calc(20px + var(--safe-b));
-    display: flex; justify-content: center; padding-inline: var(--margin); pointer-events: auto;
-  }
+  .numerique-seg-bar { display: none; }
 }
 @media (max-width: 767px) {
   .numerique-devices { width: min(64vw, calc((100svh - var(--head) - 132px) * .4615)); }

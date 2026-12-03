@@ -265,7 +265,8 @@ export function scrollToTarget(to: Element | string | number, options: ScrollToO
   // A home section root (a full-bleed sheet: « Trois études », the red room) lands on its own top edge, never
   // with a sliver of the section it covered left under the header; other targets leave the header room.
   const offset = options.offset ?? (el ? (el.matches("[data-section]") ? 0 : headerOffset()) : 0);
-  const destination = clamp((el ? flowTop(el) : (to as number)) + offset);
+  const overlap = el?.matches("#etudes[data-nuit=pilote]") ? Math.max(0, -parseFloat(getComputedStyle(el).marginTop) || 0) : 0;
+  const destination = clamp((el ? flowTop(el) : (to as number)) + offset + overlap);
   const shouldFocus = options.focus ?? Boolean(el);
   tween?.kill();
   tween = null;

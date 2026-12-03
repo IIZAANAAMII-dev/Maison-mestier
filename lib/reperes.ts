@@ -1,0 +1,18 @@
+export const reperes = [
+  { slug: "marque", label: "Dans chaque projet : votre marque", title: "Votre marque, du stand au site.",
+    intro: "On part de ce que vous vendez et de la façon dont vos clients vous reconnaissent.",
+    body: "On dessine l’identité, puis on la décline là où elle sera vue et touchée : enseigne, packaging, invitation ou écran. On coordonne l’impression, les photos et les films avec les partenaires du projet.",
+    next: "Voir le travail d’identité", href: "/ateliers/identite/" },
+  { slug: "industrie-sante-hardware-software", label: "Industrie et santé", title: "Industrie, santé, hardware et software.",
+    intro: "Qu’est-ce qu’un visiteur doit comprendre de votre produit après une démonstration ?",
+    body: "On prépare avec vos équipes la démonstration sur le stand et sa suite en ligne. En santé, on fait valider les formulations. En défense, on définit ensemble ce qui peut être montré.",
+    next: "Préparer un salon", href: "/ateliers/stands-salons/" },
+  { slug: "luxe-mode-art-de-vivre", label: "Luxe et art de vivre", title: "Luxe, mode et art de vivre.",
+    intro: "Comment présente-t-on une collection, en boutique et à l’écran ?",
+    body: "On travaille le parcours du showroom ou du pop-up, la lumière sur les matières et les images qui prolongent la visite. On prépare l’accueil et l’ouverture avec votre équipe.",
+    next: "Préparer un lieu", href: "/ateliers/ephemere/" },
+  { slug: "comment-nous-travaillons", label: "Notre méthode", title: "Une extension de vos équipes.",
+    intro: "Au premier appel, on prend vingt minutes pour comprendre votre métier, votre public et vos échéances.",
+    body: "On vous propose trois options de budget et un calendrier. Une interlocutrice suit les décisions, les partenaires et les livraisons, pour un atelier, un parcours qui en réunit plusieurs ou une résidence à l’année.",
+    next: "Découvrir la coordination", href: "/ateliers/intendance/" },
+] as const;

@@ -195,6 +195,8 @@ html[data-intro-reveal] .seuil-in {
 .seuil-in--0 { --d: .29s; }
 .seuil-lead { margin: 0 0 var(--s-6); color: var(--on-red); text-wrap: balance; }
 .seuil-actions { display: flex; align-items: center; gap: 28px; }
+.seuil-offres { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1em; }
+@media (max-width: 767px) { .seuil-offres { justify-content: center; } }
 .seuil-link { color: var(--on-red); }
 .seuil-cue {
   position: absolute; right: var(--margin); bottom: 48px; height: 48px; margin: 0;
@@ -305,7 +307,7 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
     left: var(--margin); right: var(--margin); width: auto; min-width: 0;
     bottom: max(40px, calc(env(safe-area-inset-bottom) + 16px)); text-align: center;
   }
-  .seuil-hero .seuil-acte { display: none; }
+  .seuil-hero .seuil-acte { margin-bottom: 8px; }
   .seuil[data-film] .seuil-acte--m {
     display: block; position: absolute; left: var(--margin); right: var(--margin); bottom: max(15svh, 96px); margin: 0;
     text-align: center; font-size: 16px; opacity: 0; visibility: hidden;

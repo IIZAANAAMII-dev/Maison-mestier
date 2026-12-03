@@ -5,9 +5,9 @@ import { preload } from "react-dom";
 import { Annotation, Icon } from "../graphics";
 import { Pill, TextLink } from "../global/ui";
 import { atelierPath, path } from "../../lib/maison";
+import { offres } from "../../lib/offres";
 import BootScript from "../global/BootScript";
 import SequenceMotion, { PlanDuStand } from "./SequenceMotion";
-import { ACTES } from "./passages/actes";
 import { ANCHORS_RELEVE, sv } from "./monde/score";
 import "./sequence.css";
 
@@ -136,11 +136,11 @@ export default function Sequence() {
   // the film's first intertitle (§9.16), small, with the hero's copy: « Acte I · Le seuil » (the acts that follow are
   // named on the letterbox's credit line, components/trace/passages)
   const hero = <>
-    <p className="seuil-acte" aria-hidden="true"><span className="seuil-in seuil-in--0"><i>Acte {ACTES.seuil.n}</i> · {ACTES.seuil.title}</span></p>
-    <p className="seuil-lead t-lead"><span className="seuil-in">Stands de salon, événements, <span className="nh">identités visuelles</span>, sites web et applications.</span></p>
+    <p className="seuil-acte"><span className="seuil-in seuil-in--0">Maison de marketing &amp; événementiel 360</span></p>
+    <p className="seuil-lead t-lead"><span className="seuil-in">On part de votre métier pour concevoir votre présence sur le terrain et vos parcours numériques.</span></p>
     <div className="seuil-actions">
       <span className="seuil-in seuil-in--1"><Pill variant="on-dark" href="#projet" magnetic className="seuil-cta">Parlons projet</Pill></span>
-      <span className="seuil-in seuil-in--2"><TextLink href="#ateliers" className="seuil-link">Voir les ateliers</TextLink></span>
+      <nav className="seuil-offres" aria-label="Nos quatre ateliers">{offres.map(({ slug, label }) => <TextLink key={slug} href={atelierPath(slug)} className="seuil-link">{label}</TextLink>)}</nav>
     </div>
   </>;
   // « Un projet, trois gestes. » (§9.8): each gesture opens with a line of the thread (§9.9).
@@ -193,7 +193,7 @@ export default function Sequence() {
             </div></div></div>
             {/* P−2 · the masthead, behind the stand: the portique crown covers 12–20 % of its letters */}
             <div className="seuil-plane seuil-plane--mast" suppressHydrationWarning><div className="seuil-drift" suppressHydrationWarning><div className="seuil-frame">
-              <h1 className="seuil-h1 t-hero" id="seuil-titre"><span className="ln"><span>Faire</span></span> <span className="ln"><span>impression.</span></span></h1>
+              <h1 className="seuil-h1 t-hero" id="seuil-titre"><span className="ln"><span>L’art du</span></span> <span className="ln"><span>bien fait.</span></span></h1>
             </div></div></div>
             {/* P−1 · the stand: photographed, scanned (the world draws its points over this plane), drawn, built, turning */}
             <div className="seuil-plane seuil-plane--sujet" suppressHydrationWarning><div className="seuil-drift" suppressHydrationWarning><div className="seuil-frame seuil-frame--sujet">
@@ -248,7 +248,7 @@ export default function Sequence() {
           <div className="seuil-floor" aria-hidden="true"/>
           <div className="seuil-hero">{hero}</div>
           {/* phones: the first intertitle takes the hero copy's place as it leaves (the film writes its moment) */}
-          <p className="seuil-acte seuil-acte--m" aria-hidden="true"><i>Acte {ACTES.seuil.n}</i> · {ACTES.seuil.title}</p>
+          <p className="seuil-acte seuil-acte--m" aria-hidden="true">Maison de marketing &amp; événementiel 360</p>
           <p className="seuil-cue t-caption" aria-hidden="true"><span className="seuil-in seuil-in--3">Défiler pour entrer<Icon name="defiler" size={16}/></span></p>
           <div className="seuil-title">
             <h2 className="seuil-lit t-statement">{titleText}</h2>

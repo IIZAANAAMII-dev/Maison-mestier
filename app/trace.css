@@ -4,12 +4,5 @@
 main#contenu { position: relative; z-index: var(--z-section); }
 main#contenu:focus { outline: none; }
 
-/* « Replier » (§4.2.6, §6.2): the ateliers start under the last screen of the stand film, so the stage folds
-   into their window while their porcelain ground and title are already there around it. The stage sits above
-   them (seuil z 2, ateliers z 1) until it lands. Only while the film runs: in the static mode (reduced motion,
-   no script) the sections simply follow each other. */
-.seuil[data-film] + [data-section="ateliers"] { margin-top: -100svh; position: relative; z-index: 1; }
-/* …and releases them on the landing frame (§6.2): the ateliers then lie above the stand film, for the eye, the
-   pointer (their rows and window take hover and clicks at once) and the header's ground test alike. */
-.seuil[data-film]:has(.seuil-stage[data-landed]) { z-index: 0; }
-
+/* The four offer links open the gallery in normal flow, clear of the stand’s final pinned screen. */
+.seuil[data-film] + [data-section="ateliers"] { position: relative; z-index: 1; }

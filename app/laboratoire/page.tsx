@@ -27,6 +27,7 @@ export default function Laboratoire() {
             Parler d’un stand
           </Pill>
           <TextLink kind="go" href={atelierPath("stands-salons")} className="lab-next__go">Découvrir l’atelier</TextLink>
+          <TextLink kind="go" href={path("/recherches/")}>Explorer les études de création</TextLink>
         </div>
       </div>
       <div className="lab-next__plan">

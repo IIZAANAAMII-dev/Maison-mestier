@@ -84,7 +84,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     : here.startsWith("/recherches") ? "etudes"
     : here.startsWith("/laboratoire") ? "laboratoire"
     : here.startsWith("/la-maison") ? "maison"
-    : here.startsWith("/projet") ? "contact" : null;
+    : here.startsWith("/projet") ? "contact" : rooms.find(r => r.href === here + "/")?.key ?? null;
   const current = currentKey ? roomIndex(currentKey) : -1;
   const currentAtelier = here.startsWith("/ateliers/") ? here.split("/")[2] : null;
   const currentStudy = here.startsWith("/recherches/") ? here.split("/")[2] : null;

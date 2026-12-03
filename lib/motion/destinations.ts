@@ -4,6 +4,8 @@
 //  - The menu « La fenêtre » (§9.1): the rooms, their sub-index (chapters, the eight ateliers by family with their
 //    delivery lines, the studies, the laboratoire views), the window compositions built from the home’s own
 //    planes, and the search vocabulary (the words of ateliers.json; nothing invented).
+import { reperes } from "../reperes";
+import { offres } from "../offres";
 import { basePath, carnetAteliers, studies } from "../maison";
 import { atelierFamilies, atelierPlate, studioEmail } from "../pavillon";
 import type { Ground } from "./light";
@@ -157,7 +159,7 @@ export const MENU_COMPS = {
     .map(a => ["atelier-" + a.slug, photo(a.art, a.art.includes("intendance") || a.art.includes("visibilite") ? [1080, 720] : [1280, 853])])),
 } as Record<string, Comp>;
 
-export type MenuRoomKey = "accueil" | "ateliers" | "etudes" | "laboratoire" | "maison" | "contact";
+export type MenuRoomKey = "accueil" | "ateliers" | "etudes" | "laboratoire" | "maison" | "contact" | (typeof reperes)[number]["slug"];
 export type MenuEntry = {
   label: string;
   href: string;
@@ -191,39 +193,29 @@ export type BuiltPages = { ateliers: boolean; recherches?: boolean; maison: bool
 
 /** The home’s chapters, each a deep link to an anchor that exists (« Le chapitrage », menu §3.3). */
 export const HOME_CHAPTERS: MenuEntry[] = [
-  { label: "Le seuil", chapter: "seuil", href: "/#seuil", comp: "rouge", caption: "Faire impression.", kind: "Chapitre de l’accueil" },
+  { label: "Le seuil", chapter: "seuil", href: "/#seuil", comp: "rouge", caption: "L’art du bien fait.", kind: "Chapitre de l’accueil" },
   // « Un projet, trois gestes. » (§9.8): the three gestures of the film, named as the visitor reads them (no numerals
   // in the chapter index, §9.10 rulings); their thread lines as captions.
   { label: "Écouter", chapter: "ecouter", href: "/#ecouter", comp: "matin", caption: "Tout commence par une conversation.", kind: "Chapitre de l’accueil" },
   { label: "Donner forme", chapter: "maison", href: "/#maison", comp: "trait", caption: "Puis vient le premier trait.", kind: "Chapitre de l’accueil" },
   { label: "Faire vivre", chapter: "montage", href: "/#montage", comp: "bati", caption: "Le jour\u00a0J, tout est en place.", kind: "Chapitre de l’accueil" },
-  { label: "Huit ateliers", chapter: "ateliers", href: "/#ateliers", comp: "jour", caption: "Un métier pour un besoin précis.", kind: "Chapitre de l’accueil" },
-  { label: "Trois études", chapter: "etudes", href: "/#etudes", comp: "portique", caption: "Une empreinte, une architecture, une mise en scène.", kind: "Chapitre de l’accueil" },
+  { label: "Nos ateliers", chapter: "ateliers", href: "/#ateliers", comp: "jour", caption: "Un métier pour un besoin précis.", kind: "Chapitre de l’accueil" },
   { label: "Du papier à l’écran", chapter: "offre-web", href: "/#offre-web", comp: "empreinte", caption: "Le carton gaufré devient une fiche produit.", kind: "Chapitre de l’accueil" },
   { label: "Votre projet", chapter: "projet", href: "/#projet", comp: "laque", caption: "Quel est votre projet\u202f?", kind: "Chapitre de l’accueil" },
 ];
 
-const STUDY_LINE: Record<string, string> = {
-  "le-portique": "Architecture de stand",
-  lentracte: "Scénographie",
-  lempreinte: "Identité imprimée",
-};
-
 export function menuRooms(built: BuiltPages, onHome: boolean): MenuRoom[] {
-  const ateliers: MenuEntry[] = ATELIER_FAMILIES.flatMap(f => f.ateliers.map(a => ({
-    label: a.name, href: `/ateliers/${a.slug}/`, comp: a.slug === "stands-salons" ? "jour" : "atelier-" + a.slug,
-    caption: a.delivery + ".", line: a.delivery, family: f.name, kind: "Atelier", slug: a.slug,
-  })));
-  const order = ["le-portique", "lentracte", "lempreinte"];
-  const etudes: MenuEntry[] = order.map(slug => studies.find(s => s.slug === slug)).filter(Boolean).map(s => ({
-    label: s!.name, href: `/recherches/${s!.slug}/`, comp: s!.slug === "le-portique" ? "portique" : s!.slug === "lentracte" ? "entracte" : "empreinte",
-    caption: s!.material + ".", line: STUDY_LINE[s!.slug] ?? "", kind: "Étude", slug: s!.slug,
-  }));
+  const ateliers: MenuEntry[] = offres.map(({ slug, label }) => {
+    const atelier = ATELIER_FAMILIES.flatMap(f => f.ateliers).find(a => a.slug === slug)!;
+    return { slug, label, href: `/ateliers/${slug}/`, comp: slug === "stands-salons" ? "jour" : "atelier-" + slug,
+      caption: atelier.delivery, line: atelier.delivery, family: "Nos quatre offres", kind: "Atelier" };
+  });
   const rooms: MenuRoom[] = [
     { key: "accueil", label: "Accueil", href: "/", comp: "rouge", caption: "Le stand de la Maison.", subsTitle: "Chapitres", subs: HOME_CHAPTERS },
-    { key: "ateliers", label: "Les ateliers", href: built.ateliers ? "/ateliers/" : "/#ateliers", comp: "jour", caption: "Huit ateliers, un interlocuteur.", subs: ateliers, families: true },
-    { key: "etudes", label: "Les études", href: built.recherches ? "/recherches/" : "/#etudes", comp: "portique", caption: "Trois études de création.", subsTitle: "Trois études", subs: etudes },
-    { key: "laboratoire", label: "Le laboratoire", href: "/laboratoire/", comp: "ensemble", caption: "La maquette à manipuler.", subsTitle: "Trois vues", subs: [
+    { key: "ateliers", label: "Les ateliers", href: built.ateliers ? "/ateliers/" : "/#ateliers", comp: "jour", caption: "Quatre ateliers, un interlocuteur.", subs: [...ateliers, { label: reperes[0].label, href: "/marque/", comp: "empreinte", caption: reperes[0].intro, kind: "Socle commun", family: "Socle commun" }], families: true },
+    ...reperes.slice(1).map(r => ({ key: r.slug, label: r.label, href: "/" + r.slug + "/", comp: "jour", caption: r.intro, subs: [] })),
+    { key: "laboratoire", label: "Le laboratoire", href: "/laboratoire/", comp: "ensemble", caption: "La maquette à manipuler.", subsTitle: "Au laboratoire", subs: [
+      { label: "Études de création", href: "/#etudes", comp: "portique", caption: "Les recherches de la Maison.", kind: "Laboratoire" },
       { label: "Ensemble", href: "/laboratoire/#ensemble", comp: "ensemble", caption: "Le stand entier, à tourner du bout des doigts.", kind: "Laboratoire" },
       { label: "Matières", href: "/laboratoire/#matieres", comp: "matieres", caption: "Laque rouge, porcelaine ivoire et laiton.", kind: "Laboratoire" },
       { label: "Accueil", href: "/laboratoire/#accueil", comp: "accueil", caption: "Le comptoir d’accueil.", kind: "Laboratoire" },
@@ -231,7 +223,7 @@ export function menuRooms(built: BuiltPages, onHome: boolean): MenuRoom[] {
   ];
   if (built.maison) rooms.push({ key: "maison", label: "La Maison", href: "/la-maison/", comp: "jour", caption: "Du premier croquis au jour J.", subs: [],
     note: "Du premier croquis au jour J, une seule maison dessine, fabrique et suit votre projet." });
-  rooms.push({ key: "contact", label: "Contact", href: !onHome && built.projet ? "/projet/" : "/#projet", comp: "laque", caption: "Quel est votre projet\u202f?", subs: [],
+  rooms.push({ key: "contact", label: "Votre projet", href: !onHome && built.projet ? "/projet/" : "/#projet", comp: "laque", caption: "Quel est votre projet\u202f?", subs: [],
     note: "Votre messagerie s’ouvre avec le message prêt. Rien n’est envoyé avant votre relecture." });
   return rooms;
 }

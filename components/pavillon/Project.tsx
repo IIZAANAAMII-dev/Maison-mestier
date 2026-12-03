@@ -349,7 +349,7 @@ function Summary({ brief, prepared, message }: { brief: Brief; prepared: boolean
       {/* « Faire vivre : envoyer »: the stand lights up once the message is prepared (C2, the room’s one drawing) */}
       <GesteFaireVivre size={96} tone="ink" decorative animate="toujours" className="projet-card__geste"/>
       <p className="projet-card__title">Message préparé.</p>
-      <p className="projet-card__text">Votre messagerie s’est ouverte. Si rien ne s’affiche, copiez le message et l’adresse.</p>
+      <p className="projet-card__text">Pour envoyer votre e-mail, validez-le dans votre messagerie. Si elle ne s’ouvre pas, copiez le message et l’adresse.</p>
       <div className="projet-card__actions">
         <CopyButton text={message} toast="Message copié." size="sm">Copier le message</CopyButton>
         <CopyButton text={studioEmail} toast="Adresse copiée." size="sm">Copier l’adresse</CopyButton>
@@ -847,7 +847,7 @@ export default function Project() {
         {steps}
         <div className="projet-send" data-reveal="rise">
           <button type="submit" className={pillClass("on-red", "md", "projet-send__pill")}>
-            <span className="pill__label">Préparer le message</span>
+            <span className="pill__label">{CONTACT_ENDPOINT ? "Envoyer à la Maison" : "Préparer mon e-mail"}</span>
             <span className="pill__icon pill__icon--go" aria-hidden="true"><UiIcon name="fleche"/></span>
           </button>
           <p className="t-caption projet-send__note">Votre messagerie s’ouvre avec le message prêt. Rien n’est envoyé avant votre relecture.</p>
@@ -903,7 +903,7 @@ export default function Project() {
         </div>
         <div className="brief-bar">
           <button type="button" className={pillClass("red", "block")} onClick={() => prepare()}>
-            <span className="pill__label">Préparer le message</span>
+            <span className="pill__label">{CONTACT_ENDPOINT ? "Envoyer à la Maison" : "Préparer mon e-mail"}</span>
           </button>
         </div>
       </div>
@@ -1100,7 +1100,7 @@ export function ProjectDesk({ entries }: { entries: Entry[] }) {
                   <CopyButton text={studioEmail} toast="Adresse copiée." size="sm">Copier l’adresse</CopyButton>
                 </div>
                 <p className="brief-review__status t-caption t-2" role="status">
-                  {sent ? "Message préparé. Votre messagerie s’est ouverte. Si rien ne s’affiche, copiez le message et l’adresse." : ""}
+                  {sent ? "Message préparé. Pour envoyer votre e-mail, validez-le dans votre messagerie. Si elle ne s’ouvre pas, copiez le message et l’adresse." : ""}
                 </p>
               </div>
             </div>

@@ -124,15 +124,8 @@ export function OffreDigitale() {
         onEnter: () => { tl.timeScale(1).play(); if (!tablet()) restTl.timeScale(1).play(); },
         onLeaveBack: () => { tl.timeScale(1.6).reverse(); if (!tablet()) restTl.timeScale(1.6).reverse(); },
       });
-      // phones and tablets: the copy is in flow above the pin and L’empreinte flies down through it, so the
-      // chapeau and the link wait until the card has landed below them (the title alone shows the light turn)
-      const stRest = ScrollTrigger.create({
-        trigger: scope, start: () => (tablet() ? "top 22%" : "top 56%"), end: "max",
-        onEnter: () => { if (tablet()) restTl.timeScale(1).play(); },
-        onLeaveBack: () => { if (tablet()) restTl.timeScale(1.6).reverse(); },
-      });
-      if (st.isActive) { tl.progress(1); if (!tablet()) restTl.progress(1); }
-      if (stRest.isActive && tablet()) restTl.progress(1);
+      if (tablet()) restTl.progress(1);
+      if (st.isActive) { tl.progress(1); restTl.progress(1); }
 
       /* ── The pin: three thirds; the screens scroll; the segmented control follows ── */
       mm.add("(min-width: 0px)", () => {
