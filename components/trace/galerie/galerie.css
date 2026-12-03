@@ -31,7 +31,6 @@
 .gx-dock { visibility: hidden; pointer-events: none; }
 .gx-holdp { position: absolute; left: 0; top: 0; width: 1px; height: var(--gx-hold); visibility: hidden; pointer-events: none; }
 .gx-gapp { position: absolute; left: 0; top: 0; width: 1px; height: var(--gx-ring-gap); visibility: hidden; pointer-events: none; }
-.gx-dock--m { display: none; }
 .gx-door {
   z-index: 3; display: block; overflow: hidden; isolation: isolate; border-radius: var(--r-l);
   background: var(--ivory); -webkit-tap-highlight-color: transparent;
@@ -239,47 +238,92 @@
   .gx:not([data-gx="monde"]) .gx-lead { margin-top: var(--s-4); }
 }
 
-/* ═════════════════════ Phones: the name on two lines, the ring, the copy centred on the lacquer, the chips ═════════════════════ */
+/* The desktop door keeps its original positioning context. On phones it is
+   the first photograph of the folio, with its own caption directly below. */
+.gx-folio, .gx-folio-list, .gx-folio-slide:first-child { display: contents; }
+.gx-folio-frame, .gx-folio-slide:not(:first-child), .gx-folio-copy, .gx-folio-controls, .gx-folio-seam { display: none; }
+
 @media (max-width: 767px) {
-  .gx {
-    --gx-door-w: calc(100cqw - 2 * var(--margin));
-    --gx-door-top: calc(var(--head) + 236px);
-    /* caption 18 · 12 · line 2 × 24 · 24 · pill 48 · 24 · chips 48 */
-    --gx-band-h: 224px;
-    /* the chips sit just above the place of the thin bars (5 %), in thumb reach */
-    --gx-foot: max(calc(5svh + 12px), calc(var(--safe-b) + 12px));
-    --gx-ring-gap: 32px;
-    --gx-gorge: 18px;
+  .gx { --gx-folio-ground: #161618; background: var(--paper); }
+  .gx-dock--l, .gx-strip { display: none; }
+  .gx-offres { justify-content: space-between; gap: 0 8px; padding-block: max(var(--head), env(safe-area-inset-top)) .6rem; }
+  .gx-stage { height: auto; min-height: 0; overflow: visible; }
+  .gx-head { position: static; width: auto; margin: 0 var(--margin); padding: 14px 0 20px; }
+  .gx-thread { margin: 0 0 6px; }
+  .gx-lead { margin: 8px 0 0; max-width: 34em; font-size: 1rem; line-height: 1.45; }
+
+  /* The measuring span and the untransformed photo share a grid cell, a
+     content width and a ratio. The span stays put when its neighbour scrolls. */
+  .gx-folio { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .gx-folio-frame, .gx-folio-list { grid-area: 1 / 1; }
+  .gx-folio-frame {
+    display: block; position: static; align-self: start; width: calc(100% - 2 * var(--margin));
+    margin-inline: var(--margin); aspect-ratio: 3 / 2; visibility: hidden; pointer-events: none;
   }
-  .gx-dock--l { display: none; }
-  .gx-dock--m { display: block; }
-  .gx-head { right: var(--margin); width: auto; top: calc(var(--head) + 28px); }
-  .gx-lead { margin-top: 14px; }
-  .gx[data-gx="monde"] .gx-track { height: calc(100svh + var(--gx-travel-m) + var(--gx-hold)); }
-  .gx[data-gx="monde"] .gx-noms { top: calc(var(--head) + 24px); height: 92px; }
-  .gx[data-gx="monde"] .gx-nom { font-size: 44px; line-height: 1.02; }
-  .gx[data-gx="monde"] .gx-band { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; row-gap: 24px; align-items: stretch; }
-  .gx[data-gx="monde"] .gx-side { display: none; }
-  .gx[data-gx="monde"] .gx-room { justify-items: center; text-align: center; }
-  .gx[data-gx="monde"] .gx-room-n { display: inline; }
-  .gx[data-gx="monde"] .gx-room-line { margin-top: 12px; max-width: none; font-size: 17px; line-height: 1.4; text-wrap: balance; }
-  .gx[data-gx="monde"] .gx-room-go { margin-top: 24px; }
-  .gx[data-gx="monde"] .gx-chips {
-    display: flex; gap: 8px; margin: 0; padding: 2px 0 4px;
-    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  .gx-folio-list {
+    display: flex; align-items: stretch; gap: 12px; margin: 0; padding: 0 var(--margin); list-style: none;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--margin); scroll-snap-type: x proximity; scrollbar-width: none;
+    /* The graphite surface meets the lower edge of the photographs; captions
+       and navigation carry on across it into the following drawing. */
+    background: linear-gradient(to bottom, var(--paper) calc((100cqw - 2 * var(--margin)) / 1.5 - 28px),
+      var(--gx-folio-ground) calc((100cqw - 2 * var(--margin)) / 1.5 - 28px));
   }
-  .gx-chips::-webkit-scrollbar { display: none; }
-  .gx-chip { flex: none; height: 44px; border: 0; background: transparent; color: var(--on-red); box-shadow: inset 0 0 0 1px var(--line-red-strong); font: inherit; font-size: 15px; font-weight: 500; }
-  .gx-chip::before { inset: 0; }
-  .gx-chip[aria-current="true"] { background: var(--on-red); color: var(--ink); box-shadow: none; }
-  .gx-chip:focus-visible { outline: 2px solid var(--on-red); outline-offset: 2px; }
-  @media (max-width: 379px) { .gx { --gx-band-h: 248px; } }
-  .gx-strip-list { gap: var(--s-5); }
-  .gx-pair { flex-direction: column; gap: var(--s-5); }
-  .gx-card { width: min(80vw, 340px); }
-  .gx-sheet { width: min(80vw, 340px); }
-  .gx-strip-foot { min-height: 220px; }
-  .gx-strip-foot .gx-index { flex-direction: column; gap: var(--s-5); }
+  /* Let the next photograph peek into view. The caption and its link have a
+     clean reading edge while every leaf stays on the same physical rail. */
+  .gx-folio::after {
+    content: ""; grid-area: 1 / 1; z-index: 1; pointer-events: none;
+    margin-top: calc((100cqw - 2 * var(--margin)) / 1.5);
+    background: linear-gradient(90deg, var(--gx-folio-ground) calc(var(--margin) - 1px),
+      transparent calc(var(--margin) - 1px) calc(100% - var(--margin) + 1px),
+      var(--gx-folio-ground) calc(100% - var(--margin) + 1px));
+  }
+  .gx-folio-list::-webkit-scrollbar { display: none; }
+  .gx-folio-slide, .gx-folio-slide:first-child, .gx-folio-slide:not(:first-child) {
+    display: flex; flex: 0 0 100%; min-width: 0; flex-direction: column; scroll-snap-align: start;
+  }
+  .gx-folio-media, .gx-folio-media.gx-door {
+    display: block; position: static; width: 100%; aspect-ratio: 3 / 2;
+    overflow: hidden; border-radius: var(--r-l); background: var(--ivory);
+  }
+  .gx-folio-media picture, .gx-folio-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .seuil[data-film]:has(.seuil-stage:not([data-landed])) + .gx[data-folding] .gx-folio-media { visibility: hidden; }
+  .gx-folio-copy { display: flex; flex: 1; flex-direction: column; align-items: start; color: var(--on-red); padding: 18px 0 6px; }
+  .gx-folio-copy h3, .gx-folio-copy p { margin: 0; }
+  .gx-folio-copy h3 { font-size: clamp(26px, 7.5vw, 36px); }
+  .gx-folio-copy p { margin: 5px 0 6px; color: var(--on-red-2); }
+  .gx-folio-go {
+    display: inline-flex; align-items: center; gap: .6em; min-height: 44px; margin-top: auto;
+    color: var(--on-red); text-decoration: underline; text-underline-offset: 5px;
+  }
+  .gx-folio-go span { color: var(--maison-signal); }
+  .gx-folio-go:focus-visible, .gx-folio-controls button:focus-visible { outline: 2px solid var(--on-red); outline-offset: -2px; }
+  .gx-folio-controls { background: var(--gx-folio-ground); color: var(--on-red); }
+  .gx[data-gx="folio"] .gx-folio-controls {
+    display: flex; justify-content: space-between; align-items: center; padding: 4px var(--margin) 0;
+  }
+  .gx-folio-controls button {
+    display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%;
+    border: 1px solid var(--line-red-strong); background: transparent; color: inherit;
+    -webkit-tap-highlight-color: transparent; cursor: pointer;
+  }
+  .gx-folio-controls button[aria-disabled="true"] { opacity: .45; }
+  .gx-folio-count { font-variant-numeric: tabular-nums; color: var(--on-red-2); }
+  .gx-folio-count b { color: var(--on-red); font-weight: 600; }
+  .gx-folio-seam {
+    display: block; width: 100%; height: 54px; box-sizing: border-box; padding-inline: var(--margin);
+    background: var(--gx-folio-ground); color: var(--maison-signal); pointer-events: none;
+  }
+  .gx-folio-mesh { opacity: calc(.29 + .41 * var(--gx-etch, 0)); }
+  @media (prefers-reduced-motion: no-preference) {
+    /* One source of pixels: the leaving photograph itself thins into a
+       field of light, retaining its lens, crop and colour at every point. */
+    .gx[data-etching] .gx-folio-slide[data-subject] .gx-folio-media { background: var(--gx-folio-ground); }
+    .gx[data-etching] .gx-folio-slide[data-subject] .gx-folio-media picture {
+      --dot-radius: calc(3.8px - 2.55px * var(--gx-etch));
+      mask-image: radial-gradient(circle, black var(--dot-radius), transparent calc(var(--dot-radius) + .5px));
+      mask-size: 5px 5px;
+      filter: brightness(calc(1 + .44 * var(--gx-etch)));
+    }
+  }
 }

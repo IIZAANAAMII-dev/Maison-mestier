@@ -20,7 +20,7 @@
  *   Exit      the copy, the index and the name leave (x .04); the eye rises; the points fall as drops into the
  *             lacquer, which floods the floor; the half bars bring « IV · Ce que nous promettons »; the last frame is
  *             the ground of « Nos essentiels » rising over it (the hold, --gx-hold).
- * Phones: the same world (the name on two lines, the ring, the copy centred on the lacquer, the chips in thumb reach).
+ * Phones: the receiving picture is the first leaf of a native horizontal folio; vertical travel never selects a métier.
  * Reduced motion, no WebGL world (gates, fallback), a phone on its side, no script: the flat strip of the sixteen cards
  * in the rotonde's colours (white to porcelain, a lacquer band carrying the index); the landing composition is kept.
  *
@@ -34,12 +34,13 @@ import { offres } from "../../../lib/offres";
 import { useRef, type CSSProperties } from "react";
 import { atelierPath, path } from "../../../lib/maison";
 import { atelierFamilies, atelierPlate } from "../../../lib/pavillon";
-import { MQ, lineDelays, scrollToTarget, splitText, useMotion } from "../../../lib/motion";
+import { MQ, lineDelays, scrollToTarget, splitText, useMotion, type MotionTools } from "../../../lib/motion";
 import { mondeCapable, onMondeState } from "../monde/gate";
 import { headerGround } from "../passages/cinema";
 import { Pill } from "../../global/ui";
 import type { Monde, StageHandle } from "../monde/monde";
 import type { Galerie as GL, GRect } from "../monde/galerie";
+import { Folio, mountFolio } from "./Folio";
 import "./galerie.css";
 
 const N = 8;
@@ -51,8 +52,8 @@ const DESSIN: Record<string, string> = {
   digital: "/dessins/atelier-digital.svg", visibilite: "/dessins/atelier-visibilite.svg",
 };
 /** The score, in svh of scroll (spec §3): the entry (the door becomes the ring), one step per atelier, the exit. */
-const SCORE = { desk: { entry: 90, step: 28, exit: 60 }, phone: { entry: 48, step: 21, exit: 48 } } as const;
-type Score = (typeof SCORE)["desk"] | (typeof SCORE)["phone"];
+const SCORE = { entry: 90, step: 28, exit: 60 } as const;
+type Score = typeof SCORE;
 const travelOf = (s: Score) => s.entry + (N - 1) * s.step + s.exit;
 
 const photoOf = (slug: string, phone: boolean) => path(phone ? atelierPlate[slug].windowMobile.webp : atelierPlate[slug].window.webp);
@@ -84,10 +85,7 @@ function dockClip(): Box | null {
   return { left: b.left + l, top: b.top + t, right: b.right - r, bottom: b.bottom - bo };
 }
 
-export default function Galerie() {
-  const root = useRef<HTMLElement>(null);
-
-  useMotion(root, ({ gsap, ScrollTrigger, reduce, scope }) => {
+function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     const $ = <T extends Element = HTMLElement>(s: string) => scope.querySelector(s) as T | null;
     const $$ = <T extends Element = HTMLElement>(s: string) => Array.from(scope.querySelectorAll<T>(s) as NodeListOf<T>);
     const track = $(".gx-track")!, stage = $(".gx-stage")!, canvasBox = $(".gx-canvas")!;
@@ -121,8 +119,7 @@ export default function Galerie() {
     let door: GRect | null = null;
     let box: GRect = { x: 0, y: 0, w: 1, h: 1 };
     let copyBox: GRect | null = null, nameBox: GRect | null = null;
-    const S = (): Score => (phoneMQ.matches ? SCORE.phone : SCORE.desk);
-    const dockEl = () => $(phoneMQ.matches ? ".gx-dock--m" : ".gx-dock--l");
+    const dockEl = () => $(".gx-dock--l");
     const rel = (r: DOMRect, s: DOMRect): GRect => ({ x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height });
     function measure() {
       const r = track.getBoundingClientRect();
@@ -157,7 +154,7 @@ export default function Galerie() {
       barClear = Math.max(0, stageH - band.offsetTop - band.offsetHeight - (phone ? 8 : 24));
     }
     function state() {
-      const s = S(), T = travelOf(s);
+      const s = SCORE, T = travelOf(s);
       const travelPx = Math.max(1, trackH - stageH - holdPx);
       const y = clamp01((window.scrollY - trackTop) / travelPx) * T;
       const out = clamp01((window.scrollY - trackTop - travelPx) / Math.max(1, holdPx + stageH));
@@ -168,7 +165,7 @@ export default function Galerie() {
       const active = e < 1 ? 0 : x > 0 ? N - 1 : Math.round(ur);
       return { y, e, ur, x, u, active, s, T, travelPx, out };
     }
-    const yOf = (k: number) => { const s = S(), T = travelOf(s); return trackTop + ((s.entry + k * s.step) / T) * Math.max(1, trackH - stageH - holdPx); };
+    const yOf = (k: number) => { const s = SCORE, T = travelOf(s); return trackTop + ((s.entry + k * s.step) / T) * Math.max(1, trackH - stageH - holdPx); };
 
     /* ── « Replier »: the stand film folds into the door (desktop) or the first card (phones) ──────────────── */
     let folding = false, cleared = true, docking = false;
@@ -594,7 +591,7 @@ export default function Galerie() {
       const now = performance.now(), dt = Math.max(1, now - lastT);
       vx = vx * 0.6 + ((ev.clientX - lastX) / dt) * 1000 * 0.4;
       lastX = ev.clientX; lastT = now;
-      const s = S(), T = travelOf(s), per = (s.step / T) * Math.max(1, trackH - stageH - holdPx);
+      const s = SCORE, T = travelOf(s), per = (s.step / T) * Math.max(1, trackH - stageH - holdPx);
       // the over-run at the first and last atelier is viscous: x′ = x / (1 + |x| / .35)
       const raw = down.ur0 - dx / pxPerAtelier();
       const over = raw < 0 ? raw : raw > N - 1 ? raw - (N - 1) : 0;
@@ -752,10 +749,17 @@ export default function Galerie() {
       head.style.removeProperty("opacity");
       delete scope.dataset.gx; delete scope.dataset.gxPhase;
     };
+}
+
+export default function Galerie() {
+  const root = useRef<HTMLElement>(null);
+  useMotion(root, tools => {
+    tools.mm.add("(min-width: 768px)", () => mountRotonde(tools));
+    tools.mm.add(MQ.mobile, () => mountFolio(tools.scope));
   }, []);
 
-  const s0 = ORDER[0], p0 = atelierPlate[s0];
-  const vars = { "--gx-travel-d": travelOf(SCORE.desk) + "svh", "--gx-travel-m": travelOf(SCORE.phone) + "svh" } as CSSProperties;
+  const s0 = ORDER[0];
+  const vars = { "--gx-travel-d": travelOf(SCORE) + "svh" } as CSSProperties;
   const index = (strip: boolean) => <nav className="gx-index" aria-label="Les savoir-faire">
     {atelierFamilies.map(f => {
       const id = (strip ? "gx-sfam-" : "gx-fam-") + f.slugs[0];
@@ -770,12 +774,11 @@ export default function Galerie() {
     })}
     {!strip && <span className="gx-bead" aria-hidden="true"/>}
   </nav>;
-  return <section ref={root} className="gx" data-section="ateliers" data-hour="jour" aria-labelledby="gx-title" style={vars} suppressHydrationWarning>
-    <nav id="ateliers" className="gx-offres" aria-label="Choisir un atelier" tabIndex={-1}>
+  return <section ref={root} className="gx" id="ateliers" tabIndex={-1} data-section="ateliers" data-hour="jour" aria-labelledby="gx-title" style={vars} suppressHydrationWarning>
+    <nav className="gx-offres" aria-label="Choisir un atelier">
       {offres.map(({ slug, label }) => <a className="link t-ui" key={slug} href={atelierPath(slug)}>{label}</a>)}
     </nav>
     <span className="gx-dock gx-dock--l" data-dock-target="ateliers" aria-hidden="true"/>
-    <span className="gx-dock gx-dock--m" data-dock-target="ateliers-mobile" aria-hidden="true"/>
     <span className="gx-holdp" aria-hidden="true"/>
     <span className="gx-gapp" aria-hidden="true"/>
 
@@ -795,12 +798,7 @@ export default function Galerie() {
           <p className="t-lead gx-lead" data-guard="">Un métier pour un besoin précis, ou plusieurs ateliers pour porter votre projet du premier croquis au jour&nbsp;J.</p>
         </header>
 
-        <a className="gx-door" href={atelierPath(s0)} tabIndex={-1} aria-hidden="true" data-cursor-label="Ouvrir l’atelier" draggable={false}>
-          <picture>
-            <source media="(max-width: 767px)" srcSet={path(p0.windowMobile.webp)}/>
-            <img src={path(p0.window.webp)} alt="" width={p0.window.width} height={p0.window.height} decoding="async" draggable={false} data-shared={"atelier-" + s0}/>
-          </picture>
-        </a>
+        <Folio order={ORDER}/>
 
         <a className="gx-hit" href={atelierPath(s0)} tabIndex={-1} aria-hidden="true" data-route-prepare="" draggable={false}>
           <img alt="" decoding="async" draggable={false}/>

@@ -1,46 +1,14 @@
 "use client";
 
 /*
- * « Nos essentiels » v3 (owner: ateliers; the cinematographer pass for the ground and its two passages · direction
- * §9.16, §9.17, §9.18, §9.19; §9.8.2, §9.9 #6, §9.14, §9.15). What every project with the Maison includes, told as one
- * chapter of the home's film on SAUGE, the brand's sage (client review, 1 Dec; direction §9.22 G): vergé type, vergé
- * drawings, the fil in vergé.
- *
- * In (act IV)  the lacquer rises over the ring of the ateliers, which holds behind it as points (Galerie's
- *              --gx-hold, set from here): its top edge is the house fold, a pen-stroke arc whose left side leads and
- *              which flattens as it reaches the top (clip-path, scrubbed over 100 svh). The intertitle « IV · Ce que
- *              nous promettons » is written on the lacquer while it rises.
- * Desktop (≥ 900 × 600, motion allowed): a sticky stage, 400 svh of travel.
- *   Approche   the horizon (« le fil », 1 px ivory) draws across the screen and the frame settles (8 svh, mm-glide);
- *              the first drawing's centre appears alone; then the title card on its own clock.
- *   01 · 02 · 03  the light of the fil advances under three nodes (their short names: the progress you see). At each
- *              node the copy changes on its own clock (masked lines, out .34 s mm-in, then in 1.05 s mm-out), the
- *              numeral rolls like an odometer, and the drawing window trucks to the next sheet (mm-glide, scrubbed).
- *              Each drawing draws itself under the scroll in its pen order, then holds with a slow push.
- *   Tenue      a held beat of 48 svh after 03: nothing new arrives. The three names are lit under their nodes, the
- *              last drawing breathes, a light travels along the fil.
- *   Sortie (act V, 90 svh, « L'horizon », direction §9.23)  the copy leaves; the cinema bars come in, then close onto
- *              the fil until only a slit of light is left on it (the light runs along it); in the middle of the held
- *              slit the sage is gone; the bars reopen from that line, which is now the night's horizon (one line of
- *              Maison signal). Behind: the night gallery itself (Gallery.tsx « mm:nuit »: it waits under this section,
- *              pinned and still, and its entrance is driven from here: its lamp and three pools of light switch on,
- *              « Trois études. » rises as the top bar uncovers it, then its first photograph forms from its points
- *              while this stage leaves; the horizon fades as the lights come on). Without the hook (or before it
- *              answers) our own night: three wall-washers switch on over the three nodes and the points rise in
- *              them, then the fil cranes down to the gallery's top edge. No fold, no sheet: the bars are the actor.
- * Phones, short screens: in flow on the lacquer (the fil vertical through the three numerals, each drawing scrubbed
- *   by its own place in the scroll); the same fold on the way in; at the foot a pinned recap (the three names on the
- *   fil: the held beat), then the same « L'horizon » on the recap's fil (their own night, its pools and points; the
- *   gallery then rises from the fil).
- * Reduced motion, no script: the three essentials stacked and drawn on the lacquer; the grounds change at the
- *   section's edges (the bars mark the boundary without movement).
- *
- * The progress hook: section[data-section="essentiels"] data-ne-phase = approche | titre | 01 | 02 | 03 | tenue |
- *   sortie | apres (flow: flux; static: fixe), data-ne-actif = 0…3, style --ne-approche and --ne-p; the window event
- *   « mm:essentiels » { mode, approche, p, phase, actif, filY, cine: { on, progress, slit, slitY } } on every change
- *   (cine: the letterbox and the slit the passage asks for; CinemaBars listens).
+ * On a phone, the gallery's red thread continues into one set of production notes.
+ * All three entries are readable in document flow. Only the ink moves.
+ * The desktop WebGL scene still lands on the original drawing in its sticky stage,
+ * then hands its horizon to the studies. Both compositions share the same headings.
  */
-import { useRef, type CSSProperties, type JSX, type MutableRefObject, type ReactNode } from "react";
+import { useRef, type CSSProperties, type JSX, type MutableRefObject } from "react";
+import { TextLink } from "../global/ui";
+import { path } from "../../lib/maison";
 import { atelierFamilies } from "../../lib/pavillon";
 import { EASE, ScrollTrigger, emit, lineDelays, scrollToTarget, splitText, useMotion, type Split } from "../../lib/motion";
 import { ACTES } from "./passages/cinema";
@@ -120,9 +88,7 @@ function DirectionCommune(props: DessinProps) {
 
 type Essentiel = {
   statement: string;
-  /** One plain sentence: what it means for the client (existing copy, source noted). */
-  plain: ReactNode;
-  /** The short name under its node on the fil (the statement’s own first words, as §9.16 names them). */
+  plain: string;
   short: string;
   Drawing: (p: DessinProps) => JSX.Element;
   plan: PlanDessin;
@@ -130,24 +96,21 @@ type Essentiel = {
 
 const ESSENTIELS: Essentiel[] = [
   {
-    statement: "Un seul interlocuteur, du premier échange au dernier détail.",
-    // lib/ateliers.json, L’Intendance, intro (second sentence)
-    plain: <>Chez <span className="nh">Maison Mestier</span>, la même personne suit l’ensemble, et elle est sur place à chaque montage.</>,
-    short: "Un seul interlocuteur",
+    statement: "Trois options, un calendrier",
+    plain: "On part de votre produit et de ses acheteurs. Après le premier appel, vous recevez trois options de budget et un calendrier pour décider.",
+    short: "Le calendrier",
     Drawing: HuitAteliersUnInterlocuteur, plan: PLAN_HUIT_ATELIERS,
   },
   {
-    statement: "Une direction de création commune à chaque atelier.",
-    // lib/ateliers.json, Identité, chapter « Un signe et une charte »
-    plain: <>Vous recevez une charte simple à appliquer, avec des fichiers prêts pour l’imprimeur, le web et <span className="nh">le salon.</span></>,
-    short: "Une direction de création commune",
+    statement: "Des fichiers prêts à produire",
+    plain: "On décline votre marque du stand à l’écran. L’imprimeur reçoit ses fichiers de fabrication, l’équipe web ses visuels au bon format.",
+    short: "Les fichiers",
     Drawing: DirectionCommune, plan: PLAN_DIRECTION,
   },
   {
-    statement: "Le soin du dernier détail, sur place.",
-    // lib/ateliers.json, L’Intendance, chapter « Le même niveau partout »
-    plain: <>Chaque livrable est vérifié, du fichier d’impression au <span className="nh">montage du stand.</span></>,
-    short: "Le soin du dernier détail",
+    statement: "Une interlocutrice jusqu’à l’ouverture",
+    plain: "La même personne coordonne les partenaires, suit le montage ou les essais du site et fait reprendre les derniers détails avant l’ouverture.",
+    short: "La coordination",
     Drawing: ComptoirCannelures, plan: PLAN_COMPTOIR_CANNELURES,
   },
 ];
@@ -181,9 +144,6 @@ const SCORE = {
  *  (swap); they reopen from that line, now the night's horizon (open), and leave (barsOut). The horizon fades as the
  *  gallery's lights come on (horizon); without the gallery's hook the fil cranes down to its top edge (crane). */
 const SORTIE = { barsIn: [0, 0.14], close: [0.1, 0.36], swap: 0.39, open: [0.42, 0.82], barsOut: [0.82, 0.98], horizon: [0.46, 0.62], crane: [0.6, 1] } as const;
-/** The phones' recap (svh of its own pinned travel, 150): the fil draws, the held beat, then the same passage. */
-const RECAP = { travel: 150, fil: 30, hold: 70 } as const;
-
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const span = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
 const inOut = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t);
@@ -212,14 +172,14 @@ type Points = { resize: () => void; draw: (time: number, e: number, filY: number
  *  three études to come. A wave crosses them: as it passes, the points brighten (× 1.6), swell (× 1.3) and warm
  *  toward ivory and Maison red, then settle (§9.17: the wave lives in the points; no bar, no band). Over each column
  *  a wall-washer switches on, one after the other (« L'horizon »: the gallery's lights), a warm pool ≤ 6 % lift. */
-function nightPoints(canvas: HTMLCanvasElement, phone: boolean): Points {
+function nightPoints(canvas: HTMLCanvasElement): Points {
   const ctx = canvas.getContext("2d");
-  const N = phone ? 330 : 840;
+  const N = 840;
   let s = 20261130;
   const rnd = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
   const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) / 2;
   const pts = Array.from({ length: N }, (_, i) => ({
-    c: i % 3, gx: gauss() * (phone ? 0.17 : 0.105), h: -Math.log(1 - rnd() * 0.985) * 0.2, r: 0.7 + rnd() * 1.2,
+    c: i % 3, gx: gauss() * 0.105, h: -Math.log(1 - rnd() * 0.985) * 0.2, r: 0.7 + rnd() * 1.2,
     a: 0.26 + rnd() * 0.5, v: 0.004 + rnd() * 0.012, ph: rnd(), warm: rnd() < 0.16, below: rnd() < 0.1,
   }));
   let W = 1, H = 1, dpr = 1, lines: CanvasPattern | null = null;
@@ -250,7 +210,7 @@ function nightPoints(canvas: HTMLCanvasElement, phone: boolean): Points {
       if (k <= 0) continue;
       const a = 0.06 * (1 - Math.pow(1 - k, 3)), cx = nodes[i] ?? W / 2, top = Math.max(0, filY - H * 0.62);
       ctx.save();
-      ctx.translate(cx, top); ctx.scale(W * (phone ? 0.2 : 0.11), (filY - top) * 1.02);
+      ctx.translate(cx, top); ctx.scale(W * 0.11, (filY - top) * 1.02);
       const gr = ctx.createRadialGradient(0, 0.05, 0, 0, 0.05, 1);
       gr.addColorStop(0, `rgba(255,232,206,${a.toFixed(3)})`); gr.addColorStop(0.55, `rgba(255,226,196,${(a * 0.45).toFixed(3)})`); gr.addColorStop(1, "rgba(255,226,196,0)");
       ctx.fillStyle = gr; ctx.fillRect(-1, 0, 2, 1);
@@ -308,7 +268,6 @@ export default function Essentiels() {
     const items = q(".ne-item");
     const copies = items.map(li => li.querySelector<HTMLElement>(".ne-copy")!);
     const figs = items.map(li => li.querySelector<HTMLElement>(".ne-fig-in")!);
-    const svgs = items.map(li => li.querySelector<SVGSVGElement>("svg.dessin"));
     const run = one(".ne-run");
     const tens = one(".ne-roll-0");
     const units = q(".ne-roll-d");
@@ -319,15 +278,6 @@ export default function Essentiels() {
     const nodes = q(".ne-node", fil);
     const labels = q(".ne-label", fil);
     const vInk = one(".ne-vfil i");
-    const vNodes = q(".ne-item-node");
-    // the phones' recap and its own passage
-    const sortie = one(".ne-sortie");
-    const sStage = one(".ne-sortie-stage");
-    const sHaut = one(".ne-feuille--haut", sStage), sNuit = one(".ne-nuit", sStage);
-    const sCanvas = one<HTMLCanvasElement>(".ne-points", sNuit);
-    const sFil = one(".ne-fil--recap");
-    const sInk = one(".ne-fil-ink", sFil), sNodes = q(".ne-node", sFil), recap = one(".ne-recap");
-
     let last = "";
     const publish = (d: { mode: string; approche: number; p: number; phase: string; actif: number; filY: number; cine?: Cine }) => {
       const cine = d.cine ?? NO_CINE;
@@ -368,9 +318,9 @@ export default function Essentiels() {
     const prev = scope.previousElementSibling as HTMLElement | null;
     const ring = prev?.matches(".gx") ? prev : null;
     let leve = false, refreshRaf = 0;
+    const desktopScene = window.matchMedia("(min-width: 900px) and (min-height: 600px)");
     const syncLeve = () => {
-      const phoneNow = window.matchMedia("(max-width: 767px)").matches;
-      const want = !phoneNow && !!ring && ring.dataset.gx === "monde";
+      const want = desktopScene.matches && ring?.dataset.gx === "monde";
       if (want === leve) return;
       leve = want;
       scope.toggleAttribute("data-leve", want);
@@ -380,6 +330,7 @@ export default function Essentiels() {
     };
     const ringMO = ring ? new MutationObserver(syncLeve) : null;
     ringMO?.observe(ring!, { attributes: true, attributeFilter: ["data-gx"] });
+    desktopScene.addEventListener("change", syncLeve);
     syncLeve();
 
     /* ── The night behind the lacquer is the night gallery itself, when it lends its entrance (Gallery.tsx « mm:nuit ») ── */
@@ -475,7 +426,7 @@ export default function Essentiels() {
       let approche = 0, prog = 0, active = false, held = false, sorti = 0;
       const tweens: gsap.core.Animation[] = [];
       const kill = (els: Element[]) => gsap.killTweensOf(els);
-      const points = nightPoints(canvas, false);
+      const points = nightPoints(canvas);
 
       // a block in or out on its own clock; dir +1 forward (lines rise), −1 backward (mirrored)
       const showBlock = (b: HTMLElement, on: boolean, dir: number, instant = false) => {
@@ -751,164 +702,22 @@ export default function Essentiels() {
     /* ════════════════════════════ In flow (phones, short screens) ════════════════════════════ */
     function armFlow() {
       scope.setAttribute("data-flux", "");
-      const isPhone = window.matchMedia("(max-width: 767px)").matches;
-      let alive = true, sorti = 0;
-      const triggers: ScrollTrigger[] = [];
-      const points = isPhone ? null : nightPoints(sCanvas, true);
-      const reveal = (block: HTMLElement) => {
-        if (isPhone) return;
-        const parts = linesOf(block);
-        const all = parts.flatMap(x => x.inners);
-        gsap.set(all, { yPercent: 150 });
-        const tl = gsap.timeline({ paused: true });
-        let t0 = 0;
-        parts.forEach(({ inners, delay }) => { tl.fromTo(inners, { yPercent: 150, y: 0 }, { yPercent: 0, y: 0, duration: 1, ease: EASE.out, stagger: (i: number) => delay(i) }, t0); t0 += 0.08; });
-        const s = ScrollTrigger.create({ trigger: block, start: "top 88%", once: true, onEnter: () => tl.play() });
-        triggers.push(s);
-        if (block.getBoundingClientRect().top < window.innerHeight * 0.88) tl.progress(1);
+      const rail = vInk.parentElement!;
+      const ink = (self: ScrollTrigger) => {
+        vInk.style.transform = `scaleY(${self.progress.toFixed(4)})`;
       };
-      // the vertical fil through the numerals
-      let nodeY: number[] = [];
-      const measure = () => {
-        const lr = vInk.parentElement!.getBoundingClientRect();
-        nodeY = vNodes.map(n => { const r = n.getBoundingClientRect(); return (r.top + r.height / 2 - lr.top) / (lr.height || 1); });
-      };
-      const setClip = (el: HTMLElement, v: string) => { if (el.style.clipPath !== v) { el.style.clipPath = v; el.style.setProperty("-webkit-clip-path", v); } };
-
-      // the recap's geometry and state (tablets/short desktop screens only; skipped on phones for smooth 60fps flow)
-      let W = 1, H = 1, yf = 0, crane = 0, nodeX = [0, 0, 0], e = 0, seen = false, exiting = false, swapped = false, filNow = 0, pRecap = 0;
-      const measureRecap = () => {
-        if (isPhone) return;
-        W = sStage.clientWidth || window.innerWidth; H = sStage.clientHeight || window.innerHeight;
-        const keep = sFil.style.transform; sFil.style.transform = "";
-        yf = sFil.offsetTop;
-        const fr = sFil.getBoundingClientRect();
-        nodeX = sNodes.map(n => { const r = n.getBoundingClientRect(); return r.left + r.width / 2 - fr.left; });
-        sFil.style.transform = keep;
-        crane = Math.max(0, H - sonde.offsetHeight - yf - 1);
-        points?.resize();
-      };
-      const renderRecap = (px: number, activeNow: boolean) => {
-        if (isPhone) return;
-        const svh = (px / Math.max(1, H)) * 100;
-        pRecap = clamp01(svh / RECAP.travel);
-        const ink = g(span(svh, -40, RECAP.fil));                   // the fil draws as the recap arrives
-        sInk.style.transform = `scaleX(${ink.toFixed(4)})`;
-        sNodes.forEach((n, i) => n.toggleAttribute("data-on", ink * W >= nodeX[i] - 0.5 && ink > 0.01));
-        e = span(svh, RECAP.hold, RECAP.travel);
-        const out = e > 0;
-        if (out !== exiting) {
-          exiting = out;
-          sStage.toggleAttribute("data-sortie", out);
-          if (!out) points?.clear();
-          tickPoints(out ? (t) => { if (seen && !pilote) points?.draw(t, e, filNow, nodeX); } : null);
-        }
-        setNuit(e, sorti);
-        const filO = pilote ? +(1 - span(e, SORTIE.horizon[0], SORTIE.horizon[1])).toFixed(3) : 1;
-        if (sFil.style.opacity !== String(filO)) sFil.style.opacity = String(filO);
-        const down = g(span(e, SORTIE.crane[0], SORTIE.crane[1])) * crane;
-        sFil.style.transform = `translate3d(0, ${down.toFixed(2)}px, 0)`;
-        filNow = yf + down;
-        // « L'horizon »: the bars close onto the fil, the sage gives way to the night behind them, they reopen
-        const nuitLa = e >= SORTIE.swap;
-        if (nuitLa !== swapped) { swapped = nuitLa; sHaut.style.visibility = nuitLa ? "hidden" : ""; sFil.toggleAttribute("data-horizon", nuitLa); }
-        const ground = nuitLa ? "nuit" : "laque";
-        if (sHaut.dataset.ground !== ground) sHaut.dataset.ground = ground;
-        // (the three names leave as the passage begins, before the bars move: never a word under a bar)
-        recap.toggleAttribute("data-out", e > 0.005);
-        const cine: Cine = out && (activeNow || pRecap < 1) ? { on: Math.min(span(e, SORTIE.barsIn[0], SORTIE.barsIn[1]), 1 - span(e, SORTIE.barsOut[0], SORTIE.barsOut[1])), progress: e, slit: slitAt(e), slitY: filNow } : NO_CINE;
-        publish({ mode: "flux", approche: 1, p: pRecap, phase: out ? "sortie" : svh > 0 ? "tenue" : "flux", actif: 3, filY: Math.round(filNow), cine });
-      };
-
-      fontsReady.then(() => {
-        if (!alive) return;
-        reveal(head);
-        copies.forEach(reveal);
-        if (!isPhone) {
-          reveal(recap);
-          // the way in: the lacquer's top edge is the fold while the section's top crosses the screen (skipped on phones)
-          triggers.push(ScrollTrigger.create({
-            trigger: corps, start: "top bottom", end: "top top", invalidateOnRefresh: true,
-            onUpdate: self => leveFlow(self.progress), onRefresh: self => leveFlow(self.progress),
-            onLeave: () => leveFlow(1), onLeaveBack: () => leveFlow(0),
-          }));
-        }
-        triggers.push(ScrollTrigger.create({
-          trigger: vInk.parentElement!, start: "top 72%", end: "bottom 72%", scrub: true, invalidateOnRefresh: true,
-          onRefresh: measure,
-          onUpdate: self => {
-            vInk.style.transform = `scaleY(${self.progress.toFixed(4)})`;
-            vNodes.forEach((n, i) => n.toggleAttribute("data-on", self.progress >= (nodeY[i] ?? 0) - 0.002));
-          },
-        }));
-        figs.forEach((f, i) => {
-          if (isPhone && i === 0) {
-            pilotes[i].current?.progression(1);
-            return;
-          }
-          triggers.push(ScrollTrigger.create({
-            trigger: f, start: "top 86%", end: "bottom 58%", scrub: true, invalidateOnRefresh: true,
-            onUpdate: self => pilotes[i].current?.progression(self.progress),
-            onRefresh: self => pilotes[i].current?.progression(self.progress),
-          }));
-          pilotes[i].current?.progression(0);
-        });
-        if (!isPhone) {
-          // the recap (the held beat) and the passage into the night (tablets/short desktop only)
-          const rst = ScrollTrigger.create({
-            trigger: sortie, start: "top top", end: "bottom bottom", invalidateOnRefresh: true,
-            onRefresh: self => { measureRecap(); renderRecap(window.scrollY - self.start, self.isActive); },
-            onUpdate: self => renderRecap(window.scrollY - self.start, self.isActive),
-            onToggle: self => renderRecap(window.scrollY - self.start, self.isActive),
-          });
-          triggers.push(rst);
-          triggers.push(ScrollTrigger.create({
-            trigger: sortie, start: "top bottom", end: "top top",
-            onUpdate: () => renderRecap(window.scrollY - rst.start, false),
-          }));
-          const vst = ScrollTrigger.create({
-            trigger: sortie, start: "top bottom", end: "bottom top", invalidateOnRefresh: true,
-            onToggle: self => { seen = self.isActive; },
-            onUpdate: () => { const v = clamp01((window.scrollY - rst.end) / Math.max(1, window.innerHeight)); if (v !== sorti) { sorti = v; if (pilote) renderRecap(window.scrollY - rst.start, rst.isActive); } },
-            onRefresh: () => { voirPilote(); },
-          });
-          triggers.push(vst);
-          seen = vst.isActive;
-          measureRecap();
-        }
-        vInk.style.transform = "scaleY(0)";
-        measure();
-        ScrollTrigger.refresh();
+      const trigger = ScrollTrigger.create({
+        trigger: rail,
+        start: "top 62%",
+        end: "bottom 62%",
+        onRefresh: ink,
+        onUpdate: ink,
       });
-      function leveFlow(a: number) {
-        const vh = window.innerHeight, w = corps.clientWidth || window.innerWidth;
-        const lv = leveAt(a, w, vh, corps.offsetHeight + 8);
-        const fh = one(".ne-feuille--corps");
-        setClip(fh, lv ? lv.clip : "");
-        fh.toggleAttribute("data-leve", !!lv);
-        if (lv) one<SVGPathElement>(".ne-pli-leve", fh).setAttribute("d", lv.edge);
-        acte.style.opacity = leve ? "0" : (span(a, 0.3, 0.46) * (1 - span(a, 0.8, 0.96))).toFixed(3);
-      }
-
+      ink(trigger);
       return () => {
-        alive = false;
-        triggers.forEach(t => t.kill());
-        tickPoints(null);
-        points?.clear();
-        [head, ...copies, recap].forEach(b => { const all = Array.from(b.querySelectorAll<HTMLElement>(".mm-wi")); gsap.killTweensOf(all); gsap.set(all, { clearProps: "transform" }); });
+        trigger.kill();
         vInk.style.removeProperty("transform");
-        vNodes.forEach(n => n.removeAttribute("data-on"));
-        sNodes.forEach(n => n.removeAttribute("data-on"));
-        for (const el of [sHaut, sFil, sInk]) el.style.removeProperty("transform");
-        sFil.style.removeProperty("opacity"); sHaut.style.removeProperty("visibility"); sFil.removeAttribute("data-horizon");
-        rendreNuit();
-        for (const el of [sHaut, one(".ne-feuille--corps")]) { el.style.removeProperty("clip-path"); el.style.removeProperty("-webkit-clip-path"); el.removeAttribute("data-leve"); }
-        acte.style.removeProperty("opacity");
-        sStage.removeAttribute("data-sortie");
-        recap.removeAttribute("data-out");
-        pilotes.forEach(pl => pl.current?.progression(1));
         scope.removeAttribute("data-flux");
-        publish({ mode: "flux", approche: 0, p: 0, phase: "flux", actif: 0, filY: 0 });
       };
     }
 
@@ -920,6 +729,7 @@ export default function Essentiels() {
       window.clearTimeout(essaiT);
       scope.removeAttribute("data-nuit-pilote");
       ringMO?.disconnect();
+      desktopScene.removeEventListener("change", syncLeve);
       cancelAnimationFrame(refreshRaf);
       tickPoints(null);
       if (ring) ring.style.removeProperty("--gx-hold");
@@ -932,6 +742,7 @@ export default function Essentiels() {
   return <section ref={root} id="essentiels" className="ne on-dark" data-section="essentiels" aria-labelledby="ne-title">
     <div className="ne-track">
       {/* the grounds behind the header, in flow, for the light watcher (the sheets say the exact frame to the header) */}
+      <span className="ne-hour ne-hour--notes" data-hour="nuit" aria-hidden="true"/>
       <span className="ne-hour ne-hour--laque" data-hour="laque" aria-hidden="true"/>
       <span className="ne-hour ne-hour--nuit" data-hour="nuit" aria-hidden="true"/>
       <span className="ne-sonde" aria-hidden="true"/>
@@ -946,7 +757,7 @@ export default function Essentiels() {
             {/* the act's intertitle, written on the lacquer while it rises (the chapter's real heading follows) */}
             <p className="ne-acte" aria-hidden="true"><i>{ACTES.essentiels.n}</i> · {ACTES.essentiels.title}</p>
             {/* the running head, once the title card has left (desktop scene) */}
-            <p className="t-caption ne-run" aria-hidden="true">Nos essentiels</p>
+            <p className="t-caption ne-run" aria-hidden="true">Du premier trait au jour J</p>
             <div className="ne-world">
               <div className="ne-frame"><div className="ne-grid">
                 {/* the odometer (desktop scene): « 0 » and the unit that rolls */}
@@ -955,17 +766,14 @@ export default function Essentiels() {
                   <span className="ne-roll-m ne-roll-u">{ESSENTIELS.map((_, i) => <span key={i} className="ne-roll-d">{i + 1}</span>)}</span>
                 </span>
                 <div className="ne-cell">
+                  <svg className="ne-ruban" viewBox="0 0 320 42" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <path d="M160 0C160 16 136 16 100 18S0 18 0 42" fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+                    <path d="M156 9C148 18 129 22 102 20S51 18 33 22C53 18 77 18 100 18S149 15 156 9Z" fill="currentColor"/>
+                  </svg>
                   <header className="ne-head">
-                    <p className="t-caption ne-thread" data-ne-lines="">Garder le fil, du début à la suite.</p>
-                    <h2 id="ne-title" className="t-statement ne-title" data-ne-lines="">Nos essentiels.</h2>
-                    <p className="t-lead ne-lead" data-ne-lines="">Ce que comprend chaque projet, quel que soit l’atelier.</p>
+                    <h2 id="ne-title" className="t-statement ne-title" data-ne-lines="">Du premier trait <em>au jour J.</em></h2>
                   </header>
                   <div className="ne-listwrap">
-                    <svg className="ne-confluence" viewBox="0 0 320 82" preserveAspectRatio="none" aria-hidden="true">
-                      <g fill="none" stroke="currentColor" strokeWidth="1">
-                        <path d="M60 0Q60 37 0 82M160 0C160 48 0 30 0 82M260 0C260 58 0 25 0 82"/>
-                      </g>
-                    </svg>
                     <span className="ne-vfil" aria-hidden="true"><i /></span>
                     <ol className="ne-list" aria-labelledby="ne-title">
                       {ESSENTIELS.map(({ statement, plain, Drawing, plan }, i) => (
@@ -978,12 +786,13 @@ export default function Essentiels() {
                           </div>
                           <div className="ne-fig" style={{ "--ne-ar": (plan.w / plan.h).toFixed(4) } as CSSProperties}>
                             <div className="ne-fig-in">
-                              <Drawing progress={0} pilote={pilotes[i]} tone="ivory" />
+                              <Drawing progress={0} pilote={pilotes[i]} tone="ivory" labels={i === 2} decorative />
                             </div>
                           </div>
                         </li>
                       ))}
                     </ol>
+                    <TextLink className="ne-methode" kind="go" href={path("/comment-nous-travaillons/")}>Comment on travaille ensemble</TextLink>
                   </div>
                 </div>
               </div></div>
@@ -1003,28 +812,6 @@ export default function Essentiels() {
           </div>
         </div>
 
-        {/* Phones: the recap (the held beat: the three essentials together on the fil), then the same parting */}
-        <div className="ne-sortie" aria-hidden="true">
-          <div className="ne-sortie-stage">
-            <div className="ne-nuit" data-chrome-ground="" data-ground="nuit"><canvas className="ne-points"/></div>
-            <div className="ne-feuille ne-feuille--haut" data-chrome-ground="" data-ground="nuit">
-              <div className="ne-laque"/>
-              <div className="ne-recap">
-                <p className="t-caption ne-recap-t" data-ne-lines="">Nos essentiels</p>
-                <ol className="ne-recap-l">
-                  {ESSENTIELS.map(({ short }, i) => (
-                    <li key={i} className="t-index"><span className="tnum ne-recap-n">{String(i + 1).padStart(2, "0")}</span><span data-ne-lines="">{short}</span></li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-            <div className="ne-fil ne-fil--recap">
-              <span className="ne-fil-base" />
-              <span className="ne-fil-ink" />
-              {ESSENTIELS.map((_, i) => <span key={i} className="ne-node" style={{ "--ne-i": i } as CSSProperties}/>)}
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </section>;

@@ -1,0 +1,182 @@
+import { atelierPath, path } from "../../../lib/maison";
+import { atelierPlate } from "../../../lib/pavillon";
+
+export function Folio({ order }: { order: string[] }) {
+  return <div className="gx-folio">
+    <span className="gx-folio-frame" data-dock-frame="" data-dock-target="ateliers-mobile" data-index="0" data-src={path(atelierPlate[order[0]].windowMobile.webp)} aria-hidden="true"/>
+    <ul id="gx-folio-list" className="gx-folio-list" role="list" aria-label="Les savoir-faire en images">
+      {order.map((slug, index) => {
+        const card = atelierPlate[slug];
+        return <li className="gx-folio-slide" key={slug} data-src={path(card.windowMobile.webp)}>
+          <a className={index === 0 ? "gx-folio-media gx-door" : "gx-folio-media"} href={atelierPath(slug)} tabIndex={-1} aria-hidden="true" data-cursor-label="Ouvrir l’atelier" draggable={false}>
+            <picture>
+              <source media="(max-width: 767px)" srcSet={path(card.windowMobile.webp)}/>
+              <img src={path(card.window.webp)} alt="" width={card.window.width} height={card.window.height}
+                loading={index === 0 ? "eager" : "lazy"} decoding="async" draggable={false} data-shared={"atelier-" + slug}/>
+            </picture>
+          </a>
+          <div className="gx-folio-copy">
+            <h3 className="t-title">{card.name}</h3>
+            <p className="t-body">{card.delivery}</p>
+            <a className="gx-folio-go t-ui" href={atelierPath(slug)} aria-label={"Ouvrir l’atelier " + card.name}>Ouvrir l’atelier <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>;
+      })}
+    </ul>
+    <div className="gx-folio-controls" role="group" aria-label="Parcourir les savoir-faire">
+      <button className="gx-folio-prev" type="button" aria-controls="gx-folio-list" aria-label="Savoir-faire précédent" aria-disabled="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+      </button>
+      <span className="gx-folio-count t-caption" aria-hidden="true"><b>01</b> / {String(order.length).padStart(2, "0")}</span>
+      <button className="gx-folio-next" type="button" aria-controls="gx-folio-list" aria-label="Savoir-faire suivant">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+      </button>
+    </div>
+    <svg className="gx-folio-seam" viewBox="0 0 360 58" preserveAspectRatio="none" aria-hidden="true" fill="none">
+      <g className="gx-folio-mesh" stroke="currentColor" strokeWidth=".8">
+        <path d="M12 1C48 1 92 13 127 23S172 38 180 45M48 5C89 8 152 23 180 45M99 8Q155 19 180 45M143 10Q172 24 180 45M180 10V45M217 10Q188 24 180 45M261 8Q205 19 180 45M312 5C271 8 208 23 180 45M348 1C312 1 268 13 233 23S188 38 180 45"/>
+        <path d="M12 1Q180 21 348 1M61 10Q180 32 299 10M111 19Q180 40 249 19M145 29Q180 41 215 29" strokeDasharray="1 3" strokeLinecap="round"/>
+      </g>
+      <g fill="currentColor"><circle cx="99" cy="8" r="1.25"/><circle cx="143" cy="10" r="1.25"/><circle cx="217" cy="10" r="1.25"/><circle cx="261" cy="8" r="1.25"/><circle cx="180" cy="45" r="1.8"/></g>
+      <path d="M180 45V59" stroke="currentColor" vectorEffect="non-scaling-stroke"/>
+    </svg>
+  </div>;
+}
+
+/** Selection follows only the native horizontal position. Vertical scrolling,
+ * cancellation and browser chrome never write to either scroll position. */
+export function mountFolio(scope: HTMLElement) {
+  const rail = scope.querySelector<HTMLElement>(".gx-folio-list")!;
+  const cards = Array.from(rail.querySelectorAll<HTMLElement>(".gx-folio-slide"));
+  const frame = scope.querySelector<HTMLElement>("[data-dock-frame]")!;
+  const previous = scope.querySelector<HTMLButtonElement>(".gx-folio-prev")!;
+  const next = scope.querySelector<HTMLButtonElement>(".gx-folio-next")!;
+  const count = scope.querySelector<HTMLElement>(".gx-folio-count b")!;
+  const live = scope.querySelector<HTMLElement>(".gx-live")!;
+  // The desktop fallback may have shown another métier in this same image.
+  const door = cards[0].querySelector<HTMLAnchorElement>(".gx-door")!;
+  door.querySelector("source")!.srcset = cards[0].dataset.src!;
+  door.href = cards[0].querySelector<HTMLAnchorElement>(".gx-folio-go")!.href;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const decoded = new Set<HTMLImageElement>();
+  // A route can remount the gallery on Back. The native page offset is
+  // restored separately by the router; keep this rail on the same métier.
+  const saved: unknown = history.state?.mmFolio;
+  let selected = -1;
+  let requested: number | null = null;
+  let stride = 1;
+  let near = false;
+  let exitFrame = 0;
+  let lastExit = "";
+  const renderExit = () => {
+    exitFrame = 0;
+    const box = frame.getBoundingClientRect();
+    const start = .14 * document.documentElement.clientHeight;
+    const progress = reduced.matches ? 0 : Math.max(0, Math.min(1, (start - box.top) / (start + box.height * .53)));
+    const level = progress.toFixed(2);
+    if (level === lastExit) return;
+    lastExit = level;
+    scope.style.setProperty("--gx-etch", level);
+    scope.toggleAttribute("data-etching", progress > .004);
+  };
+  const onVerticalScroll = () => {
+    if (near && !exitFrame) exitFrame = requestAnimationFrame(renderExit);
+  };
+
+  const decodeNeighbors = () => {
+    if (!near) return;
+    for (const card of cards.slice(Math.max(0, selected - 1), selected + 2)) {
+      const image = card.querySelector("img")!;
+      if (decoded.has(image)) continue;
+      decoded.add(image);
+      image.loading = "eager";
+      void image.decode().catch(() => decoded.delete(image));
+    }
+  };
+  const update = () => {
+    const index = Math.max(0, Math.min(cards.length - 1, Math.round(rail.scrollLeft / stride)));
+    if (requested !== null && Math.abs(rail.scrollLeft - requested * stride) < 1) requested = null;
+    if (index === selected) return;
+    cards[selected]?.removeAttribute("data-subject");
+    selected = index;
+    cards[index].setAttribute("data-subject", "");
+    const src = cards[index].dataset.src!;
+    frame.dataset.src = src;
+    frame.dataset.index = String(index);
+    count.textContent = String(index + 1).padStart(2, "0");
+    previous.setAttribute("aria-disabled", String(index === 0));
+    next.setAttribute("aria-disabled", String(index === cards.length - 1));
+    live.textContent = cards[index].querySelector("h3")!.textContent + ", " + (index + 1) + " sur " + cards.length;
+    decodeNeighbors();
+    window.dispatchEvent(new CustomEvent("mm:gallerycard", { detail: { src, index } }));
+  };
+  const measure = () => {
+    stride = Math.max(1, cards[1].getBoundingClientRect().left - cards[0].getBoundingClientRect().left);
+    update();
+    onVerticalScroll();
+  };
+  const go = (index: number) => {
+    const target = Math.max(0, Math.min(cards.length - 1, index));
+    requested = target;
+    rail.scrollTo({ left: target * stride, behavior: reduced.matches ? "instant" : "smooth" });
+    return target;
+  };
+  const remember = () => {
+    if (selected < 0 || history.state?.mmFolio === selected) return;
+    history.replaceState({ ...history.state, mmFolio: selected }, "");
+  };
+  const prevClick = () => go((requested ?? selected) - 1);
+  const nextClick = () => go((requested ?? selected) + 1);
+  const interrupt = () => { requested = null; };
+  const keydown = (e: KeyboardEvent) => {
+    const current = requested ?? selected;
+    const index = e.key === "ArrowLeft" ? current - 1 : e.key === "ArrowRight" ? current + 1 : e.key === "Home" ? 0 : e.key === "End" ? cards.length - 1 : null;
+    if (index === null || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const target = go(index);
+    if (rail.contains(e.target as Node)) cards[target].querySelector<HTMLElement>(".gx-folio-go")?.focus({ preventScroll: true });
+  };
+  const dock = (event: Event) => {
+    const { target, phase } = (event as CustomEvent<{ target: string; phase: string }>).detail;
+    if (target === "ateliers-mobile") scope.toggleAttribute("data-folding", phase !== "land");
+  };
+  const observer = new ResizeObserver(measure);
+  observer.observe(rail);
+  const proximity = new IntersectionObserver(([entry]) => {
+    near = entry.isIntersecting;
+    decodeNeighbors();
+    onVerticalScroll();
+  }, { rootMargin: "75% 0px" });
+  proximity.observe(rail);
+  const events = new AbortController();
+  const opt = { signal: events.signal };
+  rail.addEventListener("scroll", update, { ...opt, passive: true });
+  rail.addEventListener("pointerdown", interrupt, { ...opt, passive: true });
+  rail.addEventListener("wheel", interrupt, { ...opt, passive: true });
+  previous.addEventListener("click", prevClick, opt);
+  next.addEventListener("click", nextClick, opt);
+  rail.parentElement!.addEventListener("keydown", keydown, opt);
+  window.addEventListener("mm:dock", dock, opt);
+  window.addEventListener("mm:route-start", remember, opt);
+  window.addEventListener("pagehide", remember, opt);
+  window.addEventListener("pageshow", measure, opt);
+  window.addEventListener("scroll", onVerticalScroll, { ...opt, passive: true });
+  reduced.addEventListener("change", renderExit, opt);
+  scope.dataset.gx = "folio";
+  measure();
+  if (typeof saved === "number" && Number.isInteger(saved) && saved >= 0 && saved < cards.length) {
+    rail.scrollTo({ left: saved * stride, behavior: "instant" });
+    update();
+  }
+  return () => {
+    events.abort();
+    observer.disconnect();
+    proximity.disconnect();
+    cancelAnimationFrame(exitFrame);
+    cards[selected]?.removeAttribute("data-subject");
+    scope.style.removeProperty("--gx-etch");
+    scope.removeAttribute("data-etching");
+    scope.removeAttribute("data-folding");
+    delete scope.dataset.gx;
+  };
+}

@@ -200,6 +200,7 @@ export default function Sequence() {
               <div className="seuil-lights">
                 <Plate name="rouge-sujet" first className="seuil-plate seuil-plate--rouge"
                   alt="Le stand de la Maison Mestier dans un studio rouge : un ruban de laque forme une arche au-dessus d’un socle de pierre claire, devant un comptoir ivoire cannelé et un mur d’image au monogramme."/>
+                <canvas className="seuil-matiere" aria-hidden="true"/>
                 {/* the plate film's drawing (no world): ivory on the night, ink where the day has risen */}
                 {ok.trait && <Plate name="trait" className="seuil-plate seuil-plate--trait-nuit"/>}
                 {ok.trait && <Plate name="trait" className="seuil-plate seuil-plate--trait"/>}

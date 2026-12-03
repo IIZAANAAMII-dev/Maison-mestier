@@ -25,8 +25,9 @@ import { MQ, ScrollTrigger, gsap, insetFromRect, lineDelays, scrollToTarget, spl
 import { cinemaLevel, headerGround } from "./passages/cinema";
 import { mountReplier, type Replier } from "./hero/replier";
 import { TURN, about, applyRect, compose, coverInto, fitInto, lerpAffine, mix, placeIn, span, win, type Affine, type Rect } from "./seuil/film";
-import { ANCHORS_RELEVE, REPLI, SCORE, buildAt, chapterAt, copyAt, frontT, riseAt, surveyAt, sv, type Orientation } from "./monde/score";
+import { ANCHORS_RELEVE, REPLI, SCORE, buildAt, chapterAt, copyAt, riseAt, surveyAt, sv, type Orientation } from "./monde/score";
 import { isMondeFallback, mondeCapable, onMondeState, setMondeState } from "./monde/gate";
+import { makeMatiere } from "./seuil/matiere";
 import type { Monde, StageHandle } from "./monde/monde";
 import type { Releve, ReleveInput } from "./monde/releve";
 
@@ -99,6 +100,8 @@ function film(section: HTMLElement): () => void {
     trait: pic(plane.sujet, "", "seuil-plate--trait"), bati: pic(plane.sujet, "bati-sujet"),
   };
   const rougeImg = sujet.rouge ? $<HTMLImageElement>("img", sujet.rouge) : null;
+  const materialCanvas = $<HTMLCanvasElement>(".seuil-matiere");
+  let material: ReturnType<typeof makeMatiere> = null;
   const sheen = $(".seuil-sheen", plane.sujet), sheenBand = sheen ? $("i", sheen) : null;
   const canvas = $<HTMLCanvasElement>(".seuil-turn"), dockPic = $(".seuil-dock");
   const dockImg = dockPic ? $<HTMLImageElement>("img", dockPic) : null;
@@ -150,6 +153,21 @@ function film(section: HTMLElement): () => void {
   }
   /** The plates of the plate film's drawing: only when the world is not drawing it. */
   const loadTrait = () => Promise.all([load("trait-nuit", sujet.traitNuit), load("trait", sujet.trait)]);
+  const portraitFilm = () => mq.mobile.matches && mq.portrait.matches;
+  let preparing = false;
+  async function preparePortrait() {
+    if (!portraitFilm() || material || preparing || !materialCanvas || !rougeImg || !sujet.traitNuit) return;
+    preparing = true;
+    try {
+      await Promise.all([rougeImg.decode(), loadTrait()]);
+      const ink = sujet.traitNuit.querySelector("img");
+      if (ac.signal.aborted || !portraitFilm() || !ink?.naturalWidth ||
+          rougeImg.naturalWidth > rougeImg.naturalHeight || ink.naturalWidth > ink.naturalHeight) return;
+      material = makeMatiere(materialCanvas, rougeImg, ink);
+      dirty = true;
+    } catch { /* A failed image or a refused 2D context leaves the registered plates in place. */ }
+    finally { preparing = false; }
+  }
   async function loadAll() {
     const seq: [string, HTMLElement | null][] = [
       ["jour-fond", fond.jour], ["bati-sujet", sujet.bati], ["avant", mq.floors.matches ? null : $("picture", plane.avant ?? section)],
@@ -168,11 +186,12 @@ function film(section: HTMLElement): () => void {
   /** The world draws this visit's passage only once armed: at a moment where the swap is invisible (before the front
    *  starts, or after the passage). Data that arrives late never pops the survey in mid-beat. */
   let armed = false;
-  const worldOn = () => armed && !!releve?.isReady && !isMondeFallback();
+  const worldOn = () => !portraitFilm() && armed && !!releve?.isReady && !isMondeFallback();
   const safe = (q: number) => q < SCORE.front[0] - 0.004 || q >= 0.8;
   // (the world outlives this component on a client-side route: every hook into it is withdrawn on teardown)
   let offFallback: (() => void) | null = null;
   async function startWorld() {
+    if (portraitFilm()) { void preparePortrait(); return; }
     const cap = mondeCapable();
     if (!data.ok.releve || !cap.ok) { setMondeState("off", cap.ok ? "data-late" : cap.reason); onMondeFallback(); return; }
     try {
@@ -237,7 +256,6 @@ function film(section: HTMLElement): () => void {
 
   /* ── Metrics (on refresh, never per frame) ─────────────────────────────────────────────────────────── */
   let W = 1, H = 1, k = 1, FR: Rect = { x: 0, y: 0, w: 1, h: 1 };
-  let openingRect: Rect = FR;
   let geo: Geo = data.l, floors = false, mobile = false, portrait = false, head = 72;
   let dockRect: Rect | null = null, dockTarget: HTMLElement | null = null, cardDock = false;
   let SC = { x: 0, y: 0 }, SB: Rect = FR, SBend: Rect = FR, SBturn: Rect = FR;
@@ -263,14 +281,6 @@ function film(section: HTMLElement): () => void {
     const keep = [plane.fond.style.transform, drift.fond.style.transform, zoomEl.style.transform];
     plane.fond.style.transform = ""; drift.fond.style.transform = ""; zoomEl.style.transform = "none";
     const s = stage.getBoundingClientRect(), f = frameFond.getBoundingClientRect();
-    const subjectTransform = plane.sujet.style.transform, subjectDrift = drift.sujet.style.transform;
-    plane.sujet.style.transform = "none"; drift.sujet.style.transform = "none";
-    const registration = frameSujet.style.getPropertyValue("--registration");
-    frameSujet.style.setProperty("--registration", "1");
-    const photo = rougeImg?.getBoundingClientRect() ?? f;
-    openingRect = { x: photo.left - s.left, y: photo.top - s.top, w: photo.width, h: photo.height };
-    frameSujet.style.setProperty("--registration", registration);
-    plane.sujet.style.transform = subjectTransform; drift.sujet.style.transform = subjectDrift;
     plane.fond.style.transform = keep[0]; drift.fond.style.transform = keep[1]; zoomEl.style.transform = keep[2];
     FR = { x: f.left - s.left, y: f.top - s.top, w: f.width, h: f.height };
     k = FR.w / geo.frame[0];
@@ -343,12 +353,27 @@ function film(section: HTMLElement): () => void {
     const top = titleBox.getBoundingClientRect().top;
     return kids.reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom - top), 0);
   }
+  let mobileDockSrc = "";
+  function syncDockImage() {
+    const frame = gallery?.querySelector<HTMLElement>("[data-dock-frame]");
+    const next = frame?.dataset.src;
+    const source = dockPic?.querySelector("source");
+    if (next && source && mobileDockSrc !== next) {
+      mobileDockSrc = next;
+      source.removeAttribute("data-srcset");
+      source.srcset = next;
+    }
+  }
+  on(window, "mm:gallerycard", () => { syncDockImage(); dirty = true; });
   function measureDock() {
     const card = document.querySelector<HTMLElement>('[data-dock-target="ateliers-mobile"]');
     cardDock = !!(mobile || (floors && card && card.getClientRects().length));
     dockTarget = cardDock ? card : document.querySelector<HTMLElement>('[data-dock-target="ateliers"]');
     const registered = mobile && portrait;
-    if (registered) dockTarget = document.querySelector<HTMLElement>(".gx-door");
+    if (registered) {
+      dockTarget = gallery?.querySelector<HTMLElement>("[data-dock-frame]") ?? null;
+      syncDockImage();
+    }
     const end = trackTop() + travel();
     let r: Rect | null = null;
     if (dockTarget && dockTarget.getClientRects().length) {
@@ -414,8 +439,27 @@ function film(section: HTMLElement): () => void {
     mk("title", titleBox, ".seuil-lit, .seuil-small");
     steps.forEach((el, i) => mk(`s${i}`, el, ".t-caption, .t-title, .t-body"));
   }
+  function mobileCopyAt(q: number) {
+    if (!portraitFilm()) return mobile && q < sv(27) ? "hero" : copyAt(q);
+    if (q < sv(71)) return "hero";
+    if (q < sv(250)) return "s0";
+    if (q < sv(352)) return "s1";
+    return q < sv(522) ? "s2" : null;
+  }
   function director() {
     if (!built) return;
+    if (portraitFilm()) {
+      // The opening copy and the next gesture follow the same scroll clock as the material.
+      // A fast reversal never waits for a GSAP leave animation to finish.
+      if (cur !== target) {
+        if (cur) { blocks[cur].tl.pause(0); blocks[cur].el.removeAttribute("data-on"); }
+        cur = target;
+        if (cur) { blocks[cur].tl.progress(1).pause(); blocks[cur].el.setAttribute("data-on", ""); }
+      }
+      heroBox.toggleAttribute("data-away", target !== "hero");
+      if (target === "hero") blocks.hero.tl.progress(1 - span(p, sv(26), sv(64))).pause();
+      return;
+    }
     if (leaving) {
       if (target === cur && cur) { leaving = false; const b = blocks[cur]; b.tl.eventCallback("onReverseComplete", null); b.tl.timeScale(1).play(); }
       return;
@@ -467,9 +511,13 @@ function film(section: HTMLElement): () => void {
    *  while the survey condenses it settles beside the copy (`F`). Under these placements runs the film's one move: a
    *  slow pull-back of 3 % in all, from the title to « Faire vivre » (never a push: the scale only goes down). */
   const frameMap = (q: number): Affine => {
-    let m = lerpAffine(IDENT, Atitle, glide(span(q, sv(86), sv(106))));
+    // On the phone the photograph and its points travel directly to the first gesture.
+    // A second title frame here used to send the stand down and then back up.
+    const intoGesture = span(q, sv(35), sv(102));
+    let m = portraitFilm() ? lerpAffine(IDENT, Atop, intoGesture * intoGesture * (3 - 2 * intoGesture))
+      : lerpAffine(IDENT, Atitle, glide(span(q, sv(86), sv(106))));
     // (only once the title has left: the stand never rises into its lines)
-    m = lerpAffine(m, floors ? Atop : Asurvey, glide(span(q, sv(164), sv(182))));
+    if (!portraitFilm()) m = lerpAffine(m, floors ? Atop : Asurvey, glide(span(q, sv(164), sv(182))));
     const tf = glide(span(q, SCORE.fit[0], SCORE.fit[1]));
     if (tf > 0) m = lerpAffine(m, F, tf);
     const pl = span(q, SCORE.pull[0], SCORE.pull[1]);
@@ -538,7 +586,6 @@ function film(section: HTMLElement): () => void {
     const pre = Math.min(p, 0.88);
     const world = worldOn();
     section.toggleAttribute("data-world", world);
-    const o: Orientation = portrait ? "p" : "l";
     const u = surveyAt(pre);
 
     // ── Replier (p .88 → 1): the window folds into the ateliers window, the stand lands whole in it. The edge that faces
@@ -584,7 +631,7 @@ function film(section: HTMLElement): () => void {
     if (plane.avant) op(plane.avant, 0);
 
     // ── The room: the red studio dims to the graphite night; the house fold raises the day from the floor
-    op(fond.rouge, 1 - glide(span(p, mobile && portrait ? sv(54) : mobile ? sv(68) : SCORE.lightsDown[0], mobile && portrait ? sv(98) : mobile ? sv(122) : SCORE.lightsDown[1])));
+    op(fond.rouge, 1 - (portraitFilm() ? span(pre, sv(29), sv(108)) : glide(span(pre, mobile ? sv(68) : SCORE.lightsDown[0], mobile ? sv(122) : SCORE.lightsDown[1]))));
     const r = has("jour-fond") ? glide(riseAt(pre)) : 0;
     const fold = foldAt(r);
     op(fond.jour, r > 0 ? 1 : 0);
@@ -598,14 +645,28 @@ function film(section: HTMLElement): () => void {
     // landed, both its links and track resume ordinary document scrolling.
     if (gallery) setVar(gallery, "--gx-arrival", registered && p > REPLI.from && p < 1
       ? -((1 - p) * travel()).toFixed(1) + "px" : "0px");
-    const registration = registered ? 1 - glide(span(pre, sv(109), sv(162))) : 0;
+    flag(section, "data-replier", registered && p >= REPLI.from);
+    const registration = registered ? 1 - glide(span(pre, sv(42), sv(102))) : 0;
     setVar(frameSujet, "--registration", registration.toFixed(5));
-    const projected = applyRect(ms, {
-      x: mix(FR.x, openingRect.x, registration), y: mix(FR.y, openingRect.y, registration),
-      w: mix(FR.w, openingRect.w, registration), h: mix(FR.h, openingRect.h, registration),
-    });
+    const projected = applyRect(ms, FR);
     const ws = u;
-    if (world) {
+    const useMaterial = registered && material;
+    const drawingUnderPoints = span(pre, sv(186), sv(280));
+    const materialOn = !!useMaterial && pre > sv(23) && pre < sv(292);
+    op(materialCanvas, materialOn ? 1 : 0);
+    flag(sujet.rouge, "data-release", !!useMaterial && pre > sv(23) && pre < sv(105));
+    scanBox.style.visibility = registered ? "hidden" : "";
+    if (useMaterial) {
+      if (materialOn) {
+        const front = useMaterial.draw(pre * 600);
+        if (pre < sv(105)) setVar(sujet.rouge, "--front", (front * 100).toFixed(3) + "%");
+      }
+      op(sujet.rouge, pre < sv(105) ? 1 : 0);
+      op(sujet.traitNuit, drawingUnderPoints * u.lines);
+      op(sujet.trait, r > 0 ? u.lines : 0);
+      flag(sujet.trait, "data-fold", r > 0 && r < 1);
+      if (fold && r < 1) foldVars(frameSujet, fold, ms);
+    } else if (world) {
       flag(sujet.rouge, "data-front", false);
       op(sujet.rouge, 1 - glide(ws.front));
       op(sujet.traitNuit, 0); op(sujet.trait, 0);
@@ -626,29 +687,6 @@ function film(section: HTMLElement): () => void {
       op(sujet.trait, inkOn ? linesO : 0);
       flag(sujet.trait, "data-fold", inkOn && r < 1);
       if (inkOn && fold && r < 1) foldVars(frameSujet, fold, ms);
-    }
-    // First perforate the actual photograph. Only once it is all points does
-    // a common scanline exchange the raster for the registered survey.
-    if (registered && sujet.rouge && (world || has("trait-nuit"))) {
-      const exchange = glide(span(pre, sv(84), sv(109)));
-      const edge = mix(.34, .61, exchange);
-      const scanY = projected.y + projected.h * edge + lag[2];
-      const scanning = exchange > 0 && exchange < 1;
-      flag(sujet.rouge, "data-grain", ws.front > 0 && exchange < 1);
-      setVar(sujet.rouge, "--grain", mix(3, 1.15, glide(ws.front)).toFixed(3) + "px");
-      setVar(sujet.rouge, "--glow", mix(1, 2.2, glide(ws.front)).toFixed(3));
-      op(sujet.rouge, exchange < 1 ? 1 : 0);
-      sujet.rouge.style.clipPath = scanning ? `inset(${edge * 100}% 0 0)` : "";
-      scanBox.style.clipPath = exchange === 0 ? "inset(100% 0 0)" : scanning ? `inset(0 0 ${Math.max(0, H - scanY)}px)` : "";
-      if (!world && sujet.traitNuit) {
-        op(sujet.traitNuit, exchange > 0 ? u.lines : 0);
-        sujet.traitNuit.style.clipPath = scanning ? `inset(0 0 ${(1 - edge) * 100}%)` : "";
-      }
-    } else {
-      sujet.rouge?.removeAttribute("data-grain");
-      if (sujet.rouge) sujet.rouge.style.clipPath = "";
-      if (sujet.traitNuit) sujet.traitNuit.style.clipPath = "";
-      scanBox.style.clipPath = "";
     }
     // the built stand rises from the floor up on the drawing's pixels (soft edge, 6 % feather)
     const topE = geo.sb[1] / geo.frame[1] - 0.06, bottomE = geo.sb[3] / geo.frame[1] + 0.06;
@@ -720,14 +758,15 @@ function film(section: HTMLElement): () => void {
     }
 
     // ── Copy: one block at a time; the column (numerals over a 1 px progress line) through the three gestures
-    target = mobile && p < sv(27) ? "hero" : copyAt(p);
+    target = mobileCopyAt(p);
     director();
-    op(column, mobile && target?.startsWith("s") ? 1 : win(p, SCORE.column), true);
-    const ch = chapterAt(p);
+    const copyLevel = registered ? (.74 + .26 * span(p, sv(71), sv(87))) * (1 - span(p, sv(513), sv(522))) : 1;
+    op(column, mobile && target?.startsWith("s") ? copyLevel : win(p, SCORE.column), true);
+    const ch = registered && target?.startsWith("s") ? Number(target.slice(1)) : chapterAt(p);
     numerals.forEach((li, i) => flag(li, "data-current", i === (ch < 0 ? (p < SCORE.chapters[0][0] ? 0 : 2) : ch)));
-    op(floorEl, floors ? win(p, [sv(150), sv(166), 0.86, 0.88]) : 0);
+    op(floorEl, floors ? win(p, [sv(registered ? 69 : 150), sv(registered ? 92 : 166), 0.86, 0.88]) : 0);
     // phones: « Acte I · Le seuil » in the hero copy's place while the masthead leaves (before the letterbox)
-    op(acteM, mobile && heroBox.hasAttribute("data-away") ? win(p, [sv(13), sv(24), sv(48), sv(60)]) : 0);
+    op(acteM, mobile && !registered && heroBox.hasAttribute("data-away") ? win(p, [sv(13), sv(24), sv(48), sv(60)]) : 0);
     // tones: each piece of copy turns ink when the rising day has passed behind it (never ivory on ivory)
     const lit = (x: number, y: number) => litAt(fold, r, x, y);
     // phones: the copy's floor is a night scrim, then paper; the day rises through it behind the room's own fold
@@ -813,7 +852,7 @@ function film(section: HTMLElement): () => void {
       cleared = clear;
       window.dispatchEvent(new CustomEvent("mm:dock", { detail: { target: mobile ? "ateliers-mobile" : "ateliers", phase: clear ? "clear" : "cover" } }));
     }
-    const land = p >= 0.999 && !!dockTarget;
+    const land = p >= 0.999 && (registered || !!dockTarget);
     if (land !== landed) {
       landed = land;
       stage.toggleAttribute("data-landed", land);
@@ -854,6 +893,7 @@ function film(section: HTMLElement): () => void {
   on(document.documentElement, "pointerleave", () => { tpx = 0; tpy = 0; });
   on(window, "blur", () => { tpx = 0; tpy = 0; });
 
+  void preparePortrait();
   measure();
   const st = ScrollTrigger.create({
     trigger: track_, start: "top top", end: "bottom bottom", scrub: true, invalidateOnRefresh: true,
@@ -879,7 +919,7 @@ function film(section: HTMLElement): () => void {
   fontsReady.then(() => {
     if (ac.signal.aborted) return;
     buildBlocks();
-    target = mobile && p < sv(27) ? "hero" : copyAt(p);
+    target = mobileCopyAt(p);
     if (target !== "hero") { blocks.hero.tl.progress(0); heroBox.setAttribute("data-away", ""); cur = null; }
     director();
     measure(); dirty = true; ScrollTrigger.refresh();
@@ -911,7 +951,13 @@ function film(section: HTMLElement): () => void {
     scrollToTarget(st.start + ((w[0] + w[1]) / 2) * (st.end - st.start), { offset: 0, focus: false, cut: false });
   });
   // Orientation and size: plates, the turn and the survey follow the media of the <picture>s.
-  const onPortrait = () => { if (seq) turnStart(); if (monde) void mountWorld(); ScrollTrigger.refresh(); };
+  const onPortrait = () => {
+    if (seq) turnStart();
+    if (portraitFilm()) void preparePortrait();
+    else if (monde) void mountWorld();
+    else void startWorld();
+    ScrollTrigger.refresh();
+  };
   mq.portrait.addEventListener("change", onPortrait);
   const onFloors = () => ScrollTrigger.refresh();
   mq.floors.addEventListener("change", onFloors);
@@ -956,13 +1002,15 @@ function film(section: HTMLElement): () => void {
     for (const e of [sujet.bati, sujet.rouge, sujet.trait, sujet.traitNuit, fond.jour]) if (e) { e.removeAttribute("data-wipe"); e.removeAttribute("data-front"); e.removeAttribute("data-front-in"); e.removeAttribute("data-fold"); }
     stage.removeAttribute("data-landed");
     section.removeAttribute("data-world");
+    section.removeAttribute("data-replier");
     if (groundForced) headerGround("seuil", null);
     for (const el of [plane.fond, plane.sujet, plane.mast, plane.avant, drift.fond, drift.sujet, drift.mast, drift.avant, planBox]) if (el) el.style.transform = "";
     if (planBox) { for (const prop of ["left", "top", "width", "height"]) planBox.style.removeProperty(prop); planBox.style.clipPath = ""; planBox.removeAttribute("data-nu"); }
-    win_.style.clipPath = ""; scanBox.style.clipPath = "";
+    win_.style.clipPath = ""; scanBox.style.visibility = "";
     gallery?.style.removeProperty("--gx-arrival");
     frameSujet.style.removeProperty("--registration");
-    sujet.rouge?.removeAttribute("data-grain");
+    sujet.rouge?.removeAttribute("data-release");
+    sujet.rouge?.style.removeProperty("--front");
     for (const el of [sujet.rouge, sujet.traitNuit, dockImg]) if (el) el.style.clipPath = "";
     delete wnd.__seuil; delete wnd.__releve;
   };

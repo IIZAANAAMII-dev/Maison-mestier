@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import Sequence from "../components/trace/Sequence";
 import Impression from "../components/trace/Impression";
 import Gallery from "../components/trace/Gallery";
@@ -9,6 +10,8 @@ import CinemaBars from "../components/trace/passages/CinemaBars";
 import { routeMetadata } from "../lib/seo";
 
 export const metadata = routeMetadata("/");
+// The opening and the browser chrome use the same lacquer-low ground.
+export const viewport: Viewport = { themeColor: "#3F110E" };
 
 // The home as a film in acts (direction §1.2, §9.16): the intro « Le trait » opens onto the stand film (« Le seuil » →
 // « Un projet, trois gestes » → « Replier »), which folds into the gallery of the eight ateliers (the curved ring of

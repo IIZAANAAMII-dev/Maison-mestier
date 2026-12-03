@@ -27,8 +27,6 @@
 }
 .seuil-stage[data-ground="jour"] .seuil-night { visibility: hidden; }
 .seuil-zoom { position: absolute; inset: 0; transform-origin: 50% 50%; }
-/* during the intro the hero sits lower under the M (impression-start.js writes the same values) */
-html[data-intro="playing"] .seuil-zoom { transform: translate3d(0, 26svh, 0) scale(1.12); }
 .seuil-plane, .seuil-drift { position: absolute; inset: 0; }
 .seuil-plane { transform-origin: 0 0; }
 .seuil[data-film] .seuil-plane { will-change: transform; }
@@ -69,21 +67,10 @@ html[data-intro="playing"] .seuil-zoom { transform: translate3d(0, 26svh, 0) sca
   .seuil-h1 { top: calc(var(--crown) * 100% - .035em - .705em - (var(--mast-lines) - 1) * .94em); }
 }
 
-/* The intro hands the masthead and the hero copy over (impression-start.js): they rise once the door opens. */
-html[data-intro]:not([data-intro-reveal]) .seuil-h1 .ln > span { transform: translateY(135%); }
-html[data-intro]:not([data-intro-reveal]) .seuil-in { opacity: 0; transform: translateY(16px); }
-html[data-intro-reveal] .seuil-h1 .ln > span {
-  transition: transform calc(1.1s / var(--intro-rate, 1)) var(--ease-out) calc(var(--d, 0s) / var(--intro-rate, 1));
-}
-html[data-intro-reveal] .seuil-in {
-  transition: opacity calc(.9s / var(--intro-rate, 1)) var(--ease-out) calc(var(--d, .35s) / var(--intro-rate, 1)),
-    transform calc(1.1s / var(--intro-rate, 1)) var(--ease-out) calc(var(--d, .35s) / var(--intro-rate, 1));
-}
 .seuil-in { display: block; }
-.seuil-in--1 { --d: .43s; display: inline-flex; }
-.seuil-in--2 { --d: .51s; display: inline-flex; }
-.seuil-in--3 { --d: .59s; display: inline-flex; align-items: center; gap: 8px; }
-@media (max-width: 767px) { .seuil-h1 .ln:nth-child(2) > span { --d: .08s; } }
+.seuil-in--1 { display: inline-flex; }
+.seuil-in--2 { display: inline-flex; }
+.seuil-in--3 { display: inline-flex; align-items: center; gap: 8px; }
 
 /* ── The room: the house fold raises the day from the floor (§9.15): an ellipse, a feather ≤ 12 % of the height,
    a warm edge ≤ 6 % lift (never a grey band). --fold-* are written by the film in the frame's own px. ───── */
@@ -143,6 +130,9 @@ html[data-intro-reveal] .seuil-in {
 }
 .seuil-dock { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
 .seuil-dock img { position: absolute; object-fit: cover; }
+.seuil-matiere {
+  position: absolute; left: 0; width: 100%; pointer-events: none; visibility: hidden;
+}
 .seuil-stage[data-landed] .seuil-window { opacity: 0; pointer-events: none; }
 .seuil-stage[data-landed] { pointer-events: none; }
 
@@ -192,7 +182,6 @@ html[data-intro-reveal] .seuil-in {
 }
 .seuil-acte i { font-style: italic; }
 .seuil-acte--m { display: none; }
-.seuil-in--0 { --d: .29s; }
 .seuil-lead { margin: 0 0 var(--s-6); color: var(--on-red); text-wrap: balance; }
 .seuil-actions { display: flex; align-items: center; gap: 28px; }
 .seuil-offres { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1em; }
@@ -203,7 +192,6 @@ html[data-intro-reveal] .seuil-in {
   display: flex; align-items: center; color: var(--on-red-2);
   transition: opacity var(--t-ui) var(--ease-ui);
 }
-.seuil-cue .seuil-in { --d: .59s; }
 .seuil-cue svg { animation: seuil-cue 1.5s var(--ease-in-out, cubic-bezier(.76, 0, .24, 1)) 2.2s 2 both; }
 @keyframes seuil-cue { 0%, 100% { transform: none; } 45% { transform: translateY(4px); } }
 html[data-cookie-note] .seuil-cue { opacity: 0; }
@@ -384,12 +372,6 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
   .seuil-stills-row .seuil-still { grid-column: 6 / span 7; order: 0; aspect-ratio: 16 / 10; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .seuil-stage { animation: seuil-fade .3s linear both; }
-  .seuil-in, .seuil-h1 .ln > span { transition: none !important; }
-}
-@keyframes seuil-fade { from { opacity: 0; } }
-
 /* Center the opening cutout between the masthead ink and the signature.
    The opaque portrait artwork spans 35.6%–58.7% of the source height. */
 @media (max-width: 767px) and (max-aspect-ratio: 4/5) {
@@ -420,14 +402,14 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 
 @media (max-width: 767px) and (max-aspect-ratio: 4/5) {
   .seuil-plane--sujet .seuil-plate--rouge { translate: none; }
-  .seuil-plate[data-grain] {
-    mask-image: radial-gradient(circle, black var(--grain), transparent calc(var(--grain) + .4px));
-    mask-size: 4px 4px;
-    filter: brightness(var(--glow, 1));
+  .seuil-plate[data-release] {
+    mask-image: linear-gradient(159deg, transparent calc(var(--front) - 1.6%), #000 calc(var(--front) + 1.6%));
   }
   .seuil[data-film] + .gx { margin-top: -100svh; }
   .seuil[data-film] + .gx > :is(.gx-offres, .gx-track) { translate: 0 var(--gx-arrival, 0px); }
-  .seuil[data-film]:has(.seuil-stage[data-landed]) { pointer-events: none; }
+  /* The contracting window keeps its own paper. The outer sheet must already
+     expose the real navigation, captions and their hit targets behind it. */
+  .seuil[data-film][data-replier] { background: transparent; pointer-events: none; }
   .seuil[data-film] .seuil-plan {
     display: grid; place-items: center; overflow: hidden; border-radius: var(--r-l);
     background: var(--porcelain); pointer-events: none;
