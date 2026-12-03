@@ -1,38 +1,33 @@
 "use client";
 
-/* ════════════════════════════════════════════════════════════════════
-   /ateliers/ « Huit ateliers. » (owner: finesse-pages · direction §9.3 P0, §4.3, §9.7).
-   « Une seule fenêtre, huit vues. » The home’s section becomes the room it names: the index in three families
-   (Newsreader rows, 104 px, hairlines) beside one sticky 3:2 window (columns 7–12, ≤ 640 px: the 1 280 px
-   sources at DPR 2). The row crossing the middle of the screen is active and the window changes view by a
-   vertical wipe (.7 s mm-out, the picture settling 1.04 → 1 and 8 % against the wipe); hover and keyboard
-   focus take over. Under the window, the atelier’s own headline and « Ouvrir l’atelier ». The window breathes
-   under the scroll (a 1.5 % push-in, §9.4). Phones: the rows carry their 64 px thumbnails (the shared
-   element of the route), nothing depends on hover.
-   Then one sentence and one pill (the Intendance atelier’s own invitation), beside them the eight ateliers drawn
-   around their one interlocutor (placement P1, direction §9.11: it draws itself once as it enters; phones: under
-   the pill), then the door to « Les études ».
-   Reduced motion: the window swaps instantly; nothing breathes; copy is visible by default.
-   ════════════════════════════════════════════════════════════════════ */
-
 import { useRef } from "react";
 import { atelierPath, path } from "../../lib/maison";
 import { offres } from "../../lib/offres";
 import { atelierPlate } from "../../lib/pavillon";
 import { MQ, isRouteRunning, useMotion } from "../../lib/motion";
 import { Pill, TextLink, UiIcon } from "../../components/global/ui";
-import { Dessin } from "../../components/dessins/Dessin";
-import { PLAN_HUIT_ATELIERS } from "../../components/dessins/HuitAteliersUnInterlocuteur";
-import { Crumbs, Porte, useArrival } from "../_salles/Salle";
-import { atelierCopy } from "../_salles/text";
+import { Crumbs, useArrival } from "../_salles/Salle";
 import "./hub.css";
 
 const ALL = offres.map(o => o.slug);
-const HEADLINE: Record<string, string> = Object.fromEntries(ALL.map(slug => [slug, atelierCopy(slug).headline]));
-// The Intendance atelier’s own invitation (ateliers.json « cta »): the right sentence for « plusieurs ateliers ».
-const INVITATION = atelierCopy("intendance").cta;
-/** « Un interlocuteur unique » and the eight ateliers (HuitAteliersUnInterlocuteur; the library rounds its labels itself). */
-const HUIT_ATELIERS = PLAN_HUIT_ATELIERS;
+const doors = {
+  "stands-salons": {
+    situation: "Vous exposez sur un salon.",
+    delivery: "Un plan coté et une vue 3D du stand à valider avant fabrication.",
+  },
+  digital: {
+    situation: "Vous créez un site ou une application.",
+    delivery: "Un prototype à tester avec votre équipe, puis une interface reliée à vos outils métier.",
+  },
+  ephemere: {
+    situation: "Vous ouvrez une boutique ou repensez un showroom.",
+    delivery: "Un plan du parcours de visite, de la façade au comptoir.",
+  },
+  evenement: {
+    situation: "Vous présentez un produit à la presse ou à vos clients.",
+    delivery: "Un conducteur qui cale l’accueil, les démonstrations et les prises de parole.",
+  },
+} satisfies Record<(typeof offres)[number]["slug"], { situation: string; delivery: string }>;
 
 export default function AteliersHub() {
   const root = useRef<HTMLElement>(null);
@@ -45,54 +40,54 @@ export default function AteliersHub() {
     const links = q<HTMLAnchorElement>(".hub-link");
     const win = q<HTMLAnchorElement>(".hub-window")[0];
     const views = q(".hub-view");
-    const dolly = q(".hub-dolly")[0];
     const capName = q("[data-cap-name]")[0];
     const capLine = q("[data-cap-line]")[0];
     const capLink = q<HTMLAnchorElement>(".hub-cap a")[0];
     const aside = q(".hub-aside")[0];
-    const section = q(".hub")[0];
-    if (!index || !win || !views.length || !section) return;
+    if (!index || !win || !views.length) return;
 
     /* ── The window: one view at a time ───────────────────────────────────────────────────────── */
     // Start from a clean, known state (a remount or a route can leave a view half-wiped): view 0, nothing moving.
-    const viewImgs = views.map(v => v.querySelector("img")).filter((x): x is HTMLImageElement => Boolean(x));
     const reset = () => {
-      gsap.killTweensOf(views); gsap.killTweensOf(viewImgs);
+      gsap.killTweensOf(views);
       views.forEach((v, k) => { v.toggleAttribute("data-on", k === 0); v.style.zIndex = k === 0 ? "2" : "0"; v.style.removeProperty("clip-path"); });
-      viewImgs.forEach(img => img.style.removeProperty("transform"));
       links.forEach((a, k) => a.toggleAttribute("data-active", k === 0));
     };
     reset();
-    let current = 0, pointed = -1, scrolled = 0, live = true;
+    let current = 0, requested = 0, pointed = -1, scrolled = 0, live = true;
     const show = (i: number) => {
-      if (i === current || i < 0 || i >= views.length) return;
-      const dir = i > current ? 1 : -1;
-      const prev = views[current], next = views[i];
-      current = i;
-      const slug = ALL[i];
-      links.forEach((a, k) => a.toggleAttribute("data-active", k === i));
-      win.href = atelierPath(slug);
-      if (capLink) { capLink.href = atelierPath(slug); capLink.setAttribute("aria-label", "Ouvrir l’atelier " + atelierPlate[slug].name); }
-      if (capName) capName.textContent = offres[i].label;
-      if (capLine) capLine.textContent = HEADLINE[slug];
-      views.forEach(v => { v.style.zIndex = v === next ? "2" : v === prev ? "1" : "0"; });
+      if (i === requested || i < 0 || i >= views.length) return;
+      requested = i;
+      if (i === current) return;
+      const next = views[i];
       const img = next.querySelector("img");
+      if (!img) return;
       const go = () => {
-        if (!live || views[current] !== next) return;
-        next.setAttribute("data-on", "");
-        // A wipe that ends after a newer one began settles on the current view, never on its own.
-        const settle = () => { if (live) views.forEach(v => { if (v !== views[current]) v.removeAttribute("data-on"); }); };
-        gsap.killTweensOf(next);
+        if (!live || requested !== i || !img.naturalWidth) return;
+        const prev = views[current], dir = i > current ? 1 : -1;
+        const { slug, label } = offres[i];
+        current = i;
+        // The frame, its accessible link and its caption always describe the same picture.
+        win.href = atelierPath(slug);
+        if (capLink) { capLink.href = atelierPath(slug); capLink.setAttribute("aria-label", "Ouvrir l’atelier " + label); }
+        if (capName) capName.textContent = label;
+        if (capLine) capLine.textContent = atelierPlate[slug].caption;
+        links.forEach((a, k) => a.toggleAttribute("data-active", k === i));
+        gsap.killTweensOf(views);
+        prev.style.removeProperty("clip-path");
+        views.forEach(v => {
+          v.style.zIndex = v === next ? "2" : v === prev ? "1" : "0";
+          v.toggleAttribute("data-on", v === next || v === prev);
+        });
+        const settle = () => prev.removeAttribute("data-on");
         if (reduce) { gsap.set(next, { clearProps: "clipPath" }); settle(); return; }
         gsap.fromTo(next, { clipPath: dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" }, {
-          clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "mm-out", overwrite: true,
+          clipPath: "inset(0% 0% 0% 0%)", duration: 0.4, ease: "mm-out", overwrite: true,
           onComplete: () => { gsap.set(next, { clearProps: "clipPath" }); settle(); },
         });
-        if (img) gsap.fromTo(img, { yPercent: 8 * dir, scale: 1.04 }, { yPercent: 0, scale: 1, duration: 0.9, ease: "mm-out", overwrite: true });
       };
-      // Never wipe in a picture that is not decoded yet.
-      if (img && !(img.complete && img.naturalWidth)) { img.loading = "eager"; img.decode().then(go, go); }
-      else go();
+      if (img.complete) go();
+      else { img.loading = "eager"; img.decode().then(go, go); }
     };
 
     /* ── Active by scroll: the row whose centre is nearest the middle of the screen ─────────────── */
@@ -145,17 +140,8 @@ export default function AteliersHub() {
     index.addEventListener("focusout", blur);
     cap?.addEventListener("focusout", capBlur);
 
-    /* ── The window breathes: a slow push-in under the scroll (P−1 inside the fixed frame) ─────── */
-    const breathe = () => {
-      if (!dolly || reduce || !desk.matches) return;
-      const r = section.getBoundingClientRect();
-      const span = Math.max(1, r.height - window.innerHeight);
-      const t = Math.min(1, Math.max(0, -r.top / span));
-      dolly.style.transform = t > 0 ? `translate3d(0, ${(-1.5 * t).toFixed(3)}%, 0) scale(${(1 + 0.04 * t).toFixed(4)})` : "";
-    };
-
     let frame = 0;
-    const update = () => { frame = 0; pick(); breathe(); };
+    const update = () => { frame = 0; pick(); };
     const onScrollEvt = () => { if (!frame) frame = requestAnimationFrame(update); };
     window.addEventListener("scroll", onScrollEvt, { passive: true });
     window.addEventListener("resize", onScrollEvt, { passive: true });
@@ -184,85 +170,85 @@ export default function AteliersHub() {
       index.removeEventListener("focusout", blur);
       cap?.removeEventListener("focusout", capBlur);
       reset();
-      if (dolly) dolly.style.transform = "";
     };
   }, []);
 
-  const first = atelierPlate[ALL[0]];
   return <main ref={root} id="contenu" className="salle salle--ateliers" tabIndex={-1}>
     <section className="hub" data-hour="jour" aria-labelledby="ateliers-titre">
       <div className="salle-grid hub-grid">
         <header ref={opening} className="salle-entree hub-head">
           <Crumbs items={[{ label: "Accueil", href: path("/") }, { label: "Les ateliers" }]} />
           <h1 className="t-statement salle-entree__title" id="ateliers-titre" data-entree="title">Quatre ateliers.</h1>
-          <p className="t-lead salle-entree__lead" data-entree="lead">Un métier pour un besoin précis, ou plusieurs ateliers pour porter votre projet du premier croquis au jour&nbsp;J.</p>
+          <p className="t-lead salle-entree__lead" data-entree="lead">Exposer, vendre en ligne, ouvrir un lieu ou réunir vos invités. Par où commence votre projet ?</p>
         </header>
 
         <nav className="hub-index" aria-label="Les quatre ateliers">
-          <div className="hub-family">
-              <ul className="hub-rows" role="list">
-                {offres.map(({ slug, label }, i) => {
-                  const plate = atelierPlate[slug];
-                  return <li key={slug} className="hub-row">
-                    <a className="hub-link" href={atelierPath(slug)} data-active={i === 0 ? "" : undefined}>
-                      <span className="t-index hub-name">{label}</span>
-                      <span className="t-ui hub-delivery">{plate.delivery}</span>
-                      <span className="hub-go" aria-hidden="true"><UiIcon name="suite" size={20} /></span>
-                      <span className="hub-thumb sq" aria-hidden="true">
-                        <picture>
-                          <source type="image/avif" srcSet={path(plate.thumb.avif)} />
-                          <img src={path(plate.thumb.webp)} alt="" width={192} height={192} loading={i < 4 ? "eager" : "lazy"} decoding="async" data-shared={"atelier-" + slug} />
-                        </picture>
-                      </span>
-                    </a>
-                  </li>;
-                })}
-              </ul>
-          </div>
+          <ul className="hub-rows" role="list">
+            {offres.map(({ slug, label }, i) => {
+              const plate = atelierPlate[slug];
+              return <li key={slug} className="hub-row">
+                <a className="hub-link" href={atelierPath(slug)} data-active={i === 0 ? "" : undefined}>
+                  <span className="t-index hub-name">{label}</span>
+                  <span className="t-body hub-situation">{doors[slug].situation}</span>
+                  <span className="t-ui hub-delivery">{doors[slug].delivery}</span>
+                  <span className="hub-go" aria-hidden="true"><UiIcon name="suite" size={20} /></span>
+                  <span className="hub-thumb sq" aria-hidden="true">
+                    <picture>
+                      <source type="image/avif" srcSet={path(plate.thumb.avif)} />
+                      <img src={path(plate.thumb.webp)} alt="" width={192} height={192} loading="eager" decoding="async" data-shared={"atelier-" + slug} />
+                    </picture>
+                  </span>
+                </a>
+              </li>;
+            })}
+          </ul>
         </nav>
 
         <div className="hub-aside">
           <div className="hub-sticky">
             <a className="hub-window sq" href={atelierPath(ALL[0])} tabIndex={-1} aria-hidden="true" data-cursor-label="Ouvrir l’atelier">
-              <div className="hub-dolly">
-                {ALL.map((slug, i) => {
-                  const pic = atelierPlate[slug].window;
-                  return <div key={slug} className="hub-view" data-on={i === 0 ? "" : undefined} style={{ zIndex: i === 0 ? 2 : 0 }}>
-                    <picture>
-                      <source type="image/avif" srcSet={path(pic.avif)} />
-                      <img src={path(pic.webp)} alt="" width={pic.width} height={pic.height}
-                        loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" data-shared={"atelier-" + slug} />
-                    </picture>
-                  </div>;
-                })}
-              </div>
+              {ALL.map((slug, i) => {
+                const pic = atelierPlate[slug].window;
+                return <div key={slug} className="hub-view" data-on={i === 0 ? "" : undefined} style={{ zIndex: i === 0 ? 2 : 0 }}>
+                  <picture>
+                    <source type="image/avif" srcSet={path(pic.avif)} />
+                    <img src={path(pic.webp)} alt="" width={pic.width} height={pic.height}
+                      loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" data-shared={"atelier-" + slug} />
+                  </picture>
+                </div>;
+              })}
             </a>
             <div className="hub-cap">
               <p className="hub-cap__text">
                 <span className="t-caption hub-cap__name" data-cap-name="">{offres[0].label}</span>
-                <span className="t-caption hub-cap__line" data-cap-line="">{HEADLINE[ALL[0]]}</span>
+                <span className="t-caption hub-cap__line" data-cap-line="">{atelierPlate[ALL[0]].caption}</span>
               </p>
-              <TextLink kind="go" href={atelierPath(ALL[0])} aria-label={"Ouvrir l’atelier " + first.name}>Ouvrir l’atelier</TextLink>
+              <TextLink kind="go" href={atelierPath(ALL[0])} aria-label={"Ouvrir l’atelier " + offres[0].label}>Ouvrir l’atelier</TextLink>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section className="salle-action hub-action" data-hour="jour" aria-label="Parlons projet">
-      <div className="salle-grid hub-action__grid">
-        <p className="t-lead salle-action__lead" data-reveal="rise">{INVITATION}</p>
-        <div className="salle-action__pill" data-reveal="rise">
-          <Pill variant="ink" icon="fleche" href={path("/projet/")} magnetic data-brief-open="" aria-haspopup="dialog">Parlons projet</Pill>
+    <section className="hub-parcours" data-hour="jour" aria-labelledby="hub-parcours-title">
+      <div className="salle-grid hub-parcours__grid">
+        <div className="hub-parcours__intro">
+          <h2 className="t-index" id="hub-parcours-title">Ce qui relie les ateliers.</h2>
+          <p className="t-body">Sur une façade, une invitation ou un écran, on reconnaît <TextLink href={path("/marque/")}>votre marque</TextLink>. Une interlocutrice coordonne les équipes et tient le calendrier.</p>
         </div>
-        <div className="hub-action__dessin">
-          <Dessin plan={HUIT_ATELIERS} tone="ink" />
+        <div className="hub-parcours__example">
+          <h3 className="t-title">Par exemple, pour ouvrir un showroom</h3>
+          <ol className="hub-parcours__steps" role="list">
+            <li><strong>Lieux</strong><span>Dessiner le parcours jusqu’à la démonstration.</span></li>
+            <li><strong>Digital</strong><span>Mettre en ligne les créneaux de visite.</span></li>
+            <li><strong>Lancements</strong><span>Préparer l’accueil des invités le soir de l’ouverture.</span></li>
+          </ol>
+        </div>
+        <div className="hub-parcours__actions">
+          <Pill variant="ink" icon="fleche" href={path("/projet/")} data-brief-open="" aria-haspopup="dialog">Parlons de votre projet</Pill>
+          <TextLink kind="go" href={path("/comment-nous-travaillons/")}>Découvrir notre méthode</TextLink>
         </div>
       </div>
     </section>
-
-    <Porte id="porte-etudes" href={path("/recherches/")} title="Les études" line="Trois études de création."
-      action="Voir les études" ratio="3 / 2" ratioMobile="4 / 5"
-      picture={{ src: path("/images/v4/portique.webp"), srcMobile: path("/images/v4/portique-p.webp"), width: 2560, height: 1920, mobileWidth: 1170, mobileHeight: 1950 }} />
   </main>;
 }

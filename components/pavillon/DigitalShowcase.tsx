@@ -13,7 +13,7 @@
 //   default DigitalShowcase            the atelier page block `#prototypes` (§4.13)
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { path } from "../../lib/maison";
-import { Segmented, UiIcon } from "../global/ui";
+import { Segmented } from "../global/ui";
 import "./digital-showcase.css";
 
 export const examples = {
@@ -231,10 +231,38 @@ export function Devices({ mode, screen, only, dock, planes, className }: {
 
 /* ── Atelier page block « Les prototypes » (§4.13: `#prototypes`, in the quiet frames of §4.5) ─────────── */
 
+const journeys = {
+  store: [
+    ["Dans la boutique", "Le client choisit la finition du coffret de correspondance et la quantité. La commande doit conserver les deux."],
+    ["Dans le stock", "On vérifie quelle référence désigne cette finition et quel outil tient à jour la quantité disponible."],
+    ["Dans l’équipe", "La personne qui prépare le colis retrouve la référence et l’adresse dans son outil habituel. On teste ce passage avec une commande d’essai."],
+  ],
+  site: [
+    ["Sur la page", "Le visiteur découvre les métiers de la Maison. Il ouvre la rubrique qui l’intéresse, par exemple l’architecture de stand, puis choisit de prendre rendez-vous."],
+    ["Dans la demande", "La demande précise le métier qui a retenu son attention. L’équipe peut ainsi préparer le rendez-vous en fonction du projet."],
+    ["Dans l’équipe", "On suit la demande jusqu’à la personne qui doit y répondre et on vérifie les informations qu’elle reçoit."],
+  ],
+  app: [
+    ["Dans le dossier", "Le client consulte un document et retrouve la version à valider."],
+    ["Dans le suivi", "On distingue une version à relire d’une version approuvée et on définit qui peut changer son état."],
+    ["Dans l’équipe", "La personne chargée de la suite retrouve le document validé dans l’extranet. On vérifie ses droits avec un compte d’essai."],
+  ],
+} as const;
+
+function PrototypeJourney({ mode }: { mode: Mode }) {
+  const example = examples[mode];
+  return <>
+    <h3 className="t-title">{example.heading}</h3>
+    <p className="t-body t-2">{example.copy}</p>
+    <dl className="ds-workshop-journey">
+      {journeys[mode].map(([label, action]) => <div key={label}><dt>{label}</dt><dd>{action}</dd></div>)}
+    </dl>
+  </>;
+}
+
 export default function DigitalShowcase() {
   const [mode, setMode] = useState<Mode>("store");
   const root = useRef<HTMLElement>(null);
-  const example = examples[mode];
 
   // Hovering a device scrolls its page a little (24 px, .6 s mm-out): CSS reads data-peek.
   useEffect(() => {
@@ -260,13 +288,15 @@ export default function DigitalShowcase() {
     </div>
     <div className="ds-showcase__details">
       <div className="ds-showcase__copy" aria-live="polite" aria-atomic="true">
-        <h3 className="t-title">{example.heading}</h3>
-        <p className="t-body t-2">{example.copy}</p>
-        <ul className="ds-showcase__features" role="list">
-          {example.features.map(f => <li key={f} className="t-ui"><UiIcon name="valider"/>{f}</li>)}
-        </ul>
+        <PrototypeJourney mode={mode}/>
       </div>
       {/* no action of its own: the page's one action (« Parler de votre projet », §4.13) follows the block */}
     </div>
+    <noscript><div className="ds-showcase__static">
+      {MODES.filter(m => m !== "store").map(m => <section className="ds-showcase__copy" key={m}>
+        <p className="t-caption">{examples[m].label}</p>
+        <PrototypeJourney mode={m}/>
+      </section>)}
+    </div></noscript>
   </section>;
 }

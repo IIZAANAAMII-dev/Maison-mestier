@@ -1,44 +1,35 @@
-/* /ateliers/ « Huit ateliers. » (owner: finesse-pages · direction §9.3, §4.3). Tokens only. One window,
-   eight views: the index in three families on columns 1–6, the sticky 3:2 window on columns 7–12. */
-
+/* The four doors share one viewing window on desktop. */
 .hub {
-  /* The window’s top meets the cap height of « Huit ateliers. » at rest (crumbs 20 + 40, then the cap line
-     sits .02 em under the top of Newsreader’s line box at line-height 1, measured), and stays there while
-     the rows pass the middle of the screen. */
   --hub-top: calc(var(--head) + 40px + 20px + 40px + .02 * clamp(44px, 6vw, 88px));
   position: relative;
 }
 .hub-grid { grid-template-rows: auto 1fr; }
 .hub-head { grid-column: 1 / span 6; grid-row: 1; }
 .hub-index {
-  grid-column: 1 / span 6; grid-row: 2; margin-top: 64px;
-  /* the last row can reach the middle of the screen while the window is still there */
-  padding-bottom: 160px;
+  grid-column: 1 / span 6; grid-row: 2; margin-top: clamp(32px, 5vw, 64px);
+  padding-bottom: clamp(24px, 4vw, 64px);
 }
 
-/* Families and rows: the Newsreader « index » role, a hairline between rows, 104 px */
-.hub-family + .hub-family { margin-top: 48px; }
-.hub-family__name { padding-bottom: 12px; color: var(--text-2); }
 .hub-rows { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
 .hub-row { border-top: 1px solid var(--line); }
 .hub-link {
-  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: repeat(3, auto);
   align-content: center; column-gap: 24px; row-gap: var(--s-3);
-  min-height: 104px; padding: 18px 0;
+  min-height: 104px; padding: 22px 0;
   color: var(--ink); text-decoration: none; border-radius: 14px;
   -webkit-tap-highlight-color: transparent;
 }
 .hub-name { grid-column: 1; grid-row: 1; color: var(--text-3); transition: color var(--t-hover) var(--ease-ui); }
-.hub-delivery { grid-column: 1; grid-row: 2; line-height: 1.35; color: var(--text-2); transition: color var(--t-hover) var(--ease-ui); }
+.hub-situation { grid-column: 1; grid-row: 2; line-height: 1.35; color: var(--ink); }
+.hub-delivery { grid-column: 1; grid-row: 3; max-width: 39em; line-height: 1.45; color: var(--text-2); }
 .hub-go {
-  grid-column: 2; grid-row: 1 / span 2; align-self: center; display: inline-flex; width: 20px; height: 20px;
+  grid-column: 2; grid-row: 1 / span 3; align-self: center; display: inline-flex; width: 20px; height: 20px;
   color: var(--ink); opacity: 0; transform: translateX(-3px);
   transition: opacity var(--t-hover) var(--ease-ui), transform var(--t-hover) var(--ease-ui);
 }
 .hub-link[data-active] .hub-name { color: var(--ink); }
 .hub-link[data-active] .hub-go { opacity: 1; transform: none; color: var(--maison); }
 .hub-row:has(.hub-link[data-active]) { border-top-color: color-mix(in srgb, var(--maison) 38%, var(--line)); transition: border-color .35s var(--ease-ui); }
-.hub-index[data-pointing] .hub-link:not([data-active]) .hub-delivery { color: var(--text-3); }
 @media (hover: hover) and (pointer: fine) { .hub-link:hover .hub-go { opacity: 1; transform: translateX(3px); } }
 .hub-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 .hub-link:focus-visible .hub-go { opacity: 1; transform: translateX(3px); }
@@ -54,12 +45,7 @@
   box-shadow:
     inset calc(var(--light-x, -0.4) * -1px) calc(var(--light-y, -0.4) * -1px) 0 rgb(255 255 255 / .7),
     0 24px 54px -26px rgb(21 24 31 / .24);
-  transition: transform .55s var(--ease-out);
 }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .hub-window:hover { transform: translateY(-2px); }
-}
-.hub-dolly { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; }
 .hub-view { position: absolute; inset: 0; visibility: hidden; }
 .hub-view[data-on] { visibility: visible; }
 .hub-view picture, .hub-view img, .hub-thumb picture, .hub-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -70,23 +56,32 @@
 .hub-cap__line { color: var(--text-2); }
 .hub-cap .link-go { flex: none; font-size: 15px; }
 
-.hub-action { padding-top: var(--section); }
-/* placement P1: the invitation on columns 1–6, the eight ateliers around one interlocutor on 7–12 (≤ 560 px),
-   its top on the invitation’s line */
-.hub-action__grid { grid-template-rows: auto auto 1fr; }
-.hub-action .salle-action__lead { grid-row: 1; }
-.hub-action .salle-action__pill { grid-column: 1 / span 6; grid-row: 2; }
-.hub-action__dessin { grid-column: 7 / span 6; grid-row: 1 / span 3; align-self: start; justify-self: end; width: min(560px, 100%); margin-top: 0; }
-.hub-action__dessin .dessin { display: block; }
+.hub-parcours { padding-block: clamp(40px, 7vw, 96px) clamp(64px, 8vw, 120px); }
+.hub-parcours__grid { align-items: start; row-gap: 32px; }
+.hub-parcours__intro { grid-column: 1 / span 5; }
+.hub-parcours__intro p { margin-top: 16px; max-width: 36em; color: var(--text-2); }
+.hub-parcours__example { grid-column: 7 / -1; }
+.hub-parcours__steps { list-style: none; margin: 18px 0 0; padding: 0; }
+.hub-parcours__steps li {
+  position: relative; display: grid; grid-template-columns: minmax(7em, auto) 1fr; align-items: baseline;
+  gap: 2px 12px; padding: 0 0 14px 18px; font-size: 15px; line-height: 1.45;
+}
+.hub-parcours__steps li:last-child { padding-bottom: 0; }
+.hub-parcours__steps li::before, .hub-parcours__steps li::after { content: ""; position: absolute; background: var(--maison); }
+.hub-parcours__steps li::before { left: 0; top: .54em; width: 5px; height: 5px; border-radius: 50%; }
+.hub-parcours__steps li:not(:last-child)::after { left: 2px; top: .54em; width: 1px; height: 100%; opacity: .42; }
+.hub-parcours__steps strong { font-weight: 600; }
+.hub-parcours__steps span { color: var(--text-2); }
+.hub-parcours__actions { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 20px 28px; }
 
 /* Tablets: the same composition on eight columns */
 @media (min-width: 768px) and (max-width: 1023px) {
   .hub-head, .hub-index { grid-column: 1 / span 4; }
   .hub-aside { grid-column: 5 / span 4; }
   .hub-cap { flex-direction: column; gap: 10px; }
-  /* the names need 480 px: the drawing under the pill, on the full row */
-  .hub-action .salle-action__lead, .hub-action .salle-action__pill { grid-column: 1 / -1; }
-  .hub-action__dessin { grid-column: 1 / -1; grid-row: 3; justify-self: start; margin-top: 56px; }
+  .hub-parcours__intro { grid-column: 1 / span 4; }
+  .hub-parcours__example { grid-column: 5 / -1; }
+  .hub-parcours__steps li { grid-template-columns: 1fr; }
 }
 
 /* Phones: the rows carry their 64 px thumbnails (the shared element of the route) */
@@ -94,18 +89,16 @@
   .hub-grid { display: block; }
   .hub-aside { display: none; }
   .hub-index { margin-top: 40px; padding-bottom: 0; }
-  .hub-family + .hub-family { margin-top: 40px; }
-  .hub-link { grid-template-columns: minmax(0, 1fr) 64px; column-gap: 16px; row-gap: var(--s-2); min-height: 88px; padding: 12px 0; }
+  .hub-link { grid-template-columns: minmax(0, 1fr) 64px; column-gap: 16px; row-gap: var(--s-2); min-height: 88px; padding: 18px 0; }
   .hub-name { color: var(--ink); }
   .hub-go { display: none; }
   .hub-thumb {
     --r: var(--r-s);
-    display: block; grid-column: 2; grid-row: 1 / span 2; align-self: center;
+    display: block; grid-column: 2; grid-row: 1 / span 3; align-self: center;
     width: 64px; height: 64px; overflow: hidden; background: var(--ivory);
     transition: transform var(--t-press) linear;
   }
   .hub-link:active .hub-thumb { transform: scale(.97); }
-  .hub-action { padding-top: var(--section); }
-  .hub-action__grid { display: block; }
-  .hub-action__dessin { width: 100%; margin-top: 48px; }
+  .hub-parcours__intro, .hub-parcours__example { grid-column: 1 / -1; }
+  .hub-parcours__steps li { grid-template-columns: 1fr; }
 }

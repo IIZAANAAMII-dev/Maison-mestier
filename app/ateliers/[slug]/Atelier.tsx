@@ -4,6 +4,7 @@ import { useRef, type CSSProperties, type ReactNode } from "react";
 import { Annotation, Media } from "../../../components/graphics";
 import { Pill, TextLink, UiIcon } from "../../../components/global/ui";
 import WorkshopChapters from "../../../components/pavillon/WorkshopChapters";
+import Epreuve from "./Epreuve";
 import DigitalShowcase from "../../../components/pavillon/DigitalShowcase";
 import { DESSINS_ATELIERS, type Pilote } from "../../../components/dessins";
 import { Crumbs } from "../../_salles/Salle";
@@ -62,6 +63,13 @@ const glide = (t: number) => (gsap.parseEase(EASE.glide) as (v: number) => numbe
  * on phones): armed while the frame is still out of view (within 60 % of a viewport), played when 30 % of it is seen;
  * a picture already in view when first met is simply there. Returns its cleanup.
  */
+const proofLinks: Partial<Record<string, [string, string]>> = {
+  "stands-salons": ["#epreuve-titre", "Voir le plan du stand"],
+  digital: ["#prototypes", "Explorer les prototypes"],
+  ephemere: ["#epreuve-titre", "Suivre le parcours en showroom"],
+  evenement: ["#epreuve-titre", "Lire le conducteur de régie"],
+};
+
 function pointsOnEntry(frame: HTMLElement, img: HTMLImageElement) {
   let reveal: PointsReveal | null = null, done = false, live = true;
   const out = () => { const r = frame.getBoundingClientRect(); return r.top >= window.innerHeight || r.bottom <= 0; };
@@ -140,6 +148,7 @@ export default function Atelier({ slug }: { slug: string }) {
   const shared = "atelier-" + slug;
   const nextHref = path("/ateliers/" + next.slug + "/");
   const brief = path("/projet/?atelier=" + slug);
+  const [proofHref, proofLabel] = proofLinks[slug] ?? ["#atelier-etapes", "Voir les étapes"];
   const perStep = windowViews(slug, item.steps.length);
   const unique = perStep.filter((v, i) => perStep.findIndex(w => w.webp === v.webp) === i);
   const viewOf = perStep.map(v => unique.findIndex(w => w.webp === v.webp));
@@ -529,7 +538,7 @@ export default function Atelier({ slug }: { slug: string }) {
               <Pill variant="red" icon="fleche" href={brief} magnetic data-brief-open="" data-brief-atelier={slug} aria-haspopup="dialog">
                 {item.action}
               </Pill>
-              <a className="t-ui link ws-cover__jump" href="#atelier-etapes">Voir les étapes</a>
+              <a className="t-ui link ws-cover__jump" href={proofHref}>{proofLabel}</a>
             </div>
             <nav className="ws-overview gaufrage-papier" aria-label="Repères de l’atelier" data-entree="more">
               <a href="#atelier-etapes" className="ws-overview__cell">
@@ -591,7 +600,7 @@ export default function Atelier({ slug }: { slug: string }) {
     </div>
 
     {/* The digital atelier: after the drawing, the live prototypes are its matter (§9.14). */}
-    {slug === "digital" && <div className="ws-grid ws-prototypes"><DigitalShowcase /></div>}
+    {slug === "digital" ? <div className="ws-grid ws-prototypes"><DigitalShowcase /></div> : <Epreuve slug={slug}/>}
 
     {/* 5 · The one action, in the atelier’s red room (§9.17). */}
     <section className="ws-action" aria-labelledby="atelier-action" data-hour={item.laque ? "laque" : "jour"}>
@@ -605,7 +614,7 @@ export default function Atelier({ slug }: { slug: string }) {
             </Pill>
           </div>
           {item.related.length > 0 && <nav className="ws-related" aria-labelledby="atelier-lies" data-reveal="rise">
-            <p className="t-caption ws-related__label" id="atelier-lies">Ateliers liés</p>
+            <p className="t-caption ws-related__label" id="atelier-lies">Pour prolonger le projet</p>
             <ul className="ws-related__list" role="list">
               {item.related.map(r => <li key={r.slug}><TextLink kind="go" href={r.href}>{r.name}</TextLink></li>)}
             </ul>

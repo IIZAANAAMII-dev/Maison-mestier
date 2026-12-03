@@ -1,4 +1,5 @@
 import { reperes } from "./reperes";
+import { offres } from "./offres";
 import type { Metadata } from "next";
 import { basePath, studies } from "./maison";
 import { atelierFamilies, atelierPlate, plates, studioEmail } from "./pavillon";
@@ -49,10 +50,12 @@ type Seo = { title: string; description: string };
 export const SEO: Record<string, Seo> = {
   ...Object.fromEntries(reperes.map(r => ["/" + r.slug + "/", { title: r.title, description: r.intro }])),
   "/": { title: "Maison Mestier · Salons, sites, lieux et lancements, de A à Z", description: "Maison de communication : stands de salon sur mesure, événements, pop-up stores, identité visuelle, sites web et applications, du croquis au jour J." },
-  "/ateliers/": { title: "Salons, digital, lieux et lancements", description: "Stands de salon, événements, pop-up stores, intendance, identité, photo et film, sites et applications, visibilité : quatre ateliers, un interlocuteur." },
-  "/ateliers/stands-salons/": { title: "Stand de salon sur mesure, en France et à l’étranger", description: "Conception, fabrication et montage de stands sur mesure, en France et à l’étranger. Plan 3D, dossier exposant, chef de projet sur place, contacts relancés." },
-  "/ateliers/evenement/": { title: "Lancements, soirées et relations presse", description: "Lancements de produit, soirées clients, conventions et journées presse. Un objectif chiffré, un lieu, un déroulé et un seul interlocuteur jusqu’au bilan." },
-  "/ateliers/ephemere/": { title: "Boutique, showroom, hôtel et pop-up : ouvrir ou rouvrir", description: "Ouverture et réouverture de boutiques, showrooms, hôtels et pop-up : façade, circulation, équipe et expérience de service." },
+  "/marque/": { title: "Identité de marque, packaging, photo et vidéo · Maison Mestier", description: "De l’invitation au stand et à l’écran, découvrez comment la Maison travaille les signes, les images et les supports de votre projet." },
+  "/comment-nous-travaillons/": { title: "Comment nous travaillons · Une extension de vos équipes · Maison Mestier", description: "Un premier échange de vingt minutes, trois options de budget et une interlocutrice pour suivre les décisions et les livrables de votre projet." },
+  "/ateliers/": { title: "Salons, digital, lieux et lancements", description: "Comparez quatre ateliers pour exposer sur un salon, créer un service en ligne, ouvrir un lieu ou préparer un lancement. Découvrez ce que votre équipe reçoit." },
+  "/ateliers/stands-salons/": { title: "Stand de salon sur mesure, en France et à l’étranger · Maison Mestier", description: "Conception, fabrication et montage de stands sur mesure, en France et à l’étranger. Plan 3D, dossier exposant, chef de projet sur place, contacts relancés." },
+  "/ateliers/evenement/": { title: "Lancements, soirées et relations presse", description: "Lancements de produit, soirées clients, conventions et journées presse. Un objectif, des invités et une feuille de régie pour coordonner l’accueil, les interventions et les suites presse." },
+  "/ateliers/ephemere/": { title: "Ouvrir ou rénover une boutique, un showroom, un hôtel, un pop-up · Maison Mestier", description: "Ouverture et réouverture de boutiques, showrooms, hôtels et pop-up : façade, circulation, équipe et expérience de service." },
   "/ateliers/intendance/": { title: "Chef de projet communication, salons et événements", description: "Un seul chef de projet pour vos salons, événements, site et contenus. Budget consolidé, rétroplanning partagé, prestataires coordonnés, présent au montage." },
   "/ateliers/identite/": { title: "Identité visuelle : logo, charte, papeterie, packaging", description: "Plateforme de marque, logo, charte graphique, papeterie, cartons d’invitation et packaging, dessinés en interne et suivis jusqu’à l’impression." },
   "/ateliers/contenu/": { title: "Photo et film de marque, captation de salons", description: "Photos et films de marque, captation de salons et d’événements avec premières images dès le lendemain, publications LinkedIn et Instagram." },
@@ -248,6 +251,7 @@ const serviceNode = (slug: string): Node => {
   });
 };
 const faqNode = (slug: string): Node | null => {
+  if (slug !== "stands-salons") return null;
   const view = atelierView(slug);
   if (!view?.faq?.length) return null;
   return {
@@ -297,9 +301,9 @@ export function routeGraph(pathname: string, routes: Routes): Node[] {
     graph.push(pageNode("/", "WebPage", { about: { "@id": ORG }, mainEntity: { "@id": ORG } }));
   } else if (a === "ateliers" && !b) {
     graph.push(...withCrumb(pageNode(route, "CollectionPage", { mainEntity: { "@id": siteUrl(route) + "#liste" } }), [["Les ateliers", route]]));
-    graph.push({ "@type": "ItemList", "@id": siteUrl(route) + "#liste", numberOfItems: atelierOrder.length,
-      itemListElement: atelierOrder.map((slug, i) => ({ "@type": "ListItem", position: i + 1, url: siteUrl(`/ateliers/${slug}/`), name: atelierName(slug) })) });
-    graph.push(...atelierOrder.map(serviceNode));
+    graph.push({ "@type": "ItemList", "@id": siteUrl(route) + "#liste", numberOfItems: offres.length,
+      itemListElement: offres.map(({ slug, label }, i) => ({ "@type": "ListItem", position: i + 1, url: siteUrl(`/ateliers/${slug}/`), name: label })) });
+    graph.push(...offres.map(({ slug }) => serviceNode(slug)));
   } else if (a === "ateliers" && atelierPlate[b]) {
     const parent: [string, string][] = routes.ateliers ? [["Les ateliers", "/ateliers/"]] : [];
     graph.push(...withCrumb(pageNode(route, "WebPage", { mainEntity: { "@id": serviceId(b) } }), [...parent, [atelierName(b), route]]));
@@ -319,11 +323,18 @@ export function routeGraph(pathname: string, routes: Routes): Node[] {
   } else if (route === "/laboratoire/") {
     graph.push(...withCrumb(pageNode(route, "WebPage", { about: { "@id": serviceId("stands-salons") } }), [["Le laboratoire", route]]));
   } else if ((route === "/la-maison/" || route === "/maison/") && routes.maison === route) {
-    graph.push(...withCrumb(pageNode(route, "AboutPage", { about: { "@id": ORG }, mainEntity: { "@id": ORG } }), [["La Maison", route]]));
+    graph.push(...withCrumb(pageNode(route, "AboutPage", {
+      about: { "@id": ORG }, mainEntity: { "@id": ORG }, mentions: [
+        { "@type": "Person", name: "Anne-Laure", jobTitle: "Fondatrice" },
+        { "@type": "Person", name: "Léa Nicaise", jobTitle: "Direction artistique et conception en volume" },
+      ],
+    }), [["La Maison", route]]));
   } else if (route === "/projet/" && routes.projet) {
     graph.push(...withCrumb(pageNode(route, "ContactPage", { about: { "@id": ORG } }), [["Votre projet", route]]));
   } else if (route === "/reperages/") {
     graph.push(...withCrumb(pageNode(route), [["Crédits", route]]));
+  } else if (reperes.some(repere => route === "/" + repere.slug + "/")) {
+    graph.push(...withCrumb(pageNode(route), [[SEO[route].title, route]]));
   } else if (CAHIER_ROUTES.includes(route)) {
     graph.push(...withCrumb(pageNode(route), [[ogTitle(SEO[route].title), route]]));
   }

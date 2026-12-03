@@ -1,6 +1,6 @@
 // The atelier pages (owner: intérieurs · direction §4.13, §9.2.3, §9.7). Shared by the server shell (metadata)
-// and the page. Nothing here invents a fact: every sentence comes from lib/ateliers.json or lib/pavillon.ts;
-// the short deliverables and the FAQ questions are assembled from one sentence each (« nouveau », to validate).
+// and the page. The four offers follow docs/atelier/BRIEF-TRELLO-SITE-2026-12-01.md.
+// Other public atelier pages retain the catalogue copy.
 // Pictures:
 //   the window    atelierPlate[slug].window (the home’s window picture, 3:2; Stands de salon: the dock render)
 //   <slug>-a / -b two art-directed details of the same picture (phones, in the flow of the steps)
@@ -10,35 +10,68 @@
 import { atelierPath, carnetAteliers, path } from "../../../lib/maison";
 import { atelierFamilies, atelierPlate } from "../../../lib/pavillon";
 
-const editions: Record<string, { label: string; h1: string; intro: string; argument: string; cta: string; image: string; alt: string; steps: [string, string][] }> = {
+const offerOrder = ["stands-salons", "digital", "ephemere", "evenement"] as const;
+type OfferSlug = (typeof offerOrder)[number];
+type Edition = {
+  label: string; h1: string; intro: string; argument: string; cta: string; image: string; alt: string;
+  steps: [string, string][];
+  related: (OfferSlug | "marque")[];
+};
+const isOffer = (slug: string): slug is OfferSlug => offerOrder.some(offer => offer === slug);
+
+const editions: Record<OfferSlug, Edition> = {
   "stands-salons": {
     label: "Salons", h1: "Stand de salon sur mesure", image: "salons", alt: "Mise en situation d’un stand de salon.",
-    argument: "Avant de choisir un comptoir, on décide ce qu’un visiteur doit pouvoir voir, essayer et retenir.",
-    intro: "On examine le salon, l’emplacement et les flux avec votre équipe. Le plan relie le produit, la démonstration et la place nécessaire pour parler au calme.",
+    argument: "Depuis l’allée, quel produit donne envie de s’arrêter ? Sur le stand, où peut-on l’essayer et en parler au calme ?",
+    intro: "On choisit le salon et l’emplacement en fonction des visiteurs que vous voulez rencontrer. Avec vos équipes, on trace le parcours entre l’allée, la démonstration et la table de rendez-vous.",
     cta: "Dites-nous sur quel salon vous exposez, et quand.",
-    steps: [["Implanter", "On place les entrées, les branchements et les démonstrations sur le plan coté."], ["Valider en 3D", "On vérifie ensemble les volumes, les lignes de vue et les matières avant fabrication."], ["Monter", "On coordonne le partenaire menuisier, le dossier exposant et le montage sur place."], ["Relancer", "On prépare la collecte avec la badgeuse de l’organisateur et la transmission des contacts à votre équipe commerciale."]]
+    steps: [
+      ["Implanter", "Sur le plan coté, on place le produit à montrer, l’espace pour le manipuler et les branchements. On garde un passage libre autour de la démonstration."],
+      ["Valider en 3D", "Vous voyez le stand à hauteur de visiteur. On vérifie la lecture de l’enseigne depuis l’allée et on choisit les matières avec le partenaire menuisier."],
+      ["Monter", "On prépare le dossier exposant et on cale la livraison et le montage sur les créneaux de l’organisateur. Sur place, on vérifie les accès et la démonstration avec votre équipe."],
+      ["Préparer la relance", "Si l’organisateur fournit une badgeuse, on prépare la collecte. Votre équipe commerciale décide qui reprend chaque contact et quelle suite donner au rendez-vous."],
+    ],
+    related: ["digital", "evenement", "marque"],
   },
   digital: {
     label: "Digital", h1: "Création de sites, applications et référencement", image: "digital", alt: "Mise en situation du travail sur une interface numérique.",
-    argument: "Votre client doit pouvoir passer de la découverte à la commande sans que votre équipe ressaisisse les mêmes données.",
-    intro: "On suit une demande de bout en bout dans vos outils actuels. On distingue ce que le site doit expliquer, ce que la boutique doit vendre et ce que l’application doit permettre de faire.",
+    argument: "Demander un devis, commander une pièce ou retrouver un dossier : l’écran change avec le geste à accomplir.",
+    intro: "On suit l’une de ces demandes avec la personne qui la traite. On repère l’information qui manque au client et celle que votre équipe doit encore recopier. C’est à cet endroit que commence le prototype.",
     cta: "Envoyez-nous l’URL de votre site.",
-    steps: [["Observer le parcours", "On repère les étapes inutiles et les informations qui manquent au moment de choisir."], ["Essayer le prototype", "On teste les écrans avec un scénario concret : trouver une fiche, composer un panier ou suivre un dossier."], ["Relier les outils", "On définit avec vos équipes les échanges de commandes, de stocks et de données métier."], ["Préparer la recherche", "On structure les pages, les liens et les descriptions pour que moteurs et lecteurs comprennent votre offre."]]
+    steps: [
+      ["Suivre une demande", "On regarde comment un visiteur trouve le bon produit et comment sa demande arrive chez vous. Pour un espace client, on part plutôt d’une tâche et des personnes autorisées à l’effectuer."],
+      ["Essayer le prototype", "Dans le site vitrine, on passe d’une fiche à la demande de devis. Dans la boutique, on choisit une variante avant de commander. Dans l’application, on retrouve un dossier et son état."],
+      ["Relier vos outils", "Pour une boutique, on identifie le logiciel qui tient le stock et celui qui reçoit la commande. On vérifie les échanges possibles avant de définir l’intégration."],
+      ["Rendre l’offre trouvable", "Sur les pages publiques, on répond aux questions que les acheteurs posent dans leurs mots. On relie les fiches et les explications utiles, jusqu’à la demande de contact."],
+    ],
+    related: ["stands-salons", "marque", "ephemere"],
   },
   ephemere: {
     label: "Lieux", h1: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel", image: "lieux", alt: "Mise en situation d’un espace d’accueil.",
-    argument: "Un lieu commence sur la façade et se joue dès le premier échange avec votre équipe.",
-    intro: "Pour une ouverture, une réouverture ou un pop-up, on observe le quartier, les habitudes de la clientèle et les gestes du service avant de dessiner le parcours.",
+    argument: "Passer de la rue à une cabine d’essayage, à une démonstration ou à la remise des clés : le lieu se dessine à partir du service.",
+    intro: "Pour une ouverture, on observe le quartier et la clientèle attendue. Pour une réouverture, on demande aussi à l’équipe ce que les habitués viennent retrouver. Ces usages guident le dessin de la façade, de l’accueil et du parcours à l’intérieur.",
     cta: "Dites-nous où vous voulez ouvrir, ou rouvrir, et quand.",
-    steps: [["La façade", "On vérifie ce que le passant comprend depuis la rue et comment il trouve l’entrée."], ["L’accueil", "On prépare le premier contact, les repères et la circulation avec les personnes qui feront vivre le lieu."], ["Le service", "On déroule une visite réelle, du premier regard à l’essayage, à la démonstration ou à la remise des clés."], ["L’ouverture", "On coordonne les supports, l’équipe et le calendrier pour accueillir les premiers visiteurs."]]
+    steps: [
+      ["La façade", "On part du trottoir. Que peut-on reconnaître depuis la rue ? Où voit-on l’entrée ? L’enseigne et la vitrine donnent ces premiers repères."],
+      ["L’accueil", "On place le premier point de contact avec l’équipe. Le visiteur doit pouvoir poser une question, attendre ou poursuivre seul sa découverte."],
+      ["Le service", "On parcourt les lieux avec la personne qui accueille. Où prépare-t-elle une commande, fait-elle essayer un produit ou remet-elle une clé ? On vérifie les allers-retours que cela lui demande."],
+      ["L’ouverture", "On prépare les supports, le calendrier et la prise en main par l’équipe. Pour un pop-up, le démontage et la restitution entrent aussi dans ce calendrier."],
+    ],
+    related: ["digital", "marque", "evenement"],
   },
   evenement: {
     label: "Lancements", h1: "Lancements, soirées et relations presse", image: "lancements", alt: "Mise en situation de la préparation d’un lancement.",
-    argument: "On construit la soirée autour de ce que les invités doivent découvrir et pouvoir raconter le lendemain.",
-    intro: "On fixe l’objectif et la liste des invités avant de réserver le lieu. Le déroulé sert ensuite de document commun à l’accueil, à la régie et aux relations presse.",
+    argument: "Quand un produit se dévoile, le son, la lumière et la prise de parole doivent tomber au même moment.",
+    intro: "On fixe ce que les invités doivent découvrir et à qui ils pourront en parler. Une démonstration pour des acheteurs et une présentation à la presse appellent des lieux, des temps d’échange et des suites différents.",
     cta: "Donnez-nous la date et le nombre d’invités.",
-    steps: [["Objectif", "On choisit le public, le format et la personne qui porte le message."], ["Arrivée", "On prévoit l’invitation, les accès, le vestiaire et l’accueil des journalistes."], ["Moment clé", "La régie cale montage, son, lumière et prises de parole sur le même conducteur."], ["Bilan", "On rassemble les présences, les demandes de suivi et les retombées disponibles."]]
-  }
+    steps: [
+      ["Objectif", "On choisit avec vous le public, le message et la personne qui le porte. Le format et le lieu se décident sur cette base."],
+      ["Arrivée", "On déroule le trajet d’un invité de l’invitation à sa place. On organise les accès, le vestiaire et, si la presse est conviée, le temps réservé aux entretiens."],
+      ["Moment clé", "Le conducteur de régie indique qui donne le signal, à quel moment le son baisse et quand le produit apparaît. Accueil, technique et intervenants travaillent sur la même version."],
+      ["Bilan", "On rapproche les présences connues des demandes de suivi. Avec l’équipe commerciale ou presse, on attribue les relances et on rassemble les retombées déjà parues."],
+    ],
+    related: ["ephemere", "marque", "stands-salons"],
+  },
 };
 
 export type AtelierSlug = string;
@@ -94,7 +127,7 @@ export function windowViews(slug: string, steps: number): WindowView[] {
     webpM: path(plate.windowMobile.webp), avifM: path(plate.windowMobile.avif),
     width: plate.window.width, height: plate.window.height, alt: plate.window.alt, caption: plate.caption, wipe: "down",
   };
-  const edition = editions[slug];
+  const edition = isOffer(slug) ? editions[slug] : undefined;
   if (edition) {
     const stem = path("/ambiances/maison-mestier-" + edition.image);
     Object.assign(base, { ambiance: true, webp: stem + ".webp", webpM: stem + "-768.webp", width: 1536, height: 1024,
@@ -113,23 +146,22 @@ export function windowViews(slug: string, steps: number): WindowView[] {
   return [base, trait, jour, rouge, back].slice(0, Math.max(steps, 1));
 }
 
-/** What the visitor receives, in plain words (§9.7). Each item comes from one sentence of ateliers.json (nouveau). */
+/** Deliverables are scoped to the service, including temporary and permanent places. */
 const RECEIVE: Record<string, string[]> = {
   "stands-salons": [
-    "Votre stand en 3D, avant toute fabrication",
-    "Le dossier exposant, rempli pour vous",
-    "Un chef de projet sur place, du montage à la fermeture",
-    "Un rapport après le salon : rendez-vous obtenus, contacts, suites à donner",
+    "Le plan coté et les vues 3D à valider avant fabrication",
+    "Le dossier exposant et le calendrier de montage",
+    "Après le salon, la liste des contacts recueillis et des suites convenues avec votre équipe",
   ],
   evenement: [
-    "Un concept, un lieu et un déroulé minute par minute",
-    "Un budget et un calendrier validés dès le départ",
-    "Un bilan chiffré, la liste des contacts à relancer et une galerie privée",
+    "Le format retenu, un budget et un calendrier à valider ensemble",
+    "Le conducteur de régie partagé avec les intervenants et les prestataires",
+    "Un bilan des présences et des demandes de suivi à partir des informations recueillies",
   ],
   ephemere: [
-    "Le lieu, le bail de courte durée et les autorisations",
-    "Un espace à votre identité, monté en quelques jours",
-    "Un bilan : fréquentation, ventes, contacts",
+    "Le parcours d’accueil et de service dessiné avec votre équipe",
+    "Les repères de façade et de signalétique retenus pour le lieu",
+    "Le calendrier d’ouverture ou de réouverture, avec les dates de montage et de restitution pour un pop-up",
   ],
   intendance: [
     "Un interlocuteur unique pour tous les ateliers et tous les prestataires",
@@ -147,10 +179,9 @@ const RECEIVE: Record<string, string[]> = {
     "Un calendrier éditorial, rédigé et publié pour vous",
   ],
   digital: [
-    "Un prototype pensé autour du travail réel",
-    "Une administration pour gérer vos textes, produits et réalisations",
-    "Des parcours testés sur mobile, sur ordinateur et au clavier",
-    "La mise en ligne et la prise en main",
+    "Un prototype du parcours choisi, à essayer avant le développement",
+    "Les écrans et les échanges de données définis avec votre équipe",
+    "La prise en main des contenus, du catalogue ou des comptes selon l’outil livré",
   ],
   visibilite: [
     "Des pages écrites pour les recherches qui comptent dans votre métier",
@@ -159,22 +190,23 @@ const RECEIVE: Record<string, string[]> = {
   ],
 };
 
-/** « Questions fréquentes » (§9.7, pages §4.5): the question is nouveau, the answer a sentence of ateliers.json. */
+/** Answers cover a decision a client can make before or during the first conversation. */
 const FAQ: Record<string, { q: string; a: string }[]> = {
   "stands-salons": [
-    { q: "Qu’est-ce que le dossier exposant ?", a: "C’est le dossier que demande l’organisateur du salon : formulaires, emplacement, règlement technique et délais. Nous remplissons le dossier exposant et respectons le règlement technique de l’organisateur." },
-    { q: "Peut-on voir le stand avant sa fabrication ?", a: "Vous voyez votre stand en 3D avant toute fabrication. Sur mesure ou modulaire, il est pensé pour vos usages : attirer depuis l’allée, accueillir, faire une démonstration, recevoir un client à l’écart." },
-    { q: "Qui s’occupe du montage ?", a: "Fabrication, transport, montage et démontage sont suivis par la Maison. Un chef de projet est présent sur place, du montage à la fermeture." },
-    { q: "Travaillez-vous hors de France ?", a: "Conception, fabrication et montage de stands sur mesure, en France et à l’étranger." },
+    { q: "Que préparer pour le premier échange ?", a: "Le nom du salon et sa date suffisent pour commencer. Si vous les avez, ajoutez le plan de l’emplacement, le règlement exposant et le produit que vous voulez montrer." },
+    { q: "Quand faut-il commencer ?", a: "On part des dates imposées par l’organisateur pour le dossier technique et l’accès au hall. Le temps de validation de la 3D, les matières et les disponibilités du menuisier permettent ensuite de caler le calendrier." },
+    { q: "Faut-il acheter ou louer le stand ?", a: "On regarde combien de fois vous comptez exposer, si les surfaces changent et où les éléments pourront être stockés. On compare ensuite les possibilités et les conditions avec les partenaires." },
+    { q: "Qui prépare le dossier exposant ?", a: "On rassemble avec votre équipe les données demandées par l’organisateur. Le plan, les besoins électriques, les accès et les dates de montage doivent correspondre au règlement du salon." },
   ],
   evenement: [
-    { q: "Le budget peut-il changer en cours de route ?", a: "Vous validez un budget et un calendrier dès le départ, sans surprise en cours de route." },
-    { q: "Qui est sur place le jour J ?", a: "Lumière, son, traiteur, accueil, sécurité : un chef de projet coordonne tous les prestataires et reste sur place jusqu’au départ du dernier invité." },
-    { q: "Que recevons-nous après l’événement ?", a: "Vous recevez un bilan chiffré, la liste des contacts à relancer et une galerie privée. Les images et les films alimentent ensuite votre site et vos réseaux." },
+    { q: "Que préparer pour le premier échange ?", a: "Donnez-nous la date, même provisoire, le nombre d’invités envisagé et ce que vous voulez leur faire découvrir. Si vous avez déjà un lieu ou une contrainte horaire, signalez-le." },
+    { q: "Comment suit-on le budget si le programme évolue ?", a: "On chiffre le format et les prestations retenues. Si le nombre d’invités ou les besoins techniques évoluent, on reprend les postes concernés avec vous avant de confirmer la modification." },
+    { q: "Que peut-on reprendre après la soirée ?", a: "Le bilan rassemble les demandes de suivi et, si la presse était invitée, les publications repérées. Si vous souhaitez des photos ou un film, on définit avant la soirée les formats, les usages et les conditions de diffusion." },
   ],
   ephemere: [
-    { q: "Quels lieux cherchez-vous ?", a: "Boutique en rue, corner en grand magasin, hôtel ou galerie." },
-    { q: "Que devient le lieu après ?", a: "Le lieu est démonté et rendu en l’état. Vous recevez un bilan : fréquentation, ventes, contacts." },
+    { q: "Que préparer pour le premier échange ?", a: "Une adresse ou un quartier, le type de lieu et la date visée nous donnent un point de départ. En cas de réouverture, dites-nous ce que votre équipe et vos habitués tiennent à conserver." },
+    { q: "Peut-on travailler dans un lieu qui existe déjà ?", a: "Oui. On parcourt le lieu avec les personnes qui y travaillent. On repère ce qui fonctionne, puis on cale avec elles les changements de signalétique, d’accueil ou de circulation à préparer avant la réouverture." },
+    { q: "Qu’est-ce qui change pour un pop-up ?", a: "La durée d’occupation fixe le temps disponible pour monter, accueillir et démonter. On vérifie les conditions d’accès et de restitution avec le lieu avant d’arrêter le calendrier." },
   ],
   intendance: [
     { q: "Qui suit nos projets ?", a: "Chez Maison Mestier, la même personne suit l’ensemble, et elle est sur place à chaque montage." },
@@ -189,8 +221,9 @@ const FAQ: Record<string, { q: string; a: string }[]> = {
     { q: "Quand recevons-nous les images d’un salon ?", a: "Vous recevez des premières images dès le lendemain pour vos réseaux, puis un film complet." },
   ],
   digital: [
-    { q: "Pourrons-nous modifier le site nous-mêmes ?", a: "Vous gérez vos textes, produits et réalisations depuis l’administration." },
-    { q: "Le site peut-il se relier à nos outils ?", a: "Côté gestion, nous relions le site ou l’application à votre CRM, à votre logiciel de gestion ou à vos outils internes selon les interfaces disponibles." },
+    { q: "Que préparer pour le premier échange ?", a: "Si vous avez un site, envoyez son adresse et une page où le parcours se complique. Pour une création, décrivez un geste à faciliter et les outils que votre équipe utilise déjà." },
+    { q: "Peut-on conserver notre logiciel de gestion ?", a: "On vérifie quelles informations il peut transmettre ou recevoir, par exemple le stock disponible ou les commandes. On définit avec vous les échanges utiles et ceux qui demandent un développement particulier." },
+    { q: "Où intervient le référencement, y compris dans les réponses des IA ?", a: "On travaille sur les pages ouvertes au public. Des fiches précises, des titres explicites et des liens entre vos contenus aident les moteurs à comprendre votre offre. Les moteurs et les assistants choisissent les sources qu’ils affichent ou citent. Pour un extranet privé, la priorité va aux accès et à la recherche interne." },
   ],
   visibilite: [
     { q: "Comment mesurez-vous les résultats ?", a: "Un rapport mensuel clair : demandes reçues, coût par contact, ventes. Les données sont reliées à votre CRM." },
@@ -251,22 +284,26 @@ export function atelierView(slug: string): AtelierView | null {
   const item = carnetAteliers.find(a => a.slug === slug);
   const plate = atelierPlate[slug];
   if (!item || !plate) return null;
-  const related = item.related
-    .map(name => carnetAteliers.find(a => a.name === name))
-    .filter((a): a is (typeof carnetAteliers)[number] => Boolean(a) && a!.slug !== slug)
-    .map(a => ({ slug: a.slug, name: atelierPlate[a.slug]?.name ?? a.name, href: atelierPath(a.slug) }));
-  const edition = editions[slug];
+  const edition = isOffer(slug) ? editions[slug] : undefined;
+  const related = edition
+    ? edition.related.map(key => key === "marque"
+      ? { slug: key, name: "Votre marque", href: path("/marque/") }
+      : { slug: key, name: editions[key].label, href: atelierPath(key) })
+    : item.related
+      .map(name => carnetAteliers.find(a => a.name === name))
+      .filter((a): a is (typeof carnetAteliers)[number] => Boolean(a) && a!.slug !== slug)
+      .map(a => ({ slug: a.slug, name: atelierPlate[a.slug]?.name ?? a.name, href: atelierPath(a.slug) }));
   return {
     slug,
     name: edition?.label ?? plate.name,
     h1: edition?.h1 ?? plate.name,
     delivery: plate.delivery,
     family: atelierFamilies.find(f => f.slugs.includes(slug))?.name ?? "",
-    headline: edition?.argument ?? fr(item.headline),
-    intro: edition?.intro ?? fr(item.intro),
+    headline: fr(edition?.argument ?? item.headline),
+    intro: fr(edition?.intro ?? item.intro),
     cta: edition?.cta ?? fr(item.cta),
     action: edition ? "Votre projet" : ACTION[slug] ?? plate.action,
-    steps: edition?.steps.map(([title, body]) => ({ title, body })) ?? item.chapters.map(c => ({ title: fr(c.title), body: fr(c.body) })),
+    steps: edition?.steps.map(([title, body]) => ({ title: fr(title), body: fr(body) })) ?? item.chapters.map(c => ({ title: fr(c.title), body: fr(c.body) })),
     receive: (RECEIVE[slug] ?? []).map(fr),
     faq: (FAQ[slug] ?? []).map(({ q, a }) => ({ q: fr(q), a: fr(a) })),
     related,
@@ -278,6 +315,7 @@ export function atelierView(slug: string): AtelierView | null {
 /** The house order (§9.3 P0: the home index, by family), the last leading back to Stands de salon. */
 export const atelierOrder = atelierFamilies.flatMap(f => f.slugs);
 export function nextOf(slug: string) {
-  const i = atelierOrder.indexOf(slug);
-  return atelierOrder[(i + 1) % atelierOrder.length];
+  const order: readonly string[] = isOffer(slug) ? offerOrder : atelierOrder;
+  const i = order.indexOf(slug);
+  return order[(i + 1) % order.length];
 }
