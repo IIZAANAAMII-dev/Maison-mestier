@@ -389,3 +389,18 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
   .seuil-in, .seuil-h1 .ln > span { transition: none !important; }
 }
 @keyframes seuil-fade { from { opacity: 0; } }
+
+/* Keep the photographic cutout in front of the masthead. Only the opening
+   photograph moves: the survey plates keep their calibrated coordinates. */
+@media (max-width: 767px) and (max-aspect-ratio: 4/5) {
+  .trace-home { overflow-x: clip; }
+  .seuil-stage { --opening-rise: clamp(20px, 3svh, 28px); }
+  .seuil-plane--mast { translate: 0 calc(12px - var(--opening-rise)); }
+  .seuil-plate--rouge, .seuil-sheen { translate: 0 calc(-1 * var(--opening-rise)); }
+  .seuil-hero .seuil-acte { color: #fff5e9; }
+}
+@media (max-width: 767px) and (max-aspect-ratio: 4/5) and (max-height: 690px) {
+  .seuil-stage { --opening-rise: 36px; }
+  .seuil-hero { bottom: max(12px, env(safe-area-inset-bottom)); }
+  .seuil-lead { margin-bottom: 14px; }
+}
