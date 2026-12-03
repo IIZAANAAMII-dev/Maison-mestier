@@ -939,7 +939,9 @@ export default function PageTransition() {
       arrival.abort();
       ScrollTrigger.removeEventListener("refresh", alignFragment);
     };
-    if (["#ateliers", "#essentiels", "#etudes", "#offre-web"].includes(initialHash)) {
+    // On Back or Forward the browser restores this entry's reading position, which may be past its original fragment.
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (navigation?.type !== "back_forward" && ["#ateliers", "#essentiels", "#etudes", "#offre-web"].includes(initialHash)) {
       for (const type of ["wheel", "touchstart", "keydown", "pointerdown", "pagehide", "hashchange"]) {
         window.addEventListener(type, stopAlignment, { passive: true, signal: arrival.signal });
       }
