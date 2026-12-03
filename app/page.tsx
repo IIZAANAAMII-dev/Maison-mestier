@@ -1,4 +1,5 @@
 import type { Viewport } from "next";
+import HomeReel from "../components/trace/HomeReel";
 import Sequence from "../components/trace/Sequence";
 import Impression from "../components/trace/Impression";
 import Gallery from "../components/trace/Gallery";
@@ -24,12 +25,14 @@ export const viewport: Viewport = { themeColor: "#3F110E" };
 export default function Home() {
   return <main id="contenu" className="trace-home" suppressHydrationWarning tabIndex={-1}>
     <Impression/>
-    <Sequence/>
-    <Galerie/>
-    <Essentiels/>
+    <HomeReel>
+      <Sequence/>
+      <Galerie/>
+      <Essentiels/>
+    </HomeReel>
     <Gallery/>
     <OffreDigitale/>
-    <Project/>
+    <Project home/>
     <CinemaBars/>
   </main>;
 }

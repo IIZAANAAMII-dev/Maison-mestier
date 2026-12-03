@@ -32,6 +32,8 @@ import {
   type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
+import { homeReelMedia, usesHomeReel } from "../../lib/motion/homeReel";
+import { filContact } from "../trace/passages/fil-contact";
 import { carnetAteliers, path } from "../../lib/maison";
 import { studioEmail } from "../../lib/pavillon";
 import {
@@ -666,7 +668,7 @@ function useSheet(onClosed?: () => void) {
 /* ════════════════════════════════════════════════════════════════════
    « Votre projet »: the red room (home)
    ════════════════════════════════════════════════════════════════════ */
-export default function Project() {
+export default function Project({ home = false }: { home?: boolean }) {
   const root = useRef<HTMLElement>(null);
   const id = "projet";
   const { brief, update, read } = useBrief();
@@ -684,6 +686,55 @@ export default function Project() {
     if (!b.slugs.includes(atelier)) update({ slugs: [...b.slugs, atelier], unsure: false });
   }, [update]);
 
+  // The keyboard can also resize the layout viewport. When the home reel above
+  // the form changes height, keep the current editor inside the *visible* page.
+  useEffect(() => {
+    const room = root.current;
+    const page = room?.closest(".trace-home");
+    if (!home || !room || !page) return;
+    const viewport = window.visualViewport;
+    let raf = 0, timer = 0;
+    let editor: HTMLElement | null = null;
+    const align = () => {
+      raf = 0;
+      if (!editor || editor !== document.activeElement) return;
+      const bounds = editor.getBoundingClientRect();
+      const top = viewport?.offsetTop ?? 0;
+      const height = viewport?.height ?? innerHeight;
+      const safe = 76;
+      if (bounds.top >= top + safe && bounds.bottom <= top + height - 12) return;
+      const available = Math.max(0, height - safe - 12 - bounds.height);
+      const target = top + safe + available * .44;
+      window.scrollBy({ top: bounds.top - target, behavior: "instant" });
+    };
+    const queue = () => { if (editor && !raf) raf = requestAnimationFrame(align); };
+    const cancel = () => {
+      editor = null; clearTimeout(timer); cancelAnimationFrame(raf); raf = 0;
+    };
+    const resized = () => {
+      const el = document.activeElement;
+      if (!(el instanceof HTMLElement) || !room.contains(el) || !el.matches("textarea,input") ||
+          !matchMedia("(max-width: 767px)").matches) return;
+      editor = el;
+      queue();
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { align(); cancel(); }, 450);
+    };
+    const geometry = new ResizeObserver(queue);
+    geometry.observe(page);
+    window.addEventListener("resize", resized);
+    viewport?.addEventListener("resize", resized);
+    window.addEventListener("pointerdown", cancel, { passive: true });
+    window.addEventListener("wheel", cancel, { passive: true });
+    return () => {
+      cancel(); geometry.disconnect();
+      window.removeEventListener("resize", resized);
+      viewport?.removeEventListener("resize", resized);
+      window.removeEventListener("pointerdown", cancel);
+      window.removeEventListener("wheel", cancel);
+    };
+  }, [home]);
+
   function prepare(event?: FormEvent) {
     event?.preventDefault();
     if (!submit()) { setPrepared(false); return; }
@@ -693,7 +744,15 @@ export default function Project() {
   }
 
   useMotion(root, ({ mm, reduce, scope }) => {
+    if (home) {
+      mm.add(homeReelMedia, () => {
+        const source = scope.previousElementSibling?.querySelector<HTMLElement>(".numerique-fil");
+        const invitation = scope.querySelector<HTMLElement>(".projet-invitation");
+        if (source && invitation && usesHomeReel(scope)) return filContact(scope, source, invitation);
+      });
+    }
     if (reduce) {
+      if (home) return; // The invitation and the editing controls are already readable at rest.
       // Reduced motion (direction §9.23): no pen, no sheet; the room's question crossfades in once as it arrives
       // (.6 s, Web Animations: the global reduced-motion rule cannot flatten it)
       const head = scope.querySelector<HTMLElement>(".projet-head");
@@ -715,13 +774,13 @@ export default function Project() {
     const prev = (document.querySelector<HTMLElement>('[data-section="numerique"]') ?? scope.previousElementSibling) as HTMLElement | null;
     const trait = !!prev && prev !== scope && prev.matches('[data-section="numerique"]') && prev.nextElementSibling === scope;
     let arrive: ((on: boolean) => void) | null = null;
-    if (trait && !isMobile()) {
+    if (!home && trait && !isMobile()) {
       scope.setAttribute("data-trait", "");
       prev!.setAttribute("data-trait-suite", "");
       const t = dernierTrait(scope, prev!, { phone: () => window.matchMedia(MQ.mobile).matches, onArrive: on => arrive?.(on) });
       cleanups.push(() => { t.kill(); scope.removeAttribute("data-trait"); prev!.removeAttribute("data-trait-suite"); });
       requestAnimationFrame(() => ScrollTrigger.refresh());
-    } else if (!isMobile() && prev && prev !== scope) cleanups.push(recede(prev, scope));
+    } else if (!home && !isMobile() && prev && prev !== scope) cleanups.push(recede(prev, scope));
     // The question resolves as the sheet arrives (time-based, once): the thread line, then the title in masked
     // lines 60 ms later, then the paper card .16 s after the title. It starts when the sheet’s top edge has risen
     // 12 % into the screen, a breath before the words enter it, so the red sheet never climbs empty, a paused
@@ -730,7 +789,7 @@ export default function Project() {
     const title = scope.querySelector<HTMLElement>(".projet-title");
     const thread = scope.querySelector<HTMLElement>(".projet-thread");
     const card = scope.querySelector<HTMLElement>(".projet-card");
-    if (title && !isMobile() && (trait || title.getBoundingClientRect().top > window.innerHeight * 0.92)) {
+    if (!home && title && !isMobile() && (trait || title.getBoundingClientRect().top > window.innerHeight * 0.92)) {
       const split = splitText(title);
       const threadSplit = thread ? splitText(thread) : null;
       const delays = lineDelays(split, isMobile() ? 0.07 : STAGGER.lines);
@@ -797,8 +856,10 @@ export default function Project() {
     <div className="wrap grid projet-grid">
       <div className="projet-head">
         {/* the thread of the home’s story (§9.9, line 9), small, always just above the title */}
-        <p className="t-caption projet-thread">La suite commence par une idée.</p>
-        <h2 id="projet-title" className="t-statement projet-title">Quel est votre projet{NNBSP}?</h2>
+        {!home && <p className="t-caption projet-thread">La suite commence par une idée.</p>}
+        <h2 id="projet-title" className="t-statement projet-title">
+          {home ? <span className="projet-invitation">Parlons projet</span> : <>Quel est votre projet{NNBSP}?</>}
+        </h2>
       </div>
       <form className="projet-form" onSubmit={prepare} noValidate aria-labelledby="projet-title">
         {steps}

@@ -667,3 +667,22 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
    clipped to the ink, held at the top of the screen, and released into the scroll at the frame it sits there. */
 .projet[data-trait] { margin-top: -100svh; border-top-left-radius: 0; border-top-right-radius: 0; }
 .projet[data-trait].sheet-rise::before { content: none; }
+
+/* The home contact closes the prototype's rule on a real, stationary heading.
+   A static underline is present on direct loads, in reduced motion and without JS. */
+.trace-home .projet-invitation {
+  display: inline-block; position: relative; padding-bottom: .09em; max-width: 100%;
+}
+.trace-home .projet-invitation::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 1.5px;
+  background: var(--on-red); pointer-events: none;
+}
+.trace-home .projet-invitation[data-threading]::after { visibility: hidden; }
+.mm-contact-fil {
+  position: fixed; inset: 0; width: 100%; height: 100%; z-index: var(--z-flight);
+  display: none; overflow: hidden; pointer-events: none;
+}
+.mm-contact-fil[data-visible] { display: block; }
+.mm-contact-fil .fil-papier { stop-color: var(--maison); }
+.mm-contact-fil .fil-laque { stop-color: var(--on-red); }
+@media print { .mm-contact-fil { display: none !important; } }

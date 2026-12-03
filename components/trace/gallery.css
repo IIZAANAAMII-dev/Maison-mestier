@@ -394,3 +394,19 @@
   }
   .etudes-jour { display: none; }
 }
+
+/* The projected front edge of the slab lands on this actual print. */
+.trace-home .etude-card--portique::after {
+  content: ""; position: absolute; inset: 0 0 auto; height: 1.5px; z-index: 3;
+  background: linear-gradient(90deg, var(--maison-signal) 0 12px, var(--on-dark) 12px);
+  opacity: var(--etudes-edge, 0); pointer-events: none;
+}
+.trace-home .etudes-stage[data-open] .etude-card--portique::after { visibility: hidden; }
+
+@media (max-width: 767px) {
+  .trace-home .etudes-open { padding-bottom: 0; }
+  .trace-home .etudes[data-scene] .etudes-track {
+    margin-top: calc(var(--gap-media) - var(--etudes-card-inset, var(--head-safe)));
+  }
+  .trace-home .etudes:not([data-scene]) .etudes-stage { padding-top: var(--gap-media); }
+}

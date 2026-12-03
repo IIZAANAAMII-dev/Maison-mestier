@@ -143,3 +143,9 @@
 @media (max-width: 767px) {
   .numerique { background: var(--porcelain); }
 }
+
+.trace-home .numerique-fil {
+  width: min(100%, 15rem); margin-block: 18px;
+  height: 1.5px; background: var(--maison); box-shadow: none;
+}
+.trace-home .numerique-fil[data-threading] { background: transparent; }

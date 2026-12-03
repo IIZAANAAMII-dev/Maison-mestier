@@ -88,29 +88,13 @@ export function OffreDigitale() {
     const peekOff = (e: Event) => (e.currentTarget as HTMLElement).removeAttribute("data-peek");
     frames.forEach(f => { f.addEventListener("pointerenter", peekOn); f.addEventListener("pointerleave", peekOff); });
 
-    let fadeIo: IntersectionObserver | null = null;
-    if (reduce) {
-      // Reduced motion (direction §9.23): no flight, no pin; the chapter's copy crossfades in once as it arrives
-      // (.6 s, Web Animations), after the night's clean edge
-      const copy = scope.querySelector<HTMLElement>(".numerique-copy");
-      if (copy && copy.getBoundingClientRect().top > window.innerHeight) {
-        copy.style.opacity = "0";
-        fadeIo = new IntersectionObserver(entries => {
-          if (!entries.some(e => e.isIntersecting)) return;
-          fadeIo?.disconnect();
-          copy.style.removeProperty("opacity");
-          copy.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "cubic-bezier(.2,.7,.2,1)" });
-        }, { rootMargin: "0px 0px -15% 0px" });
-        fadeIo.observe(copy);
-      }
-    }
     if (!reduce) {
       mm.add("(min-width: 768px)", () => {
         /* ── Copy: resolves as the ground passes 50 % on its way to day (T03), so the title is legible through
            the flight instead of a dead grey band; the thread line rises in the title’s mask, 60 ms ahead ── */
         const thread = q(".numerique-thread")[0];
         const title = q(".numerique-title")[0];
-        const rest = q(".numerique-copy > :not(.numerique-title):not(.numerique-thread)");
+        const rest = q(".numerique-copy > :not(.numerique-title):not(.numerique-thread):not(.numerique-fil)");
         const splitThread = thread ? splitText(thread) : null;
         const split = title ? splitText(title) : null;
         const tl = gsap.timeline({ paused: true });
@@ -216,8 +200,6 @@ export function OffreDigitale() {
     }
 
     return () => {
-      fadeIo?.disconnect();
-      scope.querySelector<HTMLElement>(".numerique-copy")?.style.removeProperty("opacity");
       past.kill();
       window.removeEventListener("mm:dock", onDock);
       frames.forEach(f => { f.removeEventListener("pointerenter", peekOn); f.removeEventListener("pointerleave", peekOff); });
@@ -253,7 +235,7 @@ export function OffreDigitale() {
               {examples[mode].features.map(feat => <li key={feat} className="t-caption numerique-meta__item">{feat}</li>)}
             </ul>
           </div>
-          <hr className="gaufrage-trait" style={{ marginBlock: "18px", maxWidth: "240px" }}/>
+          <hr className="gaufrage-trait numerique-fil" aria-hidden="true"/>
           <Pill href={prototypes} variant="red" icon="fleche" magnetic>Voir les prototypes</Pill>
           <p className="sr-only" aria-live="polite">{examples[mode].label + "\u202f: " + examples[mode].heading}</p>
         </div>

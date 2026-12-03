@@ -9,6 +9,7 @@ import {
   EASE, MQ, ScrollTrigger, coverFit, emit, flight, gsap, insetFromRect, lerpRect, paintPoints, refreshDepth, revealLines,
   revealRise, scrollToTarget, stageLight, surveyPoints, useMotion, type PointsField,
 } from "../../lib/motion";
+import { homeReelMedia, readHomeReel, subscribeHomeReel, usesHomeReel } from "../../lib/motion/homeReel";
 import { printFlight, type PrintFlight } from "./passages/empreinte";
 // The études' sketches (direction §9.11, placement E1–E3), imported by file on the home (never through index.ts).
 import { EtudePortique } from "../dessins/EtudePortique";
@@ -411,6 +412,9 @@ export default function Gallery() {
       const box = stage.getBoundingClientRect();
       const r = cardFig.getBoundingClientRect();
       cardRect = new DOMRect(r.left - box.left, r.top - box.top, r.width, r.height);
+      // Bring the print to its caption on entry without changing its resting
+      // position in the sticky camera once the heading has scrolled away.
+      if (phone) scope.style.setProperty("--etudes-card-inset", Math.max(0, cardRect.top).toFixed(2) + "px");
       W = stage.clientWidth || innerWidth;
       H = stage.clientHeight || innerHeight;
       R = parseFloat(getComputedStyle(cardFig).borderTopLeftRadius) / (parseFloat(getComputedStyle(scope).getPropertyValue("--k")) || 1) || 34;
@@ -603,6 +607,7 @@ export default function Gallery() {
       copy?.kill(); winImg.removeEventListener("load", onWinLoad);
       headP.kill(); cartelP.kill(); croquisP.kill();
       stage.removeAttribute("data-open"); hold.removeAttribute("data-on");
+      scope.style.removeProperty("--etudes-card-inset");
       gsap.set([...holdLines, holdPill], { clearProps: "all" });
       [win, winImg, scrim].forEach(el => { el.style.removeProperty("clip-path"); el.style.removeProperty("transform"); el.style.removeProperty("opacity"); });
       cartelName.setAttribute("data-shared-title", shared); holdTitle.removeAttribute("data-shared-title");
@@ -857,19 +862,40 @@ export default function Gallery() {
       const top = boundary.getBoundingClientRect().top;
       fly(top <= 1 ? 1 : top >= innerHeight - 1 ? 0 : clamp01(1 - top / Math.max(1, innerHeight)));
     };
-    const near = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) window.addEventListener("scroll", syncFlight, { passive: true });
-      else window.removeEventListener("scroll", syncFlight);
-      syncFlight();
-    }, { rootMargin: "100% 0px" });
-    near.observe(boundary);
     const print = empFig.querySelector("img");
-    print?.addEventListener("load", syncFlight);
-    ScrollTrigger.addEventListener("refresh", syncFlight);
-    cleanups.push(() => {
-      near.disconnect(); window.removeEventListener("scroll", syncFlight);
-      ScrollTrigger.removeEventListener("refresh", syncFlight);
-      print?.removeEventListener("load", syncFlight); release();
+    mm.add({ shared: homeReelMedia, all: "all" }, () => {
+      if (usesHomeReel(scope)) {
+        let previousPaper = -1, previousEdge = -1;
+        const stop = subscribeHomeReel(frame => {
+          const edge = clamp01((frame.studyEntry - .68) / .32);
+          if (edge !== previousEdge) {
+            previousEdge = edge; card.style.setProperty("--etudes-edge", edge.toFixed(4));
+          }
+          const p = frame.paper < .001 ? 0 : frame.paper > .999 ? 1 : frame.paper;
+          if (p === previousPaper && (p === 0 || p === 1)) return;
+          previousPaper = p;
+          fly(p);
+        });
+        const loaded = () => fly(readHomeReel()?.paper ?? 0);
+        print?.addEventListener("load", loaded);
+        return () => {
+          stop(); print?.removeEventListener("load", loaded);
+          card.style.removeProperty("--etudes-edge"); release();
+        };
+      }
+      const near = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) window.addEventListener("scroll", syncFlight, { passive: true });
+        else window.removeEventListener("scroll", syncFlight);
+        syncFlight();
+      }, { rootMargin: "100% 0px" });
+      near.observe(boundary);
+      print?.addEventListener("load", syncFlight);
+      ScrollTrigger.addEventListener("refresh", syncFlight);
+      return () => {
+        near.disconnect(); window.removeEventListener("scroll", syncFlight);
+        ScrollTrigger.removeEventListener("refresh", syncFlight);
+        print?.removeEventListener("load", syncFlight); release();
+      };
     });
 
     return () => cleanups.forEach(c => c());
