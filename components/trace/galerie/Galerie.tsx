@@ -731,7 +731,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       if (mode !== "monde" || !["ArrowRight", "ArrowLeft", "Home", "End"].includes(ev.key)) return;
       if ((ev.target as Element).closest("input, textarea")) return;
       const st = state();
-      if (st.e < 1 || st.x > 0) return;
+      if (!scope.hasAttribute("data-gx-ring")) return;
       ev.preventDefault();
       const k = ev.key === "Home" ? 0 : ev.key === "End" ? N - 1 : st.active + (ev.key === "ArrowRight" ? 1 : -1);
       travel(Math.max(0, Math.min(N - 1, k)), true);
