@@ -9,10 +9,9 @@ import { DESSINS_ATELIERS, type Pilote } from "../../../components/dessins";
 import { Crumbs } from "../../_salles/Salle";
 import { path } from "../../../lib/maison";
 import {
-  EASE, MQ, ScrollTrigger, armPoints, gsap, lineDelays, litWords, lockScroll, revealLines, splitText, unlockScroll, useMotion,
+  EASE, MQ, ScrollTrigger, armPoints, gsap, lineDelays, litWords, revealLines, splitText, useMotion,
   type PointsReveal,
 } from "../../../lib/motion";
-import { navigate } from "../../../lib/motion/route";
 import { atelierView, details, nextOf, pic, standFrame, traitCaption, windowViews, type AtelierView, type WindowView } from "./data";
 
 /*

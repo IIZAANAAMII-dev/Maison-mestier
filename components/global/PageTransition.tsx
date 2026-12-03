@@ -715,6 +715,7 @@ export default function PageTransition() {
         if (!link) window.location.assign(url.href);
         return;
       }
+      if (url.pathname.endsWith("/laboratoire/") && ["#ensemble", "#matieres", "#accueil"].includes(url.hash)) return;
       const decision = decide(link, url, transition);
       if (decision === "native") return;
       if (decision === "jump") {
@@ -923,7 +924,7 @@ export default function PageTransition() {
       arrival.abort();
       ScrollTrigger.removeEventListener("refresh", alignFragment);
     };
-    if (["#ateliers", "#etudes", "#offre-web"].includes(initialHash)) {
+    if (["#ateliers", "#essentiels", "#etudes", "#offre-web"].includes(initialHash)) {
       for (const type of ["wheel", "touchstart", "keydown", "pointerdown", "pagehide", "hashchange"]) {
         window.addEventListener(type, stopAlignment, { passive: true, signal: arrival.signal });
       }

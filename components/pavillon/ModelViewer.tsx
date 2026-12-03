@@ -152,6 +152,19 @@ export default function ModelViewer() {
       card?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "nearest", inline: "start" });
     }
   };
+  useEffect(() => {
+    const applyView = () => {
+      const preset = VIEWS.find(v => "#" + v.id === location.hash);
+      if (!preset) return;
+      setView(preset.id);
+      setQuiet(preset.id !== "ensemble");
+      lab.current?.setView(preset.id, false);
+      rail.current?.querySelector<HTMLElement>(`[data-view="${preset.id}"]`)?.scrollIntoView({ block: "nearest", inline: "start" });
+    };
+    applyView();
+    window.addEventListener("hashchange", applyView);
+    return () => window.removeEventListener("hashchange", applyView);
+  }, [mode]);
   useEffect(() => { lab.current?.setAutoTurn(auto); }, [auto, mode]);
 
   /* « Soir · Jour »: the drag (or the arrow keys) relights at once; on release the light settles on its key */
@@ -239,7 +252,7 @@ export default function ModelViewer() {
       {!(stills && compact) && <p className="t-caption lab-caption" aria-live="polite"><span key={view}>{caption}</span></p>}
       <div className="lab-controls glass-dark on-dark">
         <div className="lab-controls__row">
-          <Segmented label="Point de vue" value={view} onChange={choose} options={VIEWS.map(v => ({ value: v.id, label: v.label }))} />
+          <Segmented label="Point de vue" value={view} onChange={choose} options={VIEWS.map(v => ({ id: v.id, value: v.id, label: v.label }))} />
           {mode === "live" && <>
             <span className="lab-controls__rule" aria-hidden="true" />
             <button type="button" className="lab-controls__turn" aria-pressed={auto} onClick={() => { setAuto(a => !a); if (!auto) setQuiet(true); }}

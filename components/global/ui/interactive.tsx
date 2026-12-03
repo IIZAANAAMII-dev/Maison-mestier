@@ -43,7 +43,7 @@ export function ChipGroup({ label, children, className }: { label: string; child
 }
 
 /* ── Segmented control: a radio group, equal segments, a paper thumb (.45 s mm-sheet) ──────────────── */
-export type SegmentedOption = { value: string; label: string; disabled?: boolean };
+export type SegmentedOption = { id?: string; value: string; label: string; disabled?: boolean };
 export type SegmentedProps = {
   options: SegmentedOption[];
   value: string;
@@ -78,7 +78,7 @@ export function Segmented({ options, value, onChange, label, variant = "default"
     className={["seg", variant === "glass" && "seg--glass", className].filter(Boolean).join(" ")}
     style={{ ["--n" as string]: options.length, ["--i" as string]: index }}>
     <span className="seg__thumb" aria-hidden="true" />
-    {options.map((o, i) => <button key={o.value} ref={el => { refs.current[i] = el; }} type="button" role="radio"
+    {options.map((o, i) => <button key={o.value} id={o.id} ref={el => { refs.current[i] = el; }} type="button" role="radio"
       aria-checked={i === index} tabIndex={i === index ? 0 : -1} disabled={o.disabled}
       className={["seg__item", state?.index === i && forced(state.state)].filter(Boolean).join(" ")}
       onClick={() => onChange(o.value)}>{o.label}</button>)}
