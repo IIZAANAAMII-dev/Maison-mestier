@@ -406,7 +406,8 @@ uniform float uShade[16], uLand[16];
 in vec2 vNdc; out vec4 outColor;
 const float PI = 3.14159265;
 const vec3 STONE_N = vec3(.945, .929, .898), STONE_F = vec3(.929, .910, .875);
-const vec3 LAC_A = vec3(.557, .165, .137), LAC_B = vec3(.290, .078, .067), LAC_LIT = vec3(.659, .208, .173);
+uniform vec3 uLac;   // the palette's red itself (app/globals.css --maison), the intro's ground: read from the token
+const vec3 LAC_B = vec3(.290, .078, .067), LAC_LIT = vec3(.659, .208, .173);
 const vec3 SHADOW = vec3(.165, .078, .063), WALL_F = vec3(.980, .973, .957);
 const vec3 LOW = vec3(.247, .067, .055);
 ${COMMON.split("vec2 tileUV")[0]}
@@ -444,7 +445,8 @@ void main() {
     float r1 = uR1 * (1. + uLobe * .06 * sin(2. * phi + 1.1));
     float aa = max(fwidth(r), 1e-4) * 1.2;
     float lac = (uR0 < .02 ? 1. : smoothstep(uR0 - aa, uR0 + aa, r)) * (1. - smoothstep(r1 - aa, r1 + aa, r)) * (1. - uDrain);
-    vec3 lq = mix(LAC_A, LAC_B, smoothstep(uR0, max(r1, uR0 + .1), r) * .5);
+    // (the body of the track is the token; a 6 % falloff at its outer edge keeps the depth without leaving the red)
+    vec3 lq = mix(uLac, LAC_B, smoothstep(uR0, max(r1, uR0 + .1), r) * .06);
     lq = mix(lq, LAC_LIT, pow(1. - clamp(-rd.y, 0., 1.), 4.) * .17);
     // the window's light, walked back along the sun to the window (with its glazing bars on desktop)
     float l = 0.;

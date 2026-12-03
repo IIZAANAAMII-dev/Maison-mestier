@@ -205,6 +205,16 @@ function focusTarget(el: Element | null) {
   el.focus({ preventScroll: true });
 }
 
+/* One programmatic writer at a time. Several controllers may glide the page (the pose snap of the home in
+   lib/motion/homeSnap, the carousel's travel in Galerie, an anchor glide here): the one that starts announces
+   itself and the others stand down, so two glides never write the scroll position on the same frame. */
+const claims = new Set<(owner: string) => void>();
+export function claimScroll(owner: string) { claims.forEach(fn => fn(owner)); }
+export function onScrollClaim(fn: (owner: string) => void) {
+  claims.add(fn);
+  return () => { claims.delete(fn); };
+}
+
 function emitCut(to: number) {
   window.dispatchEvent(new CustomEvent("mm:cut", { detail: { to } }));
 }
@@ -271,6 +281,7 @@ export function scrollToTarget(to: Element | string | number, options: ScrollToO
   tween?.kill();
   tween = null;
   wheeling = false;
+  if (!options.immediate) claimScroll("anchor");
   const reduce = !window.matchMedia(MQ.motion).matches;
   const distance = Math.abs(destination - window.scrollY);
   const finish = () => { if (shouldFocus) focusTarget(el); options.onComplete?.(); };

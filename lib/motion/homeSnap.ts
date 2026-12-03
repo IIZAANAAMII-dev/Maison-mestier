@@ -1,5 +1,5 @@
 import { gsap } from "./gsap";
-import { scrollToTarget } from "./scroll";
+import { claimScroll, onScrollClaim, scrollToTarget } from "./scroll";
 
 export type HomeStop = { at: number; key: string };
 type Intent = { source: "wheel" | "touch"; from: number; sign: -1 | 1; input: number; time: number };
@@ -70,7 +70,10 @@ export function mountHomeSnap(reel: HTMLElement, stopsNow: () => HomeStop[], hei
     if (!target || Math.abs(target.at - y) <= 2) return;
     // Wall time, rather than accumulated ticker time: a slow renderer
     // must not stretch a release into several seconds of captive scroll.
-    const duration = Math.min(880, Math.max(430, 390 + Math.abs(target.at - y) * 1000 / (viewport * 2.48)));
+    // (a pose a screen away gets the time its subject needs to travel: the stand and its points cross the frame
+    // inside this glide; a card of the ring stays brisk)
+    const duration = Math.min(1040, Math.max(430, 390 + Math.abs(target.at - y) * 1000 / (viewport * 1.9)));
+    claimScroll("home-snap");
     const from = performance.now(), distance = target.at - y;
     const frame = (now: number) => {
       glide = 0;
@@ -130,5 +133,7 @@ export function mountHomeSnap(reel: HTMLElement, stopsNow: () => HomeStop[], hei
   for (const event of ["pointerdown", "touchcancel", "click", "keydown", "hashchange", "popstate", "pagehide", "pageshow", "resize", "mm:route-start", "mm:modal", "mm:menu"]) {
     window.addEventListener(event, stopInput, passive);
   }
-  return () => { abort.abort(); stopInput(); };
+  // Another controller takes the page (a carousel travel, an anchor glide): this glide and its intent stop.
+  const offClaim = onScrollClaim(owner => { if (owner !== "home-snap") stopInput(); });
+  return () => { abort.abort(); offClaim(); stopInput(); };
 }

@@ -34,7 +34,7 @@ import { offres } from "../../../lib/offres";
 import { useRef, type CSSProperties } from "react";
 import { atelierPath, path } from "../../../lib/maison";
 import { atelierFamilies, atelierPlate } from "../../../lib/pavillon";
-import { MQ, lineDelays, scrollToTarget, splitText, useMotion, type MotionTools } from "../../../lib/motion";
+import { MQ, claimScroll, lineDelays, onScrollClaim, scrollToTarget, splitText, useMotion, type MotionTools } from "../../../lib/motion";
 import { homeCardY, homeReelMedia, readHomeReel, subscribeHomeReel, usesHomeReel, type HomeReelFrame } from "../../../lib/motion/homeReel";
 import { isMondeFallback, mondeCapable, onMondeState } from "../monde/gate";
 import { headerGround } from "../passages/cinema";
@@ -625,6 +625,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       cancelGlide();
       proxy.y = window.scrollY;
       if (Math.abs(proxy.y - y) < 1) { idleSoon(); done?.(); return; }
+      claimScroll("galerie");
       glideCard = targetCard;
       glideTw = gsap.to(proxy, {
         y, duration, ease: easeName,
@@ -803,6 +804,8 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       const key = e as KeyboardEvent;
       if (!key.defaultPrevented && /^(Tab|ArrowUp|ArrowDown|PageUp|PageDown|Home|End| |Spacebar)$/.test(key.key)) cancelGlide();
     });
+    // The pose snap of the home or an anchor glide takes the page: this travel stops writing the scroll position.
+    cleanups.push(onScrollClaim(owner => { if (owner !== "galerie") cancelGlide(); }));
     on(window, "touchstart", () => { touching = true; cancelGlide(); }, { passive: true });
     const finishTouch = (event: Event) => {
       touching = (event as TouchEvent).touches.length > 0;

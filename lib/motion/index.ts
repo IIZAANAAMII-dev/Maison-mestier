@@ -9,6 +9,7 @@ export { revealLines, revealImage, revealRise, parallax, refreshWhenSettled } fr
 export { magnetic } from "./magnetic";
 export {
   initSmoothScroll, isSmoothScrolling, onScroll, getScroll, scrollToTarget, lockScroll, unlockScroll,
+  claimScroll, onScrollClaim,
   type ScrollState, type ScrollToOptions,
 } from "./scroll";
 export { useMotion, type MotionTools } from "./useMotion";

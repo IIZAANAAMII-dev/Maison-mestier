@@ -329,7 +329,7 @@
   .gx:not([data-gx="monde"]) .gx-folio {
     display: grid; grid-template-columns: minmax(0, 1fr);
     background: linear-gradient(to bottom, var(--paper), var(--porcelain) calc(var(--front) / 1.5 - 32px),
-      var(--maison) calc(var(--front) / 1.5 - 31px), var(--maison-deep) 77%, #161618 100%);
+      var(--maison) calc(var(--front) / 1.5 - 31px), var(--maison) 77%, #161618 100%);
   }
   .gx:not([data-gx="monde"]) .gx-folio-frame {
     display: block; grid-area: 1 / 1; align-self: start; justify-self: center; width: var(--front);
@@ -422,7 +422,7 @@
 .gx[data-gx-shared][data-gx="folio"] .gx-folio { background: transparent; }
 .gx[data-gx-shared][data-gx="folio"] .gx-folio::before {
   content: ""; position: absolute; height: 100%; inset: 0; pointer-events: none;
-  background: linear-gradient(var(--paper) 26%, var(--porcelain) 58%, var(--maison) 58.2%, var(--maison-deep));
+  background: linear-gradient(var(--paper) 26%, var(--porcelain) 58%, var(--maison) 58.2%);
   opacity: calc(var(--gx-flat-in, 0) * (1 - var(--gx-flat-exit, 0)));
 }
 .gx[data-gx-shared][data-gx="folio"] .gx-folio-list,
@@ -439,7 +439,7 @@
   .gx[data-gx-shared] .gx-head { top: calc(var(--head-safe) + 48px); }
   .gx[data-gx-shared][data-gx="folio"] .gx-folio { padding-top: clamp(110px,22svh,170px); }
   .gx[data-gx-shared][data-gx="folio"] .gx-folio::before {
-    background: linear-gradient(var(--paper) 24%,var(--porcelain) 50%,var(--maison) 50.2%,var(--maison-deep));
+    background: linear-gradient(var(--paper) 24%,var(--porcelain) 50%,var(--maison) 50.2%);
   }
 }
 @media(min-width: 768px) {
@@ -497,7 +497,8 @@
 .gx[data-gx-shared][data-gx="folio"] .gx-folio::before {
   height:auto; bottom:-100svh;
   --sill:calc(var(--flat-top) + var(--front) / 1.5 - 18px);
-  background:linear-gradient(to bottom, transparent calc(var(--sill) - 1px),var(--maison) var(--sill),var(--maison-deep) calc(var(--sill) + 48svh));
+  /* The intro's red, the palette token itself (--maison), held flat under the copy: no falloff toward oxblood. */
+  background:linear-gradient(to bottom, transparent calc(var(--sill) - 1px),var(--maison) var(--sill));
   opacity:calc(var(--gx-flat-floor,0) * (1 - var(--gx-flat-exit,0)));
 }
 .gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-subject] .gx-folio-copy {

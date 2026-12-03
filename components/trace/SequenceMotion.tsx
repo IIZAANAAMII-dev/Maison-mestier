@@ -541,8 +541,12 @@ function film(section: HTMLElement): () => void {
       : IDENT;
     let m = portraitFilm() ? lerpAffine(openingSeat, Atop, intoGesture * intoGesture * (3 - 2 * intoGesture))
       : lerpAffine(openingSeat, Atitle, glide(span(q, sv(86), sv(106))));
-    // (only once the title has left: the stand never rises into its lines)
-    if (!portraitFilm()) m = lerpAffine(m, floors ? Atop : Asurvey, glide(span(q, sv(164), sv(182))));
+    // (only once the title has left: the stand never rises into its lines). One long travel between the poses
+    // « Le relevé » and « Écouter »: a pose snap crosses it in one gesture, and the former 18 svh window read as
+    // a jump of the frame. The survey's points are projected through this same frame (releve `rect`, the
+    // luminous plate lives inside it): they travel and recompose with the stand (score.ts `ghost`, `hall`).
+    const toSurvey = span(q, sv(148), sv(198));
+    if (!portraitFilm()) m = lerpAffine(m, floors ? Atop : Asurvey, toSurvey * toSurvey * (3 - 2 * toSurvey));
     const tf = glide(span(q, SCORE.fit[0], SCORE.fit[1]));
     if (tf > 0) m = lerpAffine(m, F, tf);
     const pl = span(q, SCORE.pull[0], SCORE.pull[1]);

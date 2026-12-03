@@ -47,9 +47,11 @@ export const SCORE = {
   /** 01 Écouter: the scanner crosses the hall once; behind it floor, aisles and columns */
   scan: w2(174, 232),
   scanBand: w4(172, 180, 224, 236),
-  hall: w4(172, 182, 240, 266),
+  /* (the hall and the stand's hidden faces come up while the stand travels to its place beside the copy, 148–198
+     in SequenceMotion `frameMap`: the cloud recomposes with it, never in a 10 svh burst a pose snap turns into a flash) */
+  hall: w4(170, 196, 240, 266),
   plot: w4(188, 224, 240, 262),
-  ghost: w2(170, 184),
+  ghost: w2(156, 196),
   /** « Écouter » → « Donner forme », in place (§9.21 A): the survey's points travel onto the stand's edges and
    *  condense into the drawing; the stand's own cloud gives way as they arrive (`standOut`) */
   cond: w2(236, 288),
@@ -68,10 +70,10 @@ export const SCORE = {
   /** the column (numerals and progress line) and the copy: 03 is present from the fold's start, gone from .86 */
   /* (« Faire vivre » stays until the stand has nearly finished turning: it leaves just before « Replier » at .88,
      so the stand is never long alone in the frame) */
-  column: w4(174, 184, 510, 522),
+  column: w4(180, 192, 510, 522),
   /* (« Écouter » leaves from 222: the survey then condenses with no copy beside it; « Donner forme » arrives as
      the first strokes are drawn) */
-  steps: [w4(176, 184, 222, 230), w4(262, 272, 340, 350), w4(352, 362, 510, 522)] as const,
+  steps: [w4(182, 192, 222, 230),w4(262, 272, 340, 350), w4(352, 362, 510, 522)] as const,
   /** the gesture being read (numerals, mm:chapter): Écouter, Donner forme, Faire vivre */
   chapters: [w2(160, 262), w2(262, 350), w2(350, 528)] as const,
   /** the progress line runs continuously through the three gestures */

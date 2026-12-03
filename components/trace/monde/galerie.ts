@@ -324,6 +324,11 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   const saveData = !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
 
   const V3 = (hex: number) => { const c = monde.color(hex); return new THREE.Vector3(c.r, c.g, c.b); };
+  /** The lacquer under the ring is the palette's red (--maison), the ground of the intro: read from the token. */
+  const maisonRed = () => {
+    const token = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(document.documentElement).getPropertyValue("--maison").trim());
+    return token ? parseInt(token[1], 16) : 0x8e2a23;
+  };
   const U = {
     uPhotos: { value: drawTex as THREE.Texture }, uDrawings: { value: drawTex as THREE.Texture },
     uHero: { value: drawTex as THREE.Texture }, uHeroTile: { value: -1 }, uHeroMix: { value: 0 },
@@ -427,7 +432,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     uInvVP: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSun: U.uSun, uLightCol: { value: new THREE.Vector3(1, 1, 1) },
     uRW: { value: RW }, uWinA: { value: winA0 }, uY0: U.uY0, uR0: { value: RING.rP - 0.07 }, uR1: { value: RING.rP - 0.07 }, uRP: { value: RING.rP },
     uTide: { value: 0 }, uLobe: { value: 0 }, uFlood: { value: 0 }, uPool: { value: 0 }, uBars: { value: phone ? 0 : 1 }, uShadowK: { value: 0.2 },
-    uWake: { value: 0 }, uTurn: { value: 0 }, uFlow: U.uFlow, uConv: { value: 0 }, uExposure: U.uExposure, uScene: { value: 1 }, uCove: { value: 2.2 }, uOn: { value: 1 },
+    uWake: { value: 0 }, uTurn: { value: 0 }, uFlow: U.uFlow, uConv: { value: 0 }, uExposure: U.uExposure, uScene: { value: 1 }, uCove: { value: 2.2 }, uOn: { value: 1 }, uLac: { value: V3(maisonRed()) },
     uAspect: { value: new THREE.Vector2(1, 1) },
     uDrain: { value: 0 }, uGroundMix: groundMix,
     uSol: { value: V3(SOL.sol) }, uSolLow: { value: V3(SOL.low) }, uLum: { value: new THREE.Vector4(...SOL.lum) },
