@@ -529,8 +529,14 @@ function film(section: HTMLElement): () => void {
     // On the phone the photograph and its points travel directly to the first gesture.
     // A second title frame here used to send the stand down and then back up.
     const intoGesture = span(q, sv(35), sv(102));
-    let m = portraitFilm() ? lerpAffine(IDENT, Atop, intoGesture * intoGesture * (3 - 2 * intoGesture))
-      : lerpAffine(IDENT, Atitle, glide(span(q, sv(86), sv(106))));
+    // Open on a held frame. The first scroll lifts the stand rather than
+    // shifting the room, then blends into the same first-gesture composition.
+    const opening = shared ? glide(span(q, 0, .05)) : 0;
+    const openingSeat = opening > 0
+      ? about(1 + (mobile ? .008 : .014) * opening, W / 2, H / 2, 0, -(mobile ? 6 : 12) * opening)
+      : IDENT;
+    let m = portraitFilm() ? lerpAffine(openingSeat, Atop, intoGesture * intoGesture * (3 - 2 * intoGesture))
+      : lerpAffine(openingSeat, Atitle, glide(span(q, sv(86), sv(106))));
     // (only once the title has left: the stand never rises into its lines)
     if (!portraitFilm()) m = lerpAffine(m, floors ? Atop : Asurvey, glide(span(q, sv(164), sv(182))));
     const tf = glide(span(q, SCORE.fit[0], SCORE.fit[1]));
@@ -928,10 +934,13 @@ function film(section: HTMLElement): () => void {
     }
     // the far planes trail the scroll and settle when it stops (none during the fold: the landing is exact)
     const y = window.scrollY, k2 = floors ? 0.5 : 1, fold = 1 - span(p, 0.86, 0.9);
+    // A wheel notch saturates the depth lag almost instantly. Fade its
+    // influence in after the opening so the room and masthead do not recoil.
+    const settleIn = shared ? glide(span(p, .028, .072)) : 1;
     for (let i = 0; i < 3; i++) {
       smooth[i] += (y - smooth[i]) * (1 - Math.exp(-dt / TAU[i]));
       if (Math.abs(y - smooth[i]) < 0.05) smooth[i] = y;
-      const l = Math.max(-CAP[i], Math.min(CAP[i], y - smooth[i])) * k2 * fold;
+      const l = Math.max(-CAP[i], Math.min(CAP[i], y - smooth[i])) * k2 * fold * settleIn;
       if (Math.abs(l - lag[i]) > 0.02) { lag[i] = l; dirty = true; }
     }
     // data that arrived late takes over only where the swap is invisible; meanwhile the plates play the passage
