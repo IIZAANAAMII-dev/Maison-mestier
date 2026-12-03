@@ -394,13 +394,14 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
    photograph moves: the survey plates keep their calibrated coordinates. */
 @media (max-width: 767px) and (max-aspect-ratio: 4/5) {
   .trace-home { overflow-x: clip; }
-  .seuil-stage { --opening-rise: clamp(20px, 3svh, 28px); }
+  .seuil-stage { --opening-rise: clamp(20px, 3svh, 28px); --stand-drop: 15px; }
   .seuil-plane--mast { translate: 0 calc(12px - var(--opening-rise)); }
   .seuil-plate--rouge, .seuil-sheen { translate: 0 calc(-1 * var(--opening-rise)); }
+  .seuil-plane--sujet :is(.seuil-plate--rouge, .seuil-sheen) { translate: 0 calc(var(--stand-drop) - var(--opening-rise)); }
   .seuil-hero .seuil-acte { color: #fff5e9; }
 }
 @media (max-width: 767px) and (max-aspect-ratio: 4/5) and (max-height: 690px) {
-  .seuil-stage { --opening-rise: 36px; }
+  .seuil-stage { --opening-rise: 36px; --stand-drop: 7px; }
   .seuil-hero { bottom: max(12px, env(safe-area-inset-bottom)); }
   .seuil-lead { margin-bottom: 14px; }
 }
