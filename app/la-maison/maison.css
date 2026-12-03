@@ -1,5 +1,5 @@
 /* /la-maison/ « La Maison » (owner: page-maison, then resp-pages for the rhythm · direction §9.3, §9.7–§9.10, §9.17,
-   §9.19). One story in calm screens: the stand in daylight, who the Maison is, three gestures, eight ateliers, the
+   §9.19). One story in calm screens: the stand in daylight, who the Maison is, three gestures, four ateliers, the
    essentials on deep red lacquer, one study on night, the brief.
    Tokens only (app/globals.css). Spacing is the one scale of §9.19 (--s-*, --gap-*, --section): every calm section
    keeps --section above and below (160 px, phones 96), a title sits --gap-title over its text, a text --gap-action
@@ -63,6 +63,9 @@
   .lm-role:hover { border-top-color: color-mix(in srgb, var(--maison) 45%, var(--line)); padding-left: 8px; }
 }
 .lm-role__name { font-size: 17px; line-height: 1.4; font-weight: 600; letter-spacing: -.006em; color: var(--ink); }
+.lm-role__discipline { display: block; margin-top: .2em; font-size: .9375rem; font-weight: 400; color: var(--text-2); }
+.lm-partners { border-top: 1px solid var(--line); padding-top: var(--s-5); }
+.lm-partners .lm-roles__title { margin: 0; }
 .lm-role__text { margin: var(--s-2) 0 0; max-width: 30em; color: var(--text-2); }
 
 /* ── 3 · Un projet, trois gestes ─────────────────────────────────────────────────────────────────── */
@@ -248,7 +251,7 @@
 .lm-action__title { grid-column: 1 / span 6; grid-row: 2; margin: 0; color: var(--ink); text-wrap: balance; }
 .lm-action__lead { grid-column: 1 / span 6; grid-row: 3; margin: var(--gap-title) 0 0; max-width: 24em; color: var(--text-2); }
 .lm-action__pill { grid-column: 1 / span 6; grid-row: 4; margin-top: var(--gap-action); }
-/* placement P3: the eight ateliers around one interlocutor, columns 7–12 (≤ 560 px), from the title’s top */
+/* The atelier drawing sits beside the project invitation. */
 .lm-action__dessin { grid-column: 7 / span 6; grid-row: 2 / span 3; align-self: start; justify-self: end; width: min(560px, 100%); }
 .lm-action__dessin .dessin { display: block; }
 

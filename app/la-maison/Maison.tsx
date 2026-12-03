@@ -2,20 +2,17 @@
 
 /* ════════════════════════════════════════════════════════════════════
    /la-maison/ « La Maison » (owner: page-maison · direction §9.3 P1, §9.7–§9.10).
-   One story, told in calm screens, built only from what the Maison already says (lib/ateliers.json,
-   lib/maison.ts, lib/pavillon.ts, the earlier site’s copy quoted in §9.8); assembled lines are listed
-   « nouveau » in the report.
+   The team, workshops and partners follow docs/atelier/BRIEF-TRELLO-SITE-2026-12-01.md.
      1 L’entrée       the stand in daylight, in its room (planes P−2 fond, P−1 sujet, a lacquer sheen tied to
                       the scroll); the h1, one plain line, one action. The room’s floor becomes the page.
-     2 Qui nous sommes « Un interlocuteur. Une vision d’ensemble. Et le soin du dernier détail. »; the one lit
-                      paragraph; the people behind it (roles only, no names, no portraits).
+     2 Qui nous sommes the project team and the production partners, with a working document from the atelier.
      3 Trois gestes   « Un projet, trois gestes. »: a sticky window where the same stand is heard (out of
                       focus), drawn, then built, as the visitor reads 01 · 02 · 03; a 2 px line fills.
                       Each gesture carries its house drawing (placement P4, §9.14 « traits »): on desktop the
                       step on the reading line draws its sign .3 s after the window changes state (one sign
                       in view); phones draw each sign as it enters. Phones and reduced motion: each gesture
                       keeps its own still; reduced motion, every sign finished.
-     4 Huit ateliers  a quiet index by family, each row a door to its atelier.
+     4 Quatre ateliers  each row leads to one of the four current offers.
      5 Nos essentiels the page’s one chapter on deep red lacquer (§9.17: ivory type, ivory signs, the fil in
                       ivory), as on the home. Three items on one thread: « le fil » leaves each numeral toward
                       the next; each item’s sign (DESSINS_ESSENTIELS, placement P2) draws itself as the fil
@@ -24,8 +21,8 @@
                       (sticky, 48 svh; phones 32) while a light travels along the fil, then its foot lifts
                       like a sheet of paper and the night shows behind it (≥ 70 svh). Never glued to the night.
      6 Le portique    one study, full bleed, on night; the honest line under its name.
-     7 L’action       « Quel est votre projet ? » and the brief (data-brief-open); beside it, the eight
-                      ateliers around one interlocutor (placement P3), drawn once as it enters (ink: the
+     7 L’action       « Quel est votre projet ? » and the brief (data-brief-open); beside it, the atelier drawing
+                      in axonometry, drawn once as it enters (ink: the
                       red pill is the page’s one red accent). A porcelain sheet that rises over the study
                       (« monter », §5.1).
    Spacing (§9.19, owner: resp-pages): the tokens of app/globals.css only (--section, --s-*, --gap-*): every
@@ -34,7 +31,8 @@
 
 import { useRef, type ComponentType, type CSSProperties, type MutableRefObject } from "react";
 import { atelierPath, path, studies } from "../../lib/maison";
-import { atelierFamilies, atelierPlate, studyPath } from "../../lib/pavillon";
+import { atelierPlate, studyPath } from "../../lib/pavillon";
+import { offres } from "../../lib/offres";
 import { MQ, ScrollTrigger, gsap, litWords, recede, useMotion } from "../../lib/motion";
 import { Media } from "../../components/graphics";
 // The house drawings, by file (direction §9.11, placement §0.3): only the seven this page shows.
@@ -46,40 +44,53 @@ import { GesteFaireVivre } from "../../components/dessins/GesteFaireVivre";
 import { EssentielInterlocuteur } from "../../components/dessins/EssentielInterlocuteur";
 import { EssentielDirection } from "../../components/dessins/EssentielDirection";
 import { EssentielDetail } from "../../components/dessins/EssentielDetail";
-import { Dessin } from "../../components/dessins/Dessin";
-import { PLAN_HUIT_ATELIERS } from "../../components/dessins/HuitAteliersUnInterlocuteur";
+import { StandEnAxonometrie } from "../../components/dessins/StandEnAxonometrie";
 import { Pill, TextLink, UiIcon } from "../../components/global/ui";
 import { Crumbs, useArrival, useLines, useStickyFade } from "../_salles/Salle";
-import { NNBSP, atelierCopy } from "../_salles/text";
+import { NNBSP } from "../_salles/text";
 import "./maison.css";
 
-const MANIFESTE = atelierCopy("intendance").intro; // « Un site, deux salons, une soirée clients, un film : … »
-
-const ROLES = [
-  { name: "La direction artistique", text: "Notre directrice artistique, formée au design à KEDGE puis à Milan, dessine les identités en interne." },
-  { name: "Le design et le développement", text: "Notre directrice artistique et notre développeur web travaillent ensemble, du parcours jusqu’à la mise en ligne." },
-  { name: "La direction de projet", text: `Un interlocuteur unique${NNBSP}: il connaît votre marque, vos objectifs et vos contraintes, et coordonne tous les ateliers.` },
+const EQUIPE = [
+  {
+    name: "Anne-Laure", role: "Fondatrice",
+    text: "Avec Anne-Laure, on commence par ce que vous vendez, à qui et pourquoi on vous choisit. À partir de cet échange, on détermine les ateliers à réunir et les décisions à prendre avant le jour J.",
+  },
+  {
+    name: "Léa Nicaise", role: "Direction artistique et modélisation 3D",
+    text: "Léa dessine l’identité et la traduit en volumes. Sur son plan de stand, on peut déjà vérifier ce qu’un visiteur aperçoit depuis l’allée et où il pourra essayer le produit.",
+  },
+  {
+    name: "Le développeur", role: "Sites, boutiques et applications",
+    text: "Il construit le parcours en ligne avec Léa. Pour une boutique, cela va de la fiche produit à la commande, avec les raccordements nécessaires aux outils de vente ou de stock.",
+  },
 ];
+
+const DESCRIPTION_OFFRE: Record<(typeof offres)[number]["slug"], string> = {
+  "stands-salons": "Choisir l’emplacement, dessiner le stand et préparer le montage.",
+  digital: "Concevoir le site, la boutique ou l’application autour du produit et de vos outils.",
+  ephemere: "Organiser l’accueil et le parcours d’une boutique, d’un showroom ou d’un hôtel.",
+  evenement: "Préparer les invitations, la régie et l’accueil le jour du lancement.",
+};
 
 // « Un projet, trois gestes. » (§9.8.1, the Maison’s earlier site, word for word). Each gesture is a state of the
 // same stand, seen from the same camera: out of focus (the conversation), drawn, then built in daylight.
 const GESTES = [
   { n: "01", title: "Écouter.", name: "Écouter", state: "flou-sujet",
-    text: "Votre ambition, vos contraintes, ce qui vous rend singulier. Chaque projet commence par une conversation, puis une direction claire.",
+    text: "On regarde comment votre produit se vend et qui vient le découvrir. Ensemble, on fixe ce que cette personne doit pouvoir voir, comprendre ou essayer.",
     alt: "Le stand de la Maison, encore flou, dans un atelier baigné de lumière." },
   { n: "02", title: "Donner forme.", name: "Donner forme", state: "trait",
-    text: "Un signe, un lieu, une expérience. Nous dessinons un langage qui vous ressemble et relie chaque point de contact de votre marque.",
+    text: "Léa met le parcours en images. Un plan de stand permet de discuter d’une circulation, une maquette de site de tester le chemin jusqu’à la fiche produit.",
     alt: "Le même stand dessiné au trait : le portique, le comptoir et le mur d’image." },
   { n: "03", title: "Faire vivre.", name: "Faire vivre", state: "jour-sujet",
-    text: "Du premier dessin au dernier détail sur place, un chef de projet coordonne la réalisation. Vous gardez le même interlocuteur.",
-    alt: "Le stand construit : un portique en laque rouge, un comptoir d’accueil et un mur d’image sur une estrade ivoire." },
+    text: "On partage les plans validés avec le menuisier avant le montage. Sur le site, le développeur vérifie que le parcours et ses raccordements fonctionnent avant la mise en ligne.",
+    alt: "Le rendu du stand : un portique en laque rouge, un comptoir d’accueil et un mur d’image sur une estrade ivoire." },
 ];
 
 /** « Nos essentiels » (§9.8.2): existing copy. */
 const ESSENTIELS = [
-  "Un seul interlocuteur, du premier échange au dernier détail.",
+  "Une interlocutrice suit vos décisions du premier échange jusqu’à la livraison.",
   "Une direction de création commune à chaque atelier.",
-  "Le soin du dernier détail, sur place.",
+  "Un dernier contrôle sur place ou à l’écran, selon le projet.",
 ];
 
 const PLATES = path("/seuil/v4/");
@@ -116,8 +127,6 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 /** The gestures’ and the essentials’ signs, in order (the library’s DESSINS_GESTES and DESSINS_ESSENTIELS). */
 const SIGNES_GESTES: ComponentType<DessinProps>[] = [GesteEcouter, GesteDonnerForme, GesteFaireVivre];
 const SIGNES_ESSENTIELS: ComponentType<DessinProps>[] = [EssentielInterlocuteur, EssentielDirection, EssentielDetail];
-/** « Un interlocuteur unique » and the eight ateliers (HuitAteliersUnInterlocuteur; the library rounds its labels itself). */
-const HUIT_ATELIERS = PLAN_HUIT_ATELIERS;
 type Pilotes = MutableRefObject<Pilote | null>[];
 
 /**
@@ -438,10 +447,10 @@ export default function Maison() {
       <div ref={opening} className="salle-grid lm-hero__grid">
         <Crumbs className="lm-crumbs" items={[{ label: "Accueil", href: path("/") }, { label: "La Maison" }]} />
         <h1 className="t-statement lm-title" id="maison-titre" data-entree="title">
-          <span className="lm-title__line">Une seule maison,</span> <span className="lm-title__line">du premier croquis</span> <span className="lm-title__line">au jour&nbsp;J.</span>
+          <span className="lm-title__line">L’équipe de</span> <span className="lm-title__line">Maison Mestier.</span>
         </h1>
         <p className="t-lead lm-lead" data-entree="lead">
-          Maison de communication{NNBSP}: stands de salon, événements, <span className="nh">identités visuelles</span>, sites web et applications.
+          On prépare avec vous les lieux où votre marque rencontre son public, sur un stand comme sur un site.
         </p>
         <div className="lm-hero__actions" data-entree="more">
           <Pill variant="ink" icon="fleche" href={path("/projet/")} magnetic data-brief-open="" aria-haspopup="dialog">Parlons projet</Pill>
@@ -454,7 +463,7 @@ export default function Maison() {
     <section className="lm-qui" data-hour="jour" aria-labelledby="maison-qui" data-depth-scene="">
       <div className="salle-grid lm-qui__grid">
         <h2 className="t-statement lm-qui__title" id="maison-qui" data-lines="">
-          <span className="lm-qui__line">Un interlocuteur.</span> <span className="lm-qui__line">Une vision d’ensemble.</span> <span className="lm-qui__line">Et le soin du dernier détail.</span>
+          Qui travaille avec vous{NNBSP}?
         </h2>
         <figure className="lm-qui__figure">
           <Media src={path("/metiers/v4/intendance.webp")} avif width={1080} height={720} depth={-1} overscan={10}
@@ -462,14 +471,18 @@ export default function Maison() {
           <figcaption className="t-caption">{atelierPlate.intendance.caption}</figcaption>
         </figure>
         <div className="lm-qui__text">
-          <p className="t-lead lm-lit">{MANIFESTE}</p>
-          <h3 className="t-caption lm-roles__title">Ceux qui font</h3>
+          <p className="t-lead lm-lit">Depuis le Var et les Bouches-du-Rhône, on accompagne vos projets en France et à l’international. Une interlocutrice suit le calendrier, du premier appel à l’ouverture des portes ou à la mise en ligne.</p>
+          <h3 className="t-caption lm-roles__title">L’équipe</h3>
           <dl className="lm-roles">
-            {ROLES.map(r => <div key={r.name} className="lm-role" data-reveal="rise">
-              <dt className="lm-role__name">{r.name}</dt>
+            {EQUIPE.map(r => <div key={r.name} className="lm-role" data-reveal="rise">
+              <dt className="lm-role__name">{r.name}<span className="lm-role__discipline">{r.role}</span></dt>
               <dd className="t-body lm-role__text">{r.text}</dd>
             </div>)}
           </dl>
+          <section className="lm-partners" aria-labelledby="maison-partenaires">
+            <h3 className="t-caption lm-roles__title" id="maison-partenaires">Nos partenaires de production</h3>
+            <p className="t-body lm-role__text">On confie la fabrication du stand au menuisier partenaire à partir des plans validés avec vous. Pour les imprimés, les textiles ou les prises de vue, on fait appel aux spécialistes du projet. La Maison coordonne leurs interventions.</p>
+          </section>
         </div>
       </div>
     </section>
@@ -480,7 +493,7 @@ export default function Maison() {
         <header className="lm-gestes__head">
           <p className="t-caption lm-thread" data-reveal="rise">Tout commence par une conversation.</p>
           <h2 className="t-statement lm-gestes__title" id="maison-gestes" data-lines="">Un projet, trois gestes.</h2>
-          <p className="t-lead lm-gestes__lead" data-reveal="rise">Du premier croquis au jour&nbsp;J, une seule maison dessine, fabrique et suit votre projet.</p>
+          <p className="t-lead lm-gestes__lead" data-reveal="rise">D’un stand à son prolongement en ligne, on vérifie ensemble les choix avant la fabrication ou le développement.</p>
         </header>
         <ol className="lm-gestes__steps" role="list">
           {GESTES.map((g, i) => <li key={g.n} className="lm-geste" data-active={i === 0 ? "" : undefined}>
@@ -515,39 +528,35 @@ export default function Maison() {
       </div>
     </section>
 
-    {/* 4 · Huit ateliers: a quiet index, by family; every row is a door */}
+    {/* 4 · Les quatre ateliers */}
     <section className="lm-ateliers" id="ateliers" data-hour="jour" aria-labelledby="maison-ateliers">
       <div className="salle-grid lm-ateliers__grid">
         <header className="lm-ateliers__head">
-          <p className="t-caption lm-thread">Huit ateliers. Une signature.</p>
-          <h2 className="t-statement lm-ateliers__title" id="maison-ateliers" data-lines="">Huit ateliers.</h2>
-          <p className="t-body lm-ateliers__lead" data-reveal="rise">Un métier pour un besoin précis, ou plusieurs ateliers pour porter votre projet du premier croquis au jour&nbsp;J.</p>
+          <h2 className="t-statement lm-ateliers__title" id="maison-ateliers" data-lines="">Nos quatre ateliers.</h2>
+          <p className="t-body lm-ateliers__lead" data-reveal="rise">On peut préparer un salon et sa démonstration en ligne, ou associer l’ouverture d’un lieu au lancement d’une collection. Votre marque guide chaque choix.</p>
           <p className="lm-ateliers__go" data-reveal="rise"><TextLink kind="go" href={path("/ateliers/")}>Tous les ateliers</TextLink></p>
         </header>
         <div className="lm-index">
-          {atelierFamilies.map(f => <div key={f.name} className="lm-family">
-            <h3 className="t-caption lm-family__name">{f.name}</h3>
-            <ul className="lm-rows" role="list">
-              {f.slugs.map(slug => {
-                const a = atelierPlate[slug];
-                return <li key={slug}>
-                  <a className="lm-row" href={atelierPath(slug)}>
-                    <span className="lm-row__thumb" aria-hidden="true">
-                      <picture>
-                        <source type="image/avif" srcSet={path(a.thumb.avif)} />
-                        <img src={path(a.thumb.webp)} alt="" width={192} height={192} loading="lazy" decoding="async" />
-                      </picture>
-                    </span>
-                    <span className="lm-row__words">
-                      <span className="t-index lm-row__name">{a.name}</span>
-                      <span className="t-ui lm-row__line">{a.delivery}</span>
-                    </span>
-                    <span className="lm-row__go" aria-hidden="true"><UiIcon name="suite" /></span>
-                  </a>
-                </li>;
-              })}
-            </ul>
-          </div>)}
+          <ul className="lm-rows" role="list">
+            {offres.map(({ slug, label }) => {
+              const { thumb } = atelierPlate[slug];
+              return <li key={slug}>
+                <a className="lm-row" href={atelierPath(slug)}>
+                  <span className="lm-row__thumb" aria-hidden="true">
+                    <picture>
+                      <source type="image/avif" srcSet={path(thumb.avif)} />
+                      <img src={path(thumb.webp)} alt="" width={192} height={192} loading="lazy" decoding="async" />
+                    </picture>
+                  </span>
+                  <span className="lm-row__words">
+                    <span className="t-index lm-row__name">{label}</span>
+                    <span className="t-ui lm-row__line">{DESCRIPTION_OFFRE[slug]}</span>
+                  </span>
+                  <span className="lm-row__go" aria-hidden="true"><UiIcon name="suite" /></span>
+                </a>
+              </li>;
+            })}
+          </ul>
         </div>
       </div>
     </section>
@@ -590,15 +599,15 @@ export default function Maison() {
     <section className="lm-etude on-dark" data-hour="nuit" aria-labelledby="maison-etude" data-depth-scene="">
       <div className="salle-grid lm-etude__grid">
         <div className="lm-etude__name">
-          <p className="t-caption lm-thread lm-etude__thread" data-reveal="rise">Une feuille devient architecture.</p>
+          <p className="t-caption lm-thread lm-etude__thread" data-reveal="rise">Du Laboratoire de la Maison</p>
           <h2 className="t-display lm-etude__title" id="maison-etude" data-lines="">{portique.name}</h2>
         </div>
         <div className="lm-etude__cartel">
           <p className="t-ui lm-etude__line" data-reveal="rise">Étude de création · {portique.material}</p>
-          <p className="t-caption lm-etude__honest" data-reveal="rise">Des études de création{NNBSP}: elles montrent une manière de faire, pas un projet livré.</p>
+          <p className="t-caption lm-etude__honest" data-reveal="rise">Cette recherche interne explore la façon dont un toit de papier peut délimiter un espace de rencontre.</p>
           <div className="lm-etude__go" data-reveal="rise">
             <TextLink kind="go" href={studyPath(portique.slug)}>Voir l’étude</TextLink>
-            <TextLink kind="go" href={path("/recherches/")}>Les trois études</TextLink>
+            <TextLink kind="go" href={path("/laboratoire/")}>Le Laboratoire</TextLink>
           </div>
         </div>
       </div>
@@ -612,15 +621,14 @@ export default function Maison() {
     {/* 7 · L’action: a porcelain sheet that rises over the study (« monter », §5.1), which recedes under it */}
     <section className="lm-action sheet-rise" data-hour="jour" aria-labelledby="maison-action">
       <div className="salle-grid lm-action__grid">
-        <p className="t-caption lm-thread lm-action__thread" data-reveal="rise">La suite commence par une idée.</p>
+        <p className="t-caption lm-thread lm-action__thread" data-reveal="rise">Votre projet</p>
         <h2 className="t-statement lm-action__title" id="maison-action" data-lines="">Quel est votre projet{NNBSP}?</h2>
-        <p className="t-lead lm-action__lead" data-reveal="rise">{atelierCopy("intendance").cta}</p>
+        <p className="t-lead lm-action__lead" data-reveal="rise">Parlez-nous de votre produit, des personnes que vous voulez toucher et de la date que vous préparez.</p>
         <div className="lm-action__pill" data-reveal="rise">
           <Pill variant="red" icon="fleche" href={path("/projet/")} magnetic data-brief-open="" aria-haspopup="dialog">Parlons projet</Pill>
         </div>
-        {/* placement P3: the same intendance sentence as /ateliers/, so the same drawing (ink: the pill is the red) */}
         <div className="lm-action__dessin">
-          <Dessin plan={HUIT_ATELIERS} tone="ink" />
+          <StandEnAxonometrie tone="ink" decorative />
         </div>
       </div>
     </section>
