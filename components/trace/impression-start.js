@@ -408,7 +408,7 @@
   const emit = (n, detail) => w.dispatchEvent(new CustomEvent(n, { detail }));
   const got = {};
   let now = 0, tw = 0, rate = 1, p = 0, pq = 0, vel = 0, acc = 0, loaded = 0, lastEvt = 0, ready = false, forced = false;
-  let tS = null, tC = null, tX = null, T0 = null, T1 = null, Tc = null, Tk = null, skipAt = null;
+  let tS = null, tC = null, tX = null, T0 = null, T1 = null, Tc = null, skipAt = null;
   let Tr = null, noTitle = false, skipped = false, focusMain = false;
   let raf = 0, last = 0, aperture = false, revealed = false, closed = false, announced = false;
   const startedAt = performance.now();
@@ -438,7 +438,6 @@
     if (T0 === null && Tr !== null && tw >= Tr + 0.1) T0 = tw;
     if (T1 === null && T0 !== null && !skipped && p >= 0.3 && tw >= T0 + 0.25) T1 = tw;
     if (Tc === null && sans) Tc = Math.max(tw, 0.05);
-    if (Tk === null && (sans ? tw >= 0.6 : tw >= 1.4)) Tk = tw;   // the skip is never held back for long by a face
     forced = (frozen ? now : (performance.now() - startedAt) / 1000) >= CAP;   // the wall clock: slow frames never delay the cap
     ready = forced || KEYS.every(key => got[key] !== undefined);
     // the target: what has loaded, plus a share of what is next that grows while it is awaited (never all of it)
@@ -526,9 +525,9 @@
     put(zero, "text", n >= 100 ? "" : n >= 10 ? "0" : "00");
     put(num, "text", String(n));
     // « Passer l’introduction »
-    const sk = (Tk === null ? 0 : mmUi(span(tw, Tk, Tk + 0.3))) * (1 - mmUi(span(u, 0.1, 0.3))) * (skipped ? 1 - span(x, 0, 0.2) : 1);
+    const sk = skipped ? 1 - span(x, 0, 0.2) : 1;
     put(dialog, "--trait-skip", sk.toFixed(3));
-    put(dialog, "@data-skip", sk > 0.01 ? "" : null);
+    put(dialog, "@data-skip-hidden", sk <= 0.01 ? "" : null);
 
     // Subtle cinematic hero settle (1.06 → 1) as the curtain lifts
     const z = zoom();
@@ -672,9 +671,10 @@
   const block = event => { if (event.cancelable) event.preventDefault(); skip(false); };
   on(w, "wheel", block, { passive: false });
   on(w, "touchmove", block, { passive: false });
-  on(w, "touchstart", () => skip(false), { passive: true });
+  on(w, "touchstart", event => { if (!skipBtn.contains(event.target)) skip(false); }, { passive: true });
   on(w, "pointerdown", event => { if (!skipBtn.contains(event.target)) skip(false); }, { passive: true });
   on(w, "keydown", event => {
+    if (event.key === "Tab") return;
     if ([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) event.preventDefault();
     skip(event.key === "Enter" || event.key === " " ? d.activeElement === skipBtn : false);
   });
