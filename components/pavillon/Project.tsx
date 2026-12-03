@@ -707,7 +707,13 @@ export default function Project({ home = false }: { home?: boolean }) {
       window.scrollBy({ top: bounds.top - target, behavior: "instant" });
     };
     const queue = () => { if (editor && !raf) raf = requestAnimationFrame(align); };
-    const geometry = new ResizeObserver(queue);
+    let roomTop = 0;
+    const geometry = new ResizeObserver(() => {
+      const next = room.getBoundingClientRect().top + window.scrollY;
+      if (Math.abs(next - roomTop) < .5) return;
+      roomTop = next;
+      queue();
+    });
     const cancel = () => {
       editor = null; geometry.disconnect(); cancelAnimationFrame(raf); raf = 0;
     };
@@ -720,8 +726,11 @@ export default function Project({ home = false }: { home?: boolean }) {
         editor = el;
         // A cold scene can finish sizing seconds after the keyboard settles.
         // Observe only the layout above the room, never the field being typed in.
+        roomTop = room.getBoundingClientRect().top + window.scrollY;
+        // The short-screen reel uses display: contents, so it has no box of its own.
+        if (room.parentElement) geometry.observe(room.parentElement, { box: "border-box" });
         for (let section = room.previousElementSibling; section; section = section.previousElementSibling) {
-          geometry.observe(section);
+          geometry.observe(section, { box: "border-box" });
         }
       }
       queue();
