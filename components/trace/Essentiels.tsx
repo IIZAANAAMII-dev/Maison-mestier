@@ -11,7 +11,8 @@ import "./essentiels.css";
 
 const notes = [
   { photo: "visibilite", title: "Dessiner l’arrivée",
-    detail: "Depuis l’allée ou la rue, que voit-on en premier ? On trace le chemin jusqu’au comptoir et on garde le passage libre.",
+    // (the first print is the research notebook handed over by the rotonde: the text starts where the picture does)
+    detail: "Comment vous trouve-t-on, puis que voit-on en premier depuis l’allée ou la rue ? On trace le chemin jusqu’au comptoir et on garde le passage libre.",
     offers: [{ name: "Salons", slug: "stands-salons" }, { name: "Lieux", slug: "ephemere" }] },
   { photo: "digital", title: "Montrer le produit",
     detail: "Sur le stand, on choisit le détail qui se lit de loin. Sur le site, on le montre de près, avec les vues et les informations utiles pour choisir.",

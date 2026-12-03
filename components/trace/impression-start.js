@@ -55,10 +55,11 @@
   const SWELL = [0, 0.22];       // smooth settle into solid lacquer
   const INK = 0.5;               // unused by clean curtain mode
   const CLEAR = [0.22, 0.34];    // brief glow peak before curtain lift
-  const OPEN = [0.26, 1.02];     // architectural curtain glides cleanly upward
-  const BARS = [0.26, 0.86];
-  const REVEAL = 0.72;           // masthead, line, actions, cue rise as curtain clears
-  const END = 1.05;              // interactive
+  const BREATH = 1.0;            // the finished letter breathes once, under a rising light, before the sheet lifts
+  const OPEN = [0.26 + BREATH, 1.02 + BREATH];     // architectural curtain glides cleanly upward
+  const BARS = [0.26 + BREATH, 0.86 + BREATH];
+  const REVEAL = 0.72 + BREATH;  // masthead, line, actions, cue rise as curtain clears
+  const END = 1.05 + BREATH;     // interactive
   const CAP = 4.2;               // wall clock cap
   const SKIP_RATE = 5;           // instant skip
   const SKIP_HOLD = 0.5;
@@ -480,33 +481,39 @@
     // Architectural Awwwards curtain: keep the lockup centered (no keyhole M zoom), lift the entire sheet cleanly upward.
     const liftY = -102 * open;
     put(dialog, "transform", `translate3d(0, ${liftY.toFixed(3)}%, 0)`);
-    const tr = `translate(${(mcx - CX * s0 - px * 1.4).toFixed(2)} ${(mcy - CY * s0 - py * 1.4 - open * 28).toFixed(2)}) scale(${s0.toFixed(5)})`;
+    // « Le M respire » : once written, the lockup swells by 1.8 % and settles, once, while the light behind it rises;
+    // the sheet lifts on the way out of the breath. One sine arch from the end of the writing to the lift.
+    const breath = tS === null ? 0 : Math.pow(Math.sin(Math.PI * clamp((tw - tS) / (OPEN[0] + 0.2))), 2);
+    const sB = s0 * (1 + 0.018 * breath);
+    const tr = `translate(${(mcx - CX * sB - px * 1.4).toFixed(2)} ${(mcy - CY * sB - py * 1.4 - open * 28).toFixed(2)}) scale(${sB.toFixed(5)})`;
     put(ink, "@transform", tr);
 
-    // Clean pen stroke + smooth lacquer fill (no blobby canvas swell, no keyhole cut)
+    // « Le M se dessine » : the brush itself writes the white letter. The pen carries the full weight of the stroke
+    // (G.swell, clipped by the outline), so the M is solid and legible from its first centimetre; the outline's fill
+    // only closes the letter as the brush lands. The letter stays on the sheet and leaves with it.
     const thin = (phone ? 1.8 : 2.1) / s0;
-    const fillAlpha = smooth(span(pq, 0.35, 1)) * (1 - smooth(span(open, 0.05, 0.65)));
+    const brush = G.swell > 0 ? G.swell : thin;
+    const fillAlpha = smooth(span(pq, 0.9, 1));
     put(pen, "strokeDashoffset", (1 - pq).toFixed(4));
-    put(pen, "strokeWidth", thin.toFixed(2));
-    put(pen, "opacity", (smooth(span(pq, 0, 0.12)) * (1 - fillAlpha * 0.85) * (1 - open)).toFixed(3));
+    put(pen, "strokeWidth", brush.toFixed(2));
+    put(pen, "opacity", pq > 0.002 ? "1" : "0");
     put(fill, "opacity", fillAlpha.toFixed(3));
     put(encre, "visibility", "hidden");
     put(canvas, "visibility", "hidden");
     put(hole, "@fill", "#fff");
     put(ground, "opacity", "1");
     put(rim, "opacity", "0");
-    put(leak, "opacity", (smooth(pq) * (1 - open)).toFixed(3));
+    put(leak, "opacity", (smooth(pq) * (0.5 + 0.5 * breath)).toFixed(3));
     put(dustFar, "opacity", "0");
     put(dustNear, "opacity", "0");
 
     // The rest of the logo beside the M, gliding subtly upward with the M as the curtain lifts
-    const part = mmInOut(span(u, OPEN[0], OPEN[0] + 0.45));
-    const hide = Tr === null || part >= 0.999;
+    const hide = Tr === null;
     put(signSvg, "visibility", hide ? "hidden" : "visible");
     if (!hide) {
-      const sx = mcx - CX * s0 - px * 1.4, sy = mcy - CY * s0 - py * 1.4 - open * 28;
-      put(sign, "@transform", `translate(${sx.toFixed(2)} ${sy.toFixed(2)}) scale(${s0.toFixed(5)})`);
-      put(sign, "opacity", (1 - part).toFixed(3));
+      const sx = mcx - CX * sB - px * 1.4, sy = mcy - CY * sB - py * 1.4 - open * 28;
+      put(sign, "@transform", `translate(${sx.toFixed(2)} ${sy.toFixed(2)}) scale(${sB.toFixed(5)})`);
+      put(sign, "opacity", "1");
       put(rule, "@height", (RL.h * mmOut(span(tw, Tr, Tr + 0.48))).toFixed(1));
       const travel = SB.w * 1.3 + 30;
       put(wipeA, "@transform", `translate(${(travel * (T0 === null ? 0 : mmOut(span(tw, T0, T0 + WIPE)))).toFixed(1)} 0)`);

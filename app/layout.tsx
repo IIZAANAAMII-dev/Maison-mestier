@@ -13,6 +13,7 @@ import PageTransition from "../components/global/PageTransition";
 import Toaster from "../components/global/Toaster";
 import CookieNote from "../components/consent/CookieNote";
 import { curtainBoot } from "../lib/motion/curtain";
+import { photoBoot } from "../lib/motion/photo";
 import "./globals.css";
 import "./trace.css";
 import "./reveals.css";
@@ -94,7 +95,7 @@ export const viewport: Viewport = { themeColor: "#F6F3ED", width: "device-width"
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
   const entries = carnetAteliers.map(({ name, slug }) => ({ name, slug }));
   return <html lang="fr" data-scroll-behavior="smooth" className={fontVars} suppressHydrationWarning>
-    <head><script dangerouslySetInnerHTML={{ __html: curtainBoot }}/></head>
+    <head><script dangerouslySetInnerHTML={{ __html: photoBoot + curtainBoot }}/></head>
     <body id="haut">
       <a className="skip" href="#contenu">Aller au contenu</a>
       <Header />

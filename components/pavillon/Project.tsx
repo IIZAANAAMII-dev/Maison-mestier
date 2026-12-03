@@ -882,8 +882,11 @@ export default function Project({ home = false }: { home?: boolean }) {
         <h2 id="projet-title" className="t-statement projet-title">
           {home ? <span className="projet-invitation">Parlons projet</span> : <>Quel est votre projet{NNBSP}?</>}
         </h2>
+        <p className="t-body projet-lead">Trois questions pour commencer. Ensuite, un premier appel de vingt minutes.</p>
       </div>
-      <form className="projet-form" onSubmit={prepare} noValidate aria-labelledby="projet-title">
+      {/* « La lettre » : une feuille de papier sur la laque. Les trois questions tiennent sur la feuille ; l’action
+          reste sous le pouce (barre collante) tant que la feuille est à l’écran. Rien n’est envoyé d’ici. */}
+      <form className="projet-form projet-lettre on-light sq" onSubmit={prepare} noValidate aria-labelledby="projet-title">
         {steps}
         <details className="projet-recap">
           <summary>Voir le récapitulatif</summary>
@@ -891,12 +894,15 @@ export default function Project({ home = false }: { home?: boolean }) {
             <Summary brief={brief} prepared={prepared} message={message}/>
           </div>
         </details>
-        <div className="projet-send" data-reveal="rise">
-          <button type="submit" className={pillClass("on-red", "md", "projet-send__pill")}>
+        <p className="t-caption projet-send__note">{CONTACT_ENDPOINT
+          ? "Votre message part à la Maison après votre relecture."
+          : "Votre messagerie s’ouvre avec le message prêt. Rien n’est envoyé avant votre relecture."}</p>
+        <div className="projet-send">
+          <button type="submit" className={pillClass("red", "md", "projet-send__pill")}>
             <span className="pill__label">{CONTACT_ENDPOINT ? "Envoyer à la Maison" : "Préparer mon e-mail"}</span>
             <span className="pill__icon pill__icon--go" aria-hidden="true"><UiIcon name="fleche"/></span>
           </button>
-          <p className="t-caption projet-send__note">Votre messagerie s’ouvre avec le message prêt. Rien n’est envoyé avant votre relecture.</p>
+          <span className="t-caption projet-send__aide" aria-hidden="true">Trois questions · rien n’est envoyé d’ici</span>
         </div>
       </form>
       <aside className="projet-aside" aria-label="Votre message" data-depth-scene="pin">

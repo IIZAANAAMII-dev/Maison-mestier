@@ -525,6 +525,14 @@ export default function Atelier({ slug }: { slug: string }) {
     </div>;
   };
 
+  // « Par exemple » : beside the cover on desktop, after the window on phones (one of the two is displayed)
+  const usages = (className: string, entree?: boolean) => item.usages.length > 0 && <div className={className} data-entree={entree ? "more" : undefined}>
+    <p className="t-caption ws-usages__k">Par exemple</p>
+    <ul className="ws-usages__list" role="list">
+      {item.usages.map((usage, k) => <li key={usage} className="t-ui" style={{ ["--i" as string]: k }}>{usage}</li>)}
+    </ul>
+  </div>;
+
   return <main ref={root} id="contenu" className="ws" tabIndex={-1} data-atelier={slug}>
     {/* 1–4 · The room: the window stays beside the cover, the lit paragraph, the steps, what you receive and the questions. */}
     <div className="ws-room" data-hour="jour">
@@ -541,6 +549,9 @@ export default function Atelier({ slug }: { slug: string }) {
               </Pill>
               <a className="t-ui link ws-cover__jump" href={proofHref}>{proofLabel}</a>
             </div>
+            {/* « Par exemple » : trois situations d’usage pour se reconnaître, marquées du signe de l’atelier (une cote,
+                un curseur, un seuil, un top de régie : app/interieur.css). Des cas de figure, jamais des réalisations. */}
+            {usages("ws-usages", true)}
             <nav className="ws-overview gaufrage-papier" aria-label="Repères de l’atelier" data-entree="more">
               <a href="#atelier-etapes" className="ws-overview__cell">
                 <span className="t-caption ws-overview__k">Étapes</span>
@@ -568,6 +579,8 @@ export default function Atelier({ slug }: { slug: string }) {
         <section className="ws-faire" aria-labelledby="atelier-faire">
           <h2 className="t-index ws-h2" id="atelier-faire">Ce que nous faisons</h2>
           <p className="t-lead ws-faire__text">{item.intro}</p>
+          {/* phones: the situations follow the window, so the photograph keeps the first screen */}
+          {usages("ws-usages ws-usages--suite")}
         </section>
 
         <section className="ws-steps" aria-labelledby="atelier-etapes">

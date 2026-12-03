@@ -31,8 +31,9 @@
 .trait-light-1 { stop-color: var(--maison); }
 .trait-light-2 { stop-color: var(--maison-deep); }
 .trait-leak { opacity: 0; }
-.trait-leak-0 { stop-color: var(--maison); stop-opacity: .26; }
-.trait-leak-1 { stop-color: var(--maison); stop-opacity: 0; }
+/* The light behind the letter: a pool of lit lacquer that rises with the M's breath (impression-start.js). */
+.trait-leak-0 { stop-color: var(--maison-lit); stop-opacity: .62; }
+.trait-leak-1 { stop-color: var(--maison-lit); stop-opacity: 0; }
 
 /* Both the original pen and its fill use the same white ink. */
 .trait-laque-0, .trait-laque-1, .trait-laque-2, .trait-laque-3 { stop-color: white; }

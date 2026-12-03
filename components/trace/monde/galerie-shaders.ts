@@ -407,7 +407,7 @@ in vec2 vNdc; out vec4 outColor;
 const float PI = 3.14159265;
 const vec3 STONE_N = vec3(.945, .929, .898), STONE_F = vec3(.929, .910, .875);
 uniform vec3 uLac;   // the palette's red itself (app/globals.css --maison), the intro's ground: read from the token
-const vec3 LAC_B = vec3(.290, .078, .067), LAC_LIT = vec3(.659, .208, .173);
+const vec3 LAC_B = vec3(.290, .078, .067), LAC_LIT = vec3(.659, .208, .173), LAC_DEEP = vec3(.361, .102, .086);
 const vec3 SHADOW = vec3(.165, .078, .063), WALL_F = vec3(.980, .973, .957);
 const vec3 LOW = vec3(.247, .067, .055);
 ${COMMON.split("vec2 tileUV")[0]}
@@ -446,7 +446,13 @@ void main() {
     float aa = max(fwidth(r), 1e-4) * 1.2;
     float lac = (uR0 < .02 ? 1. : smoothstep(uR0 - aa, uR0 + aa, r)) * (1. - smoothstep(r1 - aa, r1 + aa, r)) * (1. - uDrain);
     // (the body of the track is the token; a 6 % falloff at its outer edge keeps the depth without leaving the red)
-    vec3 lq = mix(uLac, LAC_B, smoothstep(uR0, max(r1, uR0 + .1), r) * .06);
+    // « La même lampe que le générique » : the track is lit like the intro's ground (impression.css .trait-light, a
+    // key light from the upper left: --maison-lit → --maison → --maison-deep), framed on the band of the picture the
+    // lacquer occupies. The token stays the body of the red; only its light is no longer flat.
+    vec2 sl = vec2(vNdc.x * .5 + .5, .5 - vNdc.y * .5);
+    float dl = length((sl - vec2(.16, .5)) * vec2(1., 1.6)) / 1.2;
+    vec3 lamp = dl < .62 ? mix(LAC_LIT, uLac, dl / .62) : mix(uLac, LAC_DEEP, clamp((dl - .62) / .38, 0., 1.));
+    vec3 lq = mix(lamp, LAC_B, smoothstep(uR0, max(r1, uR0 + .1), r) * .06);
     lq = mix(lq, LAC_LIT, pow(1. - clamp(-rd.y, 0., 1.), 4.) * .17);
     // the window's light, walked back along the sun to the window (with its glazing bars on desktop)
     float l = 0.;

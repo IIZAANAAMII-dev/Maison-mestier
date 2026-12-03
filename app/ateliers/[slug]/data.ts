@@ -86,6 +86,18 @@ const editions: Record<OfferSlug, Edition> = {
   },
 };
 
+/**
+ * Ce qui aide à se reconnaître dès le premier écran d’une offre : l’action propre à l’atelier (celle du cahier
+ * éditorial du 1er décembre 2026) et trois situations d’usage. Ce sont des cas de figure, jamais des réalisations :
+ * rien n’y est attribué à un client, aucun résultat, aucun chiffre.
+ */
+const decision: Record<OfferSlug, { action: string; usages: [string, string, string] }> = {
+  "stands-salons": { action: "Parler de mon salon", usages: ["Vous exposez pour la première fois.", "Vous changez de stand ou d’emplacement.", "Vous voulez préparer la relance avant l’ouverture."] },
+  digital: { action: "Montrer mon site", usages: ["Votre site ne dit plus ce que vous vendez.", "Les commandes arrivent encore par e-mail.", "Votre équipe recopie d’un outil à l’autre."] },
+  ephemere: { action: "Parler de mon lieu", usages: ["Vous ouvrez une première boutique.", "Vous rouvrez après des travaux.", "Vous installez un pop-up pour quelques semaines."] },
+  evenement: { action: "Donner ma date", usages: ["Vous dévoilez un produit.", "Vous recevez la presse.", "Vous réunissez vos clients pour une soirée."] },
+};
+
 export type AtelierSlug = string;
 type Size = [number, number];
 
@@ -283,6 +295,8 @@ export type AtelierView = {
   intro: string;
   cta: string;
   action: string;
+  /** Trois situations d’usage (les quatre offres) : des cas de figure, pas des réalisations. */
+  usages: string[];
   steps: { title: string; body: string }[];
   receive: string[];
   faq: { q: string; a: string }[];
@@ -316,7 +330,8 @@ export function atelierView(slug: string): AtelierView | null {
     headline: fr(edition?.argument ?? item.headline),
     intro: fr(edition?.intro ?? item.intro),
     cta: edition?.cta ?? fr(metier?.invitation ?? item.cta),
-    action: edition ? "Votre projet" : ACTION[slug] ?? plate.action,
+    action: isOffer(slug) ? decision[slug].action : ACTION[slug] ?? plate.action,
+    usages: isOffer(slug) ? decision[slug].usages.map(fr) : [],
     steps: edition?.steps.map(([title, body]) => ({ title: fr(title), body: fr(body) })) ?? item.chapters.map(c => ({ title: fr(c.title), body: fr(c.body) })),
     receive: (RECEIVE[slug] ?? []).map(fr),
     faq: (FAQ[slug] ?? []).map(({ q, a }) => ({ q: fr(q), a: fr(a) })),

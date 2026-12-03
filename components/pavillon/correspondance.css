@@ -700,3 +700,48 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
 
 .brief-message-help { max-width: 38em; color: var(--text-2); line-height: 1.45; }
 .brief .brief-input--area { min-height: calc(2lh + 28px); }
+
+/* ════════════════════════════════════════════════════════════════════
+   « La lettre » : la pièce de contact (accueil et /projet/), reprise du 3 décembre 2026.
+   Une feuille de papier posée sur la laque : les trois questions s’y lisent d’un regard, séparées par un filet ;
+   l’action reste sous le pouce (barre collante au bas de la feuille tant que la feuille est à l’écran).
+   Rien n’est envoyé d’ici : le bouton prépare l’e-mail dans la messagerie du visiteur.
+   ════════════════════════════════════════════════════════════════════ */
+.projet-lead { margin: var(--s-5) 0 0; max-width: 26em; color: var(--on-red-2); }
+.projet .projet-lettre {
+  --r: var(--r-l);
+  position: relative; margin-top: var(--s-7); gap: 0; padding: 0;
+  background: var(--paper); color: var(--ink); box-shadow: var(--e-red);
+}
+.projet .projet-lettre > .brief-step { gap: var(--s-4); padding: var(--s-6); border-top: 1px solid var(--line); }
+.projet .projet-lettre > .brief-step:first-child { border-top: 0; }
+.projet .projet-lettre .brief-step__geste { margin: 0; color: var(--maison); }
+.projet .projet-lettre .brief-step__title { font-size: clamp(19px, 17px + .5vw, 23px); line-height: 1.2; }
+.projet .projet-lettre .brief-error { color: var(--maison); }
+.projet .projet-lettre .brief-control { --ring-halo: rgb(142 42 35 / .16); }
+.projet .projet-lettre .brief-input[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--maison), 0 0 0 4px rgb(142 42 35 / .12); }
+.projet .projet-lettre .brief-input--area { min-height: calc(2lh + 28px); }
+.projet .projet-lettre .brief-skills { margin-top: 0; }
+.projet .projet-lettre .projet-recap { margin: 0; padding: 0 var(--s-6); border-top: 1px solid var(--line); }
+.projet .projet-lettre .projet-send__note { margin: 0; padding: var(--s-4) var(--s-6) 0; max-width: none; text-align: left; color: var(--text-2); border-top: 1px solid var(--line); }
+.projet .projet-lettre .projet-send {
+  position: sticky; bottom: 0; z-index: 2;
+  display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5);
+  margin: 0; padding: var(--s-4) var(--s-6) max(var(--s-5), env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border-radius: 0 0 var(--r) var(--r);
+}
+.projet .projet-lettre .projet-send__aide { color: var(--text-2); }
+@media (max-width: 767px) {
+  .projet .projet-lettre { --r: var(--r-m); margin-top: var(--s-6); }
+  .projet .projet-lettre > .brief-step { padding: var(--s-5) 20px; }
+  .projet .projet-lettre .brief-pair { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+  .projet .projet-lettre .projet-recap { padding-inline: 20px; }
+  .projet .projet-lettre .projet-send__note { padding-inline: 20px; }
+  .projet .projet-lettre .projet-send { padding: var(--s-3) 20px max(var(--s-4), env(safe-area-inset-bottom)); }
+  .projet .projet-lettre .projet-send__pill { width: 100%; --h: 52px; }
+  .projet .projet-lettre .projet-send__aide { display: none; }
+}
+@media (forced-colors: active) { .projet .projet-lettre { border: 1px solid CanvasText; } }
+@media print { .projet .projet-lettre .projet-send { position: static; } }

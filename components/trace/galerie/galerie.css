@@ -497,8 +497,11 @@
 .gx[data-gx-shared][data-gx="folio"] .gx-folio::before {
   height:auto; bottom:-100svh;
   --sill:calc(var(--flat-top) + var(--front) / 1.5 - 18px);
-  /* The intro's red, the palette token itself (--maison), held flat under the copy: no falloff toward oxblood. */
-  background:linear-gradient(to bottom, transparent calc(var(--sill) - 1px),var(--maison) var(--sill));
+  /* The intro's red and its lamp (impression.css .trait-light): the palette token is the body of the floor, lit from
+     the upper left and deep toward the lower right, as the WebGL track is (galerie-shaders.ts). The sill is a mask. */
+  background:radial-gradient(150vw 96svh at 16% var(--sill), var(--maison-lit) 0, var(--maison) 54%, var(--maison-deep) 100%);
+  -webkit-mask-image:linear-gradient(to bottom, transparent calc(var(--sill) - 1px), #000 var(--sill));
+  mask-image:linear-gradient(to bottom, transparent calc(var(--sill) - 1px), #000 var(--sill));
   opacity:calc(var(--gx-flat-floor,0) * (1 - var(--gx-flat-exit,0)));
 }
 .gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-subject] .gx-folio-copy {

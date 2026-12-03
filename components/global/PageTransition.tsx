@@ -9,6 +9,7 @@ import { HOME_SOFT, forceHeaderGround, type HeaderGround } from "../../lib/motio
 import { CURTAIN_FLAG } from "../../lib/motion/curtain";
 import { destinationOf, stripBase, type Destination } from "../../lib/motion/destinations";
 import { layoutPlate } from "../pavillon/fenetre";
+import { PHOTO_FLAG, coverIn, photoKey, positionOf, type PhotoRecord } from "../../lib/motion/photo";
 import "./transitions.css";
 
 /**
@@ -634,6 +635,231 @@ export default function PageTransition() {
       gsap.to(host, { opacity: 0, duration: r.kind === "door" ? 0.25 : 0.4, ease: "mm-ui", onComplete: end });
     };
 
+    /* ── « Le raccord photo » (lib/motion/photo) : les pages sont des documents exportés, la navigation reste
+          native. La photo cliquée quitte son cadre visible et grandit plein cadre dans la page quittée ; le document
+          change sous elle ; la page d’arrivée la peint dès sa première image (html::before), puis elle se cale dans
+          le cadre data-shared de destination. Une photo différente à l’arrivée : fondu dans le cadre qui se cale.
+          Rien ne verrouille le défilement ni les clics ; un second clic part aussitôt. ── */
+    let photoBusy: { go: () => void } | null = null;
+    let photoTween: gsap.core.Tween | gsap.core.Timeline | null = null;
+    let photoTimer = 0;
+    const warmed = new Map<string, HTMLImageElement>();
+    const warm = (link: HTMLAnchorElement) => link.querySelectorAll<HTMLImageElement>("img[data-flight]").forEach(img => {
+      const src = img.dataset.flight!;
+      if (!warmed.has(src)) { const im = new Image(); im.decoding = "async"; im.src = src; warmed.set(src, im); }
+    });
+    const clearPhoto = () => {
+      photoBusy = null;
+      window.clearTimeout(photoTimer);
+      photoTween?.kill(); photoTween = null;
+      const host = flightRef.current;
+      if (!host) return;
+      gsap.killTweensOf(host);
+      host.parentElement?.removeAttribute("data-flight");
+      host.innerHTML = "";
+      host.style.removeProperty("clip-path"); host.style.removeProperty("opacity");
+    };
+    const shown = (el: Element) => {
+      if (!isVisible(el)) return false;
+      const view = el.closest(".hub-view");
+      if (view && !view.hasAttribute("data-on")) return false;
+      const hit = el.closest(".gx-hit");
+      if (hit) return hit.hasAttribute("data-on");
+      for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (cs.visibility === "hidden" || cs.display === "none" || parseFloat(cs.opacity) < 0.5) return false;
+      }
+      return true;
+    };
+    /** Le cadre réellement visible d’une image : son rectangle, rogné par ses parents qui coupent ; leur rayon. */
+    const frameOf = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      let radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+      let n = el.parentElement;
+      for (let i = 0; n && n !== document.body && i < 5; i++, n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (cs.overflowX === "visible" && cs.overflowY === "visible" && cs.clipPath === "none") continue;
+        const p = n.getBoundingClientRect();
+        box.left = Math.max(box.left, p.left); box.top = Math.max(box.top, p.top);
+        box.right = Math.min(box.right, p.right); box.bottom = Math.min(box.bottom, p.bottom);
+        radius = Math.max(radius, parseFloat(cs.borderTopLeftRadius) || 0);
+      }
+      return { ...box, radius };
+    };
+    const photoLeave = (link: HTMLAnchorElement, url: URL, prevent: () => void) => {
+      const dest = destinationOf(url);
+      const host = flightRef.current;
+      if (!dest.shared || !host || reduce() || run.current || html.hasAttribute("data-menu-open") || html.hasAttribute("data-photo")) return false;
+      const selector = `[data-shared="${CSS.escape(dest.shared)}"]`;
+      const own = link.querySelector<HTMLElement>(selector) ?? link.closest<HTMLElement>(selector);
+      let src: HTMLElement | null = own && shown(own) ? own : null;
+      if (!src) {
+        let area = 0;
+        document.querySelectorAll<HTMLElement>(selector).forEach(el => {
+          if (!shown(el)) return;
+          const b = el.getBoundingClientRect();
+          if (b.width * b.height > area) { area = b.width * b.height; src = el; }
+        });
+      }
+      const from = src as HTMLElement | null;
+      const img = from ? (from instanceof HTMLImageElement ? from : from.querySelector("img")) : null;
+      if (!from || !img || !img.complete || !img.naturalWidth) return false;
+      prevent();
+      const vw = innerWidth, vh = innerHeight;
+      const fr = frameOf(img), ir = img.getBoundingClientRect(), pos = positionOf(img);
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      // The larger file of the same picture when it is already decoded (a phone’s thumbnail), else the file on screen.
+      const hi = img.dataset.flight ? warmed.get(img.dataset.flight) : undefined;
+      const sharp = hi && hi.complete && hi.naturalWidth && Math.abs(hi.naturalWidth / hi.naturalHeight - nw / nh) < 0.02;
+      const file = sharp ? hi!.src : (img.currentSrc || img.src);
+      const a = coverIn(nw, nh, ir.width, ir.height, pos), b = coverIn(nw, nh, vw, vh, pos);
+      host.innerHTML = "";
+      host.style.removeProperty("opacity");
+      const clone = document.createElement("img");
+      clone.alt = ""; clone.decoding = "sync"; clone.src = file;
+      Object.assign(clone.style, { width: b.w.toFixed(2) + "px", height: b.h.toFixed(2) + "px" });
+      host.appendChild(clone);
+      const at = (p: number) => {
+        const l = (u: number, v: number) => u + (v - u) * p;
+        clone.style.transform = `translate3d(${l(ir.left + a.left, b.left).toFixed(2)}px,${l(ir.top + a.top, b.top).toFixed(2)}px,0) scale(${l(a.w / b.w, 1).toFixed(5)})`;
+        const ins = [fr.top, vw - fr.right, vh - fr.bottom, fr.left].map(v => Math.max(0, v) * (1 - p));
+        host.style.clipPath = `inset(${ins.map(v => v.toFixed(1) + "px").join(" ")} round ${(fr.radius * (1 - p)).toFixed(2)}px)`;
+      };
+      at(0);
+      host.parentElement!.setAttribute("data-flight", "photo");
+      const record: PhotoRecord = { p: url.pathname.replace(/\/+$/, "") || "/", n: dest.shared, s: file, o: pos, t: Date.now() };
+      let gone = false;
+      const go = () => {
+        if (gone) return;
+        gone = true;
+        record.t = Date.now();
+        try { sessionStorage.setItem(PHOTO_FLAG, JSON.stringify(record)); } catch { /* navigation privée : arrivée simple */ }
+        emit("mm:photo", { step: "navigate", href: url.href, shared: dest.shared });
+        window.location.assign(url.href);
+        // Une navigation annulée ne laisse jamais la photo sur la page.
+        photoTimer = window.setTimeout(() => { clearPhoto(); forceHeaderGround(null); }, 6000);
+      };
+      photoBusy = { go };
+      emit("mm:photo", { step: "leave", href: url.href, shared: dest.shared, file });
+      if (!document.head.querySelector(`link[rel="prefetch"][href="${CSS.escape(url.href)}"]`)) {
+        const pre = document.createElement("link");
+        pre.rel = "prefetch"; pre.href = url.href;
+        document.head.appendChild(pre);
+      }
+      const D = mobile() ? 0.62 : 0.72;
+      const st = { p: 0 };
+      photoTween = gsap.to(st, { p: 1, duration: D, ease: "mm-out", onUpdate: () => at(st.p) });
+      // The header reads on the picture from the frame it passes under its line.
+      window.setTimeout(() => { if (photoBusy) forceHeaderGround("nuit"); }, crossing("mm-out", Math.max(0, fr.top), 0, 36, D) * 1000);
+      // The document changes once the picture covers the frame; the end of the ease plays under the load.
+      const f = gsap.parseEase("mm-out") as (t: number) => number;
+      let cover = D;
+      for (let i = 0; i <= 100; i++) { if (f(i / 100) >= 0.975) { cover = (i / 100) * D; break; } }
+      photoTimer = window.setTimeout(go, cover * 1000);
+      return true;
+    };
+    const photoArrive = async () => {
+      const w = window as Window & { __mmPhoto?: PhotoRecord };
+      const rec = w.__mmPhoto;
+      if (!rec || html.getAttribute("data-photo") !== "hold") return;
+      delete w.__mmPhoto;
+      const host = flightRef.current!;
+      const held = () => html.hasAttribute("data-photo");
+      const done = (how: string) => {
+        clearPhoto();
+        html.removeAttribute("data-photo");
+        html.style.removeProperty("--photo-src"); html.style.removeProperty("--photo-pos");
+        html.removeAttribute("data-curtain"); html.removeAttribute("data-route"); html.removeAttribute("data-lift-ground");
+        forceHeaderGround(null);
+        emit("mm:curtain-done", { kind: "shared" });
+        emit("mm:photo", { step: "done", how, shared: rec.n });
+        window.dispatchEvent(new Event("mm:header-refresh"));
+      };
+      const lift = () => {
+        html.setAttribute("data-curtain", "lift");
+        emit("mm:curtain-lift", { kind: "shared", duration: 0.8 });
+        depthArrival(1, 0.9);
+      };
+      const load = (src: string) => new Promise<HTMLImageElement | null>(resolve => {
+        const im = new Image();
+        im.alt = ""; im.decoding = "sync"; im.src = src;
+        const ok = () => resolve(im.naturalWidth ? im : null);
+        im.decode().then(ok, () => { if (im.complete) ok(); else { im.onload = ok; im.onerror = () => resolve(null); } });
+      });
+      forceHeaderGround("nuit");
+      const one = await Promise.race([load(rec.s), sleep(1200).then(() => null)]);
+      if (!held()) return;
+      const vw = innerWidth, vh = innerHeight;
+      if (!one) { lift(); html.setAttribute("data-photo", "out"); await sleep(340); done("sans-image"); return; }
+      const b1 = coverIn(one.naturalWidth, one.naturalHeight, vw, vh, rec.o);
+      Object.assign(one.style, { width: b1.w.toFixed(2) + "px", height: b1.h.toFixed(2) + "px", transform: `translate3d(${b1.left.toFixed(2)}px,${b1.top.toFixed(2)}px,0)` });
+      host.innerHTML = "";
+      host.style.clipPath = "inset(0px 0px 0px 0px round 0px)";
+      host.appendChild(one);
+      host.parentElement!.setAttribute("data-flight", "photo");
+      await frames(2);
+      if (!held()) return;
+      html.setAttribute("data-photo", "fly"); // the real picture has taken over from html::before
+      await settle(700);
+      const dst = document.querySelector<HTMLElement>(`main [data-shared="${CSS.escape(rec.n)}"]`);
+      const dImg = dst ? (dst instanceof HTMLImageElement ? dst : dst.querySelector<HTMLImageElement>("img")) : null;
+      const dSrc = dImg ? dImg.currentSrc || dImg.src : "";
+      const same = !!dSrc && photoKey(dSrc) === photoKey(rec.s);
+      // The same photograph lands as it flew (its own frame takes over at the end); another one is read before the cut.
+      const two = dSrc && !same ? await Promise.race([load(dSrc), sleep(700).then(() => null)]) : null;
+      if (!held()) return;
+      const d0 = dst?.getBoundingClientRect();
+      lift();
+      if (!dst || !dImg || !d0 || d0.width < 40 || d0.top > vh * 0.92 || d0.bottom < 0 || (!same && !two)) {
+        photoTween = gsap.to(host, { opacity: 0, duration: 0.45, ease: "mm-ui", onComplete: () => done("fondu") });
+        return;
+      }
+      const pos2 = positionOf(dImg);
+      const b2 = two ? coverIn(two.naturalWidth, two.naturalHeight, vw, vh, pos2) : b1;
+      if (two) {
+        Object.assign(two.style, { width: b2.w.toFixed(2) + "px", height: b2.h.toFixed(2) + "px", opacity: "0", transform: `translate3d(${b2.left.toFixed(2)}px,${b2.top.toFixed(2)}px,0)` });
+        host.appendChild(two);
+      }
+      const full = d0.width * d0.height >= 0.85 * vw * vh;
+      const rad = parseFloat(getComputedStyle(dst).borderTopLeftRadius) || 0;
+      const q = { p: 0 };
+      const place = (im: HTMLImageElement, B: { w: number; left: number; top: number }, d: DOMRect) => {
+        const C = coverIn(im.naturalWidth, im.naturalHeight, d.width, d.height, pos2);
+        const l = (u: number, v: number) => u + (v - u) * q.p;
+        im.style.transform = `translate3d(${l(B.left, d.left + C.left).toFixed(2)}px,${l(B.top, d.top + C.top).toFixed(2)}px,0) scale(${l(1, C.w / B.w).toFixed(5)})`;
+      };
+      let cleared = false;
+      const tick = () => {
+        const d = dst.getBoundingClientRect(); // measured each frame: the visitor may already scroll
+        place(one, b1, d);
+        if (two) place(two, b2, d);
+        const ins = [d.top, vw - d.right, vh - d.bottom, d.left].map(v => Math.max(0, v) * q.p);
+        host.style.clipPath = `inset(${ins.map(v => v.toFixed(1) + "px").join(" ")} round ${(rad * q.p).toFixed(2)}px)`;
+        if (!cleared && ins[0] > 40) { cleared = true; forceHeaderGround(null); window.dispatchEvent(new Event("mm:header-refresh")); }
+      };
+      const tl = gsap.timeline();
+      photoTween = tl;
+      // Another photograph at the destination: it dissolves inside the frame while the frame settles.
+      if (two) tl.to(two, { opacity: 1, duration: 0.36, ease: "mm-ui" }, 0.08);
+      if (!full) tl.to(q, { p: 1, duration: mobile() ? 0.8 : 0.92, ease: "power3.inOut", onUpdate: tick }, 0.08);
+      emit("mm:photo", { step: "land", shared: rec.n, same, full });
+      await tl.then();
+      // The frame underneath is painted before the flight dissolves: never a double exposure, never a hole.
+      const t0 = performance.now();
+      while (held() && performance.now() - t0 < 900) {
+        let o = 1;
+        for (let n: Element | null = dImg; n && n !== document.body; n = n.parentElement) {
+          const cs = getComputedStyle(n);
+          o *= cs.visibility === "hidden" ? 0 : parseFloat(cs.opacity);
+        }
+        if (o > 0.97) break;
+        await frames(1);
+      }
+      if (!held()) return;
+      photoTween = gsap.to(host, { opacity: 0, duration: full ? 0.35 : 0.2, ease: "mm-ui", onComplete: () => done(same ? "raccord" : "fondu-dans-le-cadre") });
+    };
+
     /* ── R5 / fade · View Transitions ──────────────────────────────── */
     const viewTransition = async (r: Run) => {
       const kind = r.kind;
@@ -758,6 +984,7 @@ export default function PageTransition() {
     const start = async (link: HTMLAnchorElement | null, url: URL, prevent: () => void, transition?: string) => {
       // Exported pages can open immediately. Keep the managed scroll only for movement within a document.
       if (cleanPath(url.pathname) !== cleanPath(location.pathname)) {
+        if (link && transition !== "none" && photoLeave(link, url, prevent)) return;
         if (!link) window.location.assign(url.href);
         return;
       }
@@ -837,6 +1064,8 @@ export default function PageTransition() {
       if (url.origin !== location.origin) return;
       if (basePath && !url.pathname.startsWith(basePath)) return;
       if (/\.[a-z0-9]{2,5}$/i.test(url.pathname)) return; // files (pdf, glb…)
+      // A second click while the photograph grows: the document changes at once.
+      if (photoBusy) { event.preventDefault(); photoBusy.go(); return; }
       const current = run.current;
       if (current) {
         event.preventDefault();
@@ -878,6 +1107,7 @@ export default function PageTransition() {
     const onIntent = (event: Event) => {
       const link = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!link || link.target === "_blank" || link.dataset.transition === "none") return;
+      warm(link);
       let url: URL;
       try { url = new URL(link.href, location.href); } catch { return; }
       if (url.origin !== location.origin || /\.[a-z0-9]{2,5}$/i.test(url.pathname)) return;
@@ -947,6 +1177,10 @@ export default function PageTransition() {
       gsap.set([panel, veil, wait], { clearProps: "all" });
       drift(0);
       if (flightRef.current) { flightRef.current.innerHTML = ""; flightRef.current.parentElement?.removeAttribute("data-flight"); }
+      // Back onto a page left by a photo flight (bfcache): the photograph is no longer over it.
+      clearPhoto();
+      html.removeAttribute("data-photo");
+      forceHeaderGround(null);
       if (run.current) { releaseScroll(run.current); run.current = null; }
     };
 
@@ -980,6 +1214,7 @@ export default function PageTransition() {
       })();
     };
     boot();
+    void photoArrive();
 
     window.addEventListener("click", onClick, true);
     window.addEventListener("mm:navigate", onNavigate);

@@ -3,13 +3,16 @@
 import { useRef } from "react";
 import { atelierPath, path } from "../../lib/maison";
 import { offres } from "../../lib/offres";
-import { atelierPlate } from "../../lib/pavillon";
+import { windowViews } from "./[slug]/data";
 import { MQ, isRouteRunning, useMotion } from "../../lib/motion";
 import { Pill, TextLink, UiIcon } from "../../components/global/ui";
 import { Crumbs, useArrival } from "../_salles/Salle";
 import "./hub.css";
 
 const ALL = offres.map(o => o.slug);
+// Chaque rangée montre la photo qui ouvre la page de l’atelier (sa couverture) : le clic la fait grandir, puis
+// elle se cale dans ce même cadre à l’arrivée (lib/motion/photo). Sa légende dit ce qu’elle est.
+const COVERS = Object.fromEntries(ALL.map(slug => [slug, windowViews(slug, 1)[0]]));
 const doors = {
   "stands-salons": {
     situation: "Vous exposez sur un salon.",
@@ -71,7 +74,7 @@ export default function AteliersHub() {
         win.href = atelierPath(slug);
         if (capLink) { capLink.href = atelierPath(slug); capLink.setAttribute("aria-label", "Ouvrir l’atelier " + label); }
         if (capName) capName.textContent = label;
-        if (capLine) capLine.textContent = atelierPlate[slug].caption;
+        if (capLine) capLine.textContent = COVERS[slug].caption;
         links.forEach((a, k) => a.toggleAttribute("data-active", k === i));
         gsap.killTweensOf(views);
         prev.style.removeProperty("clip-path");
@@ -185,7 +188,6 @@ export default function AteliersHub() {
         <nav className="hub-index" aria-label="Les quatre ateliers">
           <ul className="hub-rows" role="list">
             {offres.map(({ slug, label }, i) => {
-              const plate = atelierPlate[slug];
               return <li key={slug} className="hub-row">
                 <a className="hub-link" href={atelierPath(slug)} data-active={i === 0 ? "" : undefined}>
                   <span className="t-index hub-name">{label}</span>
@@ -193,10 +195,8 @@ export default function AteliersHub() {
                   <span className="t-ui hub-delivery">{doors[slug].delivery}</span>
                   <span className="hub-go" aria-hidden="true"><UiIcon name="suite" size={20} /></span>
                   <span className="hub-thumb sq" aria-hidden="true">
-                    <picture>
-                      <source type="image/avif" srcSet={path(plate.thumb.avif)} />
-                      <img src={path(plate.thumb.webp)} alt="" width={192} height={192} loading="eager" decoding="async" data-shared={"atelier-" + slug} />
-                    </picture>
+                    <img src={COVERS[slug].webpM} alt="" width={192} height={192} loading="eager" decoding="async" style={{ objectFit: "cover" }}
+                      data-shared={"atelier-" + slug} data-flight={COVERS[slug].webp} />
                   </span>
                 </a>
               </li>;
@@ -208,13 +208,11 @@ export default function AteliersHub() {
           <div className="hub-sticky">
             <a className="hub-window sq" href={atelierPath(ALL[0])} tabIndex={-1} aria-hidden="true" data-cursor-label="Ouvrir l’atelier">
               {ALL.map((slug, i) => {
-                const { window: pic, thumb } = atelierPlate[slug];
+                const pic = COVERS[slug];
                 return <div key={slug} className="hub-view" data-on={i === 0 ? "" : undefined} style={{ zIndex: i === 0 ? 2 : 0 }}>
                   <picture>
-                    <source media="(max-width: 767px)" type="image/avif" srcSet={path(thumb.avif)} />
-                    <source media="(max-width: 767px)" srcSet={path(thumb.webp)} />
-                    <source type="image/avif" srcSet={path(pic.avif)} />
-                    <img src={path(pic.webp)} alt="" width={pic.width} height={pic.height}
+                    <source media="(max-width: 767px)" srcSet={pic.webpM} />
+                    <img src={pic.webp} alt="" width={pic.width} height={pic.height}
                       loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" data-shared={"atelier-" + slug} />
                   </picture>
                 </div>;
@@ -223,7 +221,7 @@ export default function AteliersHub() {
             <div className="hub-cap">
               <p className="hub-cap__text">
                 <span className="t-caption hub-cap__name" data-cap-name="">{offres[0].label}</span>
-                <span className="t-caption hub-cap__line" data-cap-line="">{atelierPlate[ALL[0]].caption}</span>
+                <span className="t-caption hub-cap__line" data-cap-line="">{COVERS[ALL[0]].caption}</span>
               </p>
               <TextLink kind="go" href={atelierPath(ALL[0])} aria-label={"Ouvrir l’atelier " + offres[0].label}>Ouvrir l’atelier</TextLink>
             </div>
