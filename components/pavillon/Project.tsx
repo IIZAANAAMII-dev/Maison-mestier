@@ -692,10 +692,8 @@ export default function Project({ home = false }: { home?: boolean }) {
     const room = root.current;
     if (!home || !room) return;
     const viewport = window.visualViewport;
-    let raf = 0;
     let editor: HTMLElement | null = null;
     const align = () => {
-      raf = 0;
       if (!editor || editor !== document.activeElement) return;
       const bounds = editor.getBoundingClientRect();
       const top = viewport?.offsetTop ?? 0;
@@ -706,16 +704,18 @@ export default function Project({ home = false }: { home?: boolean }) {
       const target = top + safe + available * .44;
       window.scrollBy({ top: bounds.top - target, behavior: "instant" });
     };
-    const queue = () => { if (editor && !raf) raf = requestAnimationFrame(align); };
     let roomTop = 0;
     const geometry = new ResizeObserver(() => {
       const next = room.getBoundingClientRect().top + window.scrollY;
       if (Math.abs(next - roomTop) < .5) return;
       roomTop = next;
-      queue();
+      // ResizeObserver already runs before paint. A second animation-frame
+      // callback would leave the editor offscreen during this frame.
+      align();
     });
     const cancel = () => {
-      editor = null; geometry.disconnect(); cancelAnimationFrame(raf); raf = 0;
+      editor = null; geometry.disconnect();
+      ScrollTrigger.removeEventListener("refresh", align);
     };
     const resized = () => {
       const el = document.activeElement;
@@ -724,6 +724,9 @@ export default function Project({ home = false }: { home?: boolean }) {
       if (editor !== el) {
         cancel();
         editor = el;
+        // When the short-screen layout replaces its pins, ScrollTrigger restores
+        // its saved scroll position at the end of refresh. Recheck it immediately.
+        ScrollTrigger.addEventListener("refresh", align);
         // A cold scene can finish sizing seconds after the keyboard settles.
         // Observe only the layout above the room, never the field being typed in.
         roomTop = room.getBoundingClientRect().top + window.scrollY;
@@ -733,7 +736,7 @@ export default function Project({ home = false }: { home?: boolean }) {
           geometry.observe(section, { box: "border-box" });
         }
       }
-      queue();
+      align();
     };
     room.addEventListener("focusout", cancel);
     window.addEventListener("resize", resized);
