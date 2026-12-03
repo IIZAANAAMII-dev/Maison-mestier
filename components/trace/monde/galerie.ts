@@ -21,6 +21,7 @@
 // the drawings atlas and ≤ 2 heroes (≤ 4 resident); 25 k points (14 k phones) + 96 motes (40); at rest nothing moves
 // but the dust, at 30 fps for ≤ 25 s after the last input (README « At rest »).
 import * as THREE from "three";
+import { mountPlanScene } from "./essentiels";
 import type { Monde, MondeShot, Quality } from "./monde";
 import { CARD_FS, CARD_VS, DOOR_FS, DUST_FS, DUST_VS, FLOOR_FS, FS_VS, POINT_FS, POINT_VS } from "./galerie-shaders";
 import { createViscous } from "./galerie-visqueux";
@@ -47,6 +48,8 @@ export type GalerieFrame = {
   exit: number;
   /** 0 → 1 after the exit (the hold while « Nos essentiels » rises over the lacquer). */
   out?: number;
+  plan?: number;
+  studyEntry?: number;
   /** The door (stage px): where card 0 lies at entry 0, flat (the dock contract of « Replier »). */
   door: GRect | null;
   /** Where the formed ring must fit (stage px). */
@@ -291,6 +294,8 @@ function ringShot(W: number, H: number, box: GRect, phone: boolean, ring: Ring):
 
 type Opts = {
   cards: GalerieCardSrc[]; phone: boolean; signal?: AbortSignal;
+  shared?: boolean;
+  onPaint?(lacquer: boolean): void;
   /** The depth maps' folder (with its trailing slash), e.g. "/galerie/profondeur/". */
   depth?: string;
   /** The flow signal changed (the name on the wall waits for |L| < .25). */
@@ -307,6 +312,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   const renderer = monde.renderer;
   const root = new THREE.Group();
   root.name = "galerie";
+  const relief = opts.shared ? mountPlanScene(THREE, root) : null;
   const spec = atlasSpec(phone);
   const photoCv = makeCanvas(spec, "#EDE6D8");
   const drawCv = makeCanvas(spec, "#FCFBF8");
@@ -350,6 +356,14 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: CARD_VS, fragmentShader: CARD_FS, uniforms: U, side: THREE.DoubleSide, depthTest: true, depthWrite: true, ...blend });
   const cards = new THREE.Mesh(geo, mat);
   cards.frustumCulled = false; cards.renderOrder = 2;
+  let paintedLacquer: boolean | null = null;
+  if (opts.onPaint) cards.onAfterRender = () => {
+    if (!isReady || !last) return;
+    const lacquer = last.entry >= .82 && last.exit < .12;
+    if (lacquer === paintedLacquer) return;
+    paintedLacquer = lacquer;
+    opts.onPaint?.(lacquer);
+  };
   root.add(cards);
   const mirrorMat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: CARD_VS, fragmentShader: CARD_FS, uniforms: { ...U, uMirror: { value: 1 } }, side: THREE.DoubleSide, depthTest: false, depthWrite: false, ...blend });
   const mirror = new THREE.Mesh(geo, mirrorMat);
@@ -387,7 +401,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     uPhotos: U.uPhotos, uDrawings: U.uDrawings, uAtlas: U.uAtlas, uPad: U.uPad, uFeather: U.uFeather, uRadius: U.uRadius, uFlow: U.uFlow, uY0: U.uY0,
     uFocal: { value: 1000 }, uRef: { value: 6 }, uPFogNear: { value: 7 }, uPFogFar: { value: 16 }, uPFogMax: { value: 0.5 }, uDrop: { value: 1 },
     uPx: { value: phone ? 2.4 : 2.3 }, uHi: { value: 1.6 }, uDense: { value: 1 }, uHolo: { value: 0.8 },
-    uGather: { value: 0 }, uDraw: { value: new THREE.Vector4() }, uDrawA: { value: 1 },
+    uGather: { value: 0 }, uDraw: { value: new THREE.Vector4() }, uDrawCross: { value: new THREE.Vector2() }, uDrawA: { value: 1 },
   };
   // the holographic points (« Le relevé »'s look, monde.ts MONDE_GLSL.palette / holo: round crisp sprites ≤ 6 px)
   const pMat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: POINT_VS, fragmentShader: POINT_FS, uniforms: PU, depthTest: true, depthWrite: false, ...blend });
@@ -578,6 +592,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   type Debug = { L?: number };
   const dbg: Debug = {};
 
+  let reliefWasVisible = false;
   const receiver = document.querySelector<SVGSVGElement>("#essentiels .ne-source");
   const galleryTrack = document.querySelector<HTMLElement>(".gx-track");
   const overlapping = window.matchMedia("(min-width: 768px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)");
@@ -800,10 +815,28 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     PU.uRef.value = front;
     PU.uPFogNear.value = front + 1.2; PU.uPFogFar.value = U.uFogFar.value + 1; PU.uPFogMax.value = 0.5 - 0.2 * away;
     const out = clamp01(f.out ?? 0);
-    PU.uGather.value = span(x, 0.4, 1);
-    const dr = drawTarget(W, H, x > 0.39);
-    PU.uDraw.value.set((2 * dr.x) / W - 1, 1 - (2 * dr.y) / H, (2 * dr.sx) / W, (-2 * dr.sy) / H);
-    PU.uDrawA.value = 1 - smooth(dr.aligned ? 0.10 : 0.30, dr.aligned ? 0.28 : 0.48, out);
+    if (relief && (x > 0 || reliefWasVisible)) {
+      reliefWasVisible = x > 0;
+      // The right/front card at its detent, before the exit moves the camera.
+      // This lens is level: a point at depth D − rP projects at F/(D − rP).
+      // Recompute from the score so fast jumps and reverse visits agree.
+      const lastCard = CARDS[N - 1];
+      const pxPerUnit = F / (fit.D - lastCard.r);
+      const width = lastCard.w * pxPerUnit, height = lastCard.h * pxPerUnit;
+      const centerY = (1 - fit.sy) * H / 2 + (fit.E - lastCard.y) * pxPerUnit - F * fit.E / fit.D;
+      const card = { x: (1 + fit.sx) * W / 2 - width / 2, y: centerY - height / 2, w: width, h: height };
+      const pose = relief.draw({ exit: x, plan: f.plan ?? 0, studyEntry: f.studyEntry ?? 0 }, cam, W, H, card);
+      PU.uDraw.value.set(2 * pose.e / W - 1, 1 - 2 * pose.f / H, 2 * pose.a / W, -2 * pose.d / H);
+      PU.uDrawCross.value.set(2 * pose.c / W, -2 * pose.b / H);
+      PU.uGather.value = smooth(.27, .78, x);
+      PU.uDrawA.value = 1 - smooth(.66, .92, x);
+    } else {
+      const dr = drawTarget(W, H, x > 0.39);
+      PU.uDrawCross.value.set(0, 0);
+      PU.uDraw.value.set((2 * dr.x) / W - 1, 1 - (2 * dr.y) / H, (2 * dr.sx) / W, (-2 * dr.sy) / H);
+      PU.uGather.value = span(x, 0.4, 1);
+      PU.uDrawA.value = 1 - smooth(dr.aligned ? 0.10 : 0.30, dr.aligned ? 0.28 : 0.48, out);
+    }
     // The light closes on the same floor while the cards become the plan.
     // The terminal graphite is already present when the receiving SVG arrives.
     groundMix.value = smooth(0.22, 0.92, x);
@@ -979,6 +1012,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     if (disposed) return;
     disposed = true;
     offFrame();
+    relief?.dispose();
     if (process.env.NODE_ENV !== "production") { delete (window as unknown as Probe).__gxRing; delete (window as unknown as Probe).__gxDebug; }
     geo.dispose(); plane.dispose(); mat.dispose(); mirrorMat.dispose(); tri.dispose(); floorMat.dispose(); doorMat.dispose();
     pGeo.dispose(); pMat.dispose(); hGeo.dispose(); hMat.dispose(); dGeo.dispose(); dustMat.dispose();

@@ -1,0 +1,51 @@
+/* Server HTML, short windows and reduced motion keep the reading order. */
+.home-reel, .home-reel-stage, .home-reel-stage .reel-room { display: contents; }
+.home-reel[data-reel] {
+  display: block;
+  position: relative;
+  height: calc(var(--reel-run, 680svh) + 100svh);
+}
+.home-reel[data-reel] > .home-reel-stage {
+  display: block; position: sticky; top: 0; height: 100svh;
+  overflow: clip; isolation: isolate; background: var(--night);
+}
+.home-reel[data-reel] .home-reel-stage > :is(#seuil, #ateliers, #essentiels) {
+  position: absolute !important; inset: 0 !important; width: 100%; height: 100%;
+  margin: 0 !important;
+}
+.home-reel[data-reel] .home-reel-stage #seuil { z-index: 1; }
+.home-reel[data-reel] .home-reel-stage #ateliers { z-index: 2; background: transparent; }
+.home-reel[data-reel] .home-reel-stage #essentiels { z-index: 3; background: transparent; pointer-events: none; }
+.home-reel[data-reel] .home-reel-stage #essentiels:not([inert]) a { pointer-events: auto; }
+.home-reel[data-reel] .seuil .seuil-track,
+.home-reel[data-reel] .gx .gx-track { position: absolute; inset: 0; height: 100% !important; margin: 0; }
+.home-reel[data-reel] .seuil .seuil-stage,
+.home-reel[data-reel] .gx .gx-stage { position: absolute; inset: 0; height: 100% !important; min-height: 0; }
+.home-reel[data-reel]:not([data-reel-arrival]) #ateliers,
+.home-reel[data-reel]:not([data-reel-exit]) #essentiels,
+.home-reel[data-reel][data-reel-landed] #seuil { visibility: hidden; opacity: 0; pointer-events: none; }
+.home-reel[data-reel] .gx-strip, .home-reel[data-reel] .seuil-stills { display: none; }
+
+
+/* Sections keep their actual document positions for native fragments and history.
+   Their visual children share the sticky camera's origin throughout the take. */
+.home-reel[data-reel] #ateliers { --room-start: var(--reel-ateliers); }
+.home-reel[data-reel] #essentiels { --room-start: var(--reel-essentiels); }
+.home-reel[data-reel] .home-reel-stage > :is(#ateliers, #essentiels) {
+  top: var(--room-start) !important; bottom: auto !important;
+  transform: translateY(calc(-1 * var(--reel-played, 0px)));
+}
+.home-reel[data-reel] .home-reel-stage .reel-room {
+  display: block; position: absolute; inset-inline: 0; height: 100%;
+  top: calc(-1 * var(--room-start));
+  transform: translateY(var(--reel-played, 0px));
+}
+.home-reel[data-reel] #carrousel {
+  top: calc(var(--reel-ring) + var(--head) + 24px);
+  transform: translateY(calc(-1 * var(--reel-played, 0px)));
+}
+.home-reel[data-reel] .seuil[data-film] .seuil-anchor,
+.home-reel[data-reel] .seuil[data-film] .seuil-hour {
+  top: calc(var(--at) * var(--reel-hero-run));
+  transform: translateY(calc(-1 * var(--reel-played, 0px)));
+}

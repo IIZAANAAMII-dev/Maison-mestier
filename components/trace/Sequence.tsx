@@ -97,7 +97,7 @@ export default function Sequence() {
     releve: hasReleve("releve.json") && hasReleve("releve-core.bin"),
   };
   // « Le stand tourne » (lead note 1): the turntable frames, mounted only when they are all there
-  type Turn = { frames: number; pad: number; webp: string; alpha?: boolean; crop?: { x: number; y: number; w: number; h: number }; end?: { x: number; y: number; w: number; h: number }; union?: { x: number; y: number; w: number; h: number } };
+  type Turn = { frames: number; pad: number; webp: string; alpha?: boolean; crop?: { x: number; y: number; w: number; h: number }; end?: { x: number; y: number; w: number; h: number }; land?: { x: number; y: number; w: number; h: number }; union?: { x: number; y: number; w: number; h: number } };
   const turnOf = (o: "l" | "p") => {
     try {
       const m = JSON.parse(readFileSync(join(root, DIR, "replier.json"), "utf8"))[o] as Turn;
@@ -111,7 +111,7 @@ export default function Sequence() {
     crown: a.crownTop / a.frame[1],
     sb: a.standBox, sc: a.standCenter, ct: a.counter, frame: a.frame, useful: a.useful,
     // the turning stand: its last box (the landing fit) and the union of its boxes (the framing that keeps it whole)
-    sbEnd: box(turn[o]?.end), sbTurn: box(turn[o]?.union),
+    sbEnd: box(turn[o]?.end), sbTurn: box(turn[o]?.union), land: box(turn[o]?.land),
   });
   const data = JSON.stringify({
     l: geometry(A.l, "l"), p: geometry(A.p, "p"), ok, orbit: { l: !!turn.l, p: !!turn.p }, base: URL_BASE + "/", releve: RELEVE_URL + "/",

@@ -5,6 +5,8 @@ import { STAND_VUES } from "../dessins/geometrie-stand";
 import { TextLink } from "../global/ui";
 import { atelierPath, path } from "../../lib/maison";
 import { ScrollTrigger, useMotion } from "../../lib/motion";
+import { homePlanY, homeReelMedia, subscribeHomeReel, usesHomeReel, type HomeReelFrame } from "../../lib/motion/homeReel";
+import { foldedFloor, measurePlanPlate, planAttention, planPose, ramp } from "./monde/plan-cadrage";
 import "./essentiels.css";
 
 const plan = STAND_VUES.plan;
@@ -13,7 +15,7 @@ const A = plan.anchors;
 const notes = [
   {
     part: "Le seuil", title: "Dessiner l’arrivée",
-    detail: "Depuis l’allée, que voit-on en premier ? On place l’entrée et on garde le passage libre jusqu’au comptoir. Le même travail guide l’accueil d’une boutique.",
+    detail: "Les pieds du portique marquent l’entrée. On garde le comptoir en vue et le passage libre depuis l’allée. En boutique, on dessine la même arrivée.",
     offers: [{ name: "Salons", slug: "stands-salons" }, { name: "Lieux", slug: "ephemere" }],
     point: A.portiqueFoot,
   },
@@ -31,147 +33,127 @@ const notes = [
   },
 ];
 
-type Matrix = [number, number, number, number, number, number];
-const flat: Matrix = [1, 0, 0, 1, 24, 30];
-const clamp = (n: number) => Math.min(1, Math.max(0, n));
-
-// These three corners are projections of the same physical points of stand-v4.
-// Recover their affine map, so every detail follows the floor as it turns flat.
-function projectFloor(): Matrix {
-  const corner = axo.anchors.plinthBackLeft;
-  const right = axo.anchors.plinthBackRight;
-  const front = axo.anchors.plinthFrontLeft;
-  const width = A.plinthBackRight[0] - A.plinthBackLeft[0];
-  const depth = A.plinthFrontLeft[1] - A.plinthBackLeft[1];
-  const a = (right[0] - corner[0]) / width, b = (right[1] - corner[1]) / width;
-  const c = (front[0] - corner[0]) / depth, d = (front[1] - corner[1]) / depth;
-  return [a, b, c, d, corner[0] - a * A.plinthBackLeft[0] - c * A.plinthBackLeft[1],
-    corner[1] - b * A.plinthBackLeft[0] - d * A.plinthBackLeft[1]];
-}
-const folded = projectFloor();
-
+const flat = [1, 0, 0, 1, 24, 30];
+const focusPosition = [.22, .52, .83];
 export default function Essentiels() {
   const root = useRef<HTMLElement>(null);
-  useMotion(root, ({ gsap, mm, scope }) => {
+  useMotion(root, ({ mm, scope }) => {
+    const stage = scope.closest<HTMLElement>(".home-reel-stage");
     const source = scope.querySelector<SVGSVGElement>(".ne-source")!;
     const floor = source.querySelector<SVGGElement>(".ne-projection")!;
     const edge = source.querySelector<SVGGElement>(".ne-origin")!;
-    const links = scope.querySelector<SVGSVGElement>(".ne-construction")!;
-    const inlet = links.querySelector<SVGPathElement>(".ne-in")!;
-    const outlet = links.querySelector<SVGPathElement>(".ne-out")!;
-    const leaders = Array.from(links.querySelectorAll<SVGPathElement>(".ne-callout"));
+    const relief = source.querySelector<SVGGElement>(".ne-relief")!;
+    const plot = scope.querySelector<HTMLElement>(".ne-map")!;
+    const overlay = scope.querySelector<SVGSVGElement>(".ne-construction")!;
+    const outlet = overlay.querySelector<SVGPathElement>(".ne-study-edge")!;
+    const leaders = Array.from(overlay.querySelectorAll<SVGPathElement>(".ne-callout"));
+    const pins = Array.from(overlay.querySelectorAll<SVGCircleElement>(".ne-cue"));
     const marks = Array.from(floor.querySelectorAll<SVGCircleElement>(".ne-survey-point"));
     const rows = Array.from(scope.querySelectorAll<HTMLElement>(".ne-step"));
-    const heads = rows.map(row => row.querySelector<HTMLElement>(".ne-key")!);
-    const inverseFold = new DOMMatrix(folded).inverse();
+    const labels = rows.map(row => row.querySelector<HTMLElement>(".ne-key")!);
+    const target = document.querySelector<HTMLElement>(".etude-card--portique .media");
+    const inverseFold = foldedFloor().inverse();
+    mm.add({ shared: homeReelMedia, still: "(prefers-reduced-motion: reduce)", short: "(max-height: 500px)" }, () => {
+      const shared = usesHomeReel(scope);
+      let current = 0;
+      let last: HomeReelFrame | null = null;
+      scope.toggleAttribute("data-ne-reel", shared);
 
-    mm.add({ motion: "(prefers-reduced-motion: no-preference)", still: "(prefers-reduced-motion: reduce)" }, ctx => {
-      const motion = Boolean(ctx.conditions?.motion);
-      const pose = { unfold: 0, cut: 0, ink: 0 };
-      const score = gsap.timeline({ paused: true });
-      score.to(pose, { unfold: 1, duration: .72, ease: "sine.inOut" }, 0)
-        .to(pose, { cut: 1, duration: .62, ease: "power1.inOut" }, .16)
-        .to(pose, { ink: 1, duration: .65, ease: "power1.inOut" }, .35);
-
-      function paint() {
-        const bounds = scope.getBoundingClientRect();
-        const height = document.documentElement.clientHeight;
-        const phone = window.matchMedia("(max-width: 767px)").matches;
-        const receiving = !phone && scope.previousElementSibling?.hasAttribute("data-gx-ready");
-        const start = height * (phone ? .88 : receiving ? .24 : .68);
-        const p = motion ? clamp((start - bounds.top) / (height * (phone ? .65 : .44))) : 1;
-        score.progress(p);
-        const labels = heads.map(el => el.getBoundingClientRect());
-        const focusLine = height * .47;
-        const turn = (i: number) => {
-          const distance = Math.min(height * .18, (labels[i].top - labels[i - 1].top) * .5);
-          const t = clamp(.5 + (focusLine - labels[i].top) / Math.max(1, distance));
-          return t * t * (3 - 2 * t);
-        };
-        const second = turn(1), third = turn(2);
-        const attention = [1 - second, second - third, third];
-        const active = attention.indexOf(Math.max(...attention));
-        let matrix = new DOMMatrix(folded.map((v, i) => v + (flat[i] - v) * pose.unfold));
-        if (phone && pose.unfold < 1) {
-          // The phone sheet hangs lengthways. Meet the gallery in its upright
-          // camera first, then turn the footprint along the long axis of the sheet.
-          const lift = 1 - pose.unfold;
-          const camera = new DOMMatrix().translate(axo.w / 2, axo.h / 2)
-            .rotate(90 * lift).scale(1 - .28 * lift).translate(-axo.w / 2, -axo.h / 2);
-          matrix = camera.multiply(matrix);
+      function paint(frame: HomeReelFrame | null) {
+        last = frame;
+        if (frame && (frame.exit === 0 || frame.phase === "after")) return;
+        const bounds = (shared && stage ? stage : scope).getBoundingClientRect();
+        const width = bounds.width, height = document.documentElement.clientHeight;
+        const labelBoxes = labels.map(el => el.getBoundingClientRect());
+        const inFlow = !shared || !frame;
+        let progress = 0;
+        if (inFlow) {
+          labelBoxes.forEach((r, i) => { if (r.top < height * .47) progress = focusPosition[i]; });
+        } else progress = frame.plan;
+        const exit = inFlow ? 1 : frame.exit;
+        const study = inFlow ? 0 : frame.studyEntry;
+        const attention = planAttention(progress);
+        current = attention.indexOf(Math.max(...attention));
+        scope.dataset.neStep = String(current + 1);
+        rows.forEach((row, i) => row.toggleAttribute("data-current", i === current));
+        scope.style.setProperty("--ne-copy-alpha", String(inFlow ? 1 : ramp(.045, .19, exit)));
+        scope.style.setProperty("--ne-settle", String(ramp(.28, .98, exit)));
+        const ctm = source.getScreenCTM();
+        if (!ctm || !width || Math.abs(ctm.a * ctm.d - ctm.b * ctm.c) < 1e-9) return;
+        const svgScreen = new DOMMatrix([ctm.a, ctm.b, ctm.c, ctm.d, ctm.e, ctm.f]);
+        let sheet = svgScreen.translate(24,30);
+        let yPerMetre = 0, raise = 1, unfold = 1;
+        if (!inFlow) {
+          const pose = planPose(frame, width, bounds.height, measurePlanPlate(plot, bounds));
+          sheet = new DOMMatrix().translate(bounds.left, bounds.top).multiply(pose.floor);
+          yPerMetre = pose.yPerMetre; raise = pose.raise; unfold = pose.open;
         }
-        if (motion && pose.unfold > 0) {
-          // A short optical push follows the same point that writes the note's leader.
-          // It changes neither the size of the sheet nor the position of any link.
-          const x = notes.reduce((sum, note, i) => sum + note.point[0] * attention[i], 0);
-          const y = notes.reduce((sum, note, i) => sum + note.point[1] * attention[i], 0);
-          const focus = new DOMPoint(x, y).matrixTransform(matrix);
-          const scale = 1 + pose.unfold * (.055 + .085 * attention[1] + .06 * attention[2]);
-          const lens = new DOMMatrix().translate(focus.x, focus.y).scale(scale).translate(-focus.x, -focus.y);
-          matrix = lens.multiply(matrix);
-        }
-        floor.setAttribute("transform", matrix.toString());
-        edge.setAttribute("transform", matrix.multiply(inverseFold).toString());
-        edge.style.opacity = String(1 - pose.unfold);
-        scope.style.setProperty("--ne-cut", pose.cut.toFixed(3));
-        scope.style.setProperty("--ne-ink", pose.ink.toFixed(3));
-        scope.dataset.neUnfold = pose.unfold.toFixed(3);
-
-        const screen = floor.getScreenCTM();
-        if (!screen || !bounds.width) return;
-        const toSheet = (point: readonly number[]) => {
-          const v = new DOMPoint(point[0], point[1]).matrixTransform(screen);
-          return { x: v.x - bounds.left, y: v.y - bounds.top };
+        const local = svgScreen.inverse().multiply(sheet);
+        floor.setAttribute("transform", local.toString());
+        const outline = local.multiply(inverseFold);
+        edge.setAttribute("transform", outline.toString());
+        relief.setAttribute("transform", outline.toString());
+        scope.dataset.neUnfold = unfold.toFixed(3);
+        scope.style.setProperty("--ne-cut", String(inFlow ? 1 : .35 + .65 * unfold));
+        scope.style.setProperty("--ne-ink", String(inFlow ? 1 : unfold));
+        scope.style.setProperty("--ne-relief", String(inFlow ? 0 : raise * (1 - ramp(.12, .67, unfold))));
+        scope.style.setProperty("--ne-plate-alpha", String(inFlow ? 1 : ramp(.12, .38, exit)));
+        const toSheet = (point: readonly number[], elevation = 0) => {
+          const p = new DOMPoint(point[0], point[1]).matrixTransform(sheet);
+          return { x: p.x - bounds.left, y: p.y - bounds.top + elevation * yPerMetre * raise };
         };
-        scope.dataset.neStep = String(active + 1);
-        const corner = toSheet(A.plinthFrontRight);
-        const middle = bounds.width / 2;
-        // The two projected edges of the rail meet this corner, then turn with the floor.
-        const approach = Math.min(26, Math.max(8, corner.y * .18));
-        const gutter = Math.min(middle, labels[0].left - bounds.left - 14);
-        inlet.setAttribute("d", `M${middle} 0 V8 L${gutter} ${approach} L${corner.x} ${corner.y}`);
-        inlet.style.opacity = String(.9 * clamp(1 + bounds.top / Math.max(height * .4, 1)));
         rows.forEach((row, i) => {
-          const pt = toSheet(notes[i].point);
-          const end = { x: labels[i].left - bounds.left - 7, y: labels[i].top - bounds.top + labels[i].height / 2 };
-          const bend = Math.max(pt.x + 7, end.x - Math.min(72, bounds.width * .075));
-          leaders[i].setAttribute("d", `M${pt.x} ${pt.y} L${bend} ${pt.y} L${end.x - 7} ${end.y} H${end.x}`);
-          leaders[i].style.opacity = String(.10 + .84 * attention[i]);
-          leaders[i].toggleAttribute("data-current", i === active);
-          marks[i].toggleAttribute("data-current", i === active);
-          row.toggleAttribute("data-current", i === active);
+          const heightFactor = scope.hasAttribute("data-plan-world") ? 1 : 1 - unfold;
+          const pt = toSheet(notes[i].point, inFlow ? 0 : [0, 2.62, 1.05][i] * heightFactor);
+          const end = { x: labelBoxes[i].left - bounds.left - 7, y: labelBoxes[i].top - bounds.top + labelBoxes[i].height / 2 };
+          const bend = end.x < pt.x ? Math.max(9, end.x - 16) : Math.max(pt.x + 5, end.x - Math.min(60, width * .07));
+          leaders[i].setAttribute("d", `M${pt.x} ${pt.y} L${bend} ${pt.y} L${end.x - 6} ${end.y} H${end.x}`);
+          leaders[i].style.opacity = String(inFlow ? .12 + .72 * attention[i] : current === i ? .86 * ramp(.06, .20, exit) : 0);
+          leaders[i].toggleAttribute("data-current", i === current);
+          pins[i].setAttribute("cx", String(pt.x)); pins[i].setAttribute("cy", String(pt.y));
+          pins[i].style.opacity = leaders[i].style.opacity;
+          marks[i].toggleAttribute("data-current", i === current);
         });
-        const exit = toSheet(A.plinthFrontLeft);
-        const foot = bounds.height;
-        outlet.setAttribute("d", `M${exit.x} ${exit.y} V${Math.max(exit.y, foot - 30)} L${middle} ${foot - 1} H${bounds.width}`);
+        const left = toSheet(A.plinthFrontLeft), right = toSheet(A.plinthFrontRight);
+        const photo = target?.getBoundingClientRect();
+        const t = photo ? ramp(0, .92, study) : 0;
+        const mix = (from: number, to: number) => from + (to - from) * t;
+        outlet.setAttribute("d", `M${mix(left.x, (photo?.left ?? 0) - bounds.left)} ${mix(left.y, (photo?.top ?? 0) - bounds.top)} L${mix(right.x, (photo?.right ?? width) - bounds.left)} ${mix(right.y, (photo?.top ?? 0) - bounds.top)}`);
+        outlet.style.opacity = String(inFlow ? .28 : ramp(.59, .88, progress) * (1 - ramp(.85, 1, study)));
       }
-
-      const trigger = ScrollTrigger.create({
-        trigger: scope, start: "top bottom", end: "bottom top",
-        onUpdate: paint, onRefresh: paint,
-      });
-      const observer = new ResizeObserver(paint);
-      observer.observe(scope);
-      observer.observe(source);
-      scope.setAttribute("data-ne-drawn", "");
-      paint();
+      const focus = (event: FocusEvent) => {
+        if (!shared || !last) return;
+        const anchor = (event.target as Element).closest<HTMLElement>("a");
+        if (!anchor) return;
+        const index = anchor.classList.contains("ne-methode") ? 2 : rows.indexOf(anchor.closest(".ne-step")!);
+        if (index < 0 || index === current) return;
+        const y = homePlanY(focusPosition[index]);
+        if (y !== null) window.scrollTo({ top: y, behavior: "instant" });
+      };
+      scope.addEventListener("focusin", focus);
+      const release = shared ? subscribeHomeReel(paint) : undefined;
+      const trigger = shared ? undefined : ScrollTrigger.create({ trigger: scope, start: "top bottom", end: "bottom top", onRefresh: () => paint(null), onUpdate: () => paint(null) });
+      const resize = new ResizeObserver(() => paint(last));
+      resize.observe(plot);
+      if (!shared) paint(null);
       return () => {
-        observer.disconnect();
-        trigger.kill();
-        score.kill();
-        scope.removeAttribute("data-ne-drawn");
-        delete scope.dataset.neUnfold;
-        delete scope.dataset.neStep;
+        resize.disconnect();
+        release?.();
+        trigger?.kill();
+        scope.removeEventListener("focusin", focus);
+        scope.removeAttribute("data-ne-reel");
+        delete scope.dataset.neStep; delete scope.dataset.neUnfold;
       };
     });
   }, []);
 
   return <section ref={root} id="essentiels" className="ne on-dark" data-section="essentiels"
     data-hour="nuit" data-chrome-ground="" data-ground="nuit" aria-labelledby="ne-title">
+    <div className="reel-room">
     <svg className="ne-construction" aria-hidden="true" focusable="false">
-      <path className="ne-in"/>
       {notes.map(note => <path key={note.part} className="ne-callout"/>)}
-      <path className="ne-out"/>
+      {notes.map(note => <circle key={note.part} className="ne-cue" r="2.7"/>)}
+      <path className="ne-out ne-study-edge"/>
     </svg>
     <div className="ne-spread">
       <figure className="ne-plate">
@@ -187,6 +169,9 @@ export default function Essentiels() {
               </pattern>
             </defs>
             <g className="ne-origin"><path d={axo.paths.socle}/></g>
+            <g className="ne-relief">
+              <path d={axo.paths.mur}/><path d={axo.paths.comptoir}/><path className="ne-band-edge" d={axo.paths.portique}/>
+            </g>
             <g className="ne-projection" transform={`matrix(${flat.join(" ")})`}>
               <path className="ne-slab" d={plan.paths.socle}/>
               <g className="ne-cut">
@@ -219,6 +204,7 @@ export default function Essentiels() {
         </ol>
         <TextLink className="ne-methode" kind="go" href={path("/comment-nous-travaillons/")}>Notre méthode de travail</TextLink>
       </div>
+    </div>
     </div>
   </section>;
 }

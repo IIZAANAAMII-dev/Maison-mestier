@@ -421,3 +421,15 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 @media (max-width: 767px) and (max-height: 690px) and (max-aspect-ratio: 4/5) {
   .seuil[data-film] + .gx { --gx-door-top: calc(var(--head) + 168px); }
 }
+
+/* The shared stage supplies the scroll runway and the first atelier owns the
+   moving photograph. The survey, lettering and opening keep their own layers. */
+.seuil[data-film][data-reel-hero] .seuil-track,
+.seuil[data-film][data-reel-hero] .seuil-stage { position: relative; height: 100%; min-height: 0; }
+.seuil[data-reel-hero] :is(.seuil-dock, .seuil-plan) { display: none; }
+.seuil[data-film][data-reel-hero] { background: var(--porcelain); }
+.seuil[data-reel-hero][data-reel-transfer] { pointer-events: none; }
+@media (max-width: 767px) and (max-aspect-ratio: 4/5) {
+  .seuil[data-film][data-reel-hero] + .gx { margin-top: 0; }
+  .seuil[data-film][data-reel-hero] + .gx > :is(.gx-offres, .gx-track) { translate: none; }
+}

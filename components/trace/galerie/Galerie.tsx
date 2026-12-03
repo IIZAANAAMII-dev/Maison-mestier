@@ -35,6 +35,7 @@ import { useRef, type CSSProperties } from "react";
 import { atelierPath, path } from "../../../lib/maison";
 import { atelierFamilies, atelierPlate } from "../../../lib/pavillon";
 import { MQ, lineDelays, scrollToTarget, splitText, useMotion, type MotionTools } from "../../../lib/motion";
+import { homeCardY, homeReelMedia, readHomeReel, subscribeHomeReel, usesHomeReel, type HomeReelFrame } from "../../../lib/motion/homeReel";
 import { isMondeFallback, mondeCapable, onMondeState } from "../monde/gate";
 import { headerGround } from "../passages/cinema";
 import { Pill } from "../../global/ui";
@@ -108,10 +109,16 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     };
 
     /* ── The mode: the world (default) or the flat strip (reduced motion, gates, fallback, a phone on its side) ── */
+    const shared = usesHomeReel(scope);
+    scope.toggleAttribute("data-gx-shared", shared);
+    let reel = shared ? readHomeReel() : null;
     const cap = mondeCapable();
     const lowWide = window.innerHeight < 520 && !phoneMQ.matches;
     let mode: "monde" | "plat" = !reduce && cap.ok && !isMondeFallback() && !lowWide ? "monde" : "plat";
-    if (mode === "plat" && phoneMQ.matches) return mountFolio(scope);
+    if (mode === "plat" && (phoneMQ.matches || shared)) {
+      const dispose = mountFolio(scope);
+      return () => { dispose(); scope.removeAttribute("data-gx-shared"); };
+    }
     scope.dataset.gx = mode;
     const dockFrame = $("[data-dock-frame]")!;
     const firstSrc = photoOf(ORDER[0], true);
@@ -134,14 +141,15 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     const rel = (r: DOMRect, s: DOMRect): GRect => ({ x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height });
     function measure() {
       const r = track.getBoundingClientRect();
-      trackTop = (phoneMQ.matches ? scope.getBoundingClientRect().top + track.offsetTop : r.top) + window.scrollY;
+      trackTop = (phoneMQ.matches && !shared ? scope.getBoundingClientRect().top + track.offsetTop : r.top) + window.scrollY;
       trackH = track.offsetHeight;
       stageH = stage.offsetHeight;
       holdPx = holdProbe ? holdProbe.offsetHeight : 0;
       W = stage.clientWidth; H = stage.clientHeight;
-      const sec = scope.getBoundingClientRect(), d = dockEl()?.getBoundingClientRect();
-      door = d && d.width > 40 ? { x: d.left - sec.left, y: phoneMQ.matches ? doorEl.offsetTop : d.top - sec.top, w: d.width, h: d.height } : null;
-      const sr = stage.getBoundingClientRect();
+      const sr = stage.getBoundingClientRect(), d = dockEl()?.getBoundingClientRect();
+      const origin = shared ? sr : scope.getBoundingClientRect();
+      door = d && d.width > 40 ? rel(d, origin) : null;
+      if (door && !shared && phoneMQ.matches) door.y = doorEl.offsetTop;
       // the ring's box (spec §9.2): from just under the name's baseline down to the copy block − 48 px (32 on phones); the gutters at the sides
       const phone = phoneMQ.matches;
       const m = phone ? 12 : 24;
@@ -166,6 +174,10 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     }
     function state() {
       const s = score(), T = travelOf(s);
+      if (shared && reel) {
+        const e = reel.entry, x = reel.exit, ur = reel.ring;
+        return { e, x, ur, u: e < 1 ? e - 1 : ur + x, active: Math.round(ur), out: reel.plan };
+      }
       const travelPx = Math.max(1, trackH - stageH - holdPx);
       const y = clamp01((window.scrollY - trackTop) / travelPx) * T;
       const out = clamp01((window.scrollY - trackTop - travelPx) / Math.max(1, holdPx + stageH));
@@ -176,7 +188,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       const active = e < 1 ? 0 : x > 0 ? N - 1 : Math.round(ur);
       return { y, e, ur, x, u, active, s, T, travelPx, out };
     }
-    const yOf = (k: number) => { const s = score(), T = travelOf(s); return trackTop + ((s.entry + k * s.step) / T) * Math.max(1, trackH - stageH - holdPx); };
+    const yOf = (k: number) => { const absolute = shared ? homeCardY(k) : null; if (absolute !== null) return absolute; const s = score(), T = travelOf(s); return trackTop + ((s.entry + k * s.step) / T) * Math.max(1, trackH - stageH - holdPx); };
 
     on(scope, "mm:restore-atelier", event => {
       const index = (event as CustomEvent<number>).detail;
@@ -190,6 +202,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     let folding = false, cleared = true, docking = false;
     const inFilm = () => scope.getBoundingClientRect().top > (phoneMQ.matches ? 2 : -2);
     function veil() {
+      if (shared) return;
       const onF = folding && inFilm();
       const clip = onF ? dockClip() : null;
       for (const el of guarded) {
@@ -230,19 +243,20 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     }
     let headPassed = false, headWanted = false, headIn = true;
     function headPlay() {
-      if (phoneMQ.matches) { headTl.pause().progress(1); return; }
+      if (phoneMQ.matches || shared) { headTl.pause().progress(1); return; }
       const want = headPassed && headIn && (cleared || !folding);
       if (want === headWanted || reduce) return;
       headWanted = want;
       // (out in .78 s: today's timeline reversed, faster)
       if (want) headTl.timeScale(1).play(); else headTl.timeScale(1.55).reverse();
     }
-    const headST = ScrollTrigger.create({
+    const headST = shared ? null : ScrollTrigger.create({
       trigger: scope, start: () => (phoneMQ.matches ? "top 88%" : "top 62%"), end: "max",
       onEnter: () => { headPassed = true; headPlay(); }, onLeaveBack: () => { headPassed = false; headPlay(); },
     });
-    if (headST.isActive) { headPassed = true; headWanted = true; headTl.progress(1); }
-    cleanups.push(() => headST.kill());
+    if (headST?.isActive) { headPassed = true; headWanted = true; headTl.progress(1); }
+    cleanups.push(() => headST?.kill());
+    if (shared) headTl.pause().progress(1);
 
     /* ── The names on the wall: one at a time, lines in masks; a name changes only when the liquid has calmed
           (|L| < .25: a flick never strobes names); in 1.1 s mm-out, out .34 s mm-in ─────────────────────────── */
@@ -388,16 +402,25 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       mode = "plat";
       glideTw?.kill();
       releasePlinth();
+      plinthSection?.removeAttribute("data-plan-world");
       teardownWorld();
       scope.dataset.gx = "plat";
-      if (mobile) cleanups.push(mountFolio(scope, st.active));
+      if (mobile || shared) cleanups.push(mountFolio(scope, st.active));
       head.style.removeProperty("opacity");
       scope.removeAttribute("data-gx-ready");
+      scope.removeAttribute("data-gx-camera");
+      scope.removeAttribute("data-gx-lacquer");
+      scope.removeAttribute("data-gx-ring");
       doorEl.removeAttribute("data-away");
       hit.removeAttribute("data-on");
       setRoomA11y(-1);
       headerGround("galerie", null);
 
+      if (shared) {
+        const focused = $$(".gx-folio-go")[st.active];
+        if (moveFocus) focused?.focus({ preventScroll: true });
+        return;
+      }
       let delta = 0;
       if (keepChapter && plinthSection) {
         delta = plinthSection.getBoundingClientRect().top - nextTop;
@@ -432,6 +455,14 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       gl = mountG(monde, {
         cards: ORDER.map(slug => ({ slug, photo: photoOf(slug, phone), drawing: path(DESSIN[slug]) })), phone, signal: ctrl.signal,
         depth: path("/galerie/profondeur/"),
+        shared,
+        onPaint: lacquer => {
+          if (!shared || dead || ctrl.signal.aborted) return;
+          scope.toggleAttribute("data-gx-camera", true);
+          scope.toggleAttribute("data-gx-lacquer", lacquer);
+          if (reel?.transfer === 1 && reel.entry > .004) doorEl.setAttribute("data-away", "");
+          requestAnimationFrame(() => { if (!dead && !ctrl.signal.aborted) frame(); });
+        },
         onFlow: L => {
           flowL = L;
           syncName();
@@ -484,9 +515,19 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       if (mode !== "monde") return;
       const st = state();
       // On phones the opening card travels first; its introduction stays in place.
-      if (phoneMQ.matches) head.style.opacity = String(1 - clamp01((st.e - 0.22) / 0.34));
+      if (shared && reel) {
+        const canSeeRoom = drawing() && scope.hasAttribute("data-gx-camera");
+        const introduction = clamp01((reel.transfer - .26) / .28) *
+          (canSeeRoom ? 1 - clamp01((st.e - .22) / .32) : 1);
+        scope.style.setProperty("--gx-introduction", introduction.toFixed(3));
+        scope.style.setProperty("--gx-ground-in", clamp01((reel.transfer - .12) / .65).toFixed(3));
+        scope.toggleAttribute("data-gx-handoff", reel.transfer < 1);
+        scope.toggleAttribute("data-gx-opening", !canSeeRoom || (st.e < .54 && st.x === 0));
+        head.style.opacity = "";
+        plinthSection?.toggleAttribute("data-plan-world", canSeeRoom && st.x > 0 && reel.active);
+      } else if (phoneMQ.matches) head.style.opacity = String(1 - clamp01((st.e - 0.22) / 0.34));
       else if (head.style.opacity) head.style.removeProperty("opacity");
-      if (plinthSection && receivingPlinth && drawing() && st.x > 0.39 && st.out < 0.28) {
+      if (!shared && plinthSection && receivingPlinth && drawing() && st.x > 0.39 && st.out < 0.28) {
         plinthSection.setAttribute("data-plinth-handoff", "");
         const t = clamp01((st.out - 0.10) / 0.18);
         plinthSection.style.setProperty("--ne-handoff", (t * t * (3 - 2 * t)).toFixed(3));
@@ -495,8 +536,8 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       }
       const wantHead = st.e < 0.09;
       if (wantHead !== headIn) { headIn = wantHead; headPlay(); }
-      if (!phoneMQ.matches && st.e > 0.2 && !reduce && headTl.progress() > 0) headTl.pause(0);
-      const barred = barH > 0 && barEase(cineLevel) * barH > barClear;
+      if (!shared && !phoneMQ.matches && st.e > 0.2 && !reduce && headTl.progress() > 0) headTl.pause(0);
+      const barred = !shared && barH > 0 && barEase(cineLevel) * barH > barClear;
       // the name rises on the wall at e ≥ .80; the copy and the index arrive on the lacquer at e ≥ .93, bars gone
       nameWant = st.e >= 0.8 && st.x < 0.04 && drawing() ? st.active : -1;
       syncName(nameWant < 0);
@@ -506,7 +547,8 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       // the header over the sage the world paints before « Nos essentiels » shows: the essentials say their own ground
       const ground = false;
       if (ground !== groundOn) { groundOn = ground; headerGround("galerie", ground ? "laque" : null); }
-      const phase = window.scrollY < trackTop - 2 ? "avant" : st.e < 1 ? "entree" : st.x <= 0 ? "anneau" : st.x < 1 ? "sortie" : "apres";
+      const before = shared ? !reel || reel.transfer === 0 : window.scrollY < trackTop - 2;
+      const phase = before ? "avant" : st.e < 1 ? "entree" : st.x <= 0 ? "anneau" : st.x < 1 ? "sortie" : "apres";
       const sig = `${phase}|${st.e.toFixed(3)}|${st.x.toFixed(3)}|${st.u.toFixed(3)}|${st.out.toFixed(3)}`;
       if (sig !== lastSig) {
         lastSig = sig;
@@ -516,10 +558,11 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
         scope.style.setProperty("--gx-out", st.out.toFixed(3));
         window.dispatchEvent(new CustomEvent("mm:galerie", { detail: { mode, phase, entry: st.e, exit: st.x, out: st.out, u: st.u, active: st.active, liquid: flowL } }));
       }
-      const away = drawing() && st.e > 0.004;
+      const canReplaceDoor = !shared || (reel?.transfer === 1 && scope.hasAttribute("data-gx-camera"));
+      const away = drawing() && canReplaceDoor && st.e > 0.004;
       doorEl.toggleAttribute("data-away", away);
-      if (gl && glReady && inRange && window.scrollY >= trackTop - 2) {
-        gl.draw({ u: st.u, entry: st.e, exit: st.x, out: st.out, door, box, hover, ptr, stagePtr, drag: dragPar, press, tap, grab: dragging, gone, open: opening, active: st.active, copy: copyBox, name: nameBox });
+      if (gl && glReady && inRange && (shared || window.scrollY >= trackTop - 2)) {
+        gl.draw({ u: st.u, entry: st.e, exit: st.x, out: st.out, plan: shared ? reel?.plan : undefined, studyEntry: shared ? reel?.studyEntry : undefined, door, box, hover, ptr, stagePtr, drag: dragPar, press, tap, grab: dragging, gone, open: opening, active: st.active, copy: copyBox, name: nameBox });
       }
     }
 
@@ -568,7 +611,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
 
     let idleT = 0, touching = false, dragging = false;
     function settle() {
-      if (phoneMQ.matches || mode !== "monde" || dragging || touching || glideTw) return;
+      if (shared || phoneMQ.matches || mode !== "monde" || dragging || touching || glideTw) return;
       const st = state();
       if (st.e >= 0.55 && st.e < 1) { glideTo(yOf(0), 0.6); return; }
       if (st.x > 0 && st.x < 0.12) { glideTo(yOf(N - 1), 0.55); return; }
@@ -654,7 +697,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       const now = performance.now(), dt = Math.max(1, now - lastT);
       vx = vx * 0.6 + ((ev.clientX - lastX) / dt) * 1000 * 0.4;
       lastX = ev.clientX; lastT = now;
-      const s = score(), T = travelOf(s), per = (s.step / T) * Math.max(1, trackH - stageH - holdPx);
+      const per = yOf(1) - yOf(0);
       // the over-run at the first and last atelier is viscous: x′ = x / (1 + |x| / .35)
       const raw = down.ur0 - dx / pxPerAtelier();
       const over = raw < 0 ? raw : raw > N - 1 ? raw - (N - 1) : 0;
@@ -760,25 +803,44 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
 
     /* ── Scroll: the stage's range (the world's canvas lives here only while it can be seen) ───────────────── */
     measure();
-    const scrollST = ScrollTrigger.create({
+    const scrollST = shared ? null : ScrollTrigger.create({
       trigger: track, start: "top bottom", end: "bottom top", invalidateOnRefresh: true,
       onUpdate: onScrollFrame,
       onRefresh: () => { measure(); frame(); veil(); placeBead(); },
     });
-    const range = ScrollTrigger.create({
+    const range = shared ? null : ScrollTrigger.create({
       trigger: track, start: "top top+=2", end: "bottom top",
       onToggle: self => {
         inRange = self.isActive;
         if (inRange) { stageHd?.activate(); frame(); } else { stageHd?.deactivate(); hover = -1; ptr = null; }
       },
     });
-    inRange = range.isActive;
-    cleanups.push(() => { scrollST.kill(); range.kill(); });
+    inRange = range?.isActive ?? false;
+    cleanups.push(() => { scrollST?.kill(); range?.kill(); });
+    if (shared) {
+      const resize = new ResizeObserver(() => { measure(); frame(); });
+      resize.observe(stage);
+      cleanups.push(() => resize.disconnect());
+      const updateReel = (next: HomeReelFrame) => {
+        const moved = reel?.absoluteY !== next.absoluteY;
+        reel = next;
+        if (mode !== "monde") return;
+        if (next.active && next.hero >= .52) void startWorld();
+        const wants = next.active && next.transfer >= .65 && next.phase !== "after";
+        if (wants !== inRange) {
+          inRange = wants;
+          if (wants) stageHd?.activate(); else stageHd?.deactivate();
+        }
+        if (moved) onScrollFrame(); else frame();
+      };
+      cleanups.push(subscribeHomeReel(updateReel));
+      if (reel) updateReel(reel);
+    }
 
     const near = new IntersectionObserver(entries => {
       if (entries.some(en => en.isIntersecting)) { near.disconnect(); void startWorld(); }
     }, { rootMargin: "300% 0px 300% 0px" });
-    if (mode === "monde") near.observe(scope);
+    if (!shared && mode === "monde") near.observe(scope);
     cleanups.push(() => near.disconnect());
 
     const onBreak = () => { headWanted = !headWanted; headPlay(); ScrollTrigger.refresh(); if (mode === "monde" && monde) mountWorld(); };
@@ -795,6 +857,8 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     return () => {
       dead = true;
       releasePlinth();
+      plinthSection?.removeAttribute("data-plan-world");
+      for (const a of ["data-gx-shared", "data-gx-camera", "data-gx-lacquer", "data-gx-handoff", "data-gx-opening"]) scope.removeAttribute(a);
       window.clearTimeout(idleT);
 
       glideTw?.kill();
@@ -808,7 +872,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       doorEl.removeAttribute("data-docking"); doorEl.removeAttribute("data-away");
       stage.removeAttribute("data-cursor-label");
       scope.removeAttribute("data-gx-ready"); scope.removeAttribute("data-gx-ring");
-      for (const v of ["--gx-entry", "--gx-exit", "--gx-out", "--gx-pied"]) scope.style.removeProperty(v);
+      for (const v of ["--gx-entry", "--gx-exit", "--gx-out", "--gx-pied", "--gx-introduction", "--gx-ground-in"]) scope.style.removeProperty(v);
       head.style.removeProperty("opacity");
       delete scope.dataset.gx; delete scope.dataset.gxPhase;
     };
@@ -817,8 +881,8 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
 export default function Galerie() {
   const root = useRef<HTMLElement>(null);
   useMotion(root, tools => {
-    tools.mm.add("(min-width: 768px)", () => mountRotonde(tools));
-    tools.mm.add(MQ.mobile, () => mountRotonde(tools));
+    tools.mm.add({ phone: MQ.mobile, wide: "(min-width: 768px)", shared: homeReelMedia, reduce: "(prefers-reduced-motion: reduce)" },
+      context => mountRotonde({ ...tools, reduce: !!context.conditions?.reduce }));
   }, []);
 
   const s0 = ORDER[0];
@@ -838,6 +902,7 @@ export default function Galerie() {
     {!strip && <span className="gx-bead" aria-hidden="true"/>}
   </nav>;
   return <section ref={root} className="gx" id="ateliers" tabIndex={-1} data-section="ateliers" data-hour="jour" aria-labelledby="gx-title" style={vars} suppressHydrationWarning>
+    <div className="reel-room">
     <nav className="gx-offres" aria-label="Choisir un atelier">
       {offres.map(({ slug, label }) => <a className="link t-ui" key={slug} href={atelierPath(slug)}>{label}</a>)}
     </nav>
@@ -862,6 +927,11 @@ export default function Galerie() {
           <p className="t-lead gx-lead" data-guard="">Un métier pour un besoin précis, ou plusieurs ateliers pour porter votre projet du premier croquis au jour&nbsp;J.</p>
         </header>
 
+        <div className="gx-arrival-head">
+          <p className="t-caption gx-thread">Nos savoir-faire · 1 sur {N}</p>
+          <p className="t-statement gx-title">{atelierPlate[s0].name}</p>
+          <p className="t-lead gx-lead">{atelierPlate[s0].delivery}</p>
+        </div>
         <Folio order={ORDER}/>
         <a className="gx-browse t-ui" href="#carrousel">Voir le carrousel <span aria-hidden="true">↓</span></a>
 
@@ -925,6 +995,7 @@ export default function Galerie() {
         })}
       </ul>
       <div className="gx-strip-foot lacquer">{index(true)}</div>
+    </div>
     </div>
   </section>;
 }

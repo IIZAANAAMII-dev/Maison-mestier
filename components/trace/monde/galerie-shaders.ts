@@ -274,6 +274,7 @@ uniform vec4 uAtlas; uniform vec2 uPad;
 uniform float uFeather, uFocal, uRef, uRadius, uPFogNear, uPFogFar, uPFogMax, uFlow, uY0, uDrop, uPx, uHi, uDense;
 uniform float uGather;     // the exit: the points gather into the drawing of « 01 » (0 → 1)
 uniform vec4 uDraw;        // where that drawing lies, NDC: origin (top-left of its viewBox), NDC per plan unit
+uniform vec2 uDrawCross;   // affine terms for the rotating plan (x from y, y from x)
 uniform float uDrawA;      // the gathered drawing's presence (it fades under « Nos essentiels » on phones)
 uniform float uGroundMix; uniform vec3 uOnSol;
 in vec3 aTarget;           // this point's place on the drawing (plan units) and 1 on its accent line
@@ -335,7 +336,7 @@ void main() {
   g = g * g * (3. - 2. * g);
   float gw = sin(3.14159 * g);
   if (uGather > 0.) {
-    vec2 tn = uDraw.xy + aTarget.xy * uDraw.zw;
+    vec2 tn = uDraw.xy + aTarget.xy * uDraw.zw + aTarget.yx * uDrawCross;
     vec2 nd = mix(clip.xy / clip.w, tn, g);
     clip = vec4(nd * clip.w, clip.z, clip.w);
     vec3 inkC = mix(aTarget.z > .5 ? ACCENT : INK, uOnSol, uGroundMix);

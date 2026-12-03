@@ -1,3 +1,5 @@
+import { homeCardY, readHomeReel, subscribeHomeReel, usesHomeReel } from "../../../lib/motion/homeReel";
+import { scrollToTarget } from "../../../lib/motion/scroll";
 import { STAND_VUES } from "../../dessins/geometrie-stand";
 import { atelierPath, path } from "../../../lib/maison";
 import { atelierPlate } from "../../../lib/pavillon";
@@ -65,6 +67,11 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   const door = cards[0].querySelector<HTMLAnchorElement>(".gx-door")!;
   door.querySelector("source")!.srcset = cards[0].dataset.src!;
   door.href = cards[0].querySelector<HTMLAnchorElement>(".gx-folio-go")!.href;
+  const shared = usesHomeReel(scope);
+  let followScroll = false;
+  let lastClockIndex = -1;
+  let releaseReel: (() => void) | null = null;
+  let commitTimer = 0;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const decoded = new Set<HTMLImageElement>();
   // A route can remount the gallery on Back. The native page offset is
@@ -88,7 +95,7 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
     scope.toggleAttribute("data-etching", progress > .004);
   };
   const onVerticalScroll = () => {
-    if (near && !exitFrame) exitFrame = requestAnimationFrame(renderExit);
+    if (!shared && near && !exitFrame) exitFrame = requestAnimationFrame(renderExit);
   };
 
   const decodeNeighbors = () => {
@@ -124,6 +131,11 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   const go = (index: number) => {
     const target = (index + cards.length) % cards.length;
     requested = target;
+    const y = shared ? homeCardY(target) : null;
+    if (y !== null) {
+      followScroll = false;
+      scrollToTarget(y, { immediate: true, focus: false });
+    }
     rail.scrollTo({ left: target * stride, behavior: reduced.matches || Math.abs(target - selected) > 1 ? "instant" : "smooth" });
     return target;
   };
@@ -133,7 +145,20 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   };
   const prevClick = () => go((requested ?? selected) - 1);
   const nextClick = () => go((requested ?? selected) + 1);
-  const interrupt = () => { requested = null; };
+  const interrupt = () => { requested = null; followScroll = true; window.clearTimeout(commitTimer); };
+  const railMoved = () => {
+    update();
+    if (!shared || !followScroll) return;
+    window.clearTimeout(commitTimer);
+    commitTimer = window.setTimeout(() => {
+      followScroll = false;
+      const frame = readHomeReel();
+      const y = homeCardY(selected);
+      if (y !== null && frame?.phase === "ring" && Math.round(frame.ring) !== selected) {
+        scrollToTarget(y, { immediate: true, focus: false });
+      }
+    }, 160);
+  };
   const keydown = (e: KeyboardEvent) => {
     const current = requested ?? selected;
     const index = e.key === "ArrowLeft" ? current - 1 : e.key === "ArrowRight" ? current + 1 : e.key === "Home" ? 0 : e.key === "End" ? cards.length - 1 : null;
@@ -156,7 +181,7 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   proximity.observe(rail);
   const events = new AbortController();
   const opt = { signal: events.signal };
-  rail.addEventListener("scroll", update, { ...opt, passive: true });
+  rail.addEventListener("scroll", railMoved, { ...opt, passive: true });
   rail.addEventListener("pointerdown", interrupt, { ...opt, passive: true });
   rail.addEventListener("wheel", interrupt, { ...opt, passive: true });
   rail.addEventListener("click", (e: MouseEvent) => {
@@ -185,7 +210,32 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
     rail.scrollTo({ left: saved * stride, behavior: "instant" });
     update();
   }
+  if (shared) {
+    const present = (pose: NonNullable<ReturnType<typeof readHomeReel>>) => {
+      const intro = Math.max(0, Math.min(1, (pose.transfer - .22) / .48)) * (1 - Math.max(0, Math.min(1, (pose.entry - .14) / .31)));
+      scope.style.setProperty("--gx-introduction", intro.toFixed(3));
+      scope.style.setProperty("--gx-ground-in", Math.max(0, Math.min(1, (pose.transfer - .12) / .65)).toFixed(3));
+      scope.style.setProperty("--gx-flat-floor", Math.max(0, Math.min(1, (pose.transfer - .12) / .23)).toFixed(3));
+      scope.style.setProperty("--gx-flat-in", Math.max(0, Math.min(1, (pose.transfer - .7) / .3)).toFixed(3));
+      scope.style.setProperty("--gx-flat-exit", Math.max(0, Math.min(1, pose.exit)).toFixed(3));
+      scope.toggleAttribute("data-gx-handoff", pose.transfer < 1);
+      scope.toggleAttribute("data-gx-opening", pose.entry < .48 && pose.exit === 0);
+      const target = Math.max(0, Math.min(cards.length - 1, Math.round(pose.ring)));
+      if (target === lastClockIndex) return;
+      followScroll = false;
+      lastClockIndex = target;
+      rail.scrollTo({ left: target * stride, behavior: "instant" });
+      update();
+    };
+    releaseReel = subscribeHomeReel(present);
+    const first = readHomeReel();
+    if (first) present(first);
+  }
   return () => {
+    releaseReel?.();
+    window.clearTimeout(commitTimer);
+    for (const key of ["--gx-flat-in", "--gx-flat-floor", "--gx-flat-exit", "--gx-ground-in", "--gx-introduction"]) scope.style.removeProperty(key);
+    scope.removeAttribute("data-gx-handoff");
     events.abort();
     observer.disconnect();
     proximity.disconnect();

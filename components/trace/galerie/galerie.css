@@ -388,3 +388,138 @@
   .gx-folio-mesh { opacity: calc(.29 + .41 * var(--gx-etch, 0)); }
   .seuil[data-film]:has(.seuil-stage:not([data-landed])) + .gx[data-folding] .gx-folio-slide[data-subject] .gx-folio-media { visibility: hidden; }
 }
+
+/* In the continuous shot the floor, lettering and first photograph occupy
+   the same viewport as the outgoing stand. Only its receiving card moves. */
+.gx[data-gx-shared] {
+  --gx-hold: 0px;
+  background: transparent;
+}
+#ateliers[data-gx-shared] .gx-offres {
+  position: absolute; z-index: 5; inset: var(--head-safe) 0 auto;
+  padding: 0 var(--margin); background: transparent;
+  opacity: min(var(--gx-introduction,0), clamp(0,calc((var(--gx-ground-in,0) - .55) * 3),1));
+}
+.gx[data-gx-shared] :is(.gx-head,.gx-offres) { opacity: var(--gx-introduction, 0); }
+.gx[data-gx-shared]:not([data-gx-opening]) .gx-offres { visibility: hidden; }
+.gx[data-gx-shared] .gx-stage, .gx[data-gx-shared][data-gx="monde"] .gx-stage {
+  height: 100%; min-height: 0; position: relative; inset: auto; overflow: clip;
+}
+.gx[data-gx-shared] :is(.gx-track,.gx-dock--l) { translate: none; }
+.gx[data-gx-shared][data-gx="monde"] .gx-track, .gx[data-gx-shared] .gx-track { height: 100%; }
+.gx[data-gx-shared] .gx-head { top: max(calc(var(--head-safe) + 60px),calc(var(--gx-door-top) - 48px)); }
+.gx[data-gx-shared] .gx-stage::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: var(--porcelain);
+  mask-image: linear-gradient(to top, #000 calc(110% * var(--gx-ground-in,0) - 10%), transparent calc(110% * var(--gx-ground-in,0)));
+}
+.gx[data-gx-shared][data-gx-handoff] .gx-door { opacity: var(--seuil-door-alpha, 1); visibility: visible; }
+.gx[data-gx-shared]:is([data-gx-handoff],:not([data-gx-camera])) .gx-canvas { opacity: 0; }
+.gx[data-gx-shared]:not([data-gx-opening]) .gx-browse,
+.gx[data-gx-shared][data-gx-handoff] .gx-browse { display: none !important; }
+.gx[data-gx-shared] .gx-folio-seam { display: none; }
+.gx[data-gx-shared][data-gx="folio"] .gx-offres { visibility: visible; }
+.gx[data-gx-shared][data-gx="folio"] .gx-folio { background: transparent; }
+.gx[data-gx-shared][data-gx="folio"] .gx-folio::before {
+  content: ""; position: absolute; height: 100%; inset: 0; pointer-events: none;
+  background: linear-gradient(var(--paper) 26%, var(--porcelain) 58%, var(--maison) 58.2%, var(--maison-deep));
+  opacity: calc(var(--gx-flat-in, 0) * (1 - var(--gx-flat-exit, 0)));
+}
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-list,
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-controls { position: relative; }
+.gx[data-gx-shared][data-gx="folio"] :is(.gx-folio-bookend,.gx-folio-slide:not([data-subject]),.gx-folio-copy,.gx-folio-controls) {
+  opacity: calc(var(--gx-flat-in, 0) * (1 - var(--gx-flat-exit, 0)));
+}
+.gx[data-gx-shared][data-gx="folio"][data-gx-handoff] .gx-folio-list { overflow: visible; }
+.gx[data-gx-shared][data-gx="folio"] .gx-stage { display: grid; align-content: center; }
+.gx[data-gx-shared][data-gx="folio"] .gx-head { position: absolute; margin: 0; padding: 0; left: var(--margin); }
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-copy { min-height: auto; }
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-frame { position: static; }
+@media(max-width: 767px) {
+  .gx[data-gx-shared] .gx-head { top: calc(var(--head-safe) + 48px); }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio { padding-top: clamp(110px,22svh,170px); }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio::before {
+    background: linear-gradient(var(--paper) 24%,var(--porcelain) 50%,var(--maison) 50.2%,var(--maison-deep));
+  }
+}
+@media(min-width: 768px) {
+  .gx[data-gx-shared][data-gx="folio"] { --front: min(40cqw, 540px); --aisle: 18px; --wing: calc((100cqw - var(--front)) / 2 - var(--aisle)); }
+  .gx[data-gx-shared][data-gx="folio"] .gx-strip { display: none; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio { display: grid; grid-template-columns: minmax(0,1fr); padding-top: 10svh; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-list { grid-area: 1/1; display: flex; gap: var(--aisle); overflow-x: auto; padding: 0; margin: 0; list-style: none; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-slide { display: flex; flex: 0 0 var(--front); min-width: 0; flex-direction: column; scroll-snap-align: center; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-bookend { display: block; flex: 0 0 var(--wing); overflow: hidden; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-bookend img { display: block; width: var(--front); max-width: none; aspect-ratio:3/2; height: auto; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-bookend--first img { margin-left:auto; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-frame { display: block; grid-area:1/1; align-self:start; width:var(--front); aspect-ratio:3/2; justify-self:center; visibility:hidden; pointer-events:none; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-media { position:static; display:block; width:100%; aspect-ratio:3/2; border-radius:var(--r-l); overflow:hidden; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-media :is(img,picture) { width:100%; height:100%; display:block; object-fit:cover; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-copy { display:grid; justify-items:center; text-align:center; color:var(--on-red); padding-block:18px 4px; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-copy :is(h3,p) { margin:0 0 .4em; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-go { display:inline-flex; align-items:center; padding:0 18px; min-height:44px; background:var(--on-red); color:var(--ink); border-radius:99px; text-decoration:none; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-controls { display:flex; justify-content:center; align-items:center; gap:20px; color:var(--on-red); }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-controls button { display:grid; place-items:center; width:46px; height:46px; background:transparent; color:inherit; border:1px solid var(--line-red-strong); border-radius:50%; }
+}
+.gx-arrival-head { display: none; }
+.gx[data-gx-shared] .gx-head { visibility: hidden; }
+.gx[data-gx-shared] .gx-arrival-head {
+  position:absolute; z-index:4; display:block; left:var(--margin); top:max(calc(var(--head-safe) + 60px), calc(var(--gx-door-top) - 48px));
+  width:min(42cqw,620px); pointer-events:none; opacity:var(--gx-introduction,0);
+}
+.gx[data-gx-shared]:not([data-gx-opening]) .gx-arrival-head,
+.gx[data-gx-shared][data-gx="folio"]:not([data-gx-opening]) .gx-offres { visibility:hidden; }
+@media(max-width:767px) {
+  .gx[data-gx-shared] .gx-arrival-head {
+    width:calc(100% - 2 * var(--margin)); top:calc(var(--gx-door-top) + var(--gx-door-w) / 1.5 + clamp(12px, 2.4svh, 24px));
+  }
+  .gx[data-gx-shared] .gx-arrival-head .gx-title { font-size:clamp(30px,8.1vw,48px); }
+  .gx[data-gx-shared] .gx-arrival-head .gx-thread { margin-bottom:6px; }
+  .gx[data-gx-shared] .gx-arrival-head .gx-lead { font-size:1rem; margin-top:6px; }
+}
+/* When the renderer retires, the same front image is the source of the
+   printed points; the substrate darkens underneath the emerging plan. */
+.gx[data-gx-shared][data-gx="folio"] .gx-stage::before {
+  background: color-mix(in srgb, var(--porcelain), #161618 calc(100% * var(--gx-flat-exit, 0)));
+}
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-subject] .gx-folio-media {
+  --etch: clamp(0, calc((var(--gx-flat-exit, 0) - .14) / .65), 1);
+  opacity: calc(1 - var(--etch) * var(--etch));
+  mask-image: radial-gradient(circle, #000 calc(4px - 3.2px * var(--etch)), transparent calc(4.6px - 3.2px * var(--etch)));
+  mask-size: 5px 5px;
+}
+.gx[data-gx-shared][data-gx="folio"]:not([data-gx-handoff]) .gx-folio-slide:not([data-subject]) .gx-folio-copy { visibility:hidden; }
+
+/* The fallback caption already belongs to the front card. It arrives once,
+   under the photograph, in the lacquer that grows from that card's sill. */
+.gx[data-gx-shared][data-gx="folio"] .gx-arrival-head { display:none; }
+.gx[data-gx-shared][data-gx="folio"] .gx-folio {
+  --flat-top:10svh; position:relative; padding-top:var(--flat-top);
+}
+.gx[data-gx-shared][data-gx="folio"] .gx-folio::before {
+  height:auto; bottom:-100svh;
+  --sill:calc(var(--flat-top) + var(--front) / 1.5 - 18px);
+  background:linear-gradient(to bottom, transparent calc(var(--sill) - 1px),var(--maison) var(--sill),var(--maison-deep) calc(var(--sill) + 48svh));
+  opacity:calc(var(--gx-flat-floor,0) * (1 - var(--gx-flat-exit,0)));
+}
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-subject] .gx-folio-copy {
+  opacity:calc(max(var(--gx-introduction,0),var(--gx-flat-in,0)) * (1 - var(--gx-flat-exit,0)));
+}
+@media(max-width:767px) {
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio { --flat-top:clamp(110px,22svh,170px); }
+}
+
+/* A fast scrub may place the DOM on the first detent one paint before the
+   GPU fills the floor. Keep the copy in ink until that actual lacquer frame. */
+.gx[data-gx-shared][data-gx="monde"][data-gx-ring]:not([data-gx-lacquer]) .gx-band {
+  --on-red:var(--ink); --on-red-2:var(--text-2); --line-red-strong:var(--line-strong);
+}
+.gx[data-gx-shared][data-gx="monde"][data-gx-ring]:not([data-gx-lacquer]) .gx-chip[aria-current="true"] {
+  color:var(--paper);
+}
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-subject] .gx-folio-copy,
+.gx[data-gx-shared][data-gx="folio"] .gx-folio-controls {
+  opacity:calc(max(var(--gx-introduction,0),var(--gx-flat-in,0)) * clamp(0,calc(1 - var(--gx-flat-exit,0) / .17),1));
+}
+.gx[data-gx-shared][data-gx="monde"][data-gx-ring]:not([data-gx-lacquer]) .pill--on-red {
+  --bg:var(--ink); --fg:var(--paper); --bg-hover:var(--ink-hover); --bg-press:var(--ink);
+}

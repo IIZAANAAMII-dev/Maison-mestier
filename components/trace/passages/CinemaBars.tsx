@@ -27,6 +27,7 @@
  * stays out (a scene that asks for it by cinema() still gets bars that appear without movement). Screen readers ignore
  * the bars; the acts exist as real headings in the content.
  */
+import { readHomeReel, subscribeHomeReel } from "../../../lib/motion/homeReel";
 import { useEffect, useRef } from "react";
 import { MQ, gsap, prefersReducedMotion } from "../../../lib/motion";
 import { UiIcon } from "../../global/ui/icon";
@@ -148,6 +149,7 @@ export default function CinemaBars() {
     let gxEntry: number | null = null;
     let essentiels: { on: number; progress: number } | null = null;
     const onGx = (e: Event) => {
+      if (readHomeReel()) return;
       const d = (e as CustomEvent<{ entry?: number; exit?: number; out?: number; mode?: string }>).detail;
       gxEntry = typeof d?.entry === "number" ? d.entry : null;
       // IV · the exit of the ring (direction §9.22 G): half bars come back with the next act while the points gather
@@ -158,12 +160,19 @@ export default function CinemaBars() {
       update();
     };
     const onNe = (e: Event) => {
+      if (readHomeReel()) return;
       const d = (e as CustomEvent<{ cine?: { on: number; progress: number; slit?: number; slitY?: number } }>).detail;
       const c = d?.cine ?? null;
       essentiels = c;
       cinema("etudes", c && c.on > 0 ? { on: c.on, act: ACTES.etudes, progress: c.progress, slit: c.slit, slitY: c.slitY } : null);
     };
+    const stopReel = subscribeHomeReel(frame => {
+      const level = span(frame.hero, sv(158), sv(176)) * (1 - span(frame.transfer, 0, .2));
+      cinema("gestes", level > 0 ? { on: level, act: ACTES.gestes, progress: span(frame.hero, sv(160), .82),
+        link: { href: "#ateliers", label: "Aller aux ateliers" } } : null);
+    });
     function update() {
+      if (readHomeReel()) return;
       const H = window.innerHeight;
       if (track && seuil?.hasAttribute("data-film") && !reduce) {
         const r = track.getBoundingClientRect();
@@ -201,6 +210,7 @@ export default function CinemaBars() {
     update();
 
     return () => {
+      stopReel();
       window.removeEventListener("mm:cinema", onCinema);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);

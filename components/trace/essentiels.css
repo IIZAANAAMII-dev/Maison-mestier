@@ -21,7 +21,7 @@
 }
 .ne-construction { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
 .ne-construction path { fill: none; stroke: var(--maison-signal); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.ne-in { opacity: .9; }
+.ne-cue { fill: var(--maison-signal); opacity: 0; }
 .ne-callout { opacity: .16; }
 .ne-callout[data-current] { opacity: .9; }
 .ne-out { opacity: .18; stroke-dasharray: 3 4; }
@@ -95,4 +95,79 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ne-plate { position: relative; top: 0; }
+}
+
+/* The paper lives on the same stage as the last photograph. Its figure provides
+   a target rectangle; neither the drawing nor the annotations owns a pin. */
+.ne-relief { opacity: var(--ne-relief, 0); fill: none; stroke: var(--on-dark); stroke-width: 1.15; }
+.ne-band-edge { stroke: var(--maison-signal); }
+.ne-study-edge { stroke-dasharray: none; }
+.ne[data-ne-reel] { margin: 0 !important; background: transparent !important; }
+.ne[data-ne-reel] .ne-spread {
+  box-sizing: border-box; position: absolute; left: 50%; transform: translateX(-50%);
+  top: 19%; bottom: 10%; width: min(100% - 2 * var(--margin), 1240px);
+  grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr); align-items: center;
+  padding: 0; gap: clamp(36px, 5vw, 80px);
+}
+.ne[data-ne-reel] .ne-plate { position: relative; align-self: center; top: auto; padding: 0; margin: 0; }
+.ne[data-ne-reel] .ne-map { aspect-ratio: 1.34; }
+.ne[data-ne-reel] .ne-source { top: 0; left: 0; width: 100%; height: 100%; transform: none; opacity: var(--ne-plate-alpha, 0); }
+.ne[data-ne-reel][data-plan-world] .ne-source { opacity: 0; }
+.ne[data-ne-reel] .ne-origin { opacity: .9; }
+.ne[data-ne-reel] .ne-plate figcaption { opacity: var(--ne-settle, 0); }
+.ne[data-ne-reel] .ne-notes {
+  position: relative; isolation: isolate; padding: 0;
+  align-self: center; color: var(--on-dark); opacity: var(--ne-copy-alpha, 0);
+}
+.ne[data-ne-reel] .ne-notes::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset: -100vh -100vw -100vh -26%;
+  background: linear-gradient(90deg, transparent, rgb(22 22 24 / .96) 14%, var(--ne-ground) 22%);
+  opacity: calc(1 - var(--ne-settle, 0));
+}
+.ne[data-ne-reel] .ne-notes h2 { font-size: clamp(1.35rem, 2.35vw, 2.15rem); line-height: 1.1; }
+.ne[data-ne-reel] .ne-notes ol { display: grid; margin: clamp(14px, 3.5svh, 35px) 0 0; }
+.ne[data-ne-reel] .ne-step { grid-area: 1 / 1; align-self: start; padding: 0; opacity: 0; pointer-events: none; }
+.ne[data-ne-reel] .ne-step[data-current] { opacity: 1; }
+.home-reel[data-reel] .home-reel-stage #essentiels[data-ne-reel] .ne-step:not([data-current]) a,
+.home-reel[data-reel] .home-reel-stage #essentiels[data-ne-reel]:not([data-ne-step="3"]) .ne-methode { pointer-events: none; }
+.ne[data-ne-reel] .ne-methode { margin-top: 12px; }
+.ne[data-ne-reel]:not([data-ne-step="3"]) .ne-methode { opacity: 0; }
+.ne[data-ne-reel] .ne-step h3 { font-size: clamp(2rem, 4vw, 4rem); }
+.ne[data-ne-reel] .ne-study-edge { stroke: var(--on-dark); }
+@media (max-width: 767px) {
+  .ne[data-ne-reel] .ne-spread {
+    inset: 0; width: 100%; transform: none; display: block; padding: 0;
+  }
+  .ne[data-ne-reel] .ne-plate {
+    position: absolute; left: 11%; top: 12%; width: 77%; height: 43%;
+  }
+  .ne[data-ne-reel] .ne-map { width: 100%; height: 100%; aspect-ratio: auto; }
+  .ne[data-ne-reel] .ne-plate figcaption {
+    position: absolute; right: -10%; bottom: 0; padding: 0; gap: 0; text-align: right;
+    font-size: .75rem;
+  }
+  .ne[data-ne-reel] .ne-notes {
+    position: absolute; left: var(--margin); right: var(--margin); bottom: max(7%, env(safe-area-inset-bottom));
+  }
+  .ne[data-ne-reel] .ne-notes::before {
+    inset: -12svh calc(0px - var(--margin)) calc(-10svh - env(safe-area-inset-bottom));
+    background: linear-gradient(0deg, var(--ne-ground) 32%, rgb(22 22 24 / .98) 65%, transparent 100%);
+    opacity: calc(1 - var(--ne-settle, 0));
+  }
+  .ne[data-ne-reel] .ne-legend { display: none; }
+  .ne[data-ne-reel] .ne-notes h2 {
+    font-size: 1.04rem; font-family: var(--font-sans); font-weight: 450;
+    line-height: 1.25; color: var(--on-dark-2);
+  }
+  .ne[data-ne-reel] .ne-step h3 { font-size: clamp(1.7rem, 7.3vw, 2.4rem); }
+  .ne[data-ne-reel] .ne-notes ol { margin-top: 14px; }
+  .ne[data-ne-reel] .ne-detail { font-size: 1rem; line-height: 1.4; max-width: 38ch; }
+  .ne[data-ne-reel] .ne-methode { position: absolute; right: 0; bottom: 0; font-size: .88rem; padding: 0; border: 0; }
+}
+@media (max-width: 767px) and (max-height: 650px) {
+  .ne[data-ne-reel] .ne-plate { top: 11%; height: 39%; }
+  .ne[data-ne-reel] .ne-notes { bottom: max(4%, env(safe-area-inset-bottom)); }
+  .ne[data-ne-reel] .ne-notes ol { margin-top: 8px; }
+  .ne[data-ne-reel] .ne-step h3 { margin: 3px 0 5px; }
 }
