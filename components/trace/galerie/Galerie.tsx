@@ -93,6 +93,8 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     const doorEl = $<HTMLAnchorElement>(".gx-door")!, doorImg = doorEl.querySelector("img")!, doorSrc = doorEl.querySelector("source");
     const head = $(".gx-head")!, band = $(".gx-band")!, noms = $(".gx-noms")!;
     const rooms = $$(".gx-room"), names = $$(".gx-nom");
+    const arrivalNumber = $(".gx-arrival-head [data-gx-number]")!;
+    const arrivalName = $(".gx-arrival-head .gx-title")!, arrivalDelivery = $(".gx-arrival-head .gx-lead")!;
     const ix = $$<HTMLAnchorElement>(".gx-band .gx-ix"), chips = $$<HTMLButtonElement>(".gx-chip");
     const stripIx = $$<HTMLAnchorElement>(".gx-strip-foot .gx-ix");
     const hit = $<HTMLAnchorElement>(".gx-hit")!, hitImg = hit.querySelector("img")!;
@@ -342,6 +344,12 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       if (k === activeNow) return;
       const prev = activeNow;
       activeNow = k;
+      if (shared) {
+        const atelier = atelierPlate[ORDER[k]];
+        arrivalNumber.textContent = String(k + 1);
+        arrivalName.textContent = atelier.name;
+        arrivalDelivery.textContent = atelier.delivery;
+      }
       ix.forEach((a, i) => { if (i === k) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
       chips.forEach((c, i) => { if (i === k) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current"); });
       if (countN) {
@@ -934,7 +942,7 @@ export default function Galerie() {
         </header>
 
         <div className="gx-arrival-head">
-          <p className="t-caption gx-thread">Nos savoir-faire · 1 sur {N}</p>
+          <p className="t-caption gx-thread">Nos savoir-faire · <span data-gx-number="">1</span> sur {N}</p>
           <p className="t-statement gx-title">{atelierPlate[s0].name}</p>
           <p className="t-lead gx-lead">{atelierPlate[s0].delivery}</p>
         </div>

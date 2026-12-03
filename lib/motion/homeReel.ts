@@ -46,6 +46,15 @@ export function mountHomeReel(root: HTMLElement) {
   // in this history entry while an ordinary direct #essentiels opens note one.
   const savedNote = history.state?.mmReelNote;
   const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  const savedRoom = history.state?.mmHomeReturn;
+  const index = savedRoom?.section === "ateliers" && savedRoom.href === location.href
+    ? savedRoom.index : location.hash === "#carrousel" ? history.state?.mmFolio : null;
+  let returnCard: number | null = navigation?.type === "back_forward" && Number.isInteger(index)
+    && index >= 0 && index < 8 ? index : null;
+  let alignReturningCard = returnCard !== null;
+  // Limit the boot correction to hydration. Native touch, wheel and keyboard
+  // input release it immediately, including when the atlas is still loading.
+  const bootLimit = alignReturningCard ? window.setTimeout(() => { alignReturningCard = false; }, 5000) : 0;
   let noteArrival = navigation?.type === "back_forward" && savedNote?.href === location.href
     && Number.isFinite(savedNote.progress) ? Math.max(0, Math.min(1, savedNote.progress)) : .22;
   function bookmarkNote(event: MouseEvent) {
@@ -56,6 +65,11 @@ export function mountHomeReel(root: HTMLElement) {
     history.replaceState({ ...history.state, mmReelNote: { href: location.href, progress: last.plan } }, "");
   }
   function clearArrival() {
+    alignReturningCard = false;
+    if (returnCard !== null) {
+      returnCard = null;
+      if (marks) root.style.setProperty("--reel-ring", marks.ringStart + "px");
+    }
     if (noteArrival === .22) return;
     noteArrival = .22;
     if (marks) root.style.setProperty("--reel-essentiels", (homePlanY(noteArrival)! - marks.top) + "px");
@@ -68,6 +82,10 @@ export function mountHomeReel(root: HTMLElement) {
   const position = (el: Element) => el.getBoundingClientRect().top + window.scrollY;
   function paint() {
     if (!marks || disposed) return;
+    if (alignReturningCard && returnCard !== null) {
+      const target = marks.top + marks.ringStart + returnCard * marks.step;
+      if (Math.abs(window.scrollY - target) > 1) window.scrollTo({ top: target, behavior: "instant" });
+    }
     const y = window.scrollY - marks.top;
     root.style.setProperty("--reel-played", Math.max(0, Math.min(marks.release, y)).toFixed(2) + "px");
     timeline.time(Math.max(0, Math.min(timeline.duration(), y)), true);
@@ -108,7 +126,7 @@ export function mountHomeReel(root: HTMLElement) {
     root.style.setProperty("--reel-hero-run", heroEnd + "px");
     root.style.setProperty("--reel-ateliers", (transferStart + .78 * (heroEnd - transferStart)) + "px");
     root.style.setProperty("--reel-essentiels", (homePlanY(noteArrival)! - top) + "px");
-    root.style.setProperty("--reel-ring", ringStart + "px");
+    root.style.setProperty("--reel-ring", (ringStart + (returnCard ?? 0) * step) + "px");
     const run = release.toFixed(2) + "px";
     if (root.style.getPropertyValue("--reel-run") !== run) root.style.setProperty("--reel-run", run);
     timeline.kill();
@@ -131,7 +149,7 @@ export function mountHomeReel(root: HTMLElement) {
     phase("contact", contactTop - height, contactTop);
     // Some mobile browsers resize the layout viewport as well as the visible one.
     // Preserve the current card or note only when the stage itself changes size.
-    if (previous && (previous.height !== height || previous.heroEnd !== heroEnd)) {
+    if (previous && !alignReturningCard && (previous.height !== height || previous.heroEnd !== heroEnd)) {
       const played = window.scrollY - previous.top;
       if (played > 0 && played <= previous.release) {
         const stops = (m: Marks) => [0, m.transferStart, m.heroEnd, m.ringStart, m.lastCard, m.exitEnd, m.release];
@@ -150,6 +168,9 @@ export function mountHomeReel(root: HTMLElement) {
   plan.addEventListener("click", bookmarkNote, true);
   window.addEventListener("pointerdown", clearArrival, { passive: true });
   window.addEventListener("keydown", clearArrival);
+  window.addEventListener("wheel", clearArrival, { passive: true });
+  window.addEventListener("touchstart", clearArrival, { passive: true });
+  window.addEventListener("hashchange", clearArrival);
   const resize = new ResizeObserver(queueMeasure);
   for (const el of [stage, studies, contact, home]) resize.observe(el);
   ScrollTrigger.addEventListener("refresh", queueMeasure);
@@ -159,9 +180,13 @@ export function mountHomeReel(root: HTMLElement) {
   return () => {
     disposed = true;
     resize.disconnect();
+    window.clearTimeout(bootLimit);
     plan.removeEventListener("click", bookmarkNote, true);
     window.removeEventListener("pointerdown", clearArrival);
     window.removeEventListener("keydown", clearArrival);
+    window.removeEventListener("wheel", clearArrival);
+    window.removeEventListener("touchstart", clearArrival);
+    window.removeEventListener("hashchange", clearArrival);
     ScrollTrigger.removeEventListener("refresh", queueMeasure);
     window.removeEventListener("scroll", paint);
     window.removeEventListener("pageshow", queueMeasure);
