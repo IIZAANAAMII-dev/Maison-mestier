@@ -1,285 +1,98 @@
-/* The gallery thread becomes the margin of a single set of production notes.
-   A wide, tall screen retains the film's horizontal drawing stage. */
-
+/* The stand's measured footprint is the common surface of the atelier notes. */
 .ne {
-  /* the night sheet's overlap (.sheet-rise of the next section): where the fil ends, as its top edge */
-  --ne-overlap: calc(var(--r-xl) * var(--k, 1));
-  /* the fil's distance to the stage's foot (desktop scene) */
-  --ne-floor: clamp(128px, 22svh, 220px);
-  --ne-travel: 400svh;
-  --ne-nfs: clamp(52px, 8vw, 116px);   /* .t-display, the numerals */
-  /* DA Maison Mestier : noir graphite neutre, typographie ivoire, accents rouge Maison */
-  --ne-sol: #161618;
-  --ne-sol-low: #0D0D0F;
-  --ne-lumiere: rgb(242 238 230 / .06);
-  --ne-on: #F2EEE6;
-  --ne-accent: var(--maison-signal);
-  /* second voice on the ground: ≥ 4.5 : 1 under the lamp's highlight too */
-  --text-2: rgb(242 238 230 / .72);
-  --line: color-mix(in srgb, var(--ne-on) 14%, transparent);
-  --line-strong: color-mix(in srgb, var(--ne-on) 26%, transparent);
-  --focus: var(--ne-on);
-  color-scheme: dark;
-  --ne-fil: var(--ne-on);
-  position: relative; z-index: var(--z-section);
-  color: var(--ne-on);
-}
-/* the lacquer rises over the ring of the ateliers, which holds behind it (Essentiels.tsx sets Galerie's --gx-hold) */
-.ne[data-leve] { margin-top: -100svh; }
-/* never the receding section of a rising sheet (lib/motion recede): its own passage brings the night */
-.ne[data-recede] { position: relative !important; top: auto !important; transform: none !important; clip-path: none !important; opacity: 1; }
-.ne[data-recede]::after { content: none; }
-
-/* the night gallery lends its entrance (Gallery.tsx « mm:nuit »): it waits under this section, pinned and still, so the
-   night behind the parting lacquer is the gallery itself. This section then stands above it and paints no night. */
-.ne[data-nuit-pilote] { z-index: calc(var(--z-section) + 1); }
-.ne[data-nuit-pilote] .ne-nuit { background: none; pointer-events: none !important; }
-.ne[data-nuit-pilote] .ne-points { display: none; }
-
-.ne-track { position: relative; }
-.ne-stage { position: relative; }
-.ne-corps { position: relative; }
-.ne-sonde { position: absolute; left: 0; bottom: 0; width: 1px; height: var(--ne-overlap); visibility: hidden; pointer-events: none; }
-/* the grounds behind the header, in flow, for the light watcher */
-.ne-hour { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
-.ne-hour--notes { top: 0; }
-.ne-hour--laque { display: none; top: 47svh; }
-.ne-hour--nuit { display: none; bottom: 84svh; }
-.ne[data-scene] .ne-hour--notes { display: none; }
-.ne[data-scene] :is(.ne-hour--laque, .ne-hour--nuit) { display: block; }
-
-/* ── The lacquer (never flat: the film's light from the upper left, the oxblood falloff, one slow band) ── */
-.ne-feuille { position: relative; isolation: isolate; }
-.ne-laque {
-  position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--ne-lumiere) 70%, transparent), transparent 62%), var(--ne-sol);
-}
-.ne[data-scene] .ne-laque {
-  background:
-    radial-gradient(62% 54% at 14% -8%, var(--ne-lumiere), transparent 62%),
-    radial-gradient(130% 95% at 50% 128%, var(--ne-sol-low), transparent 64%),
-    var(--ne-sol);
-}
-/* subtle studio sheen on matte graphite, carried by scroll and pointer light */
-.ne[data-scene] .ne-laque::after {
-  content: ""; position: absolute; inset: -10% -50%;
-  background:
-    linear-gradient(104deg, transparent 36%, rgb(242 238 230 / .024) 46%, rgb(224 103 90 / .042) 50%, rgb(242 238 230 / .022) 54%, transparent 64%);
-  transform: translate3d(calc(var(--ne-p, 0) * 42% - 18% + var(--light-x, 0) * 2.5%), 0, 0);
-  transition: transform .4s var(--ease-ui);
-}
-.ne-nuit { display: none; }
-/* the fold's lit edge (a warm lift, never a band) */
-.ne-pli { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.ne-pli path { fill: none; stroke: color-mix(in srgb, var(--ne-on) 30%, transparent); stroke-width: 2px; opacity: 0; }
-.ne-feuille[data-leve] .ne-pli-leve { opacity: 1; }
-
-/* ── The night behind the lacquer: the graphite and the lamp of « Trois études », the points that rise ── */
-.ne-nuit {
-  position: absolute; inset: 0;
-  background: radial-gradient(80% 70% at 12% -8%, rgb(255 228 200 / .055), transparent 62%), var(--night);
-}
-.ne-points { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-
-/* ── The act's intertitle, written on the lacquer while it rises ── */
-.ne-acte {
-  position: absolute; z-index: 1; left: var(--margin); top: 34svh; margin: 0; opacity: 0; pointer-events: none;
-  font-family: "MM Serif", var(--font-serif); font-style: italic; font-weight: 400;
-  font-size: clamp(17px, 1.5vw, 22px); line-height: 1.3; letter-spacing: -.005em; color: color-mix(in srgb, var(--ne-on) 92%, transparent);
-}
-.ne-acte i { font-style: italic; }
-
-/* ── The main sheet in flow ── */
-.ne-feuille--corps { padding: var(--section) var(--margin) calc(var(--section) + var(--ne-overlap)); }
-.ne-frame { max-width: var(--content, 1728px); margin-inline: auto; }
-
-/* The same title and notes are read in both compositions. */
-.ne-title, .ne-statement, .ne-plain { margin: 0; color: var(--ne-on); }
-.ne-title em { font-family: inherit; font-weight: inherit; white-space: nowrap; }
-.ne-plain { margin-top: var(--gap-title); max-width: 32em; }
-.ne-list { list-style: none; margin: 0; padding: 0; }
-.ne .dessin[data-ton] {
-  --d-c: var(--ne-on); --d-accent: var(--ne-accent);
-  --d-fond: color-mix(in srgb, var(--ne-sol) 90%, var(--ne-sol-low));
-}
-.ne-run, .ne-roll, .ne-fil, .ne-ruban, .ne-methode { display: none; }
-
-/* At the join, the sheet picks up the exact colour and centreline of the atelier rail.
-   The thread folds over to the left and runs past all three annotations to the method link. */
-.ne:not([data-scene]) {
-  --ne-annotation: clamp(22px, 5.5vw, 38px);
-  --ne-margin-ink: color-mix(in srgb, var(--ne-accent) 42%, var(--ne-sol));
-}
-.ne:not([data-scene]) .ne-feuille--corps { padding: 0 var(--margin) clamp(40px, 7vw, 80px); }
-.ne:not([data-scene]) .ne-laque { background: linear-gradient(to bottom, var(--ne-sol) 55%, var(--night)); }
-.ne:not([data-scene]) .ne-frame { max-width: 49rem; }
-.ne:not([data-scene]) :is(.ne-nuit, .ne-pli, .ne-acte, .ne-n, .ne-fig) { display: none; }
-.ne:not([data-scene]) .ne-ruban {
-  display: block; width: 100%;
-  height: calc(var(--head) + env(safe-area-inset-top, 0px) + 8px);
-  overflow: visible;
-  color: var(--ne-accent);
-}
-.ne:not([data-scene]) .ne-head {
+  --ne-ground: #161618;
+  --ne-ink: 1;
+  --ne-cut: 1;
   position: relative;
-  padding: 2px 0 clamp(22px, 4.5vw, 32px) var(--ne-annotation);
+  z-index: var(--z-section);
+  background: linear-gradient(to bottom, var(--ne-ground) 62%, var(--night));
+  color: var(--on-dark);
+  isolation: isolate;
 }
-.ne:not([data-scene]) .ne-head::before {
-  content: ""; position: absolute; inset: 0 auto 0 0; width: 1px; background: var(--ne-accent);
+.ne[data-recede] { position: relative !important; top: auto !important; transform: none !important; opacity: 1; clip-path: none !important; }
+.ne[data-recede]::after { content: none; }
+.ne-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.23fr) minmax(0, 1fr);
+  gap: clamp(42px, 7vw, 116px);
+  width: min(100% - 2 * var(--margin), 1240px);
+  margin-inline: auto;
+  padding: 0 0 clamp(52px, 8svh, 90px);
 }
-.ne:not([data-scene]) .ne-title {
-  font-size: clamp(2.2rem, 10.4vw, 4.6rem); line-height: .98;
-  text-wrap: balance;
+.ne-construction { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
+.ne-construction path { fill: none; stroke: var(--maison-signal); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ne-in { opacity: .9; }
+.ne-callout { opacity: .16; }
+.ne-callout[data-current] { opacity: .9; }
+.ne-out { opacity: .18; stroke-dasharray: 3 4; }
+.ne-plate {
+  position: sticky;
+  top: max(var(--head-safe), 17svh);
+  align-self: start;
+  min-width: 0;
+  margin: 0;
 }
-.ne:not([data-scene]) .ne-title em { display: block; }
-.ne:not([data-scene]) .ne-listwrap { position: relative; padding-inline-start: var(--ne-annotation); }
-.ne:not([data-scene]) .ne-vfil {
-  position: absolute; inset: 0 auto 22px 0; width: 1px; background: var(--ne-margin-ink);
+.ne-map { position: relative; aspect-ratio: 703/489; color: var(--on-dark); }
+.ne-source { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.ne-source path, .ne-survey-point { vector-effect: non-scaling-stroke; }
+.ne-origin, .ne-slab, .ne-cutline, .ne-counter, .ne-canopy, .ne-ribbon, .ne-measure { fill: none; }
+.ne-origin { stroke: var(--maison-signal); stroke-width: 1.15; opacity: 0; }
+.ne-slab { fill: rgb(235 225 210 / .055); stroke: var(--on-dark); stroke-width: 1.2; }
+.ne-cut { opacity: calc(.12 + .88 * var(--ne-cut)); }
+.ne-fill { fill: url(#ne-hatch); }
+.ne-cutline { stroke: var(--on-dark); stroke-width: 1.4; }
+.ne-counter { stroke: var(--on-dark-2); stroke-width: .8; }
+.ne-ink { opacity: calc(.1 + .9 * var(--ne-ink)); }
+.ne-canopy { stroke: var(--maison-signal); stroke-width: .8; stroke-dasharray: 3 3; }
+.ne-ribbon { stroke: var(--maison-signal); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--ne-ink)); }
+.ne-measure { stroke: var(--on-dark-2); stroke-width: .75; }
+.ne-survey-point { stroke: var(--maison-signal); fill: var(--ne-ground); stroke-width: 1.4; }
+.ne-survey-point[data-current] { fill: var(--maison-signal); }
+.ne-plate figcaption { padding-inline-start: 10%; display: flex; gap: 5px 14px; flex-wrap: wrap; font-size: .82rem; line-height: 1.35; color: var(--on-dark-2); }
+.ne-plate figcaption strong { font-weight: 500; color: var(--on-dark); }
+.ne-notes { min-width: 0; padding-top: calc(var(--head-safe) + 6px); }
+.ne-legend, .ne-key { font-size: .82rem; line-height: 1.3; font-weight: 500; margin: 0; }
+.ne-legend { color: var(--on-dark-2); margin-bottom: .5rem; }
+.ne-notes h2 { font-size: clamp(2.6rem, 5.1vw, 5rem); line-height: .96; margin: 0; }
+.ne-notes h2 em { white-space: nowrap; font-weight: inherit; }
+.ne-notes ol { list-style: none; margin: clamp(26px, 5svh, 56px) 0 0; padding: 0; }
+.ne-step { position: relative; padding: 0 0 clamp(22px, 5svh, 50px); }
+.ne-key { width: fit-content; color: var(--maison-signal); }
+.ne-step h3 { margin: 5px 0 8px; font-family: var(--font-serif); font-weight: 400; font-size: clamp(1.7rem, 3vw, 2.8rem); line-height: 1.07; letter-spacing: -.023em; }
+.ne-detail { margin: 0; font-size: clamp(1rem, 1.35vw, 1.15rem); line-height: 1.44; color: var(--on-dark); max-width: 43ch; }
+.ne-offers { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 3px; }
+.ne-offers a, .ne-methode { min-height: 44px; color: var(--on-dark); }
+.ne-offers .link-go__icon { color: var(--maison-signal); }
+.ne-methode { border-top: 1px solid var(--line-dark-strong); padding-top: .25rem; }
+@media (min-width: 768px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  .gx[data-gx-ready] + .ne {
+    margin-top: -48svh;
+    /* The paper receives the WebGL drawing on the left. The note already
+       has its graphite ground when the first line reaches the viewport. */
+    background:
+      linear-gradient(90deg, transparent 31%, var(--ne-ground) 57%) top / 100% 48svh no-repeat,
+      linear-gradient(to bottom, transparent, var(--ne-ground) 48svh, var(--ne-ground) 62%, var(--night));
+  }
+  .ne[data-plinth-handoff] .ne-source { opacity: var(--ne-handoff, 1); }
 }
-.ne:not([data-scene]) .ne-vfil i {
-  position: absolute; inset: 0; background: var(--ne-accent); transform-origin: top;
+@media (max-width: 767px) {
+  .ne-spread { width: 100%; padding-inline: 7px var(--margin); grid-template-columns: minmax(0,.74fr) minmax(0,1fr); gap: clamp(12px, 3vw, 22px); }
+  .ne-plate { top: max(var(--head-safe), 19svh); padding-top: clamp(28px, 7svh, 62px); }
+  .ne-map { aspect-ratio: 489/703; }
+  .ne-source { width: 143.76%; height: 69.56%; top: 50%; left: 50%; transform: translate(-50%,-50%) rotate(-90deg); }
+  .ne-plate figcaption { display: grid; padding: 0 11%; gap: 2px; }
+  .ne-notes h2 { font-size: clamp(2rem, 8.25vw, 3rem); }
+  .ne-notes { padding-top: calc(var(--head) + env(safe-area-inset-top, 0px) + 8px); }
+  .ne-notes ol { margin-top: 23px; }
+  .ne-step { padding-bottom: 18px; }
+  .ne-step h3 { font-size: clamp(1.32rem, 5.8vw, 1.7rem); }
+  .ne-detail { font-size: 1rem; line-height: 1.4; }
+  .ne-offers { gap: 0 13px; }
+  .ne-offers a { font-size: .93rem; }
 }
-.ne:not([data-scene]) .ne-item { position: relative; padding-bottom: clamp(20px, 4.5vw, 32px); }
-.ne:not([data-scene]) .ne-item-node {
-  position: absolute; width: calc(var(--ne-annotation) - 8px); height: 1px;
-  left: calc(-1 * var(--ne-annotation)); top: .8rem;
-  background: var(--ne-accent);
+@media (max-width: 340px) {
+  .ne-spread { grid-template-columns: minmax(0,.56fr) minmax(0,1fr); gap: 8px; }
 }
-.ne:not([data-scene]) .ne-item-node::after {
-  content: ""; position: absolute; left: -2px; top: -2px; width: 5px; height: 5px;
-  border-radius: 50%; background: var(--ne-accent);
-}
-.ne:not([data-scene]) .ne-statement {
-  font-family: var(--font-sans); font-size: clamp(1.125rem, 2.9vw, 1.45rem);
-  font-weight: 550; letter-spacing: -.025em; line-height: 1.22;
-}
-.ne:not([data-scene]) .ne-plain {
-  max-width: 54ch; margin: 6px 0 0;
-  font-size: clamp(1rem, 2vw, 1.125rem); line-height: 1.44; font-weight: 400;
-  color: color-mix(in srgb, var(--ne-on) 80%, var(--ne-sol));
-}
-.ne:not([data-scene]) .ne-methode { display: inline-flex; min-height: 44px; }
-.ne:not([data-scene]) .ne-methode::before {
-  content: ""; position: absolute;
-  left: calc(-1 * var(--ne-annotation)); top: 50%;
-  width: calc(var(--ne-annotation) - 8px); height: 1px; background: var(--ne-accent);
-}
-
-/* ── « Le fil », horizontal (the scene's, the recap's): the line, its light, its nodes ── */
-.ne-fil-base, .ne-fil-ink { position: absolute; inset: 0; transform-origin: 0 50%; }
-.ne-fil-base { background: var(--line-strong); transform: scaleX(0); }
-.ne-fil-ink { background: var(--ne-fil); transform: scaleX(0); }
-.ne-node {
-  position: absolute; top: 0;
-  left: calc(var(--margin) + (100% - 2 * var(--margin)) * var(--ne-i) / var(--ne-n, 3));
-  width: 9px; height: 9px; margin: -4px 0 0 -4.5px; border-radius: 50%;
-  background: var(--ne-sol); box-shadow: inset 0 0 0 1px var(--line-strong);
-  transition: background-color .45s var(--ease-ui), box-shadow .45s var(--ease-ui);
-}
-.ne-node[data-on] { background: var(--maison-signal); box-shadow: inset 0 0 0 1px var(--maison-signal), 0 0 0 6px rgb(224 103 90 / .16); transform: scale(1.15); }
-.ne-label {
-  position: absolute; top: 30px; left: 4.5px; white-space: nowrap; color: color-mix(in srgb, var(--ne-on) 58%, transparent);
-  transition: color .45s var(--ease-ui), opacity .4s var(--ease-ui), transform .45s var(--ease-out);
-}
-.ne-label[data-on] { color: var(--ne-on); transform: translateY(-2px); }
-.ne-fil[data-sortie] .ne-label { opacity: 0; transition: opacity .3s var(--ease-in); }
-/* « L'horizon »: once the bars have closed on it and the night is behind, the fil is the night's horizon: one line
-   of Maison signal (70 %), no nodes (the passage's one red) */
-.ne-fil[data-horizon] :is(.ne-fil-base, .ne-node) { opacity: 0; }
-.ne-fil[data-horizon] .ne-fil-ink { background: color-mix(in srgb, var(--maison-signal) 78%, transparent); }
-/* the held beat: crisp warm light along the fil without artificial pulsing */
-.ne-fil-halo { position: absolute; left: 0; right: 0; top: -24px; height: 49px; overflow: hidden; opacity: 0; transition: opacity .5s var(--ease-ui); pointer-events: none; }
-.ne-fil[data-tenue] .ne-fil-halo { opacity: .9; }
-.ne-fil-lueur {
-  position: absolute; top: 0; left: 0; width: 30vw; height: 100%; margin-left: -15vw; will-change: transform;
-  background:
-    linear-gradient(90deg, transparent, rgb(255 246 236 / .95) 50%, transparent) center / 100% 1px no-repeat,
-    radial-gradient(50% 50% at 50% 50%, rgb(255 222 204 / .14), transparent 72%);
-}
-@keyframes ne-souffle { from { filter: opacity(.72); } to { filter: opacity(1); } }
-
-/* ════════════════════════════ The pinned chapter (desktop, motion) ════════════════════════════ */
-.ne[data-scene] {
-  --ne-figcols: 7;
-  --ne-feather: var(--gutter);
-  --ne-figw: calc((100% - (var(--cols) - 1) * var(--gutter)) / var(--cols) * var(--ne-figcols) + (var(--ne-figcols) - 1) * var(--gutter));
-}
-.ne[data-scene] .ne-track { height: calc(100svh + var(--ne-travel)); }
-.ne[data-scene] .ne-stage { position: sticky; top: 0; height: 100svh; overflow: clip; pointer-events: none; }
-.ne[data-scene] .ne-corps { position: absolute; inset: 0; }
-.ne[data-scene] .ne-corps > :is(.ne-nuit, .ne-feuille) { display: block; position: absolute; inset: 0; padding: 0; pointer-events: auto; will-change: transform; }
-.ne[data-scene] .ne-corps > .ne-nuit { visibility: hidden; }
-.ne[data-scene] .ne-corps[data-sortie] > .ne-nuit { visibility: visible; }
-.ne[data-scene] .ne-world { position: absolute; inset: 0; }
-.ne[data-scene] .ne-frame {
-  position: absolute; left: var(--margin); right: var(--margin);
-  top: calc(var(--head) + 64px); bottom: var(--ne-floor);
-  max-width: none; margin: 0;
-}
-/* the columns (the frame itself stays a block box: it is the drawing window's containing block) */
-.ne[data-scene] .ne-grid {
-  height: 100%;
-  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-/* the odometer sits just above the tallest copy, so it never moves between essentials */
-.ne[data-scene] .ne-roll {
-  grid-column: 1 / span 5; grid-row: 1; align-self: end; justify-self: start; margin-bottom: var(--s-6);
-  display: inline-flex; line-height: 1; color: var(--ne-on); font-variant-numeric: tabular-nums lining-nums;
-}
-.ne-roll-m { display: inline-grid; clip-path: inset(-.06em -.25em -.1em -.25em); }
-.ne-roll-m > * { grid-area: 1 / 1; display: block; }
-/* the title card and the three copies share one cell (its height: the tallest), on the fil's side */
-.ne[data-scene] .ne-cell { grid-column: 1 / span 5; grid-row: 2; display: grid; align-items: end; padding-bottom: var(--s-8); }
-.ne[data-scene] :is(.ne-head, .ne-listwrap) { grid-area: 1 / 1; min-width: 0; }
-.ne[data-scene] .ne-listwrap { position: static; margin: 0; padding: 0; }
-.ne[data-scene] .ne-methode { display: none; }
-.ne[data-scene] .ne-title { font-size: clamp(44px, 5.2vw, 78px); }
-.ne[data-scene] .ne-list { display: grid; align-items: end; }
-.ne[data-scene] .ne-item { position: static; grid-area: 1 / 1; display: block; margin: 0; }
-.ne[data-scene] .ne-copy { margin: 0; }
-.ne[data-scene] :is(.ne-n, .ne-item-node, .ne-vfil) { display: none; }
-.ne[data-scene] :is(.ne-head, .ne-copy) { opacity: 0; }
-.ne[data-scene] .ne-item:not([data-actif]) .ne-copy { pointer-events: none; }
-
-/* the drawing window: a clip one column wide plus a feather each side; the sheets truck inside it. A quiet zone of
-   48 px above the fil and 64 px from the copy's column (§9.19) */
-.ne[data-scene] .ne-fig {
-  position: absolute; top: 0; bottom: var(--s-8); right: calc(-1 * var(--ne-feather)); grid-area: auto; align-self: auto; justify-self: auto;
-  width: calc(var(--ne-figw) + 2 * var(--ne-feather)); padding-inline: var(--ne-feather);
-  margin: 0; overflow: clip; pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--ne-feather), #000 calc(100% - var(--ne-feather)), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 var(--ne-feather), #000 calc(100% - var(--ne-feather)), transparent 100%);
-}
-.ne[data-scene] .ne-fig-in {
-  width: 100%; height: 100%; container-type: size; padding-left: 40px;
-  display: flex; align-items: flex-end; justify-content: center;
-  transform-origin: 50% 100%; will-change: transform;
-}
-.ne[data-scene] .ne-fig-in .dessin { width: min(100cqw, calc(100cqh * var(--ne-ar))); margin: 0; }
-
-/* the running head, once the title card has left */
-.ne[data-scene] .ne-run {
-  display: block; position: absolute; z-index: 1; top: calc(var(--head) + 24px); left: var(--margin); margin: 0;
-  color: var(--text-2); opacity: 0; transform: translate3d(0, 8px, 0);
-  transition: opacity .34s var(--ease-in), transform .34s var(--ease-in);
-}
-.ne[data-scene] .ne-run[data-on] { opacity: 1; transform: none; transition: opacity .6s var(--ease-ui) .2s, transform .8s var(--ease-out) .2s; }
-
-.ne[data-scene] .ne-fil--scene { display: block; position: absolute; left: 0; right: 0; top: calc(100% - var(--ne-floor)); height: 1px; will-change: transform; }
-
-@media (max-width: 1023px) {
-  .ne[data-scene] { --ne-figcols: 4; }
-  .ne[data-scene] :is(.ne-roll, .ne-cell) { grid-column: 1 / span 4; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ne-vfil i { transform: none !important; }
-  .ne-fil-halo { animation: none !important; }
+  .ne-plate { position: relative; top: 0; }
 }
-@media print {
-  .ne { color: var(--ink); }
-  .ne-laque { display: none; }
-}
-
-.ne[data-leve] .ne-pli-leve { opacity: 0 !important; }

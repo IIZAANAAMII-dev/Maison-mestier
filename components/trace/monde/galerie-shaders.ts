@@ -264,29 +264,6 @@ void main() {
 
 /* ── The cloud ──────────────────────────────────────────────────────────────────────────────────────────────── */
 
-/* GOOEY (client idea, 1 Dec), shared by the floor and the points: the drops of the next chapter's ground. Needs
-   uniforms uBlobC (CSS px, y down), uRes (CSS px). */
-const BLOB = /* glsl */`
-float hb(float n) { return fract(sin(n * 78.233) * 43758.5453); }
-// the next chapter's ground does not wipe in: it arrives as drops born at the drawing's
-// centre that merge like lacquer (a metaball field, threshold with an anti-aliased edge), calm and one-way
-float blobField(vec2 px, float t) {
-  float R = length(uRes);
-  vec2 d0 = px - uBlobC;
-  float r0 = R * (.035 + .95 * t * t);
-  float f = r0 * r0 / max(dot(d0, d0), 1.);
-  for (int i = 0; i < 9; i++) {
-    float fi = float(i), h = hb(fi + 3.1), k = hb(fi + 11.7);
-    float ang = fi * 2.39996 + .4;
-    vec2 c = uBlobC + vec2(cos(ang), sin(ang) * .8) * R * (.05 + (.22 + .3 * h) * smoothstep(0., .8, t));
-    float r = R * (.012 + .11 * k) * smoothstep(.02 + .25 * h, .35 + .3 * h, t) * (1. - .4 * smoothstep(.7, 1., t));
-    vec2 d = px - c;
-    f += r * r / max(dot(d, d), 1.);
-  }
-  return f;
-}
-`;
-
 export const POINT_VS = /* glsl */`
 ${MONDE_GLSL.pars}
 uniform vec4 uCA[16];      // angle, radius, y, kind
@@ -298,7 +275,7 @@ uniform float uFeather, uFocal, uRef, uRadius, uPFogNear, uPFogFar, uPFogMax, uF
 uniform float uGather;     // the exit: the points gather into the drawing of « 01 » (0 → 1)
 uniform vec4 uDraw;        // where that drawing lies, NDC: origin (top-left of its viewBox), NDC per plan unit
 uniform float uDrawA;      // the gathered drawing's presence (it fades under « Nos essentiels » on phones)
-uniform float uBlob; uniform vec2 uBlobC, uRes; uniform vec3 uOnSol;   // the ground arriving, and the ink on it
+uniform float uGroundMix; uniform vec3 uOnSol;
 in vec3 aTarget;           // this point's place on the drawing (plan units) and 1 on its accent line
 out vec3 vCol; out float vA; out float vFog; out float vWave; out vec2 vStretch;
 ${MONDE_GLSL.vertex}
@@ -306,7 +283,6 @@ ${MONDE_GLSL.palette}
 const vec3 INK = vec3(.102, .090, .078), ACCENT = vec3(.557, .165, .137);
 float h1(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
 ${COMMON}
-${BLOB}
 void main() {
   int id = int(position.z + .5);
   vec4 A = uCA[id], B = uCB[id], C = uCC[id];
@@ -362,14 +338,7 @@ void main() {
     vec2 tn = uDraw.xy + aTarget.xy * uDraw.zw;
     vec2 nd = mix(clip.xy / clip.w, tn, g);
     clip = vec4(nd * clip.w, clip.z, clip.w);
-    vec3 inkC = aTarget.z > .5 ? ACCENT : INK;
-    // where the next chapter's ground has arrived, the drawing turns to its own ink (as the relevé's lines turn ink
-    // where the fold brings the day): the hand-off to the essentials' drawing is exact
-    if (uBlob > 0.) {
-      vec2 sp = vec2(tn.x * .5 + .5, .5 - tn.y * .5) * uRes;
-      float on = smoothstep(.9, 1.1, blobField(sp, uBlob));
-      inkC = mix(inkC, uOnSol, on);
-    }
+    vec3 inkC = mix(aTarget.z > .5 ? ACCENT : INK, uOnSol, uGroundMix);
     col = mix(mix(col, mix(VIF, SIGNAL, warmTo * .6), gw * .5), inkC, smoothstep(.55, 1., g));
     a = mix(a, .74 * uDrawA, smoothstep(0., .35, g));
     size = mix(size, uPx * .6, g) * (1. + .3 * gw);
@@ -427,8 +396,7 @@ precision highp float;
 uniform mat4 uInvVP; uniform vec3 uCam, uSun, uLightCol;
 uniform float uRW, uWinA, uY0, uR0, uR1, uRP, uTide, uLobe, uFlood, uPool, uBars, uShadowK, uWake, uTurn, uFlow, uConv, uExposure, uScene, uCove, uOn;
 uniform vec2 uAspect;   // W / H, and 1
-uniform float uWhite, uBlob, uDrain;   // the exit: the room at its whitest, the sage arriving, the track drained
-uniform vec2 uBlobC, uRes;            // the blobs' source (CSS px, y down: the drawing's centre), the stage (CSS px)
+uniform float uGroundMix, uDrain;
 uniform vec3 uSol, uSolLow; uniform vec4 uLum;   // « Nos essentiels »' ground (essentiels.css --ne-sol, -low, -lumiere)
 uniform vec4 uCA[16], uCB[16];
 uniform float uShade[16], uLand[16];
@@ -453,7 +421,6 @@ vec3 solField(vec2 s) {
   }
   return c;
 }
-${BLOB}
 void main() {
   if (uOn < .5) discard;
   vec4 n4 = uInvVP * vec4(vNdc, -1., 1.), f4 = uInvVP * vec4(vNdc, 1., 1.);
@@ -512,22 +479,12 @@ void main() {
       col = mix(col, SHADOW, clamp(sh * uShadowK * 1.25, 0., .30));
       col = mix(col, LAC_LIT * 1.12, clamp(ring * .06, 0., .06) * lac);
     }
-    // the exit: the rotonde at its brightest, a white of ivory light (the track has drained first)
-    col = mix(col, vec3(1., .996, .985), uWhite * .85);
     col *= uExposure;
   }
   vec4 o = vec4(min(col, vec3(1.)) * alpha, alpha);
-  // then « Nos essentiels »' sage arrives from the drawing's centre, gooey, and takes the whole frame
-  if (uBlob > 0.) {
+  if (uGroundMix > 0.) {
     vec2 sp = vec2(vNdc.x * .5 + .5, .5 - vNdc.y * .5);
-    float f = blobField(sp * uRes, uBlob);
-    float fw = max(fwidth(f), 1e-4);
-    float cov = smoothstep(1. - fw, 1. + fw, f);
-    vec3 sc = solField(sp);
-    // a hair of shade inside the drops' edge (wet stone), gone once they have merged into one ground
-    sc *= 1. - .05 * exp(-pow((f - 1.15) / .18, 2.)) * (1. - smoothstep(.75, 1., uBlob));
-    if (uBlob >= .999) cov = 1.;
-    o = mix(o, vec4(sc, 1.), cov);
+    o = mix(o, vec4(solField(sp), 1.), uGroundMix);
   }
   if (o.a < .002) discard;
   outColor = o;

@@ -1,3 +1,4 @@
+import { STAND_VUES } from "../../dessins/geometrie-stand";
 import { atelierPath, path } from "../../../lib/maison";
 import { atelierPlate } from "../../../lib/pavillon";
 
@@ -32,13 +33,14 @@ export function Folio({ order }: { order: string[] }) {
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
       </button>
     </div>
-    <svg className="gx-folio-seam" viewBox="0 0 360 58" preserveAspectRatio="none" aria-hidden="true" fill="none">
-      <g className="gx-folio-mesh" stroke="currentColor" strokeWidth=".8">
-        <path d="M12 1C48 1 92 13 127 23S172 38 180 45M48 5C89 8 152 23 180 45M99 8Q155 19 180 45M143 10Q172 24 180 45M180 10V45M217 10Q188 24 180 45M261 8Q205 19 180 45M312 5C271 8 208 23 180 45M348 1C312 1 268 13 233 23S188 38 180 45"/>
-        <path d="M12 1Q180 21 348 1M61 10Q180 32 299 10M111 19Q180 40 249 19M145 29Q180 41 215 29" strokeDasharray="1 3" strokeLinecap="round"/>
+    <svg className="gx-folio-seam" viewBox="0 0 360 58" preserveAspectRatio="xMidYMax meet" aria-hidden="true" fill="none">
+      {/* The measured plinth, cropped at its two front edges. Their drafting
+          intersection is the same front-right corner carried into the plan. */}
+      <g transform="translate(180 43) scale(.52) translate(-474.5 -418.3)">
+        <path className="gx-folio-mesh" d={STAND_VUES.axo.paths.socle} stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
       </g>
-      <g fill="currentColor"><circle cx="99" cy="8" r="1.25"/><circle cx="143" cy="10" r="1.25"/><circle cx="217" cy="10" r="1.25"/><circle cx="261" cy="8" r="1.25"/><circle cx="180" cy="45" r="1.8"/></g>
-      <path d="M180 45V59" stroke="currentColor" vectorEffect="non-scaling-stroke"/>
+      <path d="M180 40V59" stroke="currentColor" vectorEffect="non-scaling-stroke"/>
+      <circle cx="180" cy="43" r="1.65" fill="currentColor"/>
     </svg>
   </div>;
 }

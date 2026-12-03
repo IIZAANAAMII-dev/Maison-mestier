@@ -343,9 +343,17 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     let hover = -1, press = -1, gone = -1, tap = -1, opening = false;
     let ptr: [number, number] | null = null, stagePtr: [number, number] | null = null, dragPar = 0;
     const drawing = () => mode === "monde" && glReady && !!gl && !monde?.isFallback;
+    const plinthSection = scope.nextElementSibling as HTMLElement | null;
+    const receivingPlinth = plinthSection?.querySelector(".ne-source");
+    function releasePlinth() {
+      if (!plinthSection?.hasAttribute("data-plinth-handoff")) return;
+      plinthSection.removeAttribute("data-plinth-handoff");
+      plinthSection.style.removeProperty("--ne-handoff");
+    }
     function toPlat() {
       if (mode === "plat") return;
       mode = "plat";
+      releasePlinth();
       teardownWorld();
       scope.dataset.gx = "plat";
       head.style.removeProperty("opacity");
@@ -426,6 +434,13 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       // On phones the opening card travels first; its introduction stays in place.
       if (phoneMQ.matches) head.style.opacity = String(1 - clamp01((st.e - 0.22) / 0.34));
       else if (head.style.opacity) head.style.removeProperty("opacity");
+      if (plinthSection && receivingPlinth && drawing() && st.x > 0.39 && st.out < 0.28) {
+        plinthSection.setAttribute("data-plinth-handoff", "");
+        const t = clamp01((st.out - 0.10) / 0.18);
+        plinthSection.style.setProperty("--ne-handoff", (t * t * (3 - 2 * t)).toFixed(3));
+      } else {
+        releasePlinth();
+      }
       const wantHead = st.e < 0.09;
       if (wantHead !== headIn) { headIn = wantHead; headPlay(); }
       if (!phoneMQ.matches && st.e > 0.2 && !reduce && headTl.progress() > 0) headTl.pause(0);
@@ -447,9 +462,6 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
         scope.style.setProperty("--gx-entry", st.e.toFixed(3));
         scope.style.setProperty("--gx-exit", st.x.toFixed(3));
         scope.style.setProperty("--gx-out", st.out.toFixed(3));
-        if (phoneMQ.matches && scope.nextElementSibling instanceof HTMLElement) {
-          scope.nextElementSibling.style.setProperty("--ne-handoff", Math.min(1, Math.max(0, (st.out - 0.12) / 0.34)).toFixed(3));
-        }
         window.dispatchEvent(new CustomEvent("mm:galerie", { detail: { mode, phase, entry: st.e, exit: st.x, out: st.out, u: st.u, active: st.active, liquid: flowL } }));
       }
       const away = drawing() && st.e > 0.004;
@@ -731,7 +743,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
 
     return () => {
       dead = true;
-      if (scope.nextElementSibling instanceof HTMLElement) scope.nextElementSibling.style.removeProperty("--ne-handoff");
+      releasePlinth();
       window.clearTimeout(idleT);
 
       glideTw?.kill();

@@ -24,7 +24,7 @@ import * as THREE from "three";
 import type { Monde, MondeShot, Quality } from "./monde";
 import { CARD_FS, CARD_VS, DOOR_FS, DUST_FS, DUST_VS, FLOOR_FS, FS_VS, POINT_FS, POINT_VS } from "./galerie-shaders";
 import { createViscous } from "./galerie-visqueux";
-import { PLAN_HUIT_ATELIERS } from "../../dessins/HuitAteliersUnInterlocuteur";
+import { STAND_VUES } from "../../dessins/geometrie-stand";
 
 /* ── Types ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -115,45 +115,40 @@ const DOOR = { dw: 3.0, thick: 0.42 };
 const DEV = { a0: (50 * Math.PI) / 180, a1: (80 * Math.PI) / 180, feather: 0.17, lift: 0.07 };
 /** The survey's density per card (jittered cells: a scatter, never a lattice on screen). */
 const LATTICE = { desk: { p: [96, 64], d: [30, 20] }, phone: { p: [66, 44], d: [24, 16] } } as const;
-/** The drawing the points gather into on the way out: « 01 », eight ateliers around one interlocutor. */
-const PLAN = PLAN_HUIT_ATELIERS, PLAN_C: [number, number] = [300, 200];
-/** « Nos essentiels »' ground, NOIR GRAPHITE (essentiels.css --ne-sol, --ne-sol-low, --ne-lumiere) and its ink, IVOIRE (--ne-on). */
-const SOL = { sol: 0x161618, low: 0x0d0d0f, lum: [242 / 255, 238 / 255, 230 / 255, 0.06] as const, on: 0xf2eee6 };
+/** The same measured axonometric outline is printed by the receiving section. */
+const PLAN = STAND_VUES.axo, PLAN_C = [351.6, 290] as const;
+const SOL = { sol: 0x161618, low: 0x0d0d0f, lum: [242 / 255, 238 / 255, 230 / 255, 0.06] as const, on: 0xe0675a };
 
-/** Samples the drawing's lines (plan units): one place per point, uniform along the ink, x y and 1 on the accent. */
-function sampleDrawing(n: number): Float32Array {
-  const out = new Float32Array(n * 3);
-  if (typeof document === "undefined") return out;
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
-  svg.style.cssText = "position:absolute;width:0;height:0;visibility:hidden";
-  document.body.appendChild(svg);
-  const segs: { el: SVGPathElement; len: number; acc: number; w: number }[] = [];
-  let total = 0;
-  for (const t of PLAN.traits) {
-    if (t.l) continue;
-    const w = t.k === "guide" ? 0.25 : t.k === "accent" ? 1.6 : t.k === "fin" ? 0.8 : 1;
-    const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    el.setAttribute("d", t.d);
-    svg.appendChild(el);
-    let len = 0;
-    try { len = el.getTotalLength(); } catch { len = 0; }
-    if (!(len > 0)) continue;
-    segs.push({ el, len, acc: t.k === "accent" ? 1 : 0, w });
-    total += len * w;
+/** The hidden-line exporter emits absolute M/L polylines. Sample by length
+ *  directly on their segments, preserving every break in the silhouette. */
+function samplePlinth(count: number) {
+  const edges: { x: number; y: number; dx: number; dy: number; end: number; length: number }[] = [];
+  let x = 0, y = 0, total = 0;
+  for (const command of PLAN.paths.socle.matchAll(/([ML])([-\d.]+) ([-\d.]+)/g)) {
+    const nextX = Number(command[2]), nextY = Number(command[3]);
+    const dx = nextX - x, dy = nextY - y, length = Math.hypot(dx, dy);
+    if (command[1] === "L" && length > 0) {
+      total += length;
+      edges.push({ x, y, dx, dy, end: total, length });
+    }
+    x = nextX; y = nextY;
   }
+  const samples = new Float32Array(count * 3);
   let seed = 9001;
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  for (let i = 0; i < n; i++) {
-    let u = rnd() * total, j = 0;
-    while (j < segs.length - 1 && u > segs[j].len * segs[j].w) { u -= segs[j].len * segs[j].w; j++; }
-    const sg = segs[j];
-    if (!sg) break;
-    const pt = sg.el.getPointAtLength(Math.min(sg.len, u / sg.w));
-    out[i * 3] = pt.x; out[i * 3 + 1] = pt.y; out[i * 3 + 2] = sg.acc;
+  for (let i = 0; i < count; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const distance = total * seed / 4294967296;
+    let low = 0, high = edges.length - 1;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (distance > edges[mid].end) low = mid + 1;
+      else high = mid;
+    }
+    const edge = edges[low], t = 1 - (edge.end - distance) / edge.length;
+    samples[3 * i] = edge.x + t * edge.dx;
+    samples[3 * i + 1] = edge.y + t * edge.dy;
   }
-  svg.remove();
-  return out;
+  return samples;
 }
 
 type Card = { id: number; kind: 0 | 1; k: number; alpha: number; r: number; y: number; w: number; h: number };
@@ -380,14 +375,14 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   }
   const pGeo = new THREE.BufferGeometry();
   pGeo.setAttribute("position", new THREE.BufferAttribute(pp, 3));
-  const tgt = new THREE.BufferAttribute(new Float32Array(nPts * 3), 3);
+  const tgt = new THREE.BufferAttribute(samplePlinth(nPts), 3);
   pGeo.setAttribute("aTarget", tgt);
   pGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 14);
   const cA = new Float32Array(64), cB = new Float32Array(64), cC = new Float32Array(64);
   // the next chapter's ground arriving (the floor paints it, the points' ink turns where it has come)
-  const BU = { uBlob: { value: 0 }, uBlobC: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(1, 1) } };
+  const groundMix = { value: 0 };
   const PU = {
-    ...monde.uniforms, ...BU, uOnSol: { value: V3(SOL.on) },
+    ...monde.uniforms, uGroundMix: groundMix, uOnSol: { value: V3(SOL.on) },
     uCA: { value: cA }, uCB: { value: cB }, uCC: { value: cC },
     uPhotos: U.uPhotos, uDrawings: U.uDrawings, uAtlas: U.uAtlas, uPad: U.uPad, uFeather: U.uFeather, uRadius: U.uRadius, uFlow: U.uFlow, uY0: U.uY0,
     uFocal: { value: 1000 }, uRef: { value: 6 }, uPFogNear: { value: 7 }, uPFogFar: { value: 16 }, uPFogMax: { value: 0.5 }, uDrop: { value: 1 },
@@ -409,9 +404,6 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   halo.frustumCulled = false; halo.renderOrder = 2.9;
   root.add(halo);
   let haloOn = true;
-  // the drawing's places, once (after the first paint: the SVG measures the paths)
-  window.setTimeout(() => { if (disposed) return; (tgt.array as Float32Array).set(sampleDrawing(nPts)); tgt.needsUpdate = true; monde.invalidate(); }, 0);
-
   /* the room's floor: one full-screen triangle (spec §5.1) */
   const tri = new THREE.BufferGeometry();
   tri.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -423,7 +415,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     uTide: { value: 0 }, uLobe: { value: 0 }, uFlood: { value: 0 }, uPool: { value: 0 }, uBars: { value: phone ? 0 : 1 }, uShadowK: { value: 0.2 },
     uWake: { value: 0 }, uTurn: { value: 0 }, uFlow: U.uFlow, uConv: { value: 0 }, uExposure: U.uExposure, uScene: { value: 1 }, uCove: { value: 2.2 }, uOn: { value: 1 },
     uAspect: { value: new THREE.Vector2(1, 1) },
-    uWhite: { value: 0 }, uDrain: { value: 0 }, ...BU,
+    uDrain: { value: 0 }, uGroundMix: groundMix,
     uSol: { value: V3(SOL.sol) }, uSolLow: { value: V3(SOL.low) }, uLum: { value: new THREE.Vector4(...SOL.lum) },
     uCA: { value: cA }, uCB: { value: cB }, uShade: { value: shade }, uLand: { value: land },
   };
@@ -586,25 +578,25 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   type Debug = { L?: number };
   const dbg: Debug = {};
 
-  /** Where the drawing of « 01 » lies on the stage (CSS px: its viewBox's top-left, px per plan unit). On desktop it
-   *  is the essentials' own drawing, measured (their stage holds still over this one while their ground arrives, so
-   *  the points land on its lines); on phones and in flow, centred, and it gives way as the essentials rise. */
-  let drawAt = 0, drawRec = { x: 0, y: 0, s: 1, scene: false };
-  function drawTarget(W: number, H: number) {
-    const now = performance.now();
-    if (now - drawAt < 250) return drawRec;
-    drawAt = now;
-    const ne = document.querySelector<HTMLElement>("#essentiels[data-scene][data-leve]");
-    const svg = ne?.querySelector<SVGSVGElement>(".ne-item svg.dessin"), st = ne?.querySelector<HTMLElement>(".ne-stage");
-    const gs = monde.canvas.parentElement?.getBoundingClientRect();
-    if (svg && st && gs) {
-      const r = svg.getBoundingClientRect(), sr = st.getBoundingClientRect();
-      // (the essentials' stage is held at the top of the screen from its first frame: see Essentiels.tsx « leve »)
-      if (r.width > 40) { drawRec = { x: r.left - sr.left, y: r.top - sr.top, s: r.width / PLAN.w, scene: true }; return drawRec; }
+  const receiver = document.querySelector<SVGSVGElement>("#essentiels .ne-source");
+  const galleryTrack = document.querySelector<HTMLElement>(".gx-track");
+  const overlapping = window.matchMedia("(min-width: 768px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)");
+
+  function drawTarget(W: number, H: number, exiting: boolean) {
+    if (exiting && overlapping.matches && receiver && galleryTrack) {
+      const matrix = receiver.getScreenCTM(), canvas = monde.canvas.getBoundingClientRect();
+      if (matrix && matrix.a > 0 && matrix.d > 0 && canvas.width && canvas.height && receiver.getBoundingClientRect().width > 0) {
+        // Preview the exact document position at release of the sticky stage.
+        // After release both DOM surfaces move together and this delta is zero.
+        const remaining = Math.max(0, galleryTrack.getBoundingClientRect().bottom - canvas.bottom);
+        return {
+          x: (matrix.e - canvas.left) * W / canvas.width, y: (matrix.f - canvas.top - remaining) * H / canvas.height,
+          sx: matrix.a * W / canvas.width, sy: matrix.d * H / canvas.height, aligned: true,
+        };
+      }
     }
-    const w = Math.min(W * (phone ? 0.88 : 0.46), 660);
-    drawRec = { x: (W - w) / 2, y: H * (phone ? 0.44 : 0.5) - (w * PLAN.h) / PLAN.w / 2, s: w / PLAN.w, scene: false };
-    return drawRec;
+    const w = Math.min(W * .46, 660), scale = w / PLAN.w;
+    return { x: (W - w) / 2, y: H * .5 - PLAN_C[1] * scale, sx: scale, sy: scale, aligned: false };
   }
 
   function apply(dt: number): boolean {
@@ -807,33 +799,17 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     PU.uFocal.value = F;
     PU.uRef.value = front;
     PU.uPFogNear.value = front + 1.2; PU.uPFogFar.value = U.uFogFar.value + 1; PU.uPFogMax.value = 0.5 - 0.2 * away;
-    // the exit (client review, 1 Dec): the points gather into the drawing of « 01 » (x .40 → 1), then the sage of
-    // « Nos essentiels » arrives from its centre (out .02 → .34, under the bars) and the essentials take the frame
     const out = clamp01(f.out ?? 0);
     PU.uGather.value = span(x, 0.4, 1);
-    const dr = { ...drawTarget(W, H) };
-    // On a phone the scroll moves both drawings. Land the particles on the actual first proof,
-    // in the canvas coordinate system, before its SVG takes over.
-    if (phone && out > 0 && out < 0.5) {
-      const proof = document.querySelector<SVGSVGElement>("#essentiels .ne-item:first-child svg.dessin");
-      const r = proof?.getBoundingClientRect();
-      const canvas = monde.canvas.getBoundingClientRect();
-      if (r && r.width > 0 && canvas.width > 0) {
-        const t = smooth(0, 0.3, out);
-        dr.x = lerp(dr.x, (r.left - canvas.left) * W / canvas.width, t);
-        dr.y = lerp(dr.y, (r.top - canvas.top) * H / canvas.height, t);
-        dr.s = lerp(dr.s, r.width * W / canvas.width / PLAN.w, t);
-      }
-    }
-    PU.uDraw.value.set((2 * dr.x) / W - 1, 1 - (2 * dr.y) / H, (2 * dr.s) / W, (-2 * dr.s) / H);
-    PU.uDrawA.value = dr.scene ? 1 : 1 - smooth(0.3, 0.48, out);
-    FU.uBlobC.value.set(dr.x + PLAN_C[0] * dr.s, dr.y + PLAN_C[1] * dr.s);
-    FU.uRes.value.set(W, H);
-    FU.uBlob.value = smooth(0.02, 0.34, out);
-    FU.uWhite.value = smooth(0.08, 0.5, x);
+    const dr = drawTarget(W, H, x > 0.39);
+    PU.uDraw.value.set((2 * dr.x) / W - 1, 1 - (2 * dr.y) / H, (2 * dr.sx) / W, (-2 * dr.sy) / H);
+    PU.uDrawA.value = 1 - smooth(dr.aligned ? 0.10 : 0.30, dr.aligned ? 0.28 : 0.48, out);
+    // The light closes on the same floor while the cards become the plan.
+    // The terminal graphite is already present when the receiving SVG arrives.
+    groundMix.value = smooth(0.22, 0.92, x);
     FU.uDrain.value = smooth(0.06, 0.4, x);
     halo.visible = haloOn && PU.uGather.value < 1;
-    cloud.visible = !(dr.scene && out > 0.5);
+    cloud.visible = PU.uDrawA.value > 0;
     const MU = monde.uniforms;
     MU.uFogColor.value.copy(U.uFogColor.value); MU.uFogNear.value = U.uFogNear.value; MU.uFogFar.value = U.uFogFar.value; MU.uFogOn.value = 1;
 
