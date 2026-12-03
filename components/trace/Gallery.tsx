@@ -561,20 +561,41 @@ export default function Gallery() {
 
     // Driven with an overlap (the hook’s « recouvre »), the stage holds still that long before the scene starts.
     const recouvre = () => (pilote ? Math.max(0, -parseFloat(getComputedStyle(scope).marginTop) || 0) : 0);
-    const portique = ScrollTrigger.create({
-      trigger: track, start: () => `top+=${Math.round(recouvre())} top`, end: "bottom bottom", invalidateOnRefresh: true,
-      onRefresh: self => { const was = phone; measure(); if (was !== phone || !copy) buildCopy(); paint(self.progress); },
-      onUpdate: self => paint(self.progress),
-    });
+    // Read the sticky track itself: an upstream pin can settle after hydration.
+    // A cached start would otherwise leave the room's link behind the visible stage.
+    const trackProgress = () => {
+      const overlap = recouvre();
+      return clamp01((-track.getBoundingClientRect().top - overlap) / Math.max(1, track.offsetHeight - stage.offsetHeight - overlap));
+    };
+    const syncPortique = () => {
+      const p = trackProgress();
+      if (p !== trackP) paint(p);
+    };
+    const refreshPortique = () => {
+      const was = phone;
+      measure();
+      if (was !== phone || !copy) buildCopy();
+      paint(trackProgress());
+    };
+    const portique = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) window.addEventListener("scroll", syncPortique, { passive: true });
+      else window.removeEventListener("scroll", syncPortique);
+      syncPortique();
+    }, { rootMargin: "60% 0px" });
+    portique.observe(track);
+    ScrollTrigger.addEventListener("refresh", refreshPortique);
+    refreshPortique();
     // The room opens only once its picture is decoded (never painted half-loaded).
     const onWinLoad = () => {
       (winImg.decode ? winImg.decode() : Promise.resolve()).catch(() => {}).then(() => {
-        ready = true; measure(); paint(portique.progress);
+        ready = true; measure(); paint(trackProgress());
       });
     };
     if (winImg.complete && winImg.naturalWidth) onWinLoad(); else winImg.addEventListener("load", onWinLoad);
     cleanups.push(() => {
-      portique.kill(); copy?.kill(); winImg.removeEventListener("load", onWinLoad);
+      portique.disconnect(); window.removeEventListener("scroll", syncPortique);
+      ScrollTrigger.removeEventListener("refresh", refreshPortique);
+      copy?.kill(); winImg.removeEventListener("load", onWinLoad);
       headP.kill(); cartelP.kill(); croquisP.kill();
       stage.removeAttribute("data-open"); hold.removeAttribute("data-on");
       gsap.set([...holdLines, holdPill], { clearProps: "all" });
@@ -827,7 +848,10 @@ export default function Gallery() {
     };
     // The original boundary still travels from the bottom to the top of the
     // viewport. Measure it in place after upstream scenes settle or resize.
-    const syncFlight = () => fly(clamp01(1 - boundary.getBoundingClientRect().top / Math.max(1, innerHeight)));
+    const syncFlight = () => {
+      const top = boundary.getBoundingClientRect().top;
+      fly(top <= 1 ? 1 : top >= innerHeight - 1 ? 0 : clamp01(1 - top / Math.max(1, innerHeight)));
+    };
     const near = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) window.addEventListener("scroll", syncFlight, { passive: true });
       else window.removeEventListener("scroll", syncFlight);
@@ -883,7 +907,7 @@ export default function Gallery() {
             <div className="etudes-croquis__cadre"><EtudePortique tone="ivory" animate={false} pilote={croquisPortique} /></div>
           </div>
         </div>
-        {/* The room: the same picture behind a clip-path window (decorative; the card and the pill are the links). */}
+        {/* The window and the pill open the same study; keyboard users reach the pill. */}
         <a className="etudes-window" href={studyPath(PORTIQUE.slug)} tabIndex={-1} aria-hidden="true" data-shared={"tirage-" + PORTIQUE.slug}
           data-chrome-ground="" data-ground="nuit" data-cursor-label="Voir l’étude">
           <picture>
