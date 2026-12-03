@@ -66,6 +66,12 @@ const once = (name: string, ms: number, test?: (e: Event) => boolean, signal?: A
   signal?.addEventListener("abort", cancel, { once: true });
 });
 
+function focusPageTarget(target: Element | null) {
+  if (!(target instanceof HTMLElement)) return;
+  if (!target.matches("a[href],button,input,textarea,select,[tabindex]")) target.setAttribute("tabindex", "-1");
+  target.focus({ preventScroll: true });
+}
+
 function isVisible(el: Element | null) {
   if (!el) return false;
   const r = el.getBoundingClientRect();
@@ -289,10 +295,7 @@ export default function PageTransition() {
       // Focus: the anchor, else the page title, else main.
       const hash = decodeURIComponent(r.url.hash.slice(1));
       const target = (hash && document.getElementById(hash)) || document.getElementById("titre") || document.querySelector("main h1") || document.querySelector("main");
-      if (target instanceof HTMLElement) {
-        if (!target.matches("a[href],button,input,textarea,select,[tabindex]")) target.setAttribute("tabindex", "-1");
-        target.focus({ preventScroll: true });
-      }
+      focusPageTarget(target);
     };
 
     /** Swap the route under a cover (panel, menu): push, commit, land, settle, then wait (R7). */
@@ -718,6 +721,17 @@ export default function PageTransition() {
       if (url.pathname.endsWith("/laboratoire/") && ["#ensemble", "#matieres", "#accueil"].includes(url.hash)) return;
       const decision = decide(link, url, transition);
       if (decision === "native") return;
+      const homeMenuMarker = url.hash && cleanPath(url.pathname) === "/" && url.search === location.search
+        && html.hasAttribute("data-menu-open") && link?.closest("#sommaire")
+        ? document.getElementById(decodeURIComponent(url.hash.slice(1))) : null;
+      const menuTarget = homeMenuMarker?.closest("main")
+        ? (homeMenuMarker.matches('[aria-hidden="true"]') ? homeMenuMarker.closest("section") : homeMenuMarker) : null;
+      if (menuTarget) {
+        // The document is inert until the menu releases it, including during the reduced-motion close.
+        void once("mm:menu", 6000, e => (e as CustomEvent<{ open?: boolean }>).detail?.open === false).then(closed => {
+          if (closed && location.hash === url.hash && menuTarget.isConnected) focusPageTarget(menuTarget);
+        });
+      }
       if (decision === "jump") {
         const id = decodeURIComponent(url.hash.slice(1));
         const target = !id || id === "haut" || id === "top" ? 0 : document.getElementById(id);
@@ -725,7 +739,8 @@ export default function PageTransition() {
         prevent();
         if (url.hash && url.hash !== location.hash) history.pushState(history.state, "", url.hash);
         else if (!url.hash && location.hash) history.pushState(history.state, "", location.pathname + location.search);
-        scrollToTarget(target);
+        scrollToTarget(target, { focus: !menuTarget && Boolean(target) });
+        if (menuTarget) emit("mm:menu-close", {});
         return;
       }
       prevent();

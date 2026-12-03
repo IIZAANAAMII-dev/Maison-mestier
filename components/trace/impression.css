@@ -34,28 +34,12 @@ html[data-intro="playing"] .seuil-stage :is(.seuil-plane--mast, .seuil-plane--su
   clip-path: inset(100% 0 0);
 }
 
-html[data-intro="aperture"] .trait-marque { animation-name: trait-signature; }
-html[data-intro="aperture"] .trait-skip { animation-name: trait-passer; }
-html[data-intro="aperture"] .mm-head :is(.mm-head__word, .mm-head__capsule) { animation-name: trait-chrome; }
+html[data-intro="aperture"] .mm-head :is(.mm-head__word, .mm-head__capsule) {
+  opacity: var(--trait-controls, 0);
+}
 html[data-intro="aperture"] .seuil-stage :is(.seuil-plane--mast, .seuil-plane--sujet, .seuil-copy, .seuil-shortcut) {
-  animation-name: trait-lever;
+  clip-path: var(--trait-clip, inset(100% 0 0));
 }
-html[data-intro="aperture"] :is(.trait-marque, .trait-skip, .mm-head__word, .mm-head__capsule,
-  .seuil-plane--mast, .seuil-plane--sujet, .seuil-copy, .seuil-shortcut) {
-  animation-duration: var(--trait-duration); animation-delay: var(--trait-delay, 0s);
-  animation-timing-function: cubic-bezier(.54, .04, .18, 1);
-  animation-play-state: var(--trait-play, running); animation-fill-mode: both;
-}
-@keyframes trait-signature {
-  from { transform: none; }
-  to { transform: translate3d(var(--trait-x), var(--trait-y), 0) scale(var(--trait-scale)); color: var(--on-red); }
-}
-@keyframes trait-lever {
-  from { clip-path: polygon(0 112%, 100% 100%, 100% 100%, 0 100%); }
-  to { clip-path: polygon(0 0, 100% -12%, 100% 100%, 0 100%); }
-}
-@keyframes trait-passer { 0%, 30% { opacity: 1; } 58%, 100% { opacity: 0; visibility: hidden; } }
-@keyframes trait-chrome { 0%, 64% { opacity: 0; } 100% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
   .trait-intro { display: none; }

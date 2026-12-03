@@ -35,19 +35,25 @@
   const listen = (element, name, handler) => element.addEventListener(name, handler,
     { signal: events.signal, passive: true });
   const emit = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
-  let openTimer, endTimer, finished = false;
+  let openTimer, endTimer, raf = 0, finished = false;
+  const openingAt = performance.now() + hold;
+  let dx = 0, dy = 0, scale = 1, stage;
+  const header = target.closest("header");
+  const clamp = value => Math.max(0, Math.min(1, value));
 
   function finish(skipped, focusMain = false) {
     if (finished) return;
     finished = true;
     clearTimeout(openTimer);
     clearTimeout(endTimer);
+    cancelAnimationFrame(raf);
     events.abort();
     const restoreFocus = focusMain || document.activeElement === skip;
     intro.hidden = true;
     html.setAttribute("data-intro", "done");
     html.setAttribute("data-intro-reveal", "");
-    for (const prop of ["--trait-duration", "--trait-delay", "--trait-play"]) html.style.removeProperty(prop);
+    stage?.style.removeProperty("--trait-clip");
+    header?.style.removeProperty("--trait-controls");
     if (restoreFocus) document.getElementById("contenu")?.focus({ preventScroll: true });
     if (!skipped) {
       try { localStorage.setItem(lastSeenKey, new Date().toISOString()); } catch { /* Storage disabled. */ }
@@ -60,22 +66,46 @@
     emit("mm:intro-done", { skipped });
   }
 
+  // One presented frame carries the mark, the reveal and the controls together.
+  // Independent compositor animations could replay an old SVG frame on WebKit
+  // while the desktop scene was still being laid out on the main thread.
+  function draw(elapsed) {
+    const t = clamp(elapsed / travel);
+    const p = t * t * (3 - 2 * t);
+    const edge = 112 * (1 - p);
+    stage ||= document.querySelector(".seuil-stage");
+    stage?.style.setProperty("--trait-clip", `polygon(0 ${edge.toFixed(2)}%, 100% ${(edge - 12).toFixed(2)}%, 100% 100%, 0 100%)`);
+    mark.style.transform = `translate3d(${dx * p}px, ${dy * p}px, 0) scale(${1 + (scale - 1) * p})`;
+    skip.style.opacity = String(1 - clamp((t - .28) / .25));
+    skip.style.visibility = t >= .53 ? "hidden" : "";
+    header?.style.setProperty("--trait-controls", String(clamp((t - .55) / .45)));
+  }
+
+  function nextFrame() {
+    if (finished) return;
+    const elapsed = Math.max(0, performance.now() - openingAt);
+    draw(elapsed);
+    if (elapsed >= travel) finish(false);
+    else raf = requestAnimationFrame(nextFrame);
+  }
+
   function open() {
     if (finished || html.dataset.intro === "aperture") return;
     const from = mark.getBoundingClientRect();
     const to = target.getBoundingClientRect();
     if (!from.width || !to.width) { finish(true); return; }
-    mark.style.setProperty("--trait-x", (to.left - from.left) + "px");
-    mark.style.setProperty("--trait-y", (to.top - from.top) + "px");
-    mark.style.setProperty("--trait-scale", String(to.width / from.width));
+    dx = to.left - from.left;
+    dy = to.top - from.top;
+    scale = to.width / from.width;
+    draw(inspected ? 0 : Math.max(0, performance.now() - openingAt));
     html.setAttribute("data-intro-reveal", "");
     html.setAttribute("data-intro", "aperture");
     emit("mm:intro-aperture", { duration: travel / 1000 });
+    if (!inspected) raf = requestAnimationFrame(nextFrame);
   }
 
   html.removeAttribute("data-arrive");
   html.removeAttribute("data-curtain");
-  html.style.setProperty("--trait-duration", travel + "ms");
   html.setAttribute("data-intro", "playing");
   intro.hidden = false;
   const dismiss = () => finish(true);
@@ -95,21 +125,17 @@
 
   if (inspected) {
     // Time in seconds, for inspection at the same point in both viewports.
-    html.style.setProperty("--trait-play", "paused");
     const at = seconds => {
       const ms = Math.max(0, seconds * 1000);
       if (ms >= hold + travel) { finish(false); return; }
-      html.style.setProperty("--trait-delay", -Math.max(0, ms - hold) + "ms");
-      if (ms >= hold) open();
-      else html.setAttribute("data-intro", "playing");
+      if (ms >= hold) { open(); draw(ms - hold); }
+      else { draw(0); html.setAttribute("data-intro", "playing"); }
     };
     window.__trait = { at };
     at(frame);
+    if (document.readyState === "loading") listen(document, "DOMContentLoaded", () => { if (!finished) at(frame); });
     return;
   }
-  listen(mark, "animationend", event => {
-    if (event.animationName === "trait-signature") finish(false);
-  });
   openTimer = setTimeout(open, hold);
   endTimer = setTimeout(() => finish(false), hold + travel + 100);
 })();
