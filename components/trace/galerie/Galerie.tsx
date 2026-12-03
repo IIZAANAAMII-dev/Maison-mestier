@@ -350,16 +350,44 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       plinthSection.removeAttribute("data-plinth-handoff");
       plinthSection.style.removeProperty("--ne-handoff");
     }
+    let glideTw: gsap.core.Tween | null = null;
     function toPlat() {
       if (mode === "plat") return;
+      // A visit can lose its renderer with the next chapter already on screen.
+      // Read its position while the full track and its overlap still exist.
+      const st = glReady ? state() : null;
+      const nextTop = plinthSection?.getBoundingClientRect().top ?? Infinity;
+      const keepChapter = st && st.x > 0 && nextTop < window.innerHeight;
+      const keepCard = st && !keepChapter && st.e > 0.09;
+      const card = keepCard ? stripList?.querySelectorAll<HTMLAnchorElement>(".gx-card")[st.active] : null;
+      const previousCard = card ? gl?.cardRect(st!.active) : null;
+      const eye = previousCard ? stage.getBoundingClientRect().top + previousCard.y + previousCard.h / 2 : window.innerHeight * 0.46;
+      const oldFocus = document.activeElement;
+      const moveFocus = oldFocus instanceof HTMLElement && (band.contains(oldFocus) || oldFocus === hit);
+
       mode = "plat";
+      glideTw?.kill();
       releasePlinth();
       teardownWorld();
       scope.dataset.gx = "plat";
       head.style.removeProperty("opacity");
       scope.removeAttribute("data-gx-ready");
+      doorEl.removeAttribute("data-away");
+      hit.removeAttribute("data-on");
       setRoomA11y(-1);
       headerGround("galerie", null);
+
+      let delta = 0;
+      if (keepChapter && plinthSection) {
+        delta = plinthSection.getBoundingClientRect().top - nextTop;
+      } else if (card && stripList) {
+        const first = stripList.querySelector<HTMLElement>(".gx-card")!;
+        stripList.scrollLeft = card.getBoundingClientRect().left - first.getBoundingClientRect().left;
+        const media = card.querySelector<HTMLElement>(".gx-card-media")!.getBoundingClientRect();
+        delta = media.top + media.height / 2 - Math.max(80, Math.min(window.innerHeight * 0.7, eye));
+      }
+      if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: "instant" });
+      if (moveFocus) (card ?? plinthSection?.querySelector<HTMLElement>("a[href]"))?.focus({ preventScroll: true });
       requestAnimationFrame(() => ScrollTrigger.refresh());
     }
     function teardownWorld() {
@@ -490,7 +518,6 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     }
 
     /* ── Travel: a glide of the scroll to an atelier (the ring follows the scroll: one truth) ──────────────── */
-    let glideTw: gsap.core.Tween | null = null;
     const proxy = { y: 0 };
     function glideTo(y: number, duration: number, easeName = "mm-glide", done?: () => void) {
       glideTw?.kill();
