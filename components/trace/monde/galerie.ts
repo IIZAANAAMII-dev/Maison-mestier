@@ -1033,9 +1033,26 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     (window as unknown as Probe).__gxDebug = dbg;
   }
 
+  // The browser can composite the previous WebGL buffer after native scrolling
+  // stops over the sticky stage. Present the final relief pose on up to three
+  // display frames. Each new pose supersedes any presentation still waiting.
+  let presentation = 0;
+  function settlePlan() {
+    cancelAnimationFrame(presentation);
+    let remaining = 3;
+    function present() {
+      presentation = 0;
+      if (disposed || monde.stage !== "galerie" || document.hidden || document.documentElement.hasAttribute("data-menu-open")) return;
+      monde.invalidate();
+      if (--remaining) presentation = requestAnimationFrame(present);
+    }
+    presentation = requestAnimationFrame(present);
+  }
+
   function teardown() {
     if (disposed) return;
     disposed = true;
+    cancelAnimationFrame(presentation);
     offFrame();
     relief?.dispose();
     if (process.env.NODE_ENV !== "production") { delete (window as unknown as Probe).__gxRing; delete (window as unknown as Probe).__gxDebug; }
@@ -1050,7 +1067,14 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   return {
     ready,
     get isReady() { return isReady; },
-    draw(f) { last = f; lastInput = performance.now(); monde.invalidate(); },
+    draw(f) {
+      const prior = last;
+      last = f;
+      lastInput = performance.now();
+      monde.invalidate();
+      if (relief && (f.exit > 0 || (prior?.exit ?? 0) > 0) &&
+          (f.exit !== prior?.exit || f.plan !== prior?.plan || f.studyEntry !== prior?.studyEntry)) settlePlan();
+    },
     pick,
     cardRect,
     span: (W, H, box) => ringShot(W, H, box, phone, ring).span,
