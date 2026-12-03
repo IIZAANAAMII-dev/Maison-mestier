@@ -386,3 +386,11 @@
 /* the print flight's canvas (passages/empreinte.ts) */
 .mm-empreinte { position: fixed; inset: 0; width: 100%; height: 100%; z-index: var(--z-flight); pointer-events: none; }
 @media print { .mm-empreinte, .etudes-jour { display: none !important; } }
+
+@media (max-width: 767px) {
+  .etudes { background: var(--night); }
+  .etudes .etudes-honest, .etudes .etudes-croquis--empreinte, .etudes .etude-cartel--empreinte {
+    opacity: 1 !important; visibility: visible !important;
+  }
+  .etudes-jour { display: none; }
+}

@@ -139,3 +139,7 @@
   .numerique-mobile-preview .ds-devices__phone { display: none; }
   .numerique-copy > *, .numerique-copy .mm-wi { opacity: 1 !important; visibility: visible !important; transform: none !important; }
 }
+
+@media (max-width: 767px) {
+  .numerique { background: var(--porcelain); }
+}

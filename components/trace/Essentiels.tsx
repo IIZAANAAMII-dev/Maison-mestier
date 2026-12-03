@@ -842,6 +842,10 @@ export default function Essentiels() {
           },
         }));
         figs.forEach((f, i) => {
+          if (isPhone && i === 0) {
+            pilotes[i].current?.progression(1);
+            return;
+          }
           triggers.push(ScrollTrigger.create({
             trigger: f, start: "top 86%", end: "bottom 58%", scrub: true, invalidateOnRefresh: true,
             onUpdate: self => pilotes[i].current?.progression(self.progress),

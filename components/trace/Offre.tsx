@@ -51,7 +51,7 @@ export function OffreDigitale() {
 
     /* ── L’empreinte lands on the product image: hidden while the clone flies, shown on the landing frame ── */
     let flying = false, inside = false;
-    const target = () => scope.querySelector<HTMLElement>('[data-dock-target="ecran-produit"]');
+    const target = () => q('[data-dock-target="ecran-produit"]').find(el => el.getBoundingClientRect().width > 0);
     // The flight ends when this section's top meets the viewport top: from there on the image is always shown.
     const applyFlight = () => {
       const t = target();
@@ -242,7 +242,7 @@ export function OffreDigitale() {
           <p className="t-lead numerique-lead">Trois prototypes de la Maison&#8239;: une boutique, un site vitrine et une application de suivi de projet.</p>
           {seg("numerique-seg numerique-seg--desk")}
           <div className="numerique-mobile-preview" aria-hidden="true" data-mode={mode}>
-            <Devices mode={mode} only={mode} />
+            <Devices mode={mode} only={mode} dock="browser" />
           </div>
           <div className="numerique-meta" key={mode}>
             <p className="t-title numerique-meta__heading">{examples[mode].heading}</p>

@@ -308,7 +308,7 @@
 
 .ne-confluence { display: none; }
 @media (max-width: 767px) {
-  .gx[data-gx="monde"] + .ne { margin-top: -18svh; }
+  .gx[data-gx="monde"] + .ne { margin-top: -38svh; }
   .ne .ne-feuille--corps { padding-top: 0; }
   .ne .ne-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ne .ne-acte { display: none; }
@@ -322,4 +322,15 @@
   .ne-fig { width: 100%; max-width: 330px; }
   .ne-item + .ne-item { margin-top: 44px; }
   .ne[data-flux] .ne-feuille--corps { padding-bottom: 40px; }
+}
+
+@media (max-width: 767px) {
+  .gx[data-gx="monde"] + .ne .ne-item:first-child .ne-fig {
+    grid-row: 1; margin: 0; opacity: var(--ne-handoff, 1);
+  }
+  .gx[data-gx="monde"] + .ne .ne-feuille--corps > .ne-laque {
+    background: linear-gradient(to bottom, transparent 0, var(--ne-sol) 24svh);
+  }
+  .gx[data-gx="monde"] + .ne .ne-listwrap { padding-top: 24px; }
+  .gx[data-gx="monde"] + .ne .ne-confluence { height: 24px; }
 }

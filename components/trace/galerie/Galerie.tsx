@@ -435,6 +435,9 @@ export default function Galerie() {
         scope.style.setProperty("--gx-entry", st.e.toFixed(3));
         scope.style.setProperty("--gx-exit", st.x.toFixed(3));
         scope.style.setProperty("--gx-out", st.out.toFixed(3));
+        if (phoneMQ.matches && scope.nextElementSibling instanceof HTMLElement) {
+          scope.nextElementSibling.style.setProperty("--ne-handoff", Math.min(1, Math.max(0, (st.out - 0.22) / 0.14)).toFixed(3));
+        }
         window.dispatchEvent(new CustomEvent("mm:galerie", { detail: { mode, phase, entry: st.e, exit: st.x, out: st.out, u: st.u, active: st.active, liquid: flowL } }));
       }
       const away = drawing() && st.e > 0.004;
@@ -716,6 +719,7 @@ export default function Galerie() {
 
     return () => {
       dead = true;
+      if (scope.nextElementSibling instanceof HTMLElement) scope.nextElementSibling.style.removeProperty("--ne-handoff");
       window.clearTimeout(idleT);
 
       glideTw?.kill();

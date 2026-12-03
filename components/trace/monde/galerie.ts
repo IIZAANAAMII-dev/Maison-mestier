@@ -811,7 +811,20 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     // « Nos essentiels » arrives from its centre (out .02 → .34, under the bars) and the essentials take the frame
     const out = clamp01(f.out ?? 0);
     PU.uGather.value = span(x, 0.4, 1);
-    const dr = drawTarget(W, H);
+    const dr = { ...drawTarget(W, H) };
+    // On a phone the scroll moves both drawings. Land the particles on the actual first proof,
+    // in the canvas coordinate system, before its SVG takes over.
+    if (phone && out > 0 && out < 0.5) {
+      const proof = document.querySelector<SVGSVGElement>("#essentiels .ne-item:first-child svg.dessin");
+      const r = proof?.getBoundingClientRect();
+      const canvas = monde.canvas.getBoundingClientRect();
+      if (r && r.width > 0 && canvas.width > 0) {
+        const t = smooth(0, 0.3, out);
+        dr.x = lerp(dr.x, (r.left - canvas.left) * W / canvas.width, t);
+        dr.y = lerp(dr.y, (r.top - canvas.top) * H / canvas.height, t);
+        dr.s = lerp(dr.s, r.width * W / canvas.width / PLAN.w, t);
+      }
+    }
     PU.uDraw.value.set((2 * dr.x) / W - 1, 1 - (2 * dr.y) / H, (2 * dr.s) / W, (-2 * dr.s) / H);
     PU.uDrawA.value = dr.scene ? 1 : 1 - smooth(0.3, 0.48, out);
     FU.uBlobC.value.set(dr.x + PLAN_C[0] * dr.s, dr.y + PLAN_C[1] * dr.s);
