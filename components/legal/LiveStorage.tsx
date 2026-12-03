@@ -8,6 +8,7 @@
    States: empty (« Rien pour l’instant… »), erased (toast « Données effacées. », and the honest line about the
    introduction when its keys were among them). Nothing is sent anywhere: a page can only read its own origin. */
 import { useCallback, useEffect, useState } from "react";
+import { forgetBriefEntries } from "../pavillon/brief-storage";
 import { STORAGE } from "../consent/storage";
 import { pillClass } from "../global/ui";
 
@@ -49,10 +50,16 @@ export default function LiveStorage() {
     refresh();
     // Another tab, or this page writing (the note, a route flag): read again.
     const onStorage = () => refresh();
+    // The contact dialog can create a draft while this very page stays mounted.
+    const closed = (event: Event) => {
+      if (event.target instanceof HTMLElement && event.target.id === "bureau-correspondance") refresh();
+    };
+    document.addEventListener("close", closed, true);
     window.addEventListener("storage", onStorage);
     window.addEventListener("mm:consent", onStorage);
     window.addEventListener("focus", onStorage);
     return () => {
+      document.removeEventListener("close", closed, true);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("mm:consent", onStorage);
       window.removeEventListener("focus", onStorage);
@@ -60,7 +67,16 @@ export default function LiveStorage() {
   }, [refresh]);
 
   const erase = (list: Row[]) => {
-    for (const r of list) { try { store(r.type)?.removeItem(r.name); } catch { /* storage off */ } }
+    const erased: string[] = [];
+    for (const r of list) {
+      try {
+        const s = store(r.type);
+        if (!s) continue;
+        s.removeItem(r.name);
+        if (r.type === "sessionStorage") erased.push(r.name);
+      } catch { /* A browser can disable storage during the visit. */ }
+    }
+    forgetBriefEntries(erased);
     if (list.some(r => INTRO.includes(r.name))) setIntroErased(true);
     refresh();
     toast("Données effacées.");

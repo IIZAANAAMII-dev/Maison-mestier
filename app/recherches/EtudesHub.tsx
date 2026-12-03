@@ -23,14 +23,13 @@ import { plates, studyPath } from "../../lib/pavillon";
 import { Media } from "../../components/graphics";
 import { TextLink } from "../../components/global/ui";
 import { Crumbs, Porte, useArrival, useLines } from "../_salles/Salle";
-import { NNBSP, firstSentence } from "../_salles/text";
+import { firstSentence } from "../_salles/text";
+import { ETUDE_ORDER } from "./[slug]/data";
 import "./hub.css";
 
-const ORDER = ["le-portique", "lentracte", "lempreinte"] as const;
 const KEY: Record<string, string> = { "le-portique": "portique", lentracte: "entracte", lempreinte: "empreinte" };
 const img = (name: string, ext = "webp") => path(`/images/v4/${name}.${ext}`);
-const CHAPEAU = "Une empreinte, une architecture, une mise en scène. Des recherches de la Maison, avant tout projet de fabrication.";
-const HONEST = `Des études de création${NNBSP}: elles montrent une manière de faire, pas un projet livré.`;
+const CHAPEAU = "Ces recherches internes de la Maison posent trois questions. Que voit-on depuis l’allée ? Où le visiteur marque-t-il une pause ? Comment reconnaît-on un signe au toucher ?";
 
 /** The desktop picture of each work: Le portique and L’empreinte in 4:3, L’entracte in 4:5 (its own card crop). */
 const CARD: Record<string, { src: string; width: number; height: number; ratio: string }> = {
@@ -69,13 +68,13 @@ export default function EtudesHub() {
       {/* One warm light from the upper left, held in screen space (≤ 6 % lift on night, §2.1). */}
       <span className="eh-light" aria-hidden="true" />
       <header ref={opening} className="salle-entree salle-grid eh-head">
-        <Crumbs className="eh-crumbs" items={[{ label: "Accueil", href: path("/") }, { label: "Les études" }]} />
-        <h1 className="t-statement salle-entree__title eh-title" id="etudes-titre" data-entree="title">Trois études.</h1>
+        <Crumbs className="eh-crumbs" items={[{ label: "Accueil", href: path("/") }, { label: "Laboratoire", href: path("/laboratoire/") }, { label: "Les études" }]} />
+        <h1 className="t-statement salle-entree__title eh-title" id="etudes-titre" data-entree="title">Trois études de création.</h1>
         <p className="t-lead eh-lead" data-entree="lead">{CHAPEAU}</p>
       </header>
 
       <ol className="eh-list" role="list">
-        {ORDER.map((slug, i) => {
+        {ETUDE_ORDER.map((slug, i) => {
           const s = studies.find(x => x.slug === slug)!;
           const card = CARD[slug];
           const id = "etude-" + slug;
@@ -106,7 +105,7 @@ export default function EtudesHub() {
 
       <div className="salle-grid eh-honest-wrap">
         <ul ref={croquis} className="eh-croquis" role="list" data-dessin-set="">
-          {ORDER.map((slug, i) => {
+          {ETUDE_ORDER.map((slug, i) => {
             const Croquis = DESSINS_ETUDES[slug];
             const s = studies.find(x => x.slug === slug)!;
             return <li key={slug} className={"eh-croquis__item eh-croquis__item--" + KEY[slug]}>
@@ -117,11 +116,11 @@ export default function EtudesHub() {
             </li>;
           })}
         </ul>
-        <p className="t-body eh-honest">{HONEST}</p>
+        <p className="t-body eh-honest">Ces croquis reprennent les volumes et les matières des trois compositions.</p>
       </div>
     </section>
 
-    <Porte id="porte-ateliers" tone="nuit" href={path("/ateliers/")} title="Les ateliers" line="Huit ateliers, un interlocuteur."
+    <Porte id="porte-ateliers" tone="nuit" href={path("/ateliers/")} title="Les ateliers" line="Salons, Digital, Lieux et Lancements."
       action="Voir les ateliers" ratio="3 / 2" ratioMobile="4 / 5"
       picture={{ src: path("/metiers/v4/stands.webp"), width: 1280, height: 853 }} />
   </main>;

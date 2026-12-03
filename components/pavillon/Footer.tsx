@@ -24,7 +24,8 @@ import { usePathname } from "next/navigation";
 import { basePath, path } from "../../lib/maison";
 import { studioEmail } from "../../lib/pavillon";
 import { EASE, MQ, gsap, isRouteRunning, navigate, prefersReducedMotion, reposLevel, respiration, scrollToTarget, useMotion } from "../../lib/motion";
-import { ATELIER_FAMILIES, fold, menuRooms, searchIndex } from "../../lib/motion/destinations";
+import { offres } from "../../lib/offres";
+import { fold, menuRooms, searchIndex } from "../../lib/motion/destinations";
 // the logo's brush M (graphics/paths.ts LOGO_*), under the names this file has always used
 import {
   Icon, LOGO_M_BOX as M_BOX, LOGO_M_PATH as M_PATH, LOGO_M_TRAIT as M_TRAIT, LOGO_M_TRAIT_WIDTH as M_TRAIT_WIDTH,
@@ -33,13 +34,14 @@ import {
 import { CopyButton } from "../global/ui";
 import "./correspondance.css";
 
-/** The eight ateliers, in the house order (§9.3 P0: one order, one name), then the rooms, then the cahier. */
-const ATELIERS = ATELIER_FAMILIES.flatMap(f => f.ateliers).map(a => ({ href: `/ateliers/${a.slug}/`, label: a.name }));
+const ATELIERS = offres.map(({ slug, label }) => ({ href: `/ateliers/${slug}/`, label }));
 const VISITER = [
   { href: "/ateliers/", label: "Les ateliers" },
-  { href: "/recherches/", label: "Les études" },
-  { href: "/laboratoire/", label: "Le laboratoire" },
+  { href: "/marque/", label: "Votre marque" },
+  { href: "/comment-nous-travaillons/", label: "Notre méthode" },
   { href: "/la-maison/", label: "La Maison" },
+  { href: "/laboratoire/", label: "Le laboratoire" },
+  { href: "/projet/", label: "Votre projet" },
 ];
 const CAHIER = [
   { href: "/mentions-legales/", label: "Mentions légales" },

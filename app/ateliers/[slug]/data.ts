@@ -1,6 +1,6 @@
 // The atelier pages (owner: intérieurs · direction §4.13, §9.2.3, §9.7). Shared by the server shell (metadata)
 // and the page. The four offers follow docs/atelier/BRIEF-TRELLO-SITE-2026-12-01.md.
-// Other public atelier pages retain the catalogue copy.
+// The other four pages explain how a savoir-faire fits into one of those projects.
 // Pictures:
 //   the window    atelierPlate[slug].window (the home’s window picture, 3:2; Stands de salon: the dock render)
 //   <slug>-a / -b two art-directed details of the same picture (phones, in the flow of the steps)
@@ -12,6 +12,18 @@ import { atelierFamilies, atelierPlate } from "../../../lib/pavillon";
 
 const offerOrder = ["stands-salons", "digital", "ephemere", "evenement"] as const;
 type OfferSlug = (typeof offerOrder)[number];
+const marque = { name: "Votre marque", route: "/marque/", rubric: "La marque dans chaque projet" };
+const digital = { name: "L’atelier Digital", route: "/ateliers/digital/", rubric: "Dans l’atelier Digital" };
+const methode = { name: "Notre méthode", route: "/comment-nous-travaillons/", rubric: "La coordination du projet" };
+type SavoirFaire = { guide: typeof marque; suivant: OfferSlug; invitation: string };
+const savoirFaire: Partial<Record<string, SavoirFaire>> = {
+  identite: { guide: marque, suivant: "stands-salons", invitation: "Sur quel support votre marque doit-elle être reconnue ?" },
+  contenu: { guide: marque, suivant: "evenement", invitation: "Quel geste ou quel rendez-vous voulez-vous montrer ?" },
+  visibilite: { guide: digital, suivant: "digital", invitation: "Envoyez-nous une page et la question à laquelle elle doit répondre." },
+  intendance: { guide: methode, suivant: "stands-salons", invitation: "Quelles décisions faut-il prendre avant votre prochaine échéance ?" },
+};
+export function contexteMetier(slug: string) { return savoirFaire[slug]; }
+
 type Edition = {
   label: string; h1: string; intro: string; argument: string; cta: string; image: string; alt: string;
   steps: [string, string][];
@@ -125,7 +137,7 @@ export function windowViews(slug: string, steps: number): WindowView[] {
   const base: WindowView = {
     webp: path(plate.window.webp), avif: path(plate.window.avif),
     webpM: path(plate.windowMobile.webp), avifM: path(plate.windowMobile.avif),
-    width: plate.window.width, height: plate.window.height, alt: plate.window.alt, caption: plate.caption, wipe: "down",
+    width: plate.window.width, height: plate.window.height, alt: plate.window.alt, caption: savoirFaire[slug] ? "Mise en situation · " + plate.caption : plate.caption, wipe: "down",
   };
   const edition = isOffer(slug) ? editions[slug] : undefined;
   if (edition) {
@@ -164,19 +176,19 @@ const RECEIVE: Record<string, string[]> = {
     "Le calendrier d’ouverture ou de réouverture, avec les dates de montage et de restitution pour un pop-up",
   ],
   intendance: [
-    "Un interlocuteur unique pour tous les ateliers et tous les prestataires",
-    "Un budget consolidé et un rétroplanning partagé",
-    "Des décisions prises en comité et consignées par écrit",
+    "Le périmètre et le calendrier du projet validé",
+    "Les échéances de décision et les personnes à solliciter",
+    "Les documents de passage de relais retenus avec les partenaires",
   ],
   identite: [
-    "Une plateforme de marque : ce que vous faites, pour qui, et pourquoi on vous choisit",
-    "Une charte simple à appliquer, avec des fichiers prêts pour l’imprimeur, le web et le salon",
-    "Des imprimés suivis jusqu’à la livraison",
+    "Les essais du signe sur les supports retenus",
+    "Les fichiers de production et d’écran convenus",
+    "Les règles de taille, de couleur et d’espacement utiles à votre équipe",
   ],
   contenu: [
-    "Des images produites pour vous, jamais tirées d’une banque d’images",
-    "Les premières images dès le lendemain, puis un film complet",
-    "Un calendrier éditorial, rédigé et publié pour vous",
+    "La liste des vues et des usages à valider avant la prise de vue",
+    "La sélection photo ou le montage prévu dans la proposition",
+    "Les fichiers retenus, dans les formats et au calendrier convenus",
   ],
   digital: [
     "Un prototype du parcours choisi, à essayer avant le développement",
@@ -184,9 +196,9 @@ const RECEIVE: Record<string, string[]> = {
     "La prise en main des contenus, du catalogue ou des comptes selon l’outil livré",
   ],
   visibilite: [
-    "Des pages écrites pour les recherches qui comptent dans votre métier",
-    "Le suivi de vos mentions dans les réponses des IA",
-    "Un rapport mensuel clair : demandes reçues, coût par contact, ventes",
+    "Les questions auxquelles vos pages publiques doivent répondre",
+    "Les corrections de contenu, de navigation et d’accès retenues",
+    "Les indicateurs lisibles avec les données dont vous disposez",
   ],
 };
 
@@ -209,16 +221,16 @@ const FAQ: Record<string, { q: string; a: string }[]> = {
     { q: "Qu’est-ce qui change pour un pop-up ?", a: "La durée d’occupation fixe le temps disponible pour monter, accueillir et démonter. On vérifie les conditions d’accès et de restitution avec le lieu avant d’arrêter le calendrier." },
   ],
   intendance: [
-    { q: "Qui suit nos projets ?", a: "Chez Maison Mestier, la même personne suit l’ensemble, et elle est sur place à chaque montage." },
-    { q: "Peut-on travailler avec vous toute l’année ?", a: "Une résidence : la Maison vous accompagne toute l’année." },
+    { q: "Qui arbitre une modification ?", a: "Votre interlocutrice rassemble les conséquences sur le budget, les livraisons et le calendrier. Votre équipe valide l’arbitrage avant qu’il soit transmis aux personnes concernées." },
+    { q: "Qui sera là au montage ?", a: "On convient des présences avec le lieu et les partenaires selon le périmètre retenu. Le planning précise qui intervient et qui joindre sur place." },
   ],
   identite: [
-    { q: "Qui dessine l’identité ?", a: "Chez nous, elle est dessinée en interne, par notre directrice artistique, formée au design à KEDGE puis à Milan." },
-    { q: "Recevons-nous des fichiers prêts à l’emploi ?", a: "Vous recevez une charte simple à appliquer, avec des fichiers prêts pour l’imprimeur, le web et le salon." },
+    { q: "Qui dessine et qui fabrique ?", a: "L’équipe de la Maison dessine l’identité. Pour un imprimé ou un textile, on prépare les fichiers avec le partenaire qui réalisera le support." },
+    { q: "Faut-il changer notre logo ?", a: "On commence par votre identité existante. Un ajustement de taille, de contraste ou de placement peut suffire pour qu’elle reste reconnaissable sur un nouveau support." },
   ],
   contenu: [
-    { q: "Utilisez-vous des banques d’images ?", a: "Des images produites pour vous, jamais tirées d’une banque d’images." },
-    { q: "Quand recevons-nous les images d’un salon ?", a: "Vous recevez des premières images dès le lendemain pour vos réseaux, puis un film complet." },
+    { q: "Quand faut-il préparer les images ?", a: "Avant le salon ou le lancement, lorsque l’accès au lieu, les personnes disponibles et les moments de démonstration peuvent encore être organisés." },
+    { q: "Quand peut-on publier ?", a: "On fixe avec vous la date de sélection, le temps de validation et la remise des fichiers. Si une image doit partir pendant l’événement, prévenez-nous au moment du cadrage." },
   ],
   digital: [
     { q: "Que préparer pour le premier échange ?", a: "Si vous avez un site, envoyez son adresse et une page où le parcours se complique. Pour une création, décrivez un geste à faciliter et les outils que votre équipe utilise déjà." },
@@ -226,8 +238,8 @@ const FAQ: Record<string, { q: string; a: string }[]> = {
     { q: "Où intervient le référencement, y compris dans les réponses des IA ?", a: "On travaille sur les pages ouvertes au public. Des fiches précises, des titres explicites et des liens entre vos contenus aident les moteurs à comprendre votre offre. Les moteurs et les assistants choisissent les sources qu’ils affichent ou citent. Pour un extranet privé, la priorité va aux accès et à la recherche interne." },
   ],
   visibilite: [
-    { q: "Comment mesurez-vous les résultats ?", a: "Un rapport mensuel clair : demandes reçues, coût par contact, ventes. Les données sont reliées à votre CRM." },
-    { q: "Que veut dire « être cité par les IA » ?", a: "ChatGPT, Perplexity, Gemini et les réponses IA de Google s’appuient sur des sources. Nous travaillons vos contenus et votre présence sur d’autres sites pour que votre nom en fasse partie, et nous suivons ces mentions." },
+    { q: "Peut-on viser une citation dans les réponses des IA ?", a: "On écrit une réponse précise et on la rend accessible sur le site public. Les moteurs et les assistants choisissent eux-mêmes leurs sources et leur ordre d’affichage." },
+    { q: "Faut-il un CRM pour commencer ?", a: "Une liste des demandes reçues peut déjà éclairer le parcours. S’il existe un outil commercial, on examine avec vous ce qu’il permet de rapprocher des visites et avec quelles autorisations." },
   ],
 };
 
@@ -285,6 +297,7 @@ export function atelierView(slug: string): AtelierView | null {
   const plate = atelierPlate[slug];
   if (!item || !plate) return null;
   const edition = isOffer(slug) ? editions[slug] : undefined;
+  const metier = contexteMetier(slug);
   const related = edition
     ? edition.related.map(key => key === "marque"
       ? { slug: key, name: "Votre marque", href: path("/marque/") }
@@ -292,16 +305,17 @@ export function atelierView(slug: string): AtelierView | null {
     : item.related
       .map(name => carnetAteliers.find(a => a.name === name))
       .filter((a): a is (typeof carnetAteliers)[number] => Boolean(a) && a!.slug !== slug)
-      .map(a => ({ slug: a.slug, name: atelierPlate[a.slug]?.name ?? a.name, href: atelierPath(a.slug) }));
+      .map(a => ({ slug: a.slug, name: isOffer(a.slug) ? editions[a.slug].label : a.name, href: atelierPath(a.slug) }));
+  if (metier) related.unshift({ slug: metier.guide.route, name: metier.guide.name, href: path(metier.guide.route) });
   return {
     slug,
     name: edition?.label ?? plate.name,
     h1: edition?.h1 ?? plate.name,
     delivery: plate.delivery,
-    family: atelierFamilies.find(f => f.slugs.includes(slug))?.name ?? "",
+    family: metier?.guide.rubric ?? atelierFamilies.find(f => f.slugs.includes(slug))?.name ?? "",
     headline: fr(edition?.argument ?? item.headline),
     intro: fr(edition?.intro ?? item.intro),
-    cta: edition?.cta ?? fr(item.cta),
+    cta: edition?.cta ?? fr(metier?.invitation ?? item.cta),
     action: edition ? "Votre projet" : ACTION[slug] ?? plate.action,
     steps: edition?.steps.map(([title, body]) => ({ title: fr(title), body: fr(body) })) ?? item.chapters.map(c => ({ title: fr(c.title), body: fr(c.body) })),
     receive: (RECEIVE[slug] ?? []).map(fr),
@@ -315,6 +329,8 @@ export function atelierView(slug: string): AtelierView | null {
 /** The house order (§9.3 P0: the home index, by family), the last leading back to Stands de salon. */
 export const atelierOrder = atelierFamilies.flatMap(f => f.slugs);
 export function nextOf(slug: string) {
+  const metier = contexteMetier(slug);
+  if (metier) return metier.suivant;
   const order: readonly string[] = isOffer(slug) ? offerOrder : atelierOrder;
   const i = order.indexOf(slug);
   return order[(i + 1) % order.length];

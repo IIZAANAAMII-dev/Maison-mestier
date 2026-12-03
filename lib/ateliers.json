@@ -75,35 +75,34 @@
   {
     "slug": "identite",
     "name": "Identité",
-    "summary": "Une marque claire, déclinée jusqu’au carton d’invitation.",
+    "summary": "L’identité de votre marque sur les supports du projet.",
     "image": "empreinte",
-    "title": "Agence d’identité de marque et packaging · Maison Mestier",
-    "description": "Stratégie de marque, logo, charte graphique, packaging et imprimés soignés, pour les marques techniques comme pour le luxe et la mode. De la plateforme de marque au carton d’invitation.",
-    "headline": "Une marque se reconnaît avant qu’on lise son nom.",
-    "intro": "Sur un salon, le visiteur décide en passant dans l’allée s’il s’arrête. Votre identité fait une grande partie de ce travail, sur le stand comme sur votre site. Chez nous, elle est dessinée en interne, par notre directrice artistique, formée au design à KEDGE puis à Milan.",
+    "title": "Identité visuelle, du carton d’invitation à l’écran",
+    "description": "Du carton d’invitation au stand et au site, découvrez comment la Maison décline votre identité et prépare les fichiers avec les partenaires du projet.",
+    "headline": "Comment reconnaît-on la même collection sur une invitation, dans l’allée d’un salon et à l’écran ?",
+    "intro": "On travaille votre identité à l’occasion d’un projet concret. Sur un salon, par exemple, le nom imprimé sur l’invitation doit rester lisible de loin sur le stand et retrouver sa place sur la fiche en ligne.",
     "chapters": [
       {
-        "title": "Savoir ce que vous voulez dire",
-        "body": "Avant de dessiner, nous écoutons vos clients, vos équipes et regardons vos concurrents. Il en sort une plateforme de marque : ce que vous faites, pour qui, et pourquoi on vous choisit. Elle sert ensuite à écrire vos textes comme à briefer un fournisseur."
+        "title": "Partir de ce qui vous identifie",
+        "body": "Montrez-nous les supports que vos clients ont déjà en main. On regarde avec votre équipe quels noms, signes et couleurs ils reconnaissent et où la lecture se perd."
       },
       {
-        "title": "Un signe et une charte",
-        "body": "Logo, monogramme, typographies, couleurs. Vous recevez une charte simple à appliquer, avec des fichiers prêts pour l’imprimeur, le web et le salon."
+        "title": "Essayer le signe sur ses supports",
+        "body": "On dessine en interne. Vous voyez le nom à sa taille d’impression, dans une vue du stand et sur un écran de téléphone avant de choisir sa forme."
       },
       {
-        "title": "Des imprimés qu'on garde",
-        "body": "Papeterie, plaquettes, cartons d’invitation. Nous choisissons le papier et les finitions, préparons les fichiers et suivons l’impression jusqu’à la livraison. Un bel objet reste sur un bureau quand un e-mail est supprimé."
+        "title": "Passer du dessin à la matière",
+        "body": "Avec le partenaire chargé de l’impression ou du textile, on choisit le support et on relit une épreuve. Un relief visible sur le papier peut demander un tracé différent sur du tissu."
       },
       {
-        "title": "Packaging et cadeaux d'affaires",
-        "body": "Coffrets, emballages et objets à votre marque, pour un lancement, un salon ou la fin d’année."
+        "title": "Remettre les fichiers utiles",
+        "body": "On réunit les variantes retenues et leurs règles d’usage. L’imprimeur reçoit le fichier du carton et l’équipe digitale la version destinée au site."
       }
     ],
     "cta": "Montrez-nous votre logo actuel. On vous dira franchement ce qu’on en pense.",
     "related": [
-      "Digital",
       "Stands & Salons",
-      "Contenu"
+      "Digital"
     ]
   },
   {
@@ -143,35 +142,34 @@
   {
     "slug": "visibilite",
     "name": "Visibilité",
-    "summary": "Être trouvé sur Google et cité par les IA, au bon moment.",
+    "summary": "Les questions des acheteurs, les pages qui y répondent et les demandes reçues.",
     "image": "empreinte",
-    "title": "Agence SEO, GEO et Google Ads · Maison Mestier",
-    "description": "Référencement naturel, présence dans ChatGPT et Perplexity, campagnes Google Ads et LinkedIn Ads. Plus de demandes qualifiées, mesurées chaque mois.",
-    "headline": "Être trouvé par ceux qui cherchent déjà.",
-    "intro": "Vos futurs clients cherchent sur Google et posent de plus en plus leurs questions aux IA. La Maison fait en sorte qu’ils vous trouvent, et mesure ce que cela rapporte.",
+    "title": "Référencement et visibilité de votre site",
+    "description": "Le référencement dans l’atelier Digital. Questions des acheteurs, fiches produits, liens utiles et mesure des demandes à partir des données disponibles.",
+    "headline": "Quand quelqu’un cherche une référence, quelle page lui permet de passer à l’étape suivante ?",
+    "intro": "Ce travail fait partie de l’atelier Digital. On suit une recherche dans les mots d’un acheteur, jusqu’à la fiche puis à la demande de devis. On regarde où l’information manque ou devient difficile à trouver.",
     "chapters": [
       {
-        "title": "Remonter sur Google",
-        "body": "Nous corrigeons ce qui freine votre site, choisissons les recherches qui comptent pour votre métier et écrivons les pages qui y répondent. Dans votre région comme à l’international."
+        "title": "Écouter une vraie demande",
+        "body": "Votre équipe commerciale apporte les questions qu’elle reçoit. Un acheteur peut connaître la référence de sa machine et chercher la pièce compatible, sans connaître le nom de votre gamme."
       },
       {
-        "title": "Être cité par les IA",
-        "body": "ChatGPT, Perplexity, Gemini et les réponses IA de Google s’appuient sur des sources. Nous travaillons vos contenus et votre présence sur d’autres sites pour que votre nom en fasse partie, et nous suivons ces mentions."
+        "title": "Rendre la réponse accessible",
+        "body": "On précise le titre de la fiche, les compatibilités confirmées et le lien vers la documentation. On vérifie que la page publique et son contenu sont accessibles aux moteurs."
       },
       {
-        "title": "Des campagnes qui visent les bons comptes",
-        "body": "Google Ads pour capter ceux qui cherchent, LinkedIn Ads pour toucher les décideurs des entreprises visées. Avant un salon, les campagnes invitent les visiteurs attendus sur votre stand."
+        "title": "Préparer la suite du parcours",
+        "body": "Pour un salon ou un lancement, on prévoit une page d’arrivée et une action cohérente avec l’invitation. Si une campagne fait partie du projet, son audience et son budget sont convenus avec vous."
       },
       {
-        "title": "Chaque euro suivi",
-        "body": "Un rapport mensuel clair : demandes reçues, coût par contact, ventes. Les données sont reliées à votre CRM."
+        "title": "Lire les demandes reçues",
+        "body": "On rapproche les informations disponibles sur les visites des demandes que votre équipe a effectivement reçues. On distingue les sources identifiables et celles que les données ne permettent pas de relier à une vente."
       }
     ],
     "cta": "Tapez votre métier dans Google, puis dans ChatGPT. Si vous n’apparaissez pas, écrivez-nous.",
     "related": [
-      "Digital",
       "Stands & Salons",
-      "Contenu"
+      "Événement"
     ]
   },
   {
@@ -211,69 +209,67 @@
   {
     "slug": "contenu",
     "name": "Contenu",
-    "summary": "Photos, films et posts qui font vivre chaque événement des mois durant.",
+    "summary": "Les photos et les films à préparer pour votre projet de marque.",
     "image": "empreinte",
-    "title": "Production photo et vidéo de marque · Maison Mestier",
-    "description": "Photos, films de marque, captation et post-production de salons et d’événements, publications LinkedIn et Instagram autour de vos temps forts.",
-    "headline": "Chaque salon, chaque soirée devient des mois de contenus.",
-    "intro": "Un stand monté pour trois jours peut nourrir vos réseaux pendant des mois, à condition que quelqu’un soit là pour le capter. Nous connaissons bien les salons, et nous savons à quel moment un stand est le plus beau : souvent juste avant l’ouverture, quand le hall est encore vide.",
+    "title": "Photo et film pour votre projet de marque",
+    "description": "Préparer les prises de vue d’un stand, d’un produit ou d’un lancement avec les partenaires image. Les formats, les usages et les dates se décident avant le tournage.",
+    "headline": "Que doit-on pouvoir montrer du produit une fois le salon terminé ?",
+    "intro": "Un visiteur voudra peut-être revoir le geste qu’on lui a montré. On prépare cette image en même temps que la démonstration, avec le photographe ou le réalisateur retenu pour le projet.",
     "chapters": [
       {
-        "title": "Photo et film de marque",
-        "body": "Portraits, ateliers, produits, film de présentation. Des images produites pour vous, jamais tirées d’une banque d’images."
+        "title": "Choisir le geste à garder",
+        "body": "Pour une pièce mécanique, on peut avoir besoin d’une vue de l’ensemble, puis d’un gros plan sur la main qui la règle. On part de l’usage de ces images sur votre site, dans la presse ou après un rendez-vous."
       },
       {
-        "title": "Captation de salons et d'événements",
-        "body": "Un photographe et un vidéaste sur place. Vous recevez des premières images dès le lendemain pour vos réseaux, puis un film complet."
+        "title": "Préparer la prise de vue",
+        "body": "Avec le partenaire image et votre équipe, on cale le lieu, la lumière et le créneau disponible. On décide qui peut être filmé et quelles parties du produit peuvent apparaître."
       },
       {
-        "title": "LinkedIn et Instagram",
-        "body": "Calendrier éditorial, rédaction, publication. Votre entreprise publie régulièrement, avec le même ton partout."
+        "title": "Relire la sélection ou le montage",
+        "body": "Vous retrouvez les vues convenues dans une sélection ou un premier montage. On vérifie les noms, les légendes et les éléments visibles avant votre accord pour la diffusion."
       },
       {
-        "title": "Presse et influence",
-        "body": "Communiqués, relations avec les journalistes de votre secteur, partenariats avec des créateurs de contenu."
+        "title": "Livrer pour les supports choisis",
+        "body": "Un même plan peut servir à une fiche produit et à une invitation. On prépare les recadrages, les durées et les fichiers prévus pour chaque destination."
       }
     ],
     "cta": "Prévenez-nous avant votre prochain salon, pas après.",
     "related": [
-      "Stands & Salons",
       "Événement",
-      "Visibilité"
+      "Digital"
     ]
   },
   {
     "slug": "intendance",
     "name": "L’Intendance",
-    "summary": "Un seul chef de projet pour tout coordonner.",
+    "summary": "Une interlocutrice pour suivre les décisions, les partenaires et les dates du projet.",
     "image": "etude",
-    "title": "Direction de projet communication 360 · Maison Mestier",
-    "description": "Un seul chef de projet pour votre site, vos salons, vos événements et vos contenus. Budget consolidé, calendrier partagé, prestataires coordonnés.",
-    "headline": "Un seul numéro à appeler.",
-    "intro": "Un site, deux salons, une soirée clients, un film : d’habitude, autant de prestataires et de réunions. Chez Maison Mestier, la même personne suit l’ensemble, et elle est sur place à chaque montage.",
+    "title": "Coordination de vos ateliers et calendrier de projet",
+    "description": "Une interlocutrice pour préparer vos décisions, le calendrier et les passages entre équipes. Découvrez la méthode de Maison Mestier pour un atelier ou plusieurs.",
+    "headline": "Quand la même date engage le menuisier, l’imprimeur et l’équipe web, qui donne le feu vert ?",
+    "intro": "L’intendance accompagne les ateliers engagés dans votre projet. Une interlocutrice suit les décisions avec vous et indique à chaque partenaire ce dont il a besoin pour commencer.",
     "chapters": [
       {
-        "title": "Un interlocuteur unique",
-        "body": "Il connaît votre marque, vos objectifs et vos contraintes. Il coordonne tous les ateliers et tous les prestataires."
+        "title": "Partir de la date qui compte",
+        "body": "Au premier échange, on identifie le rendez-vous à préparer, les ateliers concernés et les personnes décisionnaires. Vous retrouvez ensuite trois options de budget et un calendrier dans la proposition."
       },
       {
-        "title": "Un budget, un calendrier",
-        "body": "Un budget consolidé et un rétroplanning partagé, mis à jour à chaque étape. Vous savez toujours où en est chaque projet."
+        "title": "Relier les validations",
+        "body": "Pour un salon, l’impression de l’enseigne attend votre accord sur le visuel et les cotes du stand. On place ces deux validations dans le calendrier avant la date d’envoi à l’imprimeur."
       },
       {
-        "title": "Le même niveau partout",
-        "body": "Chaque livrable est vérifié, du fichier d’impression au montage du stand. Les décisions sont prises en comité et consignées par écrit."
+        "title": "Préparer le passage de relais",
+        "body": "On partage les plans et les fichiers validés avec les partenaires chargés de les utiliser. Pour un montage, les présences, les accès et les contacts utiles sont convenus à l’avance."
       },
       {
-        "title": "Trois façons de travailler ensemble",
-        "body": "Un projet : un atelier, un besoin précis. Un parcours : plusieurs ateliers liés, par exemple un stand, sa campagne et ses contenus. Une résidence : la Maison vous accompagne toute l’année."
+        "title": "Régler la suite",
+        "body": "Le projet peut couvrir un atelier, le parcours en réunir plusieurs et la résidence accompagner votre équipe à l’année. On choisit ce cadre en fonction de vos rendez-vous."
       }
     ],
     "cta": "Listez vos projets de l’année, même en vrac. On vous propose une façon de les mener ensemble.",
     "related": [
       "Stands & Salons",
-      "Événement",
-      "Digital"
+      "Événement"
     ]
   }
 ]

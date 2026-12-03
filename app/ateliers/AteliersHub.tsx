@@ -208,9 +208,11 @@ export default function AteliersHub() {
           <div className="hub-sticky">
             <a className="hub-window sq" href={atelierPath(ALL[0])} tabIndex={-1} aria-hidden="true" data-cursor-label="Ouvrir l’atelier">
               {ALL.map((slug, i) => {
-                const pic = atelierPlate[slug].window;
+                const { window: pic, thumb } = atelierPlate[slug];
                 return <div key={slug} className="hub-view" data-on={i === 0 ? "" : undefined} style={{ zIndex: i === 0 ? 2 : 0 }}>
                   <picture>
+                    <source media="(max-width: 767px)" type="image/avif" srcSet={path(thumb.avif)} />
+                    <source media="(max-width: 767px)" srcSet={path(thumb.webp)} />
                     <source type="image/avif" srcSet={path(pic.avif)} />
                     <img src={path(pic.webp)} alt="" width={pic.width} height={pic.height}
                       loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" data-shared={"atelier-" + slug} />

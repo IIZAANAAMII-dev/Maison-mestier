@@ -30,7 +30,7 @@ const only = process.argv.slice(2);
 const want = (name) => !only.length || only.includes(name);
 
 /* ── Data: the site’s own modules ─────────────────────────────────────────────────────────────────────── */
-for (const f of ["maison", "pavillon"]) {
+for (const f of ["maison", "pavillon", "offres"]) {
   const src = readFileSync(join(ROOT, "lib", f + ".ts"), "utf8");
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } })
     .outputText.replace(/require\("\.\/(maison|pavillon)"\)/g, 'require("./$1.cjs")');
@@ -40,6 +40,7 @@ copyFileSync(join(ROOT, "lib/ateliers.json"), join(TMP, "ateliers.json"));
 const { studies } = require(join(TMP, "maison.cjs"));
 const { atelierPlate, atelierFamilies } = require(join(TMP, "pavillon.cjs"));
 const ORDER = atelierFamilies.flatMap(f => f.slugs);
+const { offres } = require(join(TMP, "offres.cjs"));
 
 /* ── Fonts: static instances of our variable OFL files ───────────────────────────────────────────────── */
 execFileSync("python3", ["-c", `
@@ -208,16 +209,20 @@ if (want("laboratoire")) await save("laboratoire", porcelainWindow(
 
 /* ══ E · Les salles: the hubs and La Maison ═════════════════════════════════════════════════════════════ */
 if (want("ateliers")) {
-  // the eight windows of the index, in the home order, as a contact sheet (3:2, r 16, concentric gaps)
-  const tw = 184, th = 123, gap = 12, gx = W - X - (4 * tw + 3 * gap), gy = (H - (2 * th + gap)) / 2;
-  const tiles = await Promise.all(ORDER.map(slug => windowPng(atelierPlate[slug].window.webp, tw * 2, th * 2, 32)));
+  // The four current offers in the index order; the eight métiers still have their own distinct share cards.
+  const tw = 300, th = 172, gap = 16, caption = 28, row = th + caption + gap;
+  const gx = W - X - (2 * tw + gap), gy = (H - (2 * row - gap)) / 2;
+  const tiles = await Promise.all(offres.map(({ slug }) => windowPng(atelierPlate[slug].window.webp, 2 * tw, 2 * th, 16)));
   await save("ateliers", h("div", { width: W, height: H, display: "flex", position: "relative", background: C.porcelain },
-    h("div", { position: "absolute", left: X, top: 56, display: "flex" }, sign("ink")),
-    h("div", { position: "absolute", left: X, top: 0, height: gy + 2 * th + gap, width: gx - X - 48, display: "flex", flexDirection: "column", justifyContent: "flex-end" },
-      h("div", { ...serif(64, C.ink), lineHeight: 1.02 }, "Huit ateliers."),
-      h("div", { ...sans(21, C.text2), marginTop: 18, display: "flex", flexDirection: "column" },
-        ...atelierFamilies.map(f => h("div", { display: "flex" }, f.name)))),
-    ...tiles.map((t, i) => img(t, { position: "absolute", left: gx + (i % 4) * (tw + gap), top: gy + Math.floor(i / 4) * (th + gap), width: tw, height: th })),
+    h("div", { position: "absolute", left: X, top: gy, display: "flex" }, sign("ink")),
+    h("div", { position: "absolute", left: X, top: 0, height: gy + 2 * row - gap, width: gx - X - 48, display: "flex", flexDirection: "column", justifyContent: "flex-end" },
+      h("div", { ...serif(72, C.ink), lineHeight: 1.02 }, "Quatre ateliers."),
+      h("div", { ...sans(22, C.text2), marginTop: 16 }, "Du premier croquis au jour J.")),
+    ...tiles.map((tile, i) => h("div", {
+      position: "absolute", left: gx + (i % 2) * (tw + gap), top: gy + Math.floor(i / 2) * row,
+      display: "flex", flexDirection: "column", width: tw,
+    }, img(tile, { width: tw, height: th }),
+    h("div", { ...sans(20, C.ink), paddingTop: 5 }, offres[i].label))),
   ));
 }
 

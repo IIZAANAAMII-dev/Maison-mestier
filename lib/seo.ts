@@ -3,7 +3,7 @@ import { offres } from "./offres";
 import type { Metadata } from "next";
 import { basePath, studies } from "./maison";
 import { atelierFamilies, atelierPlate, plates, studioEmail } from "./pavillon";
-import { atelierView } from "../app/ateliers/[slug]/data";
+import { atelierView, contexteMetier } from "../app/ateliers/[slug]/data";
 
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════════
    SEO of Maison Mestier (owner: add-seo · direction §9.6, v4/ideas/seo.md). One module for every page:
@@ -56,11 +56,11 @@ export const SEO: Record<string, Seo> = {
   "/ateliers/stands-salons/": { title: "Stand de salon sur mesure, en France et à l’étranger · Maison Mestier", description: "Conception, fabrication et montage de stands sur mesure, en France et à l’étranger. Plan 3D, dossier exposant, chef de projet sur place, contacts relancés." },
   "/ateliers/evenement/": { title: "Lancements, soirées et relations presse", description: "Lancements de produit, soirées clients, conventions et journées presse. Un objectif, des invités et une feuille de régie pour coordonner l’accueil, les interventions et les suites presse." },
   "/ateliers/ephemere/": { title: "Ouvrir ou rénover une boutique, un showroom, un hôtel, un pop-up · Maison Mestier", description: "Ouverture et réouverture de boutiques, showrooms, hôtels et pop-up : façade, circulation, équipe et expérience de service." },
-  "/ateliers/intendance/": { title: "Chef de projet communication, salons et événements", description: "Un seul chef de projet pour vos salons, événements, site et contenus. Budget consolidé, rétroplanning partagé, prestataires coordonnés, présent au montage." },
-  "/ateliers/identite/": { title: "Identité visuelle : logo, charte, papeterie, packaging", description: "Plateforme de marque, logo, charte graphique, papeterie, cartons d’invitation et packaging, dessinés en interne et suivis jusqu’à l’impression." },
-  "/ateliers/contenu/": { title: "Photo et film de marque, captation de salons", description: "Photos et films de marque, captation de salons et d’événements avec premières images dès le lendemain, publications LinkedIn et Instagram." },
+  "/ateliers/intendance/": { title: "Coordination de vos ateliers et calendrier de projet", description: "Une interlocutrice pour préparer vos décisions, le calendrier et les passages entre équipes. Découvrez la méthode de Maison Mestier pour un atelier ou plusieurs." },
+  "/ateliers/identite/": { title: "Identité visuelle, du carton d’invitation à l’écran", description: "Du carton d’invitation au stand et au site, découvrez comment la Maison décline votre identité et prépare les fichiers avec les partenaires du projet." },
+  "/ateliers/contenu/": { title: "Photo et film pour votre projet de marque", description: "Préparer les prises de vue d’un stand, d’un produit ou d’un lancement avec les partenaires image. Les formats, les usages et les dates se décident avant le tournage." },
   "/ateliers/digital/": { title: "Création de sites, applications, SEO et GEO", description: "Sites vitrines, boutiques en ligne et applications web ou mobiles sur mesure, reliés à votre CRM ou à vos outils métier, du parcours à la mise en ligne." },
-  "/ateliers/visibilite/": { title: "Agence SEO, GEO et Google Ads, résultats mesurés", description: "Référencement naturel, présence dans ChatGPT, Perplexity et les réponses IA de Google, campagnes Google Ads et LinkedIn Ads, rapport mensuel." },
+  "/ateliers/visibilite/": { title: "Référencement et visibilité de votre site", description: "Le référencement dans l’atelier Digital. Questions des acheteurs, fiches produits, liens utiles et mesure des demandes à partir des données disponibles." },
   "/recherches/": { title: "Trois études de création · Maison Mestier", description: "Le portique, L’entracte, L’empreinte : trois études de création de la Maison, en architecture de stand, scénographie et identité imprimée." },
   "/recherches/le-portique/": { title: "Le portique, étude de stand en papier et laiton", description: "Une feuille devient architecture : un toit de papier ivoire plié sur de fines tiges de laiton, posé sur un socle de pierre. Une étude de création." },
   "/recherches/lentracte/": { title: "L’entracte, étude de scénographie événementielle", description: "Une tenture vert sombre s’écarte sur une architecture de papier et de laiton : une étude sur le moment où un lieu devient un rendez-vous." },
@@ -91,7 +91,7 @@ const nbsp = " ";
 const atelierName = (slug: string) => atelierPlate[slug]?.name ?? slug;
 const CARD_ALT: Record<string, string> = {
   accueil: `Le stand de la Maison dans son studio rouge, sous le titre «${nbsp}Faire impression.${nbsp}»`,
-  ateliers: "Huit ateliers. Le stand de la Maison dans la fenêtre des ateliers, Maison Mestier",
+  ateliers: "Quatre ateliers Maison Mestier : Salons, Digital, Lieux et Lancements.",
   recherches: "Trois études. La maquette de papier du portique sur son socle de pierre, Maison Mestier",
   laboratoire: `Le laboratoire de Maison Mestier${nbsp}: la maquette du stand dans son studio de jour`,
   "la-maison": `La Maison, Maison Mestier${nbsp}: le monogramme gaufré dans un papier ivoire`,
@@ -306,8 +306,10 @@ export function routeGraph(pathname: string, routes: Routes): Node[] {
     graph.push(...offres.map(({ slug }) => serviceNode(slug)));
   } else if (a === "ateliers" && atelierPlate[b]) {
     const parent: [string, string][] = routes.ateliers ? [["Les ateliers", "/ateliers/"]] : [];
-    graph.push(...withCrumb(pageNode(route, "WebPage", { mainEntity: { "@id": serviceId(b) } }), [...parent, [atelierName(b), route]]));
-    graph.push(serviceNode(b));
+    const guide = contexteMetier(b)?.guide;
+    const subject = guide ? { about: { "@id": siteUrl(guide.route) + "#page" } } : { mainEntity: { "@id": serviceId(b) } };
+    graph.push(...withCrumb(pageNode(route, "WebPage", subject), [...parent, [atelierName(b), route]]));
+    if (!guide) graph.push(serviceNode(b));
     const faq = faqNode(b);
     if (faq) graph.push(faq);
   } else if (a === "recherches" && !b) {

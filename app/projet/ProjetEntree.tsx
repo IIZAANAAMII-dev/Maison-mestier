@@ -18,7 +18,6 @@ import { StandEnAxonometrie } from "../../components/dessins/StandEnAxonometrie"
 import { studioEmail } from "../../lib/pavillon";
 import { CopyButton } from "../../components/global/ui";
 import { Crumbs, useArrival } from "../_salles/Salle";
-import { NNBSP } from "../_salles/text";
 
 const PLATES = path("/seuil/v4/");
 /** A plate of the stand (public/seuil/v4): the portrait render (its own camera, not a crop) fills the window.
@@ -78,7 +77,7 @@ export default function ProjetEntree() {
       </div>
       <h1 className="t-statement salle-entree__title pj-title" id="projet-page-titre" data-entree="title">Parlons de votre projet.</h1>
       <p className="t-lead salle-entree__lead pj-lead" data-entree="lead">
-        Choisissez les ateliers qui vous concernent et décrivez votre projet en deux lignes{NNBSP}: votre messagerie s’ouvre avec le message prêt.
+        Un lieu, une date, une idée. Décrivez-nous en deux lignes ce que vous préparez et ce dont vous avez besoin.
       </p>
       <div className="pj-ecrire gaufrage-papier" data-entree="more" style={{ padding: "20px 24px", borderRadius: "var(--r-l)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", marginBottom: "6px" }}>
@@ -87,7 +86,11 @@ export default function ProjetEntree() {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 19V5l8 8.5L20 5v14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </span>
         </div>
-        <a className="link t-ui pj-ecrire__mail" href={"mailto:" + studioEmail}>{local}<wbr />@{domain}</a>
+        <a className="link t-ui pj-ecrire__mail" href={`mailto:${studioEmail}?subject=${encodeURIComponent("Un projet avec Maison Mestier")}`}>{local}<wbr />@{domain}</a>
+        <noscript>
+          <p className="t-ui pj-sans-script">Ouvrez cette adresse dans votre messagerie pour préparer votre e-mail.</p>
+          <style>{".salle--projet #projet, .salle--projet .pj-ecrire__copy { display: none }"}</style>
+        </noscript>
         <CopyButton text={studioEmail} toast="Adresse copiée." size="sm" className="pj-ecrire__copy">Copier l’adresse</CopyButton>
       </div>
       <figure className="pj-window sq" data-depth-frame="" data-holo="" aria-hidden="true">

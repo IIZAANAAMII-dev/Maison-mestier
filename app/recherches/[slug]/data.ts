@@ -11,3 +11,22 @@ const KEY: Record<EtudeSlug, string> = { "le-portique": "portique", lentracte: "
  * "-geste" = 1000 × 1250 detail, "-usage" = 1200 × 900 detail. */
 export const etudeImage = (slug: string, suffix = "", ext: "webp" | "avif" = "webp") =>
   path(`/images/v4/${KEY[slug as EtudeSlug] ?? "portique"}${suffix}.${ext}`);
+
+/** Details visible in the two existing image crops of each study. */
+export const notes: Record<EtudeSlug, { gesture: string; use: string; action: string }> = {
+  "le-portique": {
+    gesture: "Sur le comptoir arrondi, les échantillons se détachent devant le panneau blanc.",
+    use: "La silhouette donne l’échelle du passage entre la console et le comptoir.",
+    action: "Parler de mon stand",
+  },
+  lentracte: {
+    gesture: "La lumière dessine chaque nervure de la branche en relief sur la cloison de papier.",
+    use: "Le siège rouge marque une halte entre l’arche éclairée et la paroi courbe.",
+    action: "Préparer mon lancement",
+  },
+  lempreinte: {
+    gesture: "Le M est du même ivoire que le papier. Son ombre en dessine les contours.",
+    use: "La matrice en laiton porte le tracé du M qui apparaît sur le papier.",
+    action: "Parler de mes imprimés",
+  },
+};

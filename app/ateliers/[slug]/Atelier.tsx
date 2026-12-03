@@ -13,7 +13,7 @@ import {
   EASE, MQ, ScrollTrigger, armPoints, gsap, lineDelays, litWords, revealLines, splitText, useMotion,
   type PointsReveal,
 } from "../../../lib/motion";
-import { atelierView, details, nextOf, pic, standFrame, traitCaption, windowViews, type AtelierView, type WindowView } from "./data";
+import { atelierView, contexteMetier, details, nextOf, pic, standFrame, traitCaption, windowViews, type AtelierView, type WindowView } from "./data";
 
 /*
  * Atelier page « Un atelier, une manière de faire » (owner: intérieurs · direction §4.13, §9.2.3, §9.7, §9.11, §9.14).
@@ -148,7 +148,8 @@ export default function Atelier({ slug }: { slug: string }) {
   const shared = "atelier-" + slug;
   const nextHref = path("/ateliers/" + next.slug + "/");
   const brief = path("/projet/?atelier=" + slug);
-  const [proofHref, proofLabel] = proofLinks[slug] ?? ["#atelier-etapes", "Voir les étapes"];
+  const guide = contexteMetier(slug)?.guide;
+  const [proofHref, proofLabel] = guide ? [path(guide.route), guide.name] : proofLinks[slug] ?? ["#atelier-etapes", "Voir les étapes"];
   const perStep = windowViews(slug, item.steps.length);
   const unique = perStep.filter((v, i) => perStep.findIndex(w => w.webp === v.webp) === i);
   const viewOf = perStep.map(v => unique.findIndex(w => w.webp === v.webp));

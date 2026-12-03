@@ -3,12 +3,13 @@
 import { useRef } from "react";
 import { DESSINS_ATELIERS, DESSINS_ETUDES, type Pilote } from "../../../components/dessins";
 import { atelierPath, carnetAteliers, path, studies } from "../../../lib/maison";
+import { offres } from "../../../lib/offres";
 import { atelierPlate, studyPath } from "../../../lib/pavillon";
 import { Media } from "../../../components/graphics";
 import { Pill, TextLink } from "../../../components/global/ui";
 import { EASE, ScrollTrigger, coverFit, gsap, insetFromRect, lerpRect, lockScroll, unlockScroll, useMotion } from "../../../lib/motion";
 import { navigate } from "../../../lib/motion/route";
-import { ETUDE_ORDER, etudeImage, type EtudeSlug } from "./data";
+import { ETUDE_ORDER, etudeImage, notes, type EtudeSlug } from "./data";
 
 /*
  * Study page « Entrer dans l’étude, c’est rester dans la salle » (owner: études · direction §4.14, §5.3 R1, R3).
@@ -84,7 +85,10 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
   const item = studies.find(s => s.slug === slug)!;
   const index = ETUDE_ORDER.indexOf(slug);
   const shared = "tirage-" + slug;
-  const workshop = atelierPlate[item.workshop];
+  const note = notes[slug];
+  const offer = offres.find(o => o.slug === item.workshop);
+  const discipline = offer?.label ?? "Identité de marque";
+  const disciplineHref = offer ? atelierPath(offer.slug) : path("/marque/");
   const door = doorOf(index);
   const Croquis = DESSINS_ETUDES[slug];
   const DessinAtelier = DESSINS_ATELIERS[item.workshop];
@@ -299,22 +303,24 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
                 {/* A fixed frame 64 px under its text; the photograph drifts inside it (P−1), so the gap never
                     changes with the scroll (§9.19). It develops from its points (§9.17) after its sketch has
                     started to draw in the fact card. */}
-                <div className="etude-plane etude-plane--geste">
+                <figure className="etude-plane etude-plane--geste">
                   <div data-reveal="image" data-reveal-delay="0.3">
                     <Media src={etudeImage(slug, "-geste")} avif width={1000} height={1250} alt=""
                       sizes="(max-width: 767px) 90vw, 37vw" className="etude-detail" depth={-1} />
                   </div>
-                </div>
+                  <figcaption className="t-caption">{note.gesture}</figcaption>
+                </figure>
               </div>
             </section>
             <section className="etude-chapter" aria-labelledby="etude-usage" data-reveal="stagger" data-depth-scene="pointer">
               <h2 className="t-title etude-chapter__title" id="etude-usage">L’usage</h2>
               <div className="etude-chapter__body">
                 <p className="t-body etude-chapter__text">{item.use}</p>
-                <div className="etude-plane etude-plane--usage" data-depth="1.5">
+                <figure className="etude-plane etude-plane--usage" data-depth="1.5">
                   <Media src={etudeImage(slug, "-usage")} avif width={1200} height={900} alt=""
                     sizes="(max-width: 767px) 90vw, 34vw" className="etude-detail" />
-                </div>
+                  <figcaption className="t-caption">{note.use}</figcaption>
+                </figure>
               </div>
             </section>
           </div>
@@ -324,13 +330,13 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
               {/* The same cartel as the gallery’s (design §5.1): a hairline and stacked labels, no panel. */}
               <dl className="etude-cartel">
                 <div><dt className="t-caption">Matières</dt><dd className="t-ui">{item.material}</dd></div>
-                <div><dt className="t-caption">Atelier</dt><dd className="t-ui"><a className="link" href={atelierPath(item.workshop)}>{workshop?.name ?? item.workshop}</a></dd></div>
-                <div><dt className="t-caption">Statut</dt><dd className="t-ui">Étude de création</dd></div>
+                <div><dt className="t-caption">{offer ? "Atelier" : "Dans chaque projet"}</dt><dd className="t-ui"><a className="link" href={disciplineHref}>{discipline}</a></dd></div>
+                <div><dt className="t-caption">Statut</dt><dd className="t-ui">Étude de création du <a className="link" href={path("/laboratoire/")}>Laboratoire de Maison Mestier</a></dd></div>
               </dl>
               {/* E4 + E5: the study’s sketch (its labels are the materials), then its atelier’s drawing. */}
               <div className="etude-releve" data-vue="etude" data-atelier={DessinAtelier ? "" : undefined}>
                 {Croquis && <div className="etude-releve__etude"><Croquis tone="ink" pilote={croquis} /></div>}
-                {DessinAtelier && <a className="etude-releve__atelier" href={atelierPath(item.workshop)} tabIndex={-1} aria-hidden="true">
+                {DessinAtelier && <a className="etude-releve__atelier" href={disciplineHref} tabIndex={-1} aria-hidden="true">
                   <DessinAtelier tone="ink" decorative hover animate={false} pilote={dessinAtelier} />
                 </a>}
               </div>
@@ -339,11 +345,11 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
 
           {/* 4 · The action: the atelier’s own invitation, then the one red thing of the page. */}
           <section className="etude-action" aria-label="Parler d’un projet">
-            <p className="t-index etude-action__line">{ctaOf(item.workshop)}</p>
+            <p className="t-index etude-action__line">{offer ? ctaOf(item.workshop) : "Quel support souhaitez-vous imprimer, et pour quelle occasion ?"}</p>
             <div className="etude-action__row">
-              <Pill variant="red" icon="fleche" href={path("/?atelier=" + item.workshop + "#projet")} magnetic
-                data-brief-open="" data-brief-atelier={item.workshop} aria-haspopup="dialog">Parler d’un projet</Pill>
-              <TextLink kind="go" href={atelierPath(item.workshop)}>{"Voir l’atelier " + (workshop?.name ?? "")}</TextLink>
+              <Pill variant="red" icon="fleche" href={path("/projet/?atelier=" + item.workshop)} magnetic
+                data-brief-open="" data-brief-atelier={item.workshop} aria-haspopup="dialog">{note.action}</Pill>
+              <TextLink kind="go" href={disciplineHref}>{offer ? "Voir l’atelier " + discipline : "Découvrir le travail de marque"}</TextLink>
             </div>
           </section>
         </div>

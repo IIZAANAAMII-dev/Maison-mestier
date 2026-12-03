@@ -686,3 +686,14 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
 .mm-contact-fil .fil-papier { stop-color: var(--maison); }
 .mm-contact-fil .fil-laque { stop-color: var(--on-red); }
 @media print { .mm-contact-fil { display: none !important; } }
+
+
+.brief-skills { margin-top: 8px; }
+.brief-skills summary {
+  width: fit-content; min-height: 44px; padding-block: 10px; cursor: pointer;
+  font-size: 15px; line-height: 1.5; text-decoration: underline; text-underline-offset: .22em;
+}
+.brief-skills[open] summary { margin-bottom: 4px; }
+
+.brief-message-help { max-width: 38em; color: var(--text-2); line-height: 1.45; }
+.brief .brief-input--area { min-height: calc(2lh + 28px); }

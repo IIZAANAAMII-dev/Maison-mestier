@@ -17,7 +17,7 @@
    Phones: a bottom sheet with a grabber, drag down to dismiss, the action sticky above the safe area.
 
    The brief is the house’s three gestures (§9.14): « Écouter : votre projet » (the project, in the visitor’s
-   words), « Donner forme : vos choix » (the ateliers), « Faire vivre : envoyer » (how to reply, the message read
+   words), « Donner forme : vos choix » (the ateliers), « Faire vivre : le brouillon » (how to reply, the message read
    back, the mail client). The red room shows the three on one page, each under its gesture, and keeps one drawing
    at most: the stand lit on its opening day once the message is prepared (placement C2). The dialog walks them
    one at a time (« Étape 1 sur 3 »), each named and drawn by its small gesture drawing, which draws itself when
@@ -40,6 +40,8 @@ import {
   DUR, EASE, MQ, STAGGER, ScrollTrigger, depthScene, gsap, isMobile, lineDelays, lockScroll, markModal,
   prefersReducedMotion, recede, scrollToTarget, sheetClose, sheetFrom, splitText, unlockScroll, useMotion,
 } from "../../lib/motion";
+import { offres } from "../../lib/offres";
+import { draftKey, selectionKey, briefChange, selectionChange, stored, save } from "./brief-storage";
 import { ATELIER_FAMILIES } from "../../lib/motion/destinations";
 import { Chip, ChipGroup, CopyButton, UiIcon, pillClass } from "../global/ui";
 import type { Pilote } from "../dessins/anime";
@@ -50,14 +52,12 @@ import { dernierTrait } from "../trace/passages/dernier-trait";
 import "./correspondance.css";
 
 /* ── Storage (the keys are listed on the « Cookies » page: keep them) ─────────────────────────────── */
-const selectionKey = "mestier:fabrication:selection";
-const draftKey = "mestier:fabrication:contact";
-const selectionChange = "mestier:selection";
-const briefChange = "mestier:brief";
 const NNBSP = " ";
 const SUBJECT = "Un projet avec Maison Mestier";
 
-const ATELIERS = ATELIER_FAMILIES.flatMap(family => family.ateliers);
+const PRIMARY = offres.map(({ slug, label }) => ({ slug, name: label }));
+const SKILLS = ATELIER_FAMILIES.flatMap(f => f.ateliers).filter(a => !PRIMARY.some(o => o.slug === a.slug));
+const ATELIERS = [...PRIMARY, ...SKILLS];
 const VALID = new Set(ATELIERS.map(a => a.slug));
 const nameOf = (slug: string) => ATELIERS.find(a => a.slug === slug)?.name ?? slug;
 /** French high punctuation takes a narrow no-break space (U+202F), whatever the source typed. */
@@ -71,7 +71,7 @@ const promptFor = (b: Brief) => (!b.unsure && b.slugs.length === 1 && CTA.get(b.
 const GESTES = [
   { name: "Écouter", what: "votre projet", Dessin: GesteEcouter },
   { name: "Donner forme", what: "vos choix", Dessin: GesteDonnerForme },
-  { name: "Faire vivre", what: "envoyer", Dessin: GesteFaireVivre },
+  { name: "Faire vivre", what: "le brouillon", Dessin: GesteFaireVivre },
 ] as const;
 type Pas = 0 | 1 | 2;
 const gesteLabel = (i: number) => `${GESTES[i].name}${NNBSP}: ${GESTES[i].what}`;
@@ -82,19 +82,6 @@ type Field = "message" | "name" | "email";
 type Errors = Partial<Record<Field, string | null>>;
 const EMPTY: Brief = { message: "", name: "", email: "", unsure: false, slugs: [] };
 
-// The in-memory copy keeps the page usable when storage is disabled.
-const memory = new Map<string, unknown>();
-function stored<T>(key: string, fallback: T): T {
-  try {
-    const raw = sessionStorage.getItem(key);
-    if (raw !== null) return (JSON.parse(raw) as T) ?? fallback;
-  } catch { /* storage off */ }
-  return (memory.get(key) as T | undefined) ?? fallback;
-}
-function save(key: string, value: unknown) {
-  memory.set(key, value);
-  try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* storage off */ }
-}
 function selected(): string[] {
   const value = stored<unknown>(selectionKey, []);
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
@@ -228,8 +215,8 @@ type StepsProps = {
   reveal?: boolean;
 };
 
-function BriefField({ id, label, labelledBy, error, ok, multiline, value, onValue, onLeave, ...input }: {
-  id: string; label?: string; labelledBy?: string; error?: string | null; ok?: boolean; multiline?: boolean;
+function BriefField({ id, label, labelledBy, helpId, error, ok, multiline, value, onValue, onLeave, ...input }: {
+  id: string; label?: string; labelledBy?: string; helpId?: string; error?: string | null; ok?: boolean; multiline?: boolean;
   value: string; onValue: (v: string) => void; onLeave: (v: string) => void;
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "id">) {
   const area = useRef<HTMLTextAreaElement>(null);
@@ -241,7 +228,7 @@ function BriefField({ id, label, labelledBy, error, ok, multiline, value, onValu
     el.style.height = el.scrollHeight + "px";
   }, []);
   useEffect(grow, [grow, value]);
-  const described = error ? id + "-error" : undefined;
+  const described = [helpId, error && id + "-error"].filter(Boolean).join(" ") || undefined;
   const common = {
     id, "aria-invalid": error ? true : undefined, "aria-describedby": described, "aria-labelledby": labelledBy,
     className: "brief-input" + (multiline ? " brief-input--area" : ""),
@@ -294,20 +281,29 @@ function BriefSteps({ id, brief, update, errors, setErrors, dirty, onEdit, revea
   const show = (n: Pas) => only === undefined || only === n;
   // the gesture, one caption line above its question (the thread lines’ place, §9.9)
   const geste = (n: Pas) => gestes ? <p className="t-caption brief-step__geste">{gesteLabel(n)}</p> : null;
+  const selectedSkills = SKILLS.filter(a => brief.slugs.includes(a.slug));
+  const chip = (a: { slug: string; name: string }) => (
+    <Chip key={a.slug} name={id + "-ateliers"} value={a.slug} checked={brief.slugs.includes(a.slug)} onChange={() => toggle(a.slug)}>{a.name}</Chip>
+  );
   return <>
     {show(0) && <div className="brief-step" {...r}>
       {geste(0)}
       <H n={2}>Projet. <span className="t-2">Où et quand{NNBSP}?</span></H>
-      <BriefField id={id + "-message"} labelledBy={id + "-s2"} multiline value={brief.message} error={errors.message}
-        placeholder={promptFor(brief)} onValue={type("message")} onLeave={leave("message")}/>
+      {plain && <p id={id + "-message-help"} className="t-body brief-message-help">{promptFor(brief)}</p>}
+      <BriefField id={id + "-message"} labelledBy={id + "-s2"} helpId={plain ? id + "-message-help" : undefined}
+        multiline value={brief.message} error={errors.message} placeholder={plain ? "Votre projet…" : promptFor(brief)} onValue={type("message")} onLeave={leave("message")}/>
     </div>}
     {show(1) && <div className="brief-step" {...r}>
       {geste(1)}
       <H n={1}>Ateliers. <span className="t-2">Lesquels vous concernent{NNBSP}?</span></H>
       <ChipGroup label={`Ateliers. Lesquels vous concernent${NNBSP}?`} className="brief-chips">
-        {ATELIERS.map(a => <Chip key={a.slug} name={id + "-ateliers"} value={a.slug} checked={brief.slugs.includes(a.slug)} onChange={() => toggle(a.slug)}>{a.name}</Chip>)}
+        {PRIMARY.map(chip)}
         <Chip name={id + "-ateliers"} value="a-definir" checked={brief.unsure} onChange={unsure}>Je ne sais pas encore</Chip>
       </ChipGroup>
+      <details className="brief-skills">
+        <summary>Autres savoir-faire{selectedSkills.length > 0 && <> · {selectedSkills.map(a => a.name).join(", ")}</>}</summary>
+        <ChipGroup label="Autres savoir-faire" className="brief-chips">{SKILLS.map(chip)}</ChipGroup>
+      </details>
     </div>}
     {show(2) && <div className="brief-step" {...r}>
       {geste(2)}
@@ -346,7 +342,7 @@ function useSubmit(id: string, read: () => Brief, setErrors: (fn: (e: Errors) =>
 function Summary({ brief, prepared, message }: { brief: Brief; prepared: boolean; message: string }) {
   if (prepared) {
     return <div className="projet-card__body" key="prepared" role="status">
-      {/* « Faire vivre : envoyer »: the stand lights up once the message is prepared (C2, the room’s one drawing) */}
+      {/* « Faire vivre : le brouillon »: the stand lights up once the message is prepared (C2, the room’s one drawing) */}
       <GesteFaireVivre size={96} tone="ink" decorative animate="toujours" className="projet-card__geste"/>
       <p className="projet-card__title">Message préparé.</p>
       <p className="projet-card__text">Pour envoyer votre e-mail, validez-le dans votre messagerie. Si elle ne s’ouvre pas, copiez le message et l’adresse.</p>

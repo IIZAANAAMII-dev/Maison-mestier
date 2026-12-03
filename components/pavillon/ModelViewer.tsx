@@ -54,7 +54,7 @@ function deviceTier(): "full" | "lite" | "none" {
 }
 
 function Still({ view, priority, className }: { view: LaboView; priority?: boolean; className?: string }) {
-  return <picture className={className}>
+  return <picture className={className} data-lab-view={className ? view : undefined}>
     <source media="(max-width: 767px)" type="image/avif" srcSet={still(view, "avif", true)} width={1170} height={2532} />
     <source media="(max-width: 767px)" srcSet={still(view, "webp", true)} width={1170} height={2532} />
     <source type="image/avif" srcSet={still(view, "avif")} />
@@ -141,30 +141,39 @@ export default function ModelViewer() {
     };
   }, []);
 
-  /* presets and the slow turn */
-  const choose = (next: string) => {
-    const v = next as LaboView;
+  /* The same fragment works before hydration, in the live model and in the mobile photo rail. */
+  const alignRail = useCallback((v: LaboView, animate = false) => {
+    const strip = rail.current;
+    const card = strip?.querySelector<HTMLElement>(`[data-view="${v}"]`);
+    const first = strip?.querySelector<HTMLElement>("[data-view]");
+    if (strip && card && first) strip.scrollTo({
+      left: card.offsetLeft - first.offsetLeft, behavior: animate ? "smooth" : "instant",
+    });
+  }, []);
+  const selectPreset = useCallback((v: LaboView, animate = false) => {
+    viewRef.current = v;
     setView(v);
     setQuiet(v !== "ensemble");
-    lab.current?.setView(v, !prefersReducedMotion());
-    if (mode === "stills" && rail.current) {
-      const card = rail.current.querySelector<HTMLElement>(`[data-view="${v}"]`);
-      card?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "nearest", inline: "start" });
+    lab.current?.setView(v, animate);
+    alignRail(v, animate);
+  }, [alignRail]);
+  const choose = (next: string) => {
+    const preset = VIEWS.find(v => v.id === next);
+    if (!preset) return;
+    if (VIEWS.some(v => "#" + v.id === location.hash)) {
+      history.replaceState(history.state, "", "#" + preset.id);
     }
+    selectPreset(preset.id, !prefersReducedMotion());
   };
   useEffect(() => {
     const applyView = () => {
       const preset = VIEWS.find(v => "#" + v.id === location.hash);
-      if (!preset) return;
-      setView(preset.id);
-      setQuiet(preset.id !== "ensemble");
-      lab.current?.setView(preset.id, false);
-      rail.current?.querySelector<HTMLElement>(`[data-view="${preset.id}"]`)?.scrollIntoView({ block: "nearest", inline: "start" });
+      if (preset) selectPreset(preset.id);
     };
     applyView();
     window.addEventListener("hashchange", applyView);
     return () => window.removeEventListener("hashchange", applyView);
-  }, [mode]);
+  }, [mode, selectPreset]);
   useEffect(() => { lab.current?.setAutoTurn(auto); }, [auto, mode]);
 
   /* « Soir · Jour »: the drag (or the arrow keys) relights at once; on release the light settles on its key */
@@ -226,6 +235,7 @@ export default function ModelViewer() {
   const key = keyOf(light);
 
   return <section ref={stage} className="lab-stage" data-mode={mode} data-quiet={(quiet && mode !== "poster") || undefined} data-hour="jour" aria-labelledby="lab-titre">
+    {VIEWS.map(v => <span key={v.id} id={v.id} className="lab-view-anchor" aria-hidden="true" />)}
     {!(stills && compact) && <>
       {/* the jour still of the preset: the first picture, and the stills mode on large screens */}
       <div ref={poster} className="lab-poster" aria-hidden={mode === "live" || undefined}>
@@ -238,7 +248,7 @@ export default function ModelViewer() {
 
     <div className="lab-copy">
       <h1 className="t-statement lab-copy__title" id="lab-titre">Le laboratoire</h1>
-      <p className="t-lead lab-copy__lead">La maquette du stand, à tourner du bout des doigts.</p>
+      <p className="t-lead lab-copy__lead">{mode === "live" ? "La maquette du stand, à tourner du bout des doigts." : "Le stand en trois vues, du portique au comptoir."}</p>
     </div>
 
     {stills && compact && <div ref={rail} className="lab-rail" tabIndex={0} role="group" aria-label="Trois vues de la maquette">
@@ -249,10 +259,13 @@ export default function ModelViewer() {
     </div>}
 
     <div className="lab-dock" data-light={canLight || undefined}>
-      {!(stills && compact) && <p className="t-caption lab-caption" aria-live="polite"><span key={view}>{caption}</span></p>}
-      <div className="lab-controls glass-dark on-dark">
+      {mode !== "poster" && !(stills && compact) && <p className="t-caption lab-caption" aria-live="polite"><span key={view}>{caption}</span></p>}
+      {mode === "poster" && <nav className="lab-stills-links t-ui" aria-label="Points de vue du stand">
+        {VIEWS.map(v => <a key={v.id} href={"#" + v.id}>{v.label}</a>)}
+      </nav>}
+      {mode !== "poster" && <div className="lab-controls glass-dark on-dark">
         <div className="lab-controls__row">
-          <Segmented label="Point de vue" value={view} onChange={choose} options={VIEWS.map(v => ({ id: v.id, value: v.id, label: v.label }))} />
+          <Segmented label="Point de vue" value={view} onChange={choose} options={VIEWS.map(v => ({ value: v.id, label: v.label }))} />
           {mode === "live" && <>
             <span className="lab-controls__rule" aria-hidden="true" />
             <button type="button" className="lab-controls__turn" aria-pressed={auto} onClick={() => { setAuto(a => !a); if (!auto) setQuiet(true); }}
@@ -271,7 +284,7 @@ export default function ModelViewer() {
             onKeyUp={e => { if (/Arrow|Home|End|Page/.test(e.key)) settleLight(parseFloat(e.currentTarget.value)); }} />
           <span className="lab-light__end" aria-hidden="true">Jour</span>
         </div>}
-      </div>
+      </div>}
     </div>
 
     <p id="lab-aide" className="sr-only">Faites glisser, ou utilisez les flèches du clavier, pour tourner autour du stand.</p>

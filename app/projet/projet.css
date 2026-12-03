@@ -49,3 +49,5 @@
   .pj-title { margin-top: var(--s-8); }
   .pj-window { display: none; }
 }
+
+.pj-sans-script { max-width: 32em; margin-top: 12px; line-height: 1.45; }

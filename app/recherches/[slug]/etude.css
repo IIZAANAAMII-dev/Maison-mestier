@@ -66,7 +66,8 @@
    whole column and two gutters clear of the fact card (§9.19: 64 px when one side is an image). The first keeps
    its frame still and its picture drifts inside it (P−1); the second is a near plane (P+1.5), which only ever moves
    away from the text above it: the gap under a text is never less than its 64 px, at any scroll position. */
-.etude-plane { position: relative; margin-top: var(--s-8); width: calc((100% - 5 * var(--gutter)) / 6 * 5 + 4 * var(--gutter)); }
+.etude-plane { position: relative; margin-inline: 0; margin-bottom: 0; margin-top: var(--s-8); width: calc((100% - 5 * var(--gutter)) / 6 * 5 + 4 * var(--gutter)); }
+.etude-plane figcaption { margin-top: var(--s-3); color: var(--text-2); }
 .etude-detail { --r: var(--r-l); }
 
 /* The fact card is the gallery’s cartel (design §5.1 C6): a hairline, stacked labels, no panel; sticky beside

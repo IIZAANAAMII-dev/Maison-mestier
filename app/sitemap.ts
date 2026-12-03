@@ -15,8 +15,8 @@ export const dynamic = "force-static";
 // The last real change of each page’s content (Europe/Paris). Update with the copy or the pictures, never with
 // a deploy: a lastmod that moves on every build is ignored.
 const UPDATED = {
-  home: "2026-11-30", ateliers: "2026-11-30", etudes: "2026-11-30", laboratoire: "2026-11-30",
-  maison: "2026-11-30", projet: "2026-11-30", cahier: "2026-11-30",
+  home: "2026-12-03", ateliers: "2026-12-03", etudes: "2026-12-03", laboratoire: "2026-12-03",
+  maison: "2026-12-03", projet: "2026-12-03", cahier: "2026-11-30",
 };
 
 const root = process.cwd();

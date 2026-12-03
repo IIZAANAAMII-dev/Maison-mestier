@@ -63,6 +63,18 @@
 }
 .lab-poster__still { position: absolute; inset: 0; display: block; opacity: 0; transition: opacity .6s var(--ease-ui); }
 .lab-poster__still.is-on { opacity: 1; }
+/* Stable deep-link targets share the stage top; the correct poster is visible even without scripts. */
+.lab-view-anchor { position: absolute; inset: 0 auto auto 0; inline-size: 1px; block-size: 1px; pointer-events: none; }
+.lab-stage[data-mode="poster"] .lab-poster__still:not(.is-on) { visibility: hidden; }
+.lab-stage[data-mode="poster"]:has(.lab-view-anchor:target) .lab-poster__still { visibility: hidden; opacity: 0; }
+.lab-stage[data-mode="poster"]:has(#ensemble:target) [data-lab-view="ensemble"],
+.lab-stage[data-mode="poster"]:has(#matieres:target) [data-lab-view="matieres"],
+.lab-stage[data-mode="poster"]:has(#accueil:target) [data-lab-view="accueil"] { visibility: visible; opacity: 1; }
+.lab-stage:has(#ensemble:target) .lab-stills-links [href="#ensemble"],
+.lab-stage:has(#matieres:target) .lab-stills-links [href="#matieres"],
+.lab-stage:has(#accueil:target) .lab-stills-links [href="#accueil"],
+.lab-stage:not(:has(.lab-view-anchor:target)) .lab-stills-links [href="#ensemble"] { font-weight: 700; }
+
 /* The still keeps the live camera’s vertical field: full height, centred, its own aspect; its side edges fade
    into the page’s porcelain when the box is wider than the picture (wider on phones: the studio sweep’s edge). */
 .lab-poster__still img {
@@ -230,3 +242,23 @@
 @media (prefers-reduced-motion: reduce) {
   .lab-poster__still, .lab-canvas { transition: none !important; }
 }
+
+/* The studies can be opened directly after the stand, with or without its live viewer. */
+.lab-studies {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-block);
+  max-width: calc(var(--content) + 2 * var(--margin)); margin-inline: auto;
+  padding: var(--gap-block) var(--margin) 0; align-items: start;
+}
+.lab-studies p { max-width: 38em; margin: var(--s-4) 0; }
+.lab-studies ul { padding: 0; margin: 0; list-style: none; }
+.lab-studies li { border-top: 1px solid var(--line-strong); }
+.lab-studies li:last-child { border-bottom: 1px solid var(--line-strong); }
+.lab-studies li a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: var(--s-2) var(--s-4); padding-block: var(--s-4); min-height: 44px;
+}
+.lab-studies li a:hover .t-ui, .lab-studies li a:focus-visible .t-ui { text-decoration: underline; }
+.lab-studies .t-caption { color: var(--text-2); }
+.lab-stills-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2) var(--s-5); }
+.lab-stills-links a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; }
+@media (max-width: 767px) { .lab-studies { grid-template-columns: 1fr; gap: var(--s-5); } }

@@ -153,7 +153,9 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
       const stageRect = stage?.getBoundingClientRect();
       const rect = plate && stageRect ? measurePlanPlate(plate, stageRect) : { x: width * .05, y: height * .26, w: width * .42, h: height * .45 };
       const pose = planPose(frame, width, height, rect, card);
-      group.visible = frame.exit > .43 && frame.studyEntry < 1;
+      // The model rises as the final photograph gives way to the study.
+      const relief = ramp(.86, 1, frame.plan);
+      group.visible = relief > 0 && frame.studyEntry < 1;
       stack.visible = frame.exit > 0 && frame.studyEntry < .95;
       if (stack.visible || group.visible) {
         parent.updateWorldMatrix(true, false); parentInverse.copy(parent.matrixWorld).invert();
@@ -188,14 +190,9 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
         );
         group.matrix.copy(registration).multiply(projection);
         group.matrixWorldNeedsUpdate = true;
-        raised.scale.y = Math.max(.015, pose.raise);
-        // Only its true cut edge accompanies the prints. The complete relief
-        // returns as the third leaf yields to the study.
-        const end = ramp(.86,1,frame.plan);
-        raised.visible = end>.04;
-        const opacity = (.17 + .83*end) * (1-ramp(.20,1,frame.studyEntry));
-        stone.visible = end>.04;
-        ink.color.copy(end>.04 ? counterLight : lacquer.color);
+        raised.scale.y = Math.max(.015, pose.raise * relief);
+        const opacity = relief * (1 - ramp(.20, 1, frame.studyEntry));
+        ink.color.copy(counterLight);
         materials.forEach(m => { m.opacity = opacity; });
         // Move the light to the component discussed by the current note.
         ivory.color.copy(counterColour).lerp(counterLight, pose.weights[2]);
