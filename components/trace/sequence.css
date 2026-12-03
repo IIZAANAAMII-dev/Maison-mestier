@@ -404,3 +404,6 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
   .seuil-hero { bottom: max(12px, env(safe-area-inset-bottom)); }
   .seuil-lead { margin-bottom: 14px; }
 }
+@media (max-width: 767px) {
+  .seuil[data-film] .seuil-column[data-o="0.000"] { visibility: hidden !important; }
+}
