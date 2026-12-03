@@ -30,41 +30,62 @@ export function planAttention(p: number) {
   return [1 - second, second - third, third];
 }
 
-export type PlanSheet = PlanRect & { weight: number; shade: number; bow: number; alpha: number };
+export type PlanSheet = PlanRect & { weight: number; shade: number; bow: number; alpha: number; reveal: number };
 
-/** The first print keeps all four corners of the resting photograph before it
- * moves into the pile. Its neighbour is already visible during that handoff. */
-export function planSheets(progress: number, width: number, height: number, exit = 1, card = latestCard): PlanSheet[] {
+/** The score of « Nos essentiels » in plan progress. Three reading marks (the
+ * stops of the reel) rest on plateaus; a line of light passes between them and
+ * develops the next print inside the same frame. The last pass develops the
+ * first study, which then leaves with that frame. */
+export const PLAN_STOPS = [.22, .52, .83] as const;
+const PLAN_PASSES = [[.30, .44], [.60, .75], [.915, .995]] as const;
+/** The middle of each pass: the note changes where the line is half way. */
+export const PLAN_TURNS = PLAN_PASSES.map(([a, b]) => (a + b) / 2);
+
+/** How much of each picture the light has developed, from its top edge:
+ * [first print, second, third, the study's own photograph]. */
+export function planReveals(progress: number) {
+  return [1, ...PLAN_PASSES.map(([a, b]) => ramp(a, b, progress))];
+}
+
+/** One frame. The last card of the ring keeps its four corners while it
+ * settles here, and nothing moves it again until the study takes it away. */
+export function planFrame(width: number, height: number, exit = 1, card = latestCard): PlanRect {
   const phone = width < 768;
-  const restW = Math.min(width * (phone ? .76 : .39), height * (phone ? .39 : .62));
+  // Alone in its frame, the print can be a little larger than in the former strip: it stays clear of the heading
+  // (left margin, above) and of the notes' column (from 74 % of the width).
+  const restW = Math.min(width * (phone ? .76 : .40), height * (phone ? .39 : .70));
   const sourceW = Math.min(width * (phone ? .76 : .43), height * .59);
   const source = card && card.w > 4 ? card : {
     x: (width - sourceW) / 2, y: height * .51 - sourceW / 3,
     w: sourceW, h: sourceW / 1.5,
   };
-  const settle = ramp(.31, .88, exit);
-  // One uninterrupted strip. Match the three reading stops, but bring the
-  // next sheet into the beam before the preceding sheet leaves the frame.
-  const focus = progress <= .52 ? clampPlan((progress - .22) / .30) : 1 + clampPlan((progress - .52) / .31);
+  // Settled before the first reading mark (exit ≈ .86 on desktop, .93 on phones).
+  const settle = ramp(.31, .84, exit);
   const w = lerp(source.w, restW, settle);
   const h = lerp(source.h, restW / 1.5, settle);
   const centerX = lerp(source.x + source.w / 2, width / 2, settle);
   const centerY = lerp(source.y + source.h / 2, height * (phone ? .414 : .535), settle);
+  return { x: centerX - w / 2, y: centerY - h / 2, w, h };
+}
+
+/** The three prints share that frame. A print is cut at the line of light:
+ * `reveal` is the developed fraction from its top edge; the print under it
+ * loses its colour as the light leaves it. */
+export function planSheets(progress: number, width: number, height: number, exit = 1, card = latestCard): PlanSheet[] {
+  const frame = planFrame(width, height, exit, card);
+  const reveals = planReveals(progress);
+  // The paper lifts a little under the passing light, then lies flat again
+  // (the GPU prints only; the flat prints ignore it).
+  const pass = Math.max(Math.sin(Math.PI * reveals[1]), Math.sin(Math.PI * reveals[2]));
+  // (3 % keeps the cut within the thickness of the DOM line of light that follows it)
+  const bow = frame.w * .03 * pass * ramp(.84, .95, exit);
   return [0, 1, 2].map(i => {
-    const distance = Math.abs(i - focus);
-    const weight = 1 - ramp(.02, .86, distance);
-    const scale = lerp(1, .63 + .37 * weight, settle);
-    const innerW = w * scale, innerH = h * scale;
-    const bow = innerW * (phone ? .31 : .40) * weight * ramp(.22, .77, exit)
-      * (i === 2 ? 1 - ramp(.88, 1, progress) : 1);
-    // Keep the first plate flush with the selected gallery card, and let
-    // the one below it pull out from that same seam as the light retreats.
-    const tuck = i === 1 ? h * .7 * (1 - ramp(.07, .53, exit)) : 0;
-    const visible = 1 - ramp(1.05, 1.92, distance);
+    const reveal = reveals[i], next = reveals[i + 1];
     return {
-      x: centerX - innerW / 2, y: centerY + (i - focus) * (h * .855 + 8) - innerH / 2 - tuck,
-      w: innerW, h: innerH, weight, shade: 1 - weight, bow,
-      alpha: visible * (i === 0 ? 1 : ramp(.14, .5, exit)) * (.56 + .44 * weight),
+      ...frame, reveal, bow,
+      weight: clampPlan(reveal - (i < 2 ? next : 0)),
+      shade: .9 * next,
+      alpha: reveal > .001 && (i === 2 || next < .999) ? 1 : 0,
     };
   });
 }

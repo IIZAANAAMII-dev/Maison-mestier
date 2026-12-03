@@ -69,10 +69,15 @@ The full list (passage, technique, scroll length, eases, reduced motion) is kept
 4. « Replier » → the ring: the film's window folds into the first card, which bends onto the ring. Beside the
    leaving stand its measured plan (the house drawing `StandEnPlan`, ink) draws itself on the porcelain page the
    window uncovers, then leaves with the page as « Huit ateliers. » arrives: the frame always has a subject.
-5. The ring → « Nos essentiels »: the ring holds as points; the lacquer rises over it along the fold.
-6. « Nos essentiels » → the night, « L'horizon » (direction §9.23): the bars close onto the fil to a slit of light
-   (the act's title card on the black), the ground changes behind them, they reopen from the horizon; the gallery's
-   lights switch on and its photograph forms from its points.
+5. The ring → « Nos essentiels », « Le cadre » (candidate of 3 Dec. 2026, `Essentiels.tsx`, `monde/plan-cadrage.ts`,
+   `monde/essentiels.ts`; not yet checked in a browser): the last photograph of the ring keeps its four corners and
+   settles into one frame of the contact sheet. Its red hem is the frame's foot, the sides are drawn from that hem,
+   the one heading composes around it. A line of light then develops the second and third prints in that same frame
+   (plateaus of the reel's `plan` progress hold the three reading marks; nothing is locked).
+6. « Nos essentiels » → the night, « Le relais »: the last pass of the line develops Le portique's own photograph
+   in the frame (`.etudes-relais`, a child of `#etudes` that may sit above its section), which then holds on screen
+   while the carnet leaves and the night sheet rises, and lands on the exact box of the study's card (`Gallery.tsx`
+   markup, `gallery.css`). The former slit of the bars (« L'horizon ») is not part of this passage.
 7. The night → « Du papier à l’écran », « L'empreinte devient écran »: the print flies into the screen, halftone →
    subpixels → picture, while a daylight comes up over the night.
 8. « Du papier à l’écran » → the red room, « Le dernier trait »: the brush M writes the room into being and soaks

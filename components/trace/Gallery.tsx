@@ -908,6 +908,18 @@ export default function Gallery() {
     data-chrome-ground="" data-ground="nuit" data-nuit="auto" data-nuit-phase="avant" aria-label="Trois études de création">
     {/* The room’s lamp: one warm wall-washer, clipped to the sheet, held in screen space (≤ 6 % lift). */}
     <div className="etudes-light" aria-hidden="true"><span className="etudes-light__lamp" /></div>
+    {/* The relay from « Nos essentiels » (Essentiels.tsx, home reel only): Le portique's own photograph is developed
+        in the frame of the carnet, then travels to the exact box of its card below, which it hides until it lands.
+        Decorative and hidden without the reel (no script, reduced motion, short windows). */}
+    <div className="etudes-relais" aria-hidden="true">
+      <picture>
+        <source media="(max-width: 767px)" type="image/avif" srcSet={path("/images/v4/portique-p.avif")} />
+        <source media="(max-width: 767px)" srcSet={img("portique-p")} />
+        <source type="image/avif" srcSet={path("/images/v4/portique.avif")} />
+        <img src={img("portique")} alt="" width={2560} height={1920} loading="lazy" decoding="async" />
+      </picture>
+      <i />
+    </div>
 
     {/* The opening: in flow on phones (the one h2), in the stage on larger screens (one of the two is display:
         none, so readers meet one heading at every width). */}

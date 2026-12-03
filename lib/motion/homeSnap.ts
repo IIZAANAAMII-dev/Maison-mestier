@@ -1,7 +1,7 @@
 import { gsap } from "./gsap";
 import { claimScroll, onScrollClaim, scrollToTarget } from "./scroll";
 
-export type HomeStop = { at: number; key: string };
+export type HomeStop = { at: number; key: string; kind?: "carousel" };
 type Intent = { source: "wheel" | "touch"; from: number; sign: -1 | 1; input: number; time: number };
 
 const near = 8; // native integer pixels / small trackpad reversals
@@ -21,10 +21,20 @@ function nextStop(stops: HomeStop[], y: number, intent: Intent, h: number): Home
   const ahead = advances.find(p => way * (p.at - y) > near);
   const behind = way * (landed.at - y) < 0;
   const enoughOnPose = Math.abs(landed.at - y) <= Math.min(42, h * .06);
-  const choice = !behind || enoughOnPose ? landed : ahead ?? landed;
+  const lastCard = stops.slice().reverse().find(p => p.kind === "carousel");
+  const firstCard = stops.find(p => p.kind === "carousel");
+  const fromCarousel = intent.source === "touch" && !!firstCard && !!lastCard
+    && intent.from >= firstCard.at - near && intent.from <= lastCard.at + near;
+  // Native inertia may pass a card by a few pixels. On touch, settle on
+  // the card in view instead of throwing the reader into the next scene.
+  const cardStillHere = fromCarousel && landed.kind === "carousel" && Math.abs(landed.at - y) <= h * .12;
+  const choice = !behind || enoughOnPose || cardStillHere ? landed : ahead ?? landed;
+  if (fromCarousel && way === 1 && lastCard && intent.from < lastCard.at - near
+      && choice.kind !== "carousel" && traveled < h * .42) return;
+
   // A wide empty interval or an inertial flick is not an excuse to pitch
   // the reader across the page, or to pull upward against a large gesture.
-  const maxForward = h * (intent.source === "touch" ? .97 : 1.30);
+  const maxForward = h * (intent.source === "touch" ? (fromCarousel ? .43 : .97) : 1.30);
   const maxBack = Math.min(105, h * .16);
   const correction = way * (choice.at - y);
   if (correction > maxForward || correction < -maxBack) return;

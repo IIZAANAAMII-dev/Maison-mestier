@@ -13,6 +13,8 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
       uPhoto: { value: null as Three.Texture | null }, uTile: { value: new T.Vector4(0,0,1,1) },
       uSize: { value: new T.Vector2(1,1) }, uBow: { value: 0 }, uGrey: { value: 1 },
       uAlpha: { value: 0 }, uSeam: { value: i === 0 ? 1 : .55 },
+      // The developed fraction from the top edge, and the light of the pass.
+      uReveal: { value: 1 }, uPass: { value: 0 },
     };
     const material = new T.ShaderMaterial({
       uniforms, side:T.DoubleSide, transparent:true, depthWrite:false, toneMapped:false,
@@ -40,14 +42,19 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
         uniform sampler2D uPhoto;
         uniform vec4 uTile;
         uniform vec2 uSize;
-        uniform float uGrey, uAlpha, uSeam;
+        uniform float uGrey, uAlpha, uSeam, uReveal, uPass;
         varying vec2 vPrint;
         varying float vLight;
         void main() {
+          // The print exists above the line of light only (px from the cut).
+          float cut = (vPrint.y - (1. - uReveal)) * uSize.y;
+          if (cut < 0.) discard;
           vec2 uv = clamp(vPrint, vec2(.002), vec2(.998));
           vec3 rgb = texture2D(uPhoto, uTile.xy + uv * uTile.zw).rgb;
           float grey = dot(rgb, vec3(.2126,.7152,.0722));
           rgb = mix(rgb, vec3(grey) * .53, uGrey) * (1. + vLight);
+          // The freshly developed band is still warm from the pass.
+          rgb += vec3(1., .86, .74) * .34 * uPass * (1. - smoothstep(0., .16 * uSize.y, cut));
           float rule = (1. - smoothstep(.5, 1.4, vPrint.y * uSize.y)) * uSeam;
           rgb = mix(rgb, vec3(.72,.18,.15), rule);
           gl_FragColor = vec4(rgb, uAlpha);
@@ -79,7 +86,9 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
       const stageRect = stage?.getBoundingClientRect();
       const rect = plate && stageRect ? measurePlanPlate(plate, stageRect) : { x: width * .05, y: height * .26, w: width * .42, h: height * .45 };
       const pose = planPose(frame, width, height, rect, card);
-      stack.visible = frame.exit > 0 && frame.studyEntry < .95;
+      // The study's own photograph covers the frame before it leaves with it:
+      // the prints are no longer drawn once that travel has begun.
+      stack.visible = frame.exit > 0 && frame.studyEntry < .04;
       if (stack.visible) {
         parent.updateWorldMatrix(true, false); parentInverse.copy(parent.matrixWorld).invert();
         registration.copy(parentInverse).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
@@ -87,15 +96,17 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
       if (stack.visible) {
         const poses = planSheets(frame.plan,width,height,frame.exit,card);
         leaves.forEach(({object,uniforms},i) => {
-          const s=poses[i], fade = 1 - ramp(.03,.78,frame.studyEntry);
+          const s=poses[i], fade = 1 - ramp(.005,.035,frame.studyEntry);
           object.visible=!!uniforms.uPhoto.value && s.alpha*fade>.002;
           if (!object.visible) return;
           uniforms.uSize.value.set(s.w,s.h); uniforms.uBow.value=s.bow;
           uniforms.uGrey.value=s.shade; uniforms.uAlpha.value=s.alpha*fade;
+          uniforms.uReveal.value=s.reveal; uniforms.uPass.value=Math.sin(Math.PI*s.reveal);
           const cx=(2*s.x+s.w)/width-1, cy=1-(2*s.y+s.h)/height, f=s.w*1.05;
           projection.set(2/width,0,-cx/f,cx, 0,2/height,-cy/f,cy, 0,0,-.1/f,-.43, 0,0,-1/f,1);
           object.matrix.copy(registration).multiply(projection); object.matrixWorldNeedsUpdate=true;
-          object.renderOrder = 33 + Math.round(s.weight*3);
+          // The same frame for the three: the later print is developed over the earlier one.
+          object.renderOrder = 33 + i;
         });
       }
       return pose.axo;

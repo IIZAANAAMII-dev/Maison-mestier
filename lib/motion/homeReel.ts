@@ -5,6 +5,8 @@ export type HomeReelFrame = {
   hero: number; transfer: number; entry: number; ring: number; exit: number; plan: number;
   studyEntry: number; paper: number; contact: number;
   absoluteY: number; cardStep: number; active: boolean;
+  /** The sticky stage's top in the viewport (px): 0 while it is held, then it leaves with the page. */
+  stageTop: number;
   phase: "hero" | "arrival" | "ring" | "plan" | "after";
 };
 
@@ -95,6 +97,7 @@ export function mountHomeReel(root: HTMLElement) {
       : y <= marks.lastCard ? "ring" : y < marks.release + marks.height ? "plan" : "after";
     const { transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP } = clock;
     const frame: HomeReelFrame = { hero: Math.min(1, timeline.time() / marks.heroEnd), transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP, phase, absoluteY: window.scrollY, cardStep: marks.step,
+      stageTop: y < 0 ? -y : y > marks.release ? marks.release - y : 0,
       active: y > -marks.height && y < marks.release + marks.height };
     last = frame;
     if (root.dataset.reelPhase !== phase) root.dataset.reelPhase = phase;
@@ -118,7 +121,7 @@ export function mountHomeReel(root: HTMLElement) {
     const transferStart = .82 * heroEnd;
     const entryStart = heroEnd;
     const ringStart = heroEnd + (phone ? .33 : .48) * height;
-    const step = (phone ? .23 : .28) * height;
+    const step = .28 * height;
     const lastCard = ringStart + 7 * step;
     const exitEnd = lastCard + .72 * height;
     const planStart = lastCard + .13 * height;
@@ -153,14 +156,14 @@ export function mountHomeReel(root: HTMLElement) {
       [0, "Ouverture"], [.205, "Le relevé"], [.340, "Écouter"], [.543, "Donner forme"],
       [.76, "Faire vivre"], [.935, "Le plan"],
     ];
-    const beats: [number, string][] = [
+    const beats: [number, string, HomeStop["kind"]?][] = [
       ...heroPoses.map(([p, key]): [number, string] => [p * heroEnd, key]),
-      ...Array.from({ length: 8 }, (_, i): [number, string] => [ringStart + i * step + 2, "Savoir-faire " + (i + 1)]),
+      ...Array.from({ length: 8 }, (_, i): [number, string, "carousel"] => [ringStart + i * step + 2, "Savoir-faire " + (i + 1), "carousel"]),
       ...[.22, .52, .83].map((p, i): [number, string] => [planStart + p * (release - planStart), "Essentiels " + (i + 1)]),
       [studyTop, "Trois études"], [paperTop, "Du papier à l’écran"], [contactTop, "Parlons projet"],
     ];
-    snapStops = beats.sort(([a], [b]) => a - b).reduce<HomeStop[]>((out, [at, key]) => {
-      if (!out.length || (top + at) - out[out.length - 1].at > .10 * height) out.push({ at: top + at, key });
+    snapStops = beats.sort(([a], [b]) => a - b).reduce<HomeStop[]>((out, [at, key, kind]) => {
+      if (!out.length || (top + at) - out[out.length - 1].at > .10 * height) out.push({ at: top + at, key, kind });
       return out;
     }, []);
     phase("studyEntry", studyTop - height, studyTop - .04 * height);
