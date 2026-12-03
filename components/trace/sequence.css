@@ -307,6 +307,13 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
   }
 }
 
+/* The ivory signature can cross the edge of the travertine on taller screens. */
+@media (min-width: 1024px) and (max-width: 1536px) and (min-height: 865px) {
+  .seuil-hero .seuil-acte > .seuil-in {
+    text-shadow: 0 0 1px #261b18, 0 0 2px #261b18, 0 1px 2px #261b18;
+  }
+}
+
 /* ── Phones and tablets held upright: two floors that never overlap (the stand above, the copy below) ──── */
 @media (max-width: 767px) {
   .seuil[data-film] .seuil-track { height: 590svh; }
