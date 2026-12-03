@@ -160,6 +160,13 @@ export function mountHomeReel(root: HTMLElement) {
         if (Math.abs(target - window.scrollY) > 1) window.scrollTo({ top: target, behavior: "instant" });
       }
     }
+    // The browser can resolve the native marker before this sticky stage is
+    // laid out. On a fresh carousel deep link, put the document and its
+    // first reel paint on the same card before revealing the shared scene.
+    if (!previous && location.hash === "#carrousel" && navigation?.type !== "back_forward") {
+      const first = homeCardY(0);
+      if (first !== null && Math.abs(first - window.scrollY) > 1) window.scrollTo({ top: first, behavior: "instant" });
+    }
     paint();
   }
   function queueMeasure() { if (!raf) raf = requestAnimationFrame(measure); }
