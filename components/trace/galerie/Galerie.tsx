@@ -395,6 +395,16 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       plinthSection.style.removeProperty("--ne-handoff");
     }
     let glideTw: gsap.core.Tween | null = null;
+    // Keep an explicit destination while the camera is between cards. Rapid
+    // controls must step from the requested card, not the last painted one.
+    let glideCard: number | null = null;
+    function cancelGlide() {
+      if (!glideTw) return;
+      glideTw.kill();
+      glideTw = null;
+      glideCard = null;
+      idleSoon();
+    }
     function toPlat() {
       if (mode === "plat") return;
       // A visit can lose its renderer with the next chapter already on screen.
@@ -411,7 +421,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       const moveFocus = oldFocus instanceof HTMLElement && (band.contains(oldFocus) || oldFocus === hit);
 
       mode = "plat";
-      glideTw?.kill();
+      cancelGlide();
       releasePlinth();
       plinthSection?.removeAttribute("data-plan-world");
       teardownWorld();
@@ -603,14 +613,15 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
 
     /* ── Travel: a glide of the scroll to an atelier (the ring follows the scroll: one truth) ──────────────── */
     const proxy = { y: 0 };
-    function glideTo(y: number, duration: number, easeName = "mm-glide", done?: () => void) {
-      glideTw?.kill();
+    function glideTo(y: number, duration: number, easeName = "mm-glide", done?: () => void, targetCard: number | null = null) {
+      cancelGlide();
       proxy.y = window.scrollY;
-      if (Math.abs(proxy.y - y) < 1) { done?.(); return; }
+      if (Math.abs(proxy.y - y) < 1) { idleSoon(); done?.(); return; }
+      glideCard = targetCard;
       glideTw = gsap.to(proxy, {
         y, duration, ease: easeName,
         onUpdate: () => scrollToTarget(proxy.y, { immediate: true, focus: false }),
-        onComplete: () => { glideTw = null; idleSoon(); done?.(); },
+        onComplete: () => { glideTw = null; glideCard = null; idleSoon(); done?.(); },
       });
     }
     /** `say`: a keyboard or index travel announces its arrival once (« {name}, {n} sur 8 »). */
@@ -623,7 +634,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       const st = state();
       const kk = Math.max(0, Math.min(N - 1, k));
       const steps = Math.abs((st.e < 1 ? -1 : st.ur) - kk);
-      glideTo(yOf(kk), Math.min(1.2, 0.55 + 0.12 * steps), "mm-glide", say && live ? () => { live.textContent = `${atelierPlate[ORDER[kk]].name}, ${kk + 1} sur ${N}`; } : undefined);
+      glideTo(yOf(kk), Math.min(1.2, 0.55 + 0.12 * steps), "mm-glide", say && live ? () => { live.textContent = `${atelierPlate[ORDER[kk]].name}, ${kk + 1} sur ${N}`; } : undefined, kk);
     }
 
     let idleT = 0, touching = false, dragging = false;
@@ -649,7 +660,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     }
 
     /* ── Pointer: hover (pick, the depth toward the pointer), drag or swipe, click a card to travel to it ──── */
-    let down: { x: number; y: number; t: number; y0: number; id: number; ur0: number; touch: boolean; cw: number } | null = null;
+    let down: { x: number; y: number; pointer: number; id: number; ur0: number; touch: boolean; cw: number } | null = null;
     let vx = 0, lastX = 0, lastT = 0;
     const localXY = (e: PointerEvent) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const pxPerAtelier = () => (phoneMQ.matches ? 0.55 : 0.3) * W;
@@ -683,16 +694,16 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     });
     on(stage, "pointerdown", e => {
       const ev = e as PointerEvent;
-      if (!drawing() || ev.button !== 0) return;
+      if (!drawing() || ev.button !== 0 || !ev.isPrimary || down) return;
       const t = ev.target as Element;
       if (t.closest("a:not(.gx-hit), button")) return;
       const st = state();
       if (st.e < 0.9 || st.x > 0.1) return;
       const [x, y] = localXY(ev);
-      glideTw?.kill(); glideTw = null;
+      cancelGlide();
       const id = gl!.pick(x, y);
       const rc = gl!.cardRect(st.active);
-      down = { x: ev.clientX, y: ev.clientY, t: performance.now(), y0: window.scrollY, id, ur0: st.ur, touch: ev.pointerType !== "mouse", cw: rc ? rc.w : W * 0.4 };
+      down = { x: ev.clientX, y: ev.clientY, pointer: ev.pointerId, id, ur0: st.ur, touch: ev.pointerType !== "mouse", cw: rc ? rc.w : W * 0.4 };
       vx = 0; lastX = ev.clientX; lastT = performance.now();
       tap = down.id;
       if (down.id === st.active && hit.hasAttribute("data-on")) press = st.active;
@@ -700,7 +711,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     });
     on(window, "pointermove", e => {
       const ev = e as PointerEvent;
-      if (!down) return;
+      if (!down || ev.pointerId !== down.pointer || mode !== "monde") return;
       const dx = ev.clientX - down.x, dy = ev.clientY - down.y;
       // on touch, the photographs' depth answers the finger (spec §8.2: no gyroscope)
       if (down.touch) { dragPar = Math.max(-1, Math.min(1, dx / Math.max(80, down.cw))); }
@@ -722,9 +733,9 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       scrollToTarget(yOf(0) + ur * per, { immediate: true, focus: false });
     }, { passive: true });
     const release = (e: Event) => {
+      if (!down || (e as PointerEvent).pointerId !== down.pointer) return;
       const cancelled = e.type === "pointercancel";
       if (cancelled) touching = false;
-      if (!down) return;
       const wasDrag = dragging;
       const d = down;
       down = null;
@@ -736,14 +747,14 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       }
       dragging = false;
       window.setTimeout(() => scope.removeAttribute("data-gx-drag"), 0);
-      if (cancelled) return;
+      if (cancelled || mode !== "monde") return;
       const st = state();
       // a phone's slow swipe moves exactly one atelier; a flick carries on (v × .28 s), then settles (mm-out)
       const slow = d.touch && Math.abs(vx) < 1200;
       const k = slow ? Math.max(0, Math.min(N - 1, Math.round(d.ur0) + (st.ur > d.ur0 + 0.08 ? 1 : st.ur < d.ur0 - 0.08 ? -1 : 0)))
         : Math.max(0, Math.min(N - 1, Math.round(st.ur + (-vx * 0.28) / pxPerAtelier())));
       const steps = Math.abs(k - st.ur);
-      glideTo(yOf(k), Math.min(1.1, 0.45 + 0.18 * steps), "mm-out");
+      glideTo(yOf(k), Math.min(1.1, 0.45 + 0.18 * steps), "mm-out", undefined, k);
     };
     on(window, "pointerup", release);
     on(window, "pointercancel", release);
@@ -774,7 +785,17 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       // (a route that does not happen gives the ring back)
       window.setTimeout(() => { if (opening && gone < 0) { opening = false; press = -1; frame(); } }, 2400);
     });
-    on(window, "touchstart", () => { touching = true; }, { passive: true });
+    // A native wheel/touch/key gesture takes over from a carousel travel.
+    // In particular, never keep writing a tween's position over a trackpad.
+    on(window, "wheel", e => {
+      const wheel = e as WheelEvent;
+      if (!wheel.ctrlKey && Math.abs(wheel.deltaY) >= Math.abs(wheel.deltaX) && wheel.deltaY !== 0) cancelGlide();
+    }, { capture: true, passive: true });
+    on(window, "keydown", e => {
+      const key = e as KeyboardEvent;
+      if (!key.defaultPrevented && /^(Tab|ArrowUp|ArrowDown|PageUp|PageDown|Home|End| |Spacebar)$/.test(key.key)) cancelGlide();
+    });
+    on(window, "touchstart", () => { touching = true; cancelGlide(); }, { passive: true });
     const finishTouch = (event: Event) => {
       touching = (event as TouchEvent).touches.length > 0;
       if (!touching) idleSoon();
@@ -788,20 +809,22 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       let t = 0;
       on(a, "pointerenter", e => { if ((e as PointerEvent).pointerType !== "mouse" || mode !== "monde") return; window.clearTimeout(t); t = window.setTimeout(() => travel(i), 220); });
       on(a, "pointerleave", () => window.clearTimeout(t));
+      cleanups.push(() => window.clearTimeout(t));
     });
     chips.forEach((c, i) => on(c, "click", () => travel(i, true)));
     const prevBtn = $<HTMLButtonElement>(".gx-arrow--prev");
     const nextBtn = $<HTMLButtonElement>(".gx-arrow--next");
-    if (prevBtn) on(prevBtn, "click", () => travel((state().active - 1 + N) % N, true));
-    if (nextBtn) on(nextBtn, "click", () => travel((state().active + 1) % N, true));
+    const controlIndex = () => glideCard ?? state().active;
+    if (prevBtn) on(prevBtn, "click", () => travel((controlIndex() - 1 + N) % N, true));
+    if (nextBtn) on(nextBtn, "click", () => travel((controlIndex() + 1) % N, true));
     on(scope, "keydown", e => {
       const ev = e as KeyboardEvent;
-      if (mode !== "monde" || !["ArrowRight", "ArrowLeft", "Home", "End"].includes(ev.key)) return;
+      if (mode !== "monde" || ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey
+          || !["ArrowRight", "ArrowLeft", "Home", "End"].includes(ev.key)) return;
       if ((ev.target as Element).closest("input, textarea")) return;
-      const st = state();
       if (!scope.hasAttribute("data-gx-ring")) return;
       ev.preventDefault();
-      const k = ev.key === "Home" ? 0 : ev.key === "End" ? N - 1 : st.active + (ev.key === "ArrowRight" ? 1 : -1);
+      const k = ev.key === "Home" ? 0 : ev.key === "End" ? N - 1 : controlIndex() + (ev.key === "ArrowRight" ? 1 : -1);
       travel(Math.max(0, Math.min(N - 1, k)), true);
     });
 

@@ -125,7 +125,15 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
     window.dispatchEvent(new CustomEvent("mm:gallerycard", { detail: { src, index } }));
   };
   const measure = () => {
-    stride = Math.max(1, cards[1].getBoundingClientRect().left - cards[0].getBoundingClientRect().left);
+    const nextStride = Math.max(1, cards[1].getBoundingClientRect().left - cards[0].getBoundingClientRect().left);
+    const card = requested ?? selected;
+    const resized = Math.abs(stride - nextStride) > .5;
+    stride = nextStride;
+    // The old left offset no longer identifies the same card after a width
+    // change. Center the chosen card before publishing the count or caption.
+    if (resized && card >= 0 && !followScroll) {
+      rail.scrollTo({ left: card * stride, behavior: "instant" });
+    }
     update();
     onVerticalScroll();
   };
@@ -146,7 +154,7 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   };
   const prevClick = () => go((requested ?? selected) - 1);
   const nextClick = () => go((requested ?? selected) + 1);
-  const interrupt = () => { requested = null; followScroll = true; window.clearTimeout(commitTimer); };
+  const interrupt = () => { requested = null; followScroll = shared; window.clearTimeout(commitTimer); };
   const railMoved = () => {
     update();
     if (!shared || !followScroll) return;
