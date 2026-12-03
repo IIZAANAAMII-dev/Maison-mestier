@@ -151,7 +151,7 @@ export default function PageTransition() {
     const doc = document as Doc;
     let labelTimer = 0;
     let safetyTimer = 0;
-    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    if ("scrollRestoration" in history) history.scrollRestoration = "auto";
 
     const onReady = (e: Event) => { const page = (e as CustomEvent<{ page?: string }>).detail?.page; if (page) ready.current.add(page); };
     window.addEventListener("mm:ready", onReady);
@@ -710,6 +710,11 @@ export default function PageTransition() {
     };
 
     const start = async (link: HTMLAnchorElement | null, url: URL, prevent: () => void, transition?: string) => {
+      // Exported pages can open immediately. Keep the managed scroll only for movement within a document.
+      if (cleanPath(url.pathname) !== cleanPath(location.pathname)) {
+        if (!link) window.location.assign(url.href);
+        return;
+      }
       const decision = decide(link, url, transition);
       if (decision === "native") return;
       if (decision === "jump") {

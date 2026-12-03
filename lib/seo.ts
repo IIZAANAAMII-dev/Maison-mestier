@@ -13,9 +13,11 @@ import { atelierView } from "../app/ateliers/[slug]/data";
    ════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
 /** The production origin. Set NEXT_PUBLIC_SITE_URL in Vercel (Production) the day the domain is live. */
-export const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || "https://maison-mestier.vercel.app").trim().replace(/\/+$/, "");
-/** Any mirror (a basePath copy, a staging host) sets NEXT_PUBLIC_NOINDEX=1: every page then says noindex. */
-export const noindexAll = /^(1|true|yes)$/i.test(process.env.NEXT_PUBLIC_NOINDEX ?? "");
+export const siteOrigin = "https://maisonmestier.fr";
+// Only a build explicitly intended for the live domain may be indexed.
+const intendedOrigin = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "");
+export const noindexAll = process.env.VERCEL_ENV === "preview" || intendedOrigin !== siteOrigin ||
+  /^(1|true|yes)$/i.test(process.env.NEXT_PUBLIC_NOINDEX ?? "");
 export const siteName = "Maison Mestier";
 const SUFFIX = " · " + siteName;
 
@@ -48,13 +50,13 @@ export const SEO: Record<string, Seo> = {
   ...Object.fromEntries(reperes.map(r => ["/" + r.slug + "/", { title: r.title, description: r.intro }])),
   "/": { title: "Maison Mestier · Salons, sites, lieux et lancements, de A à Z", description: "Maison de communication : stands de salon sur mesure, événements, pop-up stores, identité visuelle, sites web et applications, du croquis au jour J." },
   "/ateliers/": { title: "Salons, digital, lieux et lancements", description: "Stands de salon, événements, pop-up stores, intendance, identité, photo et film, sites et applications, visibilité : quatre ateliers, un interlocuteur." },
-  "/ateliers/stands-salons/": { title: "Stand de salon sur mesure, du plan 3D au montage", description: "Conception, fabrication et montage de stands sur mesure, en France et à l’étranger. Plan 3D, dossier exposant, chef de projet sur place, contacts relancés." },
-  "/ateliers/evenement/": { title: "Agence événementielle : lancements, soirées, conventions", description: "Lancements de produit, soirées clients, conventions et journées presse. Un objectif chiffré, un lieu, un déroulé et un seul interlocuteur jusqu’au bilan." },
-  "/ateliers/ephemere/": { title: "Pop-up store et boutique éphémère, du bail au démontage", description: "Pop-up stores, corners en grand magasin ou en hôtel, boutiques temporaires : recherche du lieu, design, mobilier, équipe de vente et soirée d’ouverture." },
+  "/ateliers/stands-salons/": { title: "Stand de salon sur mesure, en France et à l’étranger", description: "Conception, fabrication et montage de stands sur mesure, en France et à l’étranger. Plan 3D, dossier exposant, chef de projet sur place, contacts relancés." },
+  "/ateliers/evenement/": { title: "Lancements, soirées et relations presse", description: "Lancements de produit, soirées clients, conventions et journées presse. Un objectif chiffré, un lieu, un déroulé et un seul interlocuteur jusqu’au bilan." },
+  "/ateliers/ephemere/": { title: "Boutique, showroom, hôtel et pop-up : ouvrir ou rouvrir", description: "Ouverture et réouverture de boutiques, showrooms, hôtels et pop-up : façade, circulation, équipe et expérience de service." },
   "/ateliers/intendance/": { title: "Chef de projet communication, salons et événements", description: "Un seul chef de projet pour vos salons, événements, site et contenus. Budget consolidé, rétroplanning partagé, prestataires coordonnés, présent au montage." },
   "/ateliers/identite/": { title: "Identité visuelle : logo, charte, papeterie, packaging", description: "Plateforme de marque, logo, charte graphique, papeterie, cartons d’invitation et packaging, dessinés en interne et suivis jusqu’à l’impression." },
   "/ateliers/contenu/": { title: "Photo et film de marque, captation de salons", description: "Photos et films de marque, captation de salons et d’événements avec premières images dès le lendemain, publications LinkedIn et Instagram." },
-  "/ateliers/digital/": { title: "Création de site vitrine, e-commerce et application", description: "Sites vitrines, boutiques en ligne et applications web ou mobiles sur mesure, reliés à votre CRM ou à vos outils métier, du parcours à la mise en ligne." },
+  "/ateliers/digital/": { title: "Création de sites, applications, SEO et GEO", description: "Sites vitrines, boutiques en ligne et applications web ou mobiles sur mesure, reliés à votre CRM ou à vos outils métier, du parcours à la mise en ligne." },
   "/ateliers/visibilite/": { title: "Agence SEO, GEO et Google Ads, résultats mesurés", description: "Référencement naturel, présence dans ChatGPT, Perplexity et les réponses IA de Google, campagnes Google Ads et LinkedIn Ads, rapport mensuel." },
   "/recherches/": { title: "Trois études de création · Maison Mestier", description: "Le portique, L’entracte, L’empreinte : trois études de création de la Maison, en architecture de stand, scénographie et identité imprimée." },
   "/recherches/le-portique/": { title: "Le portique, étude de stand en papier et laiton", description: "Une feuille devient architecture : un toit de papier ivoire plié sur de fines tiges de laiton, posé sur un socle de pierre. Une étude de création." },

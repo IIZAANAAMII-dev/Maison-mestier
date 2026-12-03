@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { path } from "../lib/maison";
-import { siteUrl } from "../lib/seo";
+import { noindexAll, siteUrl } from "../lib/seo";
 
 export const dynamic = "force-static";
 
@@ -16,6 +16,7 @@ const AI_SEARCH = ["OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Perplexity
 const AI_TRAINING = ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot", "meta-externalagent"];
 
 export default function robots(): MetadataRoute.Robots {
+  if (noindexAll) return { rules: { userAgent: "*", allow: "/" } }; // Allow crawlers to read the noindex metadata.
   const disallow = [path("/kit/")];
   return {
     rules: [

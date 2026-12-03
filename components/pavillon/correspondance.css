@@ -343,7 +343,7 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
     box-shadow: var(--e-sheet);
   }
   @supports (corner-shape: superellipse(1.8)) { .brief-card { corner-shape: superellipse(1.8) superellipse(1.8) round round; } }
-  .brief[data-keyboard] .brief-card { top: 8px; bottom: auto; height: calc(var(--vv-h, 100dvh) - 8px); }
+  .brief[data-keyboard] .brief-card { top: calc(var(--vv-top, 0px) + 8px); bottom: auto; height: calc(var(--vv-h, 100dvh) - 8px); }
   .brief[data-keyboard] .brief-form { overflow-y: auto; overscroll-behavior: contain; }
   .brief[data-keyboard] .brief-body { flex: none; overflow: visible; }
   .brief[data-keyboard] .brief-bar { border-top: 0; }

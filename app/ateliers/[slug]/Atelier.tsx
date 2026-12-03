@@ -486,69 +486,6 @@ export default function Atelier({ slug }: { slug: string }) {
       });
     }
 
-    /* ── The door: « la porte se range dans le cadre » ── */
-    const door = q(".ws-door[data-door]");
-    if (door && !reduce) {
-      const track = door.querySelector<HTMLElement>(".ws-door__track")!;
-      const label = door.querySelector<HTMLElement>(".ws-door__label")!;
-      const crumbsEl = door.querySelector<HTMLElement>(".ws-door__crumbs")!;
-      const go = door.querySelector<HTMLElement>(".ws-door__go")!;
-      const settle = door.querySelector<HTMLElement>(".ws-window__settle")!;
-      const frame = door.querySelector<HTMLElement>(".ws-window")!;
-      const href = door.getAttribute("data-door")!;
-      door.setAttribute("data-scene", "");
-      // The route fires only at the end of a real scroll through the hold (wheel or touch, continuous from .62),
-      // never on End, a scrollbar drag or a restored position.
-      let armed = false, fired = false, run = 0, prev = 0;
-      const arm = () => { armed = true; };
-      const armTimer = window.setTimeout(() => {
-        window.addEventListener("wheel", arm, { passive: true });
-        window.addEventListener("touchmove", arm, { passive: true });
-      }, 600);
-      const paint = (p: number) => {
-        // one text at a time: « Atelier suivant » leaves, then the next crumbs arrive (never a double exposure)
-        label.style.opacity = (1 - clamp01((p - 0.28) / 0.2)).toFixed(3);
-        go.style.opacity = (1 - clamp01((p - 0.2) / 0.35)).toFixed(3);
-        go.style.visibility = p > 0.55 ? "hidden" : "";
-        crumbsEl.style.opacity = clamp01((p - 0.52) / 0.2).toFixed(3);
-        settle.style.transform = `scale(${(1.04 - 0.04 * glide(p / 0.9)).toFixed(4)})`;
-        // continuity: small forward steps add up, a jump (End, a scrollbar drag) starts over
-        const dp = p - prev;
-        run = dp > 0.12 ? 0 : dp >= 0 ? run + dp : Math.max(0, run + dp);
-        if (armed && !fired && p >= 0.995 && prev < 0.995 && run > 0.3) {
-          fired = true;
-          lockScroll();
-          let held = true;
-          const release = () => { if (!held) return; held = false; unlockScroll(); window.clearTimeout(safety); };
-          const safety = window.setTimeout(release, 2400);
-          window.addEventListener("mm:curtain-done", () => window.setTimeout(release, 300), { once: true });
-          try { sessionStorage.setItem(DOOR_FLAG, door.getAttribute("data-next") || ""); } catch { /* private mode */ }
-          // the frame is identical to the next cover: a plain crossfade, never a flight
-          frame.removeAttribute("data-shared");
-          navigate(href, { transition: "fade" });
-        }
-        if (p < 0.6) { fired = false; run = 0; }
-        prev = p;
-        // a click once the door has settled into the next cover's frame lands the same way (a crossfade); before,
-        // the régisseur's flight carries the window
-        if (doorLink) { if (p >= 0.9) doorLink.dataset.transition = "fade"; else delete doorLink.dataset.transition; }
-      };
-      const doorLink = door.querySelector<HTMLAnchorElement>(".ws-door__link");
-      const onDoorClick = () => {
-        if (doorLink?.dataset.transition !== "fade") return;
-        try { sessionStorage.setItem(DOOR_FLAG, door.getAttribute("data-next") || ""); } catch { /* private mode */ }
-      };
-      doorLink?.addEventListener("click", onDoorClick);
-      cleanups.push(() => doorLink?.removeEventListener("click", onDoorClick));
-      const st = ScrollTrigger.create({ trigger: track, start: "top top", end: "bottom bottom", invalidateOnRefresh: true,
-        onUpdate: s => paint(s.progress), onRefresh: s => { prev = s.progress; paint(s.progress); } });
-      cleanups.push(() => {
-        st.kill(); window.clearTimeout(armTimer);
-        window.removeEventListener("wheel", arm); window.removeEventListener("touchmove", arm);
-        door.removeAttribute("data-scene");
-        [label, go, crumbsEl, settle].forEach(el => { el.style.removeProperty("opacity"); el.style.removeProperty("transform"); el.style.removeProperty("visibility"); });
-      });
-    }
     return () => cleanups.forEach(c => c());
   }, [slug]);
 
