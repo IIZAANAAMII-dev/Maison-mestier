@@ -178,6 +178,14 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     }
     const yOf = (k: number) => { const s = score(), T = travelOf(s); return trackTop + ((s.entry + k * s.step) / T) * Math.max(1, trackH - stageH - holdPx); };
 
+    on(scope, "mm:restore-atelier", event => {
+      const index = (event as CustomEvent<number>).detail;
+      if (mode !== "monde" || !Number.isInteger(index) || index < 0 || index >= N) return;
+      measure();
+      const y = yOf(index);
+      if (Math.abs(y - window.scrollY) > 1) scrollToTarget(y, { immediate: true, focus: false });
+    });
+
     /* ── « Replier »: the stand film folds into the door (desktop) or the first card (phones) ──────────────── */
     let folding = false, cleared = true, docking = false;
     const inFilm = () => scope.getBoundingClientRect().top > (phoneMQ.matches ? 2 : -2);

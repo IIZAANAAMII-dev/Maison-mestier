@@ -66,23 +66,47 @@ const once = (name: string, ms: number, test?: (e: Event) => boolean, signal?: A
   signal?.addEventListener("abort", cancel, { once: true });
 });
 
-// A native link opens the study in a separate document. Keep the contact sheet's
-// reading position on the originating history entry so the next visit starts fresh.
-function takeStudyReturn(): number | null {
+// Native links can remount the home before its scroll tracks have been measured.
+type HomeReturn = { href: string; position: number } & (
+  { section: "etudes" } |
+  { section: "ateliers"; layout: "monde" | "folio"; index: number; eye: number }
+);
+
+function takeHomeReturn(): HomeReturn | null {
   const state = history.state;
-  const saved = state?.mmStudyReturn;
+  const saved = state?.mmHomeReturn ?? (state?.mmStudyReturn && { ...state.mmStudyReturn, section: "etudes" });
   if (!saved) return null;
-  const { mmStudyReturn: _, ...rest } = state;
+  const { mmHomeReturn: _, mmStudyReturn: __, ...rest } = state;
   history.replaceState(rest, "");
   const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-  return navigation?.type !== "reload" && saved.href === location.href && Number.isFinite(saved.position) ? saved.position : null;
+  if (navigation?.type === "reload" || saved.href !== location.href || !Number.isFinite(saved.position)) return null;
+  if (saved.section === "etudes") return saved;
+  return saved.section === "ateliers" && (saved.layout === "monde" || saved.layout === "folio")
+    && Number.isInteger(saved.index) && saved.index >= 0 && Number.isFinite(saved.eye) ? saved : null;
 }
 
-function restoreStudyReturn(position: number) {
-  const sheet = document.getElementById("etudes");
+function restoreHomeReturn(saved: HomeReturn) {
+  const sheet = document.getElementById(saved.section);
   if (!sheet?.offsetHeight) return;
-  const distance = sheet.getBoundingClientRect().top + position * sheet.offsetHeight;
-  if (Math.abs(distance) > 1) scrollToTarget(window.scrollY + distance, { immediate: true, focus: false });
+  let delta = sheet.getBoundingClientRect().top + saved.position * sheet.offsetHeight;
+  if (saved.section === "ateliers") {
+    const layout = sheet.dataset.gx;
+    if (!layout) return;
+    if (layout === "folio") {
+      const rail = sheet.querySelector<HTMLElement>(".gx-folio-list");
+      const slides = rail?.querySelectorAll<HTMLElement>(".gx-folio-slide");
+      const card = slides?.[saved.index];
+      if (!rail || !card || !slides) return;
+      const left = card.getBoundingClientRect().left - slides[0].getBoundingClientRect().left;
+      if (Math.abs(rail.scrollLeft - left) > 1) rail.scrollTo({ left, behavior: "instant" });
+      const media = card.querySelector(".gx-folio-media")?.getBoundingClientRect();
+      if (media && saved.layout !== layout) delta = media.top + media.height / 2 - saved.eye * innerHeight;
+    } else if (layout === "monde" && saved.layout !== layout) {
+      sheet.dispatchEvent(new CustomEvent("mm:restore-atelier", { detail: saved.index }));
+      return;
+    }
+  }
+  if (Math.abs(delta) > 1) scrollToTarget(window.scrollY + delta, { immediate: true, focus: false });
 }
 
 function focusPageTarget(target: Element | null) {
@@ -823,7 +847,20 @@ export default function PageTransition() {
       const studyIndex = link.closest<HTMLElement>("#etudes");
       if (studyIndex?.offsetHeight && cleanPath(url.pathname).startsWith("/recherches/")) {
         const position = -studyIndex.getBoundingClientRect().top / studyIndex.offsetHeight;
-        history.replaceState({ ...history.state, mmStudyReturn: { href: location.href, position } }, "");
+        history.replaceState({ ...history.state, mmHomeReturn: { href: location.href, section: "etudes", position } }, "");
+      } else if (mobile() && cleanPath(url.pathname).startsWith("/ateliers/") && link.closest(".gx-room[data-on], .gx-hit[data-on], .gx-folio-slide[data-subject]")) {
+        const gallery = link.closest<HTMLElement>("#ateliers");
+        const layout = gallery?.dataset.gx;
+        if (gallery?.offsetHeight && (layout === "monde" || layout === "folio")) {
+          const cards = Array.from(gallery.querySelectorAll<HTMLAnchorElement>(".gx-folio-go"));
+          const index = cards.findIndex(card => card.pathname === link.pathname);
+          if (index >= 0) {
+            const media = gallery.querySelector(layout === "monde" ? ".gx-hit[data-on]" : ".gx-folio-slide[data-subject] .gx-folio-media")?.getBoundingClientRect();
+            const eye = media?.height ? (media.top + media.height / 2) / innerHeight : .46;
+            const position = -gallery.getBoundingClientRect().top / gallery.offsetHeight;
+            history.replaceState({ ...history.state, mmFolio: index, mmHomeReturn: { href: location.href, section: "ateliers", position, layout, index, eye } }, "");
+          }
+        }
       }
       void start(link, url, () => event.preventDefault(), link.dataset.transition);
     };
@@ -900,8 +937,8 @@ export default function PageTransition() {
 
     const onShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
-      const studyReturn = takeStudyReturn();
-      if (studyReturn !== null) restoreStudyReturn(studyReturn);
+      const homeReturn = takeHomeReturn();
+      if (homeReturn) restoreHomeReturn(homeReturn);
       if (run.current?.menu) { window.clearTimeout(run.current.menu.timer); run.current.menu.abort.abort(); emit("mm:route-cancel", { kind: "menu" }); }
       html.removeAttribute("data-curtain");
       html.removeAttribute("data-vt");
@@ -955,12 +992,12 @@ export default function PageTransition() {
     window.addEventListener("pageshow", onShow);
     // The browser resolves a direct fragment before the galleries measure their pinned tracks.
     const initialHash = location.hash;
-    const studyReturn = takeStudyReturn();
+    const homeReturn = takeHomeReturn();
     const arrival = new AbortController();
     const alignFragment = () => {
       if (arrival.signal.aborted || location.hash !== initialHash) return;
-      if (studyReturn !== null) {
-        restoreStudyReturn(studyReturn);
+      if (homeReturn) {
+        restoreHomeReturn(homeReturn);
         return;
       }
       const el = document.getElementById(initialHash.slice(1));
@@ -970,13 +1007,13 @@ export default function PageTransition() {
       arrival.abort();
       ScrollTrigger.removeEventListener("refresh", alignFragment);
     };
-    if (studyReturn !== null || ["#ateliers", "#carrousel", "#essentiels", "#etudes", "#offre-web"].includes(initialHash)) {
+    if (homeReturn || ["#ateliers", "#carrousel", "#essentiels", "#etudes", "#offre-web"].includes(initialHash)) {
       for (const type of ["wheel", "touchstart", "keydown", "pointerdown", "pagehide", "hashchange"]) {
         window.addEventListener(type, stopAlignment, { passive: true, signal: arrival.signal });
       }
       ScrollTrigger.addEventListener("refresh", alignFragment);
-      if (studyReturn !== null) {
-        const sheet = document.getElementById("etudes");
+      if (homeReturn) {
+        const sheet = document.getElementById(homeReturn.section);
         if (sheet) {
           const size = new ResizeObserver(alignFragment);
           size.observe(sheet);
