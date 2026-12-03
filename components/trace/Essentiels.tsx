@@ -110,7 +110,9 @@ export default function Essentiels() {
     const entries = Array.from(scope.querySelectorAll<HTMLElement>(".ne-step"));
     const photos = Array.from(scope.querySelectorAll<HTMLImageElement>(".ne-flat-photo"));
     const canvases = Array.from(scope.querySelectorAll<HTMLCanvasElement>(".ne-sheet"));
+    const trace = scope.querySelector<SVGPathElement>(".ne-return-trace")!;
     const outlet = scope.querySelector<SVGPathElement>(".ne-study-edge")!;
+    const match = scope.querySelector<HTMLElement>(".ne-portique-match")!;
     mm.add(homeReelMedia, () => {
       if (!usesHomeReel(scope)) return;
       const draw = canvases.map(paperRenderer);
@@ -120,6 +122,7 @@ export default function Essentiels() {
         last = frame;
         if (frame.exit <= 0 || frame.phase === "after") {
           scope.removeAttribute("data-ne-flat");
+          scope.removeAttribute("data-ne-match");
           return;
         }
         const bounds = stage!.getBoundingClientRect();
@@ -133,51 +136,68 @@ export default function Essentiels() {
           scope.dataset.neStep = String(index+1);
           entries.forEach((el,i) => el.toggleAttribute("data-current", i === index));
         }
-        scope.style.setProperty("--ne-ground-in", String(ramp(.26,.84,frame.exit)));
-        // On the porcelain half of the handoff the title uses the same dark
-        // ink as the outgoing gallery. Switch polarity once the dark stage wins.
-        scope.toggleAttribute("data-ne-light", frame.exit < (scope.hasAttribute("data-plan-world") ? .67 : .56));
-        scope.style.setProperty("--ne-letter-in", String(ramp(.30,.57,frame.exit)));
-        scope.style.setProperty("--ne-letter-lift", String(ramp(.34,.94,frame.exit)));
-        scope.style.setProperty("--ne-read", String(ramp(.50,.81,frame.exit)));
-        scope.toggleAttribute("data-ne-reading", frame.exit >= .67 && frame.studyEntry < .6);
-        scope.style.setProperty("--ne-leave", String(1-ramp(.1,.8,frame.studyEntry)));
+        const { exit, studyEntry } = frame;
+        const leaving = ramp(.07, .64, studyEntry);
+        const reading = ramp(.68, .86, exit) * (1 - leaving);
+        scope.style.setProperty("--ne-ground-in", String(ramp(.14,.43,exit)));
+        scope.style.setProperty("--ne-letter-in", String(ramp(.23,.40,exit)));
+        scope.style.setProperty("--ne-letter-lift", String(ramp(.25,.79,exit)));
+        scope.style.setProperty("--ne-read", String(reading));
+        scope.style.setProperty("--ne-leave", String(1-leaving));
+        scope.style.setProperty("--ne-progress", String(index+1));
+        scope.toggleAttribute("data-ne-reading", reading > .75);
         const fallback = !scope.hasAttribute("data-plan-world");
         if (fallback) {
           let ready = false;
+          const fade = 1 - ramp(.03,.78,studyEntry);
           sheets.forEach((sheet,i) => {
             const subject = i === 0 ? lastCard?.querySelector<HTMLImageElement>("img") : null;
-            // Replace the folio's real, decoded photograph at its exact rectangle.
-            // It is opaque on both sides of the handoff, before either edge bends.
-            const surface = i === 0 && source && frame.exit < .55 ? { ...sheet, alpha: 1 } : sheet;
+            const surface = { ...sheet, alpha: sheet.alpha * fade };
             const img = photos[i], bitmap = subject?.naturalWidth ? subject : img;
-            const drawn = draw[i](surface, bitmap);
+            // Keep most of the strip on inexpensive native image layers.
+            const drawn = surface.bow > 1 && surface.alpha > .015 && draw[i](surface, bitmap);
             const layer = String(1 + Math.round(3 * sheet.weight));
             canvases[i].style.zIndex = layer;
             img.style.zIndex = layer;
             canvases[i].toggleAttribute("data-painted", drawn);
-            // Without even a 2D canvas, keep the same native photograph and
-            // travel. Only relinquish the outgoing image after it has decoded.
             img.toggleAttribute("data-visible", !drawn && !!img.naturalWidth);
             if (!drawn) {
               img.style.width = surface.w+"px"; img.style.height = surface.h+"px";
               img.style.transform = `translate3d(${surface.x}px,${surface.y}px,0)`;
-              img.style.opacity = String(surface.alpha); img.style.filter = `grayscale(${surface.shade})`;
+              img.style.opacity = String(surface.alpha);
+              img.style.filter = `grayscale(${surface.shade}) brightness(${1-.38*surface.shade})`;
             }
             if (i === 0) ready = drawn || !!img.naturalWidth;
           });
           scope.toggleAttribute("data-ne-flat", ready);
         } else scope.removeAttribute("data-ne-flat");
+
+        // A short, illuminated registration marks the same print that
+        // survives the turn, rather than a separate diagram/screen.
+        const first = sheets[0];
+        const scan = ramp(.015,.18,exit);
+        trace.setAttribute("d", `M${first.x} ${first.y+first.h}V${first.y}H${first.x+first.w}V${first.y+first.h}Z M${first.x} ${first.y+first.h*(1-scan)}H${first.x+first.w}`);
+        trace.style.opacity = String(ramp(.025,.15,exit) * (1-ramp(.25,.57,exit)));
+
+        // The last print gives its top edge to the actual first study.
         const back = sheets[2];
-        let left = sheetPoint(back, 0, 1), right = sheetPoint(back, 1, 1);
         const photo = target?.getBoundingClientRect();
-        if (photo) {
-          const t = ramp(0,.92,frame.studyEntry);
-          left = { x: left.x+(photo.left-bounds.left-left.x)*t, y: left.y+(photo.top-bounds.top-left.y)*t };
-          right = { x: right.x+(photo.right-bounds.left-right.x)*t, y: right.y+(photo.top-bounds.top-right.y)*t };
+        const activeMatch = !!photo && photo.width > 4 && frame.plan > .86 && studyEntry > .045 && studyEntry < .96;
+        scope.toggleAttribute("data-ne-match", activeMatch);
+        if (photo && activeMatch) {
+          const t = ramp(.045,.86,studyEntry);
+          const x = back.x + (photo.left-bounds.left-back.x)*t;
+          const y = back.y + (photo.top-bounds.top-back.y)*t;
+          const w = back.w + (photo.width-back.w)*t;
+          const h = back.h + (photo.height-back.h)*t;
+          match.style.transform = `translate3d(${x}px,${y}px,0)`;
+          match.style.width = `${w}px`; match.style.height = `${h}px`;
+          match.style.opacity = String(ramp(.06,.27,studyEntry)*(1-ramp(.69,.96,studyEntry)));
+          outlet.setAttribute("d", `M${x} ${y}H${x+w}`);
+          outlet.style.opacity = String(ramp(.045,.27,studyEntry)*(1-ramp(.70,.96,studyEntry)));
+        } else {
+          outlet.style.opacity = "0";
         }
-        outlet.setAttribute("d", `M${left.x} ${left.y}L${right.x} ${right.y}`);
-        outlet.style.opacity = String(ramp(.79,.95,frame.plan)*(1-ramp(.85,1,frame.studyEntry)));
       }
       const repaint = () => { if (last) paint(last); };
       function focus(event: FocusEvent) {
@@ -198,7 +218,7 @@ export default function Essentiels() {
         stop(); size.disconnect(); mode.disconnect();
         photos.forEach(img => img.removeEventListener("load", repaint));
         scope.removeEventListener("focusin", focus);
-        delete scope.dataset.neReel; delete scope.dataset.neStep; delete scope.dataset.neFlat; delete scope.dataset.neLight; delete scope.dataset.neReading;
+        delete scope.dataset.neReel; delete scope.dataset.neStep; delete scope.dataset.neFlat; delete scope.dataset.neMatch; delete scope.dataset.neReading;
         entries.forEach(el => el.removeAttribute("data-current"));
       };
     });
@@ -211,10 +231,20 @@ export default function Essentiels() {
         {notes.map(note => <img className="ne-flat-photo" key={note.photo} alt="" width="600" height="400"
           src={path(atelierPlate[note.photo].window.webp)} decoding="async" fetchPriority="low"/>)}
         {notes.map(note => <canvas className="ne-sheet" key={note.photo} width="550" height="398"/>)}
-        <svg className="ne-construction" focusable="false"><path className="ne-study-edge"/></svg>
+        <picture className="ne-portique-match">
+          <source media="(max-width: 767px)" srcSet={path("/images/v4/portique-p.webp")} />
+          <img src={path("/images/v4/portique.webp")} width="2560" height="1920" alt="" loading="lazy" decoding="async" />
+        </picture>
+        <svg className="ne-construction" focusable="false">
+          <path className="ne-return-trace"/><path className="ne-study-edge"/>
+        </svg>
       </div>
       <div className="ne-spread">
-        <header className="ne-letter"><h2 id="ne-title" className="t-statement">Du premier trait <em>au jour J.</em></h2></header>
+        <header className="ne-letter">
+          <p className="ne-kicker t-caption">Du premier trait au jour J</p>
+          <h2 id="ne-title" className="t-statement">Nos essentiels<span>.</span></h2>
+        </header>
+        <div className="ne-index t-caption" aria-hidden="true"><span>Les matières en mouvement</span><span className="ne-index__count" /></div>
         <ol className="ne-notes" aria-labelledby="ne-title">
           {notes.map(({ photo, title, detail, offers }, i) => {
             const image = atelierPlate[photo].window;

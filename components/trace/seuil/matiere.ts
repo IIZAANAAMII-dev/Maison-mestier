@@ -1,31 +1,10 @@
 /** The phone uses the actual portrait exposure as its point source and its actual ink plate as the destination.
  * All coordinates live in the plates' common frame. Only the occupied strip needs a backing store. */
-const WIDTH = 420;
-const TOP = 0.30;
-const BOTTOM = 0.65;
-const ASPECT = 1264 / 2734;
-const HEIGHT = Math.round(WIDTH * (BOTTOM - TOP) / ASPECT);
-const slope = Math.tan(21 * Math.PI / 180) * ASPECT;
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const smooth = (n: number) => { const t = clamp(n); return t * t * (3 - 2 * t); };
 
-/** Position on a CSS 159deg gradient, in the full source rectangle. */
-function frontAt(x: number, y: number) {
-  return (slope * x / WIDTH + TOP + y / HEIGHT * (BOTTOM - TOP)) / (1 + slope);
-}
-
-function readStrip(img: HTMLImageElement) {
-  const buffer = document.createElement('canvas');
-  buffer.width = WIDTH;
-  buffer.height = HEIGHT;
-  const ctx = buffer.getContext('2d', { willReadFrequently: true });
-  if (!ctx || !img.naturalWidth) return null;
-  ctx.drawImage(img, 0, TOP * img.naturalHeight, img.naturalWidth, (BOTTOM - TOP) * img.naturalHeight, 0, 0, WIDTH, HEIGHT);
-  return ctx.getImageData(0, 0, WIDTH, HEIGHT).data;
-}
-
 /** Nearest ink in the registered line drawing. Two raster passes propagate the feature coordinates. */
-function closestInk(ink: Uint8ClampedArray) {
+function closestInk(ink: Uint8ClampedArray, WIDTH: number, HEIGHT: number) {
   const closest = new Int32Array(WIDTH * HEIGHT).fill(-1);
   const dist = new Float32Array(closest.length).fill(Infinity);
   for (let i = 0; i < closest.length; i++) {
@@ -51,25 +30,42 @@ function closestInk(ink: Uint8ClampedArray) {
 }
 
 type Point = { x: number; y: number; toX: number; toY: number; at: number; size: number; lift: number; drift: number; phase: number };
-const palette = ['#ac3e3a', '#f36857', '#ffad90', '#af917f', '#d9c3b1', '#fff0da'];
+const palette = ['#d44e43', '#ff795f', '#ffbda0', '#c4aa98', '#ead3be', '#fff1db'];
 
-export function makeMatiere(canvas: HTMLCanvasElement, photo: HTMLImageElement, drawing: HTMLImageElement) {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
+export function makeMatiere(canvas: HTMLCanvasElement, photo: HTMLImageElement, drawing: HTMLImageElement, portrait: boolean) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !photo.naturalWidth || !drawing.naturalWidth) return null;
+  const WIDTH = portrait ? 420 : 480;
+  const [TOP, BOTTOM] = portrait ? [.30, .65] : [.27, .81];
+  const aspect = portrait ? 1264 / 2734 : 3168 / 1980;
+  const HEIGHT = Math.round(WIDTH * (BOTTOM - TOP) / aspect);
+  const angle = portrait ? 159 : 98;
+  const slope = Math.tan((180 - angle) * Math.PI / 180) * aspect;
+  const frontAt = (x: number, y: number) => (slope * x / WIDTH + TOP + y / HEIGHT * (BOTTOM - TOP)) / (1 + slope);
+  const readStrip = (img: HTMLImageElement) => {
+    const buffer = document.createElement("canvas");
+    buffer.width = WIDTH; buffer.height = HEIGHT;
+    const source = buffer.getContext("2d", { willReadFrequently: true });
+    if (!source) return null;
+    source.drawImage(img, 0, TOP * img.naturalHeight, img.naturalWidth, (BOTTOM - TOP) * img.naturalHeight, 0, 0, WIDTH, HEIGHT);
+    return source.getImageData(0, 0, WIDTH, HEIGHT).data;
+  };
   const paint = readStrip(photo), ink = readStrip(drawing);
   if (!paint || !ink) return null;
-  const nearest = closestInk(ink);
+  const nearest = closestInk(ink, WIDTH, HEIGHT);
   const groups = palette.map((): Point[] => []);
   let seed = 7319;
   const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-  const spacing = 3.6;
+  const spacing = portrait ? 3.6 : 3.2;
   for (let row = 1; row < HEIGHT - 2; row += spacing) {
     for (let col = 1; col < WIDTH - 2; col += spacing) {
       const x = col + random() * 2, y = row + random() * 2;
       const pixel = Math.floor(x) + Math.floor(y) * WIDTH;
       const i = 4 * pixel, a = paint[i + 3];
       const target = nearest[pixel];
-      if (a < 125 || target < 0) continue;
+      // The plate also contains a translucent floor shadow. Sample the
+      // lit stand, not the broad shadow behind its actual geometry.
+      if (a < (portrait ? 125 : 155) || target < 0 || (!portrait && (x < .19 * WIDTH || x > .83 * WIDTH))) continue;
       const [r, g, b] = [paint[i], paint[i + 1], paint[i + 2]];
       const red = r > g * 1.55 && r > b * 1.55;
       const light = (r * .3 + g * .55 + b * .15) / 255;
@@ -79,25 +75,26 @@ export function makeMatiere(canvas: HTMLCanvasElement, photo: HTMLImageElement, 
         size: .85 + random() * 1.12, lift: 2 + random() * 8, drift: (random() - .5) * 9, phase: random() * 6.28 });
     }
   }
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = Math.min(1.75, window.devicePixelRatio || 1);
   canvas.width = Math.round(WIDTH * dpr); canvas.height = Math.round(HEIGHT * dpr);
   canvas.style.top = `${TOP * 100}%`;
   canvas.style.height = `${(BOTTOM - TOP) * 100}%`;
   ctx.scale(dpr, dpr);
   let lastP = -1;
   return {
+    angle,
     /** p is expressed in the same 600-unit score as the film's copy and lighting. Nothing moves after scroll settles. */
     draw(p: number) {
-      const opening = clamp((p - 23) / 82);
-      const edge = .287 + .37 * opening;
+      const opening = portrait ? clamp((p - 23) / 82) : clamp((p - 46) / 46);
+      const edge = portrait ? .287 + .37 * opening : .16 + .70 * opening;
       if (lastP === p) return edge;
       lastP = p;
       ctx.clearRect(0, 0, WIDTH, HEIGHT);
-      // Gathering starts in the wake of the retreating lacquer. There is no
-      // static all-points beat between releasing the surface and finding its edges.
-      const intoLines = clamp((p - 87) / 195);
-      const gather = .36 * intoLines + .64 * smooth(intoLines);
-      const settle = 1 - smooth((p - 236) / 56);
+      // The first two landing poses have the complete luminous silhouette.
+      // Only after that reading hold do the points find the ink marks.
+      const intoLines = clamp((p - 218) / 64);
+      const gather = .24 * intoLines + .76 * smooth(intoLines);
+      const settle = 1 - smooth((p - 246) / 46);
       for (let c = 0; c < groups.length; c++) {
         ctx.fillStyle = palette[c];
         for (const point of groups[c]) {

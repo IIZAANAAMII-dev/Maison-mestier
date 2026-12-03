@@ -36,45 +36,50 @@ export type PlanSheet = PlanRect & { weight: number; shade: number; bow: number;
  * moves into the pile. Its neighbour is already visible during that handoff. */
 export function planSheets(progress: number, width: number, height: number, exit = 1, card = latestCard): PlanSheet[] {
   const phone = width < 768;
-  const restW = Math.min(width * (phone ? .62 : .32), height * (phone ? .365 : .57));
+  const restW = Math.min(width * (phone ? .76 : .39), height * (phone ? .39 : .62));
   const sourceW = Math.min(width * (phone ? .76 : .43), height * .59);
   const source = card && card.w > 4 ? card : {
     x: (width - sourceW) / 2, y: height * .51 - sourceW / 3,
     w: sourceW, h: sourceW / 1.5,
   };
-  const settle = ramp(.55, .99, exit);
+  const settle = ramp(.31, .88, exit);
+  // One uninterrupted strip. Match the three reading stops, but bring the
+  // next sheet into the beam before the preceding sheet leaves the frame.
   const focus = progress <= .52 ? clampPlan((progress - .22) / .30) : 1 + clampPlan((progress - .52) / .31);
   const w = lerp(source.w, restW, settle);
   const h = lerp(source.h, restW / 1.5, settle);
   const centerX = lerp(source.x + source.w / 2, width / 2, settle);
-  const centerY = lerp(source.y + source.h / 2, height * (phone ? .355 : .49), settle);
+  const centerY = lerp(source.y + source.h / 2, height * (phone ? .414 : .535), settle);
   return [0, 1, 2].map(i => {
     const distance = Math.abs(i - focus);
-    const weight = 1 - ramp(.04, .90, distance);
-    const scale = .72 + .28 * weight;
+    const weight = 1 - ramp(.02, .86, distance);
+    const scale = lerp(1, .63 + .37 * weight, settle);
     const innerW = w * scale, innerH = h * scale;
-    const bow = innerW * .095 * weight * ramp(.08, .46, exit) * (i === 2 ? 1 - ramp(.87, 1, progress) : 1);
-    // Visibilité initially covers Digital: the second sheet's lower edge is
-    // 1.5 px inside the first one. It slides out along their common axis.
-    const tucked = i === 1 ? (h * .825 + 1.5) * (1 - ramp(.05, .50, exit)) : 0;
-    const visible = 1 - ramp(1.32, 1.98, distance);
-    const alpha = visible * (i === 0 ? ramp(0, .035, exit) : ramp(.035, .21, exit));
+    const bow = innerW * (phone ? .31 : .40) * weight * ramp(.22, .77, exit)
+      * (i === 2 ? 1 - ramp(.88, 1, progress) : 1);
+    // Keep the first plate flush with the selected gallery card, and let
+    // the one below it pull out from that same seam as the light retreats.
+    const tuck = i === 1 ? h * .7 * (1 - ramp(.07, .53, exit)) : 0;
+    const visible = 1 - ramp(1.05, 1.92, distance);
     return {
-      x: centerX - innerW / 2, y: centerY + (i - focus) * h * .965 - innerH / 2 - tucked,
-      w: innerW, h: innerH, weight, shade: 1 - weight, bow, alpha,
+      x: centerX - innerW / 2, y: centerY + (i - focus) * (h * .855 + 8) - innerH / 2 - tuck,
+      w: innerW, h: innerH, weight, shade: 1 - weight, bow,
+      alpha: visible * (i === 0 ? 1 : ramp(.14, .5, exit)) * (.56 + .44 * weight),
     };
   });
 }
 
-/** Same compact surface and perspective as the vertex shader. Each edge has
- * zero height and zero slope: only the image inside that rectangle can bend. */
+/** Match the shader: the corners preserve a printed rectangle while the
+ * broad mid-section grows toward the viewer. */
 export function sheetPoint(s: PlanSheet, u: number, v: number) {
-  const patch = 16 * u * (1 - u) * v * (1 - v);
-  const z = s.bow * patch * patch;
+  const edgeY = 4 * v * (1 - v);
+  const patch = 4 * u * (1 - u) * edgeY;
+  const z = s.bow * patch;
+  const side = 1 + .26 * (s.bow / s.w) * edgeY * edgeY;
   const perspective = 1 / (1 - z / (s.w * 1.05));
   return {
-    x: s.x + s.w / 2 + (u - .5) * s.w * perspective,
-    y: s.y + s.h / 2 - ((v - .5) * s.h + .035 * z) * perspective,
+    x: s.x + s.w / 2 + (u - .5) * s.w * side * perspective,
+    y: s.y + s.h / 2 - ((v - .5) * s.h + .04 * z) * perspective,
   };
 }
 

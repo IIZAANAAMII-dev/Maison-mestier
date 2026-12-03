@@ -69,8 +69,9 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   door.querySelector("source")!.srcset = cards[0].dataset.src!;
   door.href = cards[0].querySelector<HTMLAnchorElement>(".gx-folio-go")!.href;
   const shared = usesHomeReel(scope);
+  const pictures = cards.map(card => card.querySelector<HTMLAnchorElement>(".gx-folio-media")!);
   let followScroll = false;
-  let gestureY = 0, depthPosition = -1;
+  let gestureY = 0, orbitPosition = -1;
   let lastClockIndex = -1;
   let releaseReel: (() => void) | null = null;
   let commitTimer = 0;
@@ -103,26 +104,52 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
 
   const decodeNeighbors = () => {
     if (!near) return;
-    for (const card of cards.slice(Math.max(0, selected - 1), selected + 2)) {
-      const image = card.querySelector("img")!;
+    // A circular view can already show the last métier from the first.
+    const indexes = shared && !reduced.matches
+      ? [-2, -1, 0, 1, 2].map(step => (selected + step + cards.length) % cards.length)
+      : cards.map((_, i) => i).slice(Math.max(0, selected - 1), selected + 2);
+    for (const i of indexes) {
+      const image = cards[i].querySelector("img")!;
       if (decoded.has(image)) continue;
       decoded.add(image);
       image.loading = "eager";
       void image.decode().catch(() => decoded.delete(image));
     }
   };
-  const paintDepth = (position: number) => {
-    if (!shared || reduced.matches || Math.abs(position - depthPosition) < .008) return;
-    depthPosition = position;
-    for (let i = 0; i < cards.length; i++) {
-      const offset = Math.max(-2, Math.min(2, i - position));
-      cards[i].style.setProperty("--gx-depth", Math.abs(offset).toFixed(3));
-      cards[i].style.setProperty("--gx-signed", offset.toFixed(3));
+  // The untransformed rail is the native input surface. Project each photograph
+  // separately around the same circular axis as Monde, then subtract its linear
+  // rail displacement so the photos themselves are never laid out as a strip.
+  const paintOrbit = (position: number) => {
+    if (!shared || reduced.matches || railWidth <= 0 || Math.abs(position - orbitPosition) < .003) return;
+    orbitPosition = position;
+    scope.setAttribute("data-gx-orbit", "");
+    const mobile = railWidth < 768;
+    const rx = Math.min(780, railWidth * (mobile ? .51 : .43));
+    const ry = mobile ? Math.min(68, railWidth * .19) : Math.min(116, railWidth * .097);
+    const n = cards.length;
+    for (let i = 0; i < n; i++) {
+      const railOffset = i - position;
+      const angle = railOffset * 2 * Math.PI / n;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const recess = 1 - cos;
+      // Hide the back of the cylinder softly. Cards emerge at a side
+      // before reaching the front; index 0 and index 7 are adjacent in depth.
+      const show = Math.max(0, Math.min(1, (cos + .12) / .64));
+      const zoom = 1 / (1 + recess * .74);
+      const yaw = Math.atan2(sin, Math.max(.18, cos)) * .83;
+      const picture = pictures[i];
+      picture.style.setProperty("--gx-orbit-alpha", show.toFixed(3));
+      picture.style.setProperty("--gx-orbit-rank", String(1 + Math.round(cos * 90 + 90)));
+      picture.style.setProperty("--gx-orbit-pan", (sin * 7).toFixed(2) + "%");
+      picture.style.setProperty("--gx-orbit-crop", (1 + Math.abs(sin) * .14).toFixed(3));
+      picture.toggleAttribute("data-orbit-away", show <= .006);
+      picture.style.setProperty("--gx-orbit-transform", show <= .006 ? "none" :
+        `translate3d(${(rx * sin * zoom - railOffset * stride).toFixed(2)}px,${(-ry * recess * zoom).toFixed(2)}px,0) perspective(1000px) rotateY(${yaw.toFixed(4)}rad) scale(${zoom.toFixed(4)})`);
     }
   };
   const update = () => {
     const position = Math.max(0, Math.min(cards.length - 1, rail.scrollLeft / stride));
-    paintDepth(position);
+    paintOrbit(position);
     const index = Math.round(position);
     if (requested !== null && Math.abs(rail.scrollLeft - requested * stride) < 1) requested = null;
     if (index === selected) return;
@@ -140,6 +167,7 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   const measure = () => {
     const nextStride = Math.max(1, cards[1].getBoundingClientRect().left - cards[0].getBoundingClientRect().left);
     const card = requested ?? (shared && lastClockIndex >= 0 ? lastClockIndex : selected);
+    if (railWidth !== rail.clientWidth || Math.abs(stride - nextStride) > .5) orbitPosition = -1;
     railWidth = rail.clientWidth;
     const resized = Math.abs(stride - nextStride) > .5;
     stride = nextStride;
@@ -236,7 +264,12 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   window.addEventListener("pagehide", remember, opt);
   window.addEventListener("pageshow", measure, opt);
   window.addEventListener("scroll", onVerticalScroll, { ...opt, passive: true });
-  reduced.addEventListener("change", renderExit, opt);
+  reduced.addEventListener("change", () => {
+    scope.removeAttribute("data-gx-orbit");
+    orbitPosition = -1;
+    update();
+    renderExit();
+  }, opt);
   scope.dataset.gx = "folio";
   measure();
   if (typeof saved === "number" && Number.isInteger(saved) && saved >= 0 && saved < cards.length) {
@@ -283,9 +316,10 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
     proximity.disconnect();
     cancelAnimationFrame(exitFrame);
     cards[selected]?.removeAttribute("data-subject");
-    cards.forEach(card => {
-      card.style.removeProperty("--gx-depth");
-      card.style.removeProperty("--gx-signed");
+    scope.removeAttribute("data-gx-orbit");
+    pictures.forEach(picture => {
+      picture.removeAttribute("data-orbit-away");
+      for (const key of ["--gx-orbit-alpha", "--gx-orbit-rank", "--gx-orbit-pan", "--gx-orbit-crop", "--gx-orbit-transform"]) picture.style.removeProperty(key);
     });
     scope.style.removeProperty("--gx-etch");
     scope.removeAttribute("data-etching");

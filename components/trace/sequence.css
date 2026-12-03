@@ -93,6 +93,9 @@
 /* the plate film's drawing (no world): ivory on the night (the ink plate inverted, a static filter), revealed by the
    same front during the pass; then the ink drawing where the day has risen */
 .seuil-plate--trait-nuit img { filter: invert(1); }
+.seuil[data-luminous-plate] .seuil-plate--trait-nuit img {
+  filter: invert(1) sepia(.35) drop-shadow(0 0 2px rgb(255 161 111 / .35));
+}
 .seuil-plate--trait-nuit[data-front-in] {
   -webkit-mask-image: linear-gradient(98deg, #000 calc(var(--front) - .6%), transparent calc(var(--front) + .6%));
   mask-image: linear-gradient(98deg, #000 calc(var(--front) - .6%), transparent calc(var(--front) + .6%));
@@ -130,6 +133,9 @@
 }
 .seuil-dock { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
 .seuil-dock img { position: absolute; object-fit: cover; }
+.seuil-plate[data-release] {
+  mask-image: linear-gradient(var(--material-angle, 159deg), transparent calc(var(--front) - 1.6%), #000 calc(var(--front) + 1.6%));
+}
 .seuil-matiere {
   position: absolute; left: 0; width: 100%; pointer-events: none; visibility: hidden;
 }
@@ -428,9 +434,6 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 
 @media (max-width: 767px) and (max-aspect-ratio: 4/5) {
   .seuil-plane--sujet .seuil-plate--rouge { translate: none; }
-  .seuil-plate[data-release] {
-    mask-image: linear-gradient(159deg, transparent calc(var(--front) - 1.6%), #000 calc(var(--front) + 1.6%));
-  }
   .seuil[data-film] + .gx { margin-top: -100svh; }
   .seuil[data-film] + .gx > :is(.gx-offres, .gx-track) { translate: 0 var(--gx-arrival, 0px); }
   /* The contracting window keeps its own paper. The outer sheet must already

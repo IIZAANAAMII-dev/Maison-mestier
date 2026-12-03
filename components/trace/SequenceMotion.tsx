@@ -161,15 +161,19 @@ function film(section: HTMLElement): () => void {
   const loadTrait = () => Promise.all([load("trait-nuit", sujet.traitNuit), load("trait", sujet.trait)]);
   const portraitFilm = () => mq.mobile.matches && mq.portrait.matches;
   let preparing = false;
-  async function preparePortrait() {
-    if (!portraitFilm() || material || preparing || !materialCanvas || !rougeImg || !sujet.traitNuit) return;
+  let materialPortrait: boolean | null = null;
+  async function prepareMaterial() {
+    const upright = portraitFilm();
+    if ((material && materialPortrait === upright) || preparing || !materialCanvas || !rougeImg || !sujet.traitNuit) return;
     preparing = true;
     try {
       await Promise.all([rougeImg.decode(), loadTrait()]);
       const ink = sujet.traitNuit.querySelector("img");
-      if (ac.signal.aborted || !portraitFilm() || !ink?.naturalWidth ||
-          rougeImg.naturalWidth > rougeImg.naturalHeight || ink.naturalWidth > ink.naturalHeight) return;
-      material = makeMatiere(materialCanvas, rougeImg, ink);
+      if (ac.signal.aborted || !ink?.naturalWidth) return;
+      const isPortrait = rougeImg.naturalWidth < rougeImg.naturalHeight;
+      if (isPortrait !== (ink.naturalWidth < ink.naturalHeight)) return;
+      material = makeMatiere(materialCanvas, rougeImg, ink, isPortrait);
+      materialPortrait = upright;
       dirty = true;
     } catch { /* A failed image or a refused 2D context leaves the registered plates in place. */ }
     finally { preparing = false; }
@@ -197,7 +201,7 @@ function film(section: HTMLElement): () => void {
   // (the world outlives this component on a client-side route: every hook into it is withdrawn on teardown)
   let offFallback: (() => void) | null = null;
   async function startWorld() {
-    if (portraitFilm()) { void preparePortrait(); return; }
+    if (portraitFilm()) { void prepareMaterial(); return; }
     const cap = mondeCapable();
     if (!data.ok.releve || !cap.ok) { setMondeState("off", cap.ok ? "data-late" : cap.reason); onMondeFallback(); return; }
     try {
@@ -702,18 +706,25 @@ function film(section: HTMLElement): () => void {
     setVar(frameSujet, "--registration", registration.toFixed(5));
     const projected = applyRect(ms, FR);
     const ws = u;
-    const useMaterial = registered && material;
-    const drawingUnderPoints = span(pre, sv(186), sv(280));
-    const materialOn = !!useMaterial && pre > sv(23) && pre < sv(292);
+    const useMaterial = !world && material && materialPortrait === registered ? material : null;
+    flag(section, "data-luminous-plate", !!useMaterial);
+    const portraitPlate = useMaterial?.angle === 159;
+    const releaseStart = sv(portraitPlate ? 23 : 46);
+    const releaseEnd = sv(portraitPlate ? 105 : 92);
+    const drawingUnderPoints = glide(span(pre, sv(234), sv(284)));
+    const materialOn = !!useMaterial && pre > releaseStart && pre < sv(292);
     op(materialCanvas, materialOn ? 1 : 0);
-    flag(sujet.rouge, "data-release", !!useMaterial && pre > sv(23) && pre < sv(105));
+    flag(sujet.rouge, "data-release", !!useMaterial && pre > releaseStart && pre < releaseEnd);
     scanBox.style.visibility = registered ? "hidden" : "";
     if (useMaterial) {
       if (materialOn) {
         const front = useMaterial.draw(pre * 600);
-        if (pre < sv(105)) setVar(sujet.rouge, "--front", (front * 100).toFixed(3) + "%");
+        if (pre < releaseEnd) {
+          setVar(sujet.rouge, "--front", (front * 100).toFixed(3) + "%");
+          setVar(sujet.rouge, "--material-angle", useMaterial.angle + "deg");
+        }
       }
-      op(sujet.rouge, pre < sv(105) ? 1 : 0);
+      op(sujet.rouge, pre < releaseEnd ? 1 : 0);
       op(sujet.traitNuit, drawingUnderPoints * u.lines);
       op(sujet.trait, r > 0 ? u.lines : 0);
       flag(sujet.trait, "data-fold", r > 0 && r < 1);
@@ -959,7 +970,7 @@ function film(section: HTMLElement): () => void {
   on(document.documentElement, "pointerleave", () => { tpx = 0; tpy = 0; });
   on(window, "blur", () => { tpx = 0; tpy = 0; });
 
-  void preparePortrait();
+  void prepareMaterial();
   measure();
   const st = shared ? null : ScrollTrigger.create({
     trigger: track_, start: "top top", end: "bottom bottom", scrub: true, invalidateOnRefresh: true,
@@ -1016,7 +1027,7 @@ function film(section: HTMLElement): () => void {
   whenIntroDone().then(() => {
     if (ac.signal.aborted) return;
     measure(); dirty = true;
-    const go = () => { if (!ac.signal.aborted) { void loadAll(); void startWorld(); } };
+    const go = () => { if (!ac.signal.aborted) { void loadAll(); void startWorld(); void prepareMaterial(); } };
     const w2 = window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number };
     const idle = (fn: () => void) => (w2.requestIdleCallback ? w2.requestIdleCallback(fn, { timeout: 900 }) : window.setTimeout(fn, 200));
     if (document.readyState === "complete") idle(go);
@@ -1041,9 +1052,11 @@ function film(section: HTMLElement): () => void {
   // Orientation and size: plates, the turn and the survey follow the media of the <picture>s.
   const onPortrait = () => {
     if (seq) turnStart();
-    if (portraitFilm()) void preparePortrait();
-    else if (monde) void mountWorld();
-    else void startWorld();
+    void prepareMaterial();
+    if (!portraitFilm()) {
+      if (monde) void mountWorld();
+      else void startWorld();
+    }
     ScrollTrigger.refresh();
   };
   mq.portrait.addEventListener("change", onPortrait);
@@ -1100,6 +1113,9 @@ function film(section: HTMLElement): () => void {
     for (const e of [sujet.bati, sujet.rouge, sujet.trait, sujet.traitNuit, fond.jour]) if (e) { e.removeAttribute("data-wipe"); e.removeAttribute("data-front"); e.removeAttribute("data-front-in"); e.removeAttribute("data-fold"); }
     stage.removeAttribute("data-landed");
     section.removeAttribute("data-world");
+    section.removeAttribute("data-luminous-plate");
+    sujet.rouge?.removeAttribute("data-release");
+    sujet.rouge?.style.removeProperty("--material-angle");
     section.removeAttribute("data-replier");
     if (groundForced) headerGround("seuil", null);
     for (const el of [plane.fond, plane.sujet, plane.mast, plane.avant, drift.fond, drift.sujet, drift.mast, drift.avant, planBox]) if (el) el.style.transform = "";
