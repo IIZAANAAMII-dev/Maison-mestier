@@ -141,7 +141,7 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
   .mm-head__item::before { inset: -6px -4px; }
   .mm-head__write, .mm-head__sep { display: none; }
   .mm-head__brand { width: 40px; height: 40px; margin-left: -2px; --mh: 34px; --_c: 20px; --_in: 2px; }
-  :is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__m { transform: scale(.72); }
+  :is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__m { transform: translate(-1px, 1px) scale(.55); }
   .mm-head[data-menu] { opacity: 0; visibility: hidden; transition: opacity .3s var(--ease-ui), visibility 0s linear .3s; }
 }
 

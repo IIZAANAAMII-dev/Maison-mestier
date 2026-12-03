@@ -31,7 +31,7 @@ import {
   useCallback, useEffect, useId, useRef, useState,
   type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode,
 } from "react";
-import { createPortal, flushSync } from "react-dom";
+import { flushSync } from "react-dom";
 import { carnetAteliers, path } from "../../lib/maison";
 import { studioEmail } from "../../lib/pavillon";
 import {
@@ -168,8 +168,6 @@ function compose(b: Brief) {
 }
 const mailto = (body: string) =>
   "mailto:" + studioEmail + "?subject=" + encodeURIComponent(SUBJECT) + "&body=" + encodeURIComponent(body.replace(/\n/g, "\r\n"));
-const ateliersCount = (b: Brief) =>
-  b.unsure ? "Je ne sais pas encore" : b.slugs.length ? `${b.slugs.length} atelier${b.slugs.length > 1 ? "s" : ""} choisi${b.slugs.length > 1 ? "s" : ""}` : "Aucun atelier choisi";
 const snippet = (text: string, n: number) => {
   const t = text.trim().replace(/\s+/g, " ");
   return t.length > n ? t.slice(0, n - 1).replace(/[\s,;.:]+\S*$/, "") + "…" : t;
@@ -676,16 +674,8 @@ export default function Project() {
   const setErrors = useCallback((fn: Errors | ((e: Errors) => Errors)) => setErrorsState(fn), []);
   const dirty = useRef<Partial<Record<Field, boolean>>>({});
   const [prepared, setPrepared] = useState(false);
-  const [bar, setBar] = useState(false);
-  const [host, setHost] = useState<HTMLElement | null>(null);
   const submit = useSubmit(id, read, setErrors, dirty);
   const message = compose(brief);
-  // An invalid brief sent from the recap sheet: close it first, then show the field to fix.
-  const pending = useRef(false);
-  const recap = useSheet(() => { if (pending.current) { pending.current = false; prepare(); } });
-  // The bar and its sheet live outside <main>: the page they float over recedes under the sheet.
-  useEffect(() => setHost(document.body), []);
-
   // ?atelier=<slug>#projet (an atelier page, a link from elsewhere): that atelier is ticked.
   useEffect(() => {
     const atelier = new URL(location.href).searchParams.get("atelier");
@@ -696,10 +686,6 @@ export default function Project() {
 
   function prepare(event?: FormEvent) {
     event?.preventDefault();
-    if (recap.dialog.current?.open) {
-      if (FIELDS.some(f => check(f, read()[f]))) { pending.current = true; recap.close(); return; }
-      recap.close();
-    }
     if (!submit()) { setPrepared(false); return; }
     const current = read();
     setPrepared(true);
@@ -800,35 +786,6 @@ export default function Project() {
     return () => cleanups.forEach(fn => fn());
   }, []);
 
-  // Phones: the bar shows while the room is on screen, its own action row is not, and no keyboard is open. It
-  // waits for the question: it arrives once the title has risen clear of the strip where it floats (the bottom
-  // 15 % of the screen: the bar and 24 px of air, §9.19 « nothing touches »), never over the words as they enter.
-  useEffect(() => {
-    const scope = root.current;
-    const action = scope?.querySelector<HTMLElement>(".projet-send");
-    const head = scope?.querySelector<HTMLElement>(".projet-head");
-    if (!scope || !action) return;
-    const mq = window.matchMedia(MQ.tablet);
-    let inRoom = false, headAbove = !head, actionSeen = false, keyboard = false;
-    const apply = () => setBar(mq.matches && inRoom && headAbove && !actionSeen && !keyboard);
-    const io = new IntersectionObserver(entries => {
-      for (const e of entries) {
-        if (e.target === scope) inRoom = e.isIntersecting;
-        else headAbove = !e.isIntersecting && e.boundingClientRect.bottom <= (e.rootBounds?.top ?? 0);
-      }
-      apply();
-    }, { rootMargin: "-85% 0px 0px 0px" }); // the room covers the bottom of the screen, where the bar floats
-    const io2 = new IntersectionObserver(entries => { actionSeen = entries.some(e => e.isIntersecting); apply(); }, { threshold: 0.2 });
-    io.observe(scope);
-    if (head) io.observe(head);
-    io2.observe(action);
-    const vv = window.visualViewport;
-    const onVV = () => { keyboard = Boolean(vv && vv.height < window.innerHeight * 0.78); apply(); };
-    vv?.addEventListener("resize", onVV);
-    mq.addEventListener("change", apply);
-    return () => { io.disconnect(); io2.disconnect(); vv?.removeEventListener("resize", onVV); mq.removeEventListener("change", apply); };
-  }, []);
-
   const steps = <BriefSteps id={id} brief={brief} update={update} errors={errors} setErrors={setErrors} dirty={dirty}
     onEdit={() => setPrepared(false)} reveal gestes/>;
 
@@ -845,6 +802,12 @@ export default function Project() {
       </div>
       <form className="projet-form" onSubmit={prepare} noValidate aria-labelledby="projet-title">
         {steps}
+        <details className="projet-recap">
+          <summary>Voir le récapitulatif</summary>
+          <div className="projet-card on-light">
+            <Summary brief={brief} prepared={prepared} message={message}/>
+          </div>
+        </details>
         <div className="projet-send" data-reveal="rise">
           <button type="submit" className={pillClass("on-red", "md", "projet-send__pill")}>
             <span className="pill__label">{CONTACT_ENDPOINT ? "Envoyer à la Maison" : "Préparer mon e-mail"}</span>
@@ -864,51 +827,6 @@ export default function Project() {
       </aside>
     </div>
 
-    {/* Phones and tablets: the summary as a bar in the thumb zone (Apple Store bag), and its sheet. */}
-    {host && createPortal(<>
-    <div className="projet-bar glass" data-on={bar ? "" : undefined} aria-hidden={bar ? undefined : true} inert={!bar}>
-      <div className="projet-bar__text">
-        <span className="projet-bar__count">{ateliersCount(brief)}</span>
-        <button type="button" className="link projet-bar__recap" aria-haspopup="dialog"
-          onClick={e => recap.open("bottom", { opener: e.currentTarget })}>Voir le récapitulatif</button>
-      </div>
-      <button type="button" className={pillClass("ink", "sm", "projet-bar__go")} onClick={() => prepare()}>
-        <span className="pill__label">Préparer</span>
-      </button>
-    </div>
-    <dialog ref={recap.dialog} className="brief brief--recap" aria-labelledby="projet-recap-title"
-      onKeyDown={recap.onKeyDown} onCancel={e => { e.preventDefault(); recap.close(); }} onClose={recap.onClose}>
-      <div className="brief-veil" ref={recap.veil} onClick={recap.close}/>
-      <div className="brief-card on-light" ref={recap.card} tabIndex={-1}>
-        <div className="brief-head" {...recap.drag}>
-          <span className="brief-grab" aria-hidden="true"/>
-          <div className="brief-head__row">
-            <h2 className="t-title brief-head__title" id="projet-recap-title">Votre message</h2>
-            <button type="button" className={pillClass("tint", "sm", "brief-close")} onClick={recap.close}>
-              <span className="pill__icon" aria-hidden="true"><UiIcon name="fermer"/></span><span className="pill__label">Fermer</span>
-            </button>
-          </div>
-        </div>
-        <div className="brief-body brief-body--recap" data-scroll-native="">
-          {prepared && <GesteFaireVivre size={96} tone="ink" decorative animate="toujours" className="projet-card__geste"/>}
-          <dl className="projet-card__list">
-            <div><dt>Ateliers</dt><dd>{brief.unsure ? "Je ne sais pas encore" : brief.slugs.length ? brief.slugs.map(nameOf).join(", ") : <span className="projet-card__empty">Aucun pour l’instant</span>}</dd></div>
-            <div><dt>Projet</dt><dd>{snippet(brief.message, 240) || <span className="projet-card__empty">Un lieu, une date ou une idée.</span>}</dd></div>
-            <div><dt>À</dt><dd className="nh">{studioEmail}</dd></div>
-          </dl>
-          <div className="projet-card__actions">
-            <CopyButton text={studioEmail} toast="Adresse copiée." size="sm">Copier l’adresse</CopyButton>
-            {prepared && <CopyButton text={message} toast="Message copié." size="sm">Copier le message</CopyButton>}
-          </div>
-        </div>
-        <div className="brief-bar">
-          <button type="button" className={pillClass("red", "block")} onClick={() => prepare()}>
-            <span className="pill__label">{CONTACT_ENDPOINT ? "Envoyer à la Maison" : "Préparer mon e-mail"}</span>
-          </button>
-        </div>
-      </div>
-    </dialog>
-    </>, host)}
   </section>;
 }
 
