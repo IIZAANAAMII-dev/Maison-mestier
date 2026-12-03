@@ -3,12 +3,17 @@ import { atelierPath, path } from "../../../lib/maison";
 import { atelierPlate } from "../../../lib/pavillon";
 
 export function Folio({ order }: { order: string[] }) {
+  // Bookends are previews only: all eight real, labelled links occur once.
+  const bookend = (slug: string, edge: "first" | "last") => <li className={"gx-folio-bookend gx-folio-bookend--" + edge} aria-hidden="true">
+    <img src={path(atelierPlate[slug].windowMobile.webp)} alt="" decoding="async" loading="lazy" width={600} height={400}/>
+  </li>;
   return <div className="gx-folio">
     <span className="gx-folio-frame" data-dock-frame="" data-dock-target="ateliers-mobile" data-index="0" data-src={path(atelierPlate[order[0]].windowMobile.webp)} aria-hidden="true"/>
     <ul id="gx-folio-list" className="gx-folio-list" role="list" aria-label="Les savoir-faire en images">
+      {bookend(order[order.length - 1], "first")}
       {order.map((slug, index) => {
         const card = atelierPlate[slug];
-        return <li className="gx-folio-slide" key={slug} data-src={path(card.windowMobile.webp)}>
+        return <li className="gx-folio-slide" key={slug} data-first={index === 0 ? "" : undefined} data-src={path(card.windowMobile.webp)}>
           <a className={index === 0 ? "gx-folio-media gx-door" : "gx-folio-media"} href={atelierPath(slug)} tabIndex={-1} aria-hidden="true" data-cursor-label="Ouvrir l’atelier" draggable={false}>
             <picture>
               <source media="(max-width: 767px)" srcSet={path(card.windowMobile.webp)}/>
@@ -23,9 +28,10 @@ export function Folio({ order }: { order: string[] }) {
           </div>
         </li>;
       })}
+      {bookend(order[0], "last")}
     </ul>
     <div className="gx-folio-controls" role="group" aria-label="Parcourir les savoir-faire">
-      <button className="gx-folio-prev" type="button" aria-controls="gx-folio-list" aria-label="Savoir-faire précédent" aria-disabled="true">
+      <button className="gx-folio-prev" type="button" aria-controls="gx-folio-list" aria-label="Savoir-faire précédent">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
       </button>
       <span className="gx-folio-count t-caption" aria-hidden="true"><b>01</b> / {String(order.length).padStart(2, "0")}</span>
@@ -47,7 +53,7 @@ export function Folio({ order }: { order: string[] }) {
 
 /** Selection follows only the native horizontal position. Vertical scrolling,
  * cancellation and browser chrome never write to either scroll position. */
-export function mountFolio(scope: HTMLElement) {
+export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   const rail = scope.querySelector<HTMLElement>(".gx-folio-list")!;
   const cards = Array.from(rail.querySelectorAll<HTMLElement>(".gx-folio-slide"));
   const frame = scope.querySelector<HTMLElement>("[data-dock-frame]")!;
@@ -63,7 +69,7 @@ export function mountFolio(scope: HTMLElement) {
   const decoded = new Set<HTMLImageElement>();
   // A route can remount the gallery on Back. The native page offset is
   // restored separately by the router; keep this rail on the same métier.
-  const saved: unknown = history.state?.mmFolio;
+  const saved: unknown = initialIndex ?? history.state?.mmFolio;
   let selected = -1;
   let requested: number | null = null;
   let stride = 1;
@@ -106,8 +112,6 @@ export function mountFolio(scope: HTMLElement) {
     frame.dataset.src = src;
     frame.dataset.index = String(index);
     count.textContent = String(index + 1).padStart(2, "0");
-    previous.setAttribute("aria-disabled", String(index === 0));
-    next.setAttribute("aria-disabled", String(index === cards.length - 1));
     live.textContent = cards[index].querySelector("h3")!.textContent + ", " + (index + 1) + " sur " + cards.length;
     decodeNeighbors();
     window.dispatchEvent(new CustomEvent("mm:gallerycard", { detail: { src, index } }));
@@ -118,9 +122,9 @@ export function mountFolio(scope: HTMLElement) {
     onVerticalScroll();
   };
   const go = (index: number) => {
-    const target = Math.max(0, Math.min(cards.length - 1, index));
+    const target = (index + cards.length) % cards.length;
     requested = target;
-    rail.scrollTo({ left: target * stride, behavior: reduced.matches ? "instant" : "smooth" });
+    rail.scrollTo({ left: target * stride, behavior: reduced.matches || Math.abs(target - selected) > 1 ? "instant" : "smooth" });
     return target;
   };
   const remember = () => {
@@ -155,6 +159,17 @@ export function mountFolio(scope: HTMLElement) {
   rail.addEventListener("scroll", update, { ...opt, passive: true });
   rail.addEventListener("pointerdown", interrupt, { ...opt, passive: true });
   rail.addEventListener("wheel", interrupt, { ...opt, passive: true });
+  rail.addEventListener("click", (e: MouseEvent) => {
+    const node = e.target instanceof Element ? e.target : null;
+    const image = node?.closest(".gx-folio-media, .gx-folio-bookend");
+    if (!image) return;
+    const index = image.classList.contains("gx-folio-bookend--first") ? cards.length - 1
+      : image.classList.contains("gx-folio-bookend--last") ? 0 : cards.indexOf(image.closest(".gx-folio-slide")!);
+    if (index < 0 || index === selected) return;
+    e.preventDefault();
+    e.stopPropagation();
+    go(index);
+  }, { ...opt, capture: true });
   previous.addEventListener("click", prevClick, opt);
   next.addEventListener("click", nextClick, opt);
   rail.parentElement!.addEventListener("keydown", keydown, opt);

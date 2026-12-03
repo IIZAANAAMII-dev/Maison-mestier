@@ -20,7 +20,7 @@
  *   Exit      the copy, the index and the name leave (x .04); the eye rises; the points fall as drops into the
  *             lacquer, which floods the floor; the half bars bring « IV · Ce que nous promettons »; the last frame is
  *             the ground of « Nos essentiels » rising over it (the hold, --gx-hold).
- * Phones: the receiving picture is the first leaf of a native horizontal folio; vertical travel never selects a métier.
+ * Phones use the same rotonde. If the renderer retires, the visible métier transfers to a native horizontal carousel.
  * Reduced motion, no WebGL world (gates, fallback), a phone on its side, no script: the flat strip of the sixteen cards
  * in the rotonde's colours (white to porcelain, a lacquer band carrying the index); the landing composition is kept.
  *
@@ -35,7 +35,7 @@ import { useRef, type CSSProperties } from "react";
 import { atelierPath, path } from "../../../lib/maison";
 import { atelierFamilies, atelierPlate } from "../../../lib/pavillon";
 import { MQ, lineDelays, scrollToTarget, splitText, useMotion, type MotionTools } from "../../../lib/motion";
-import { mondeCapable, onMondeState } from "../monde/gate";
+import { isMondeFallback, mondeCapable, onMondeState } from "../monde/gate";
 import { headerGround } from "../passages/cinema";
 import { Pill } from "../../global/ui";
 import type { Monde, StageHandle } from "../monde/monde";
@@ -52,8 +52,8 @@ const DESSIN: Record<string, string> = {
   digital: "/dessins/atelier-digital.svg", visibilite: "/dessins/atelier-visibilite.svg",
 };
 /** The score, in svh of scroll (spec §3): the entry (the door becomes the ring), one step per atelier, the exit. */
-const SCORE = { entry: 90, step: 28, exit: 60 } as const;
-type Score = typeof SCORE;
+const SCORE = { desk: { entry: 90, step: 28, exit: 60 }, phone: { entry: 48, step: 21, exit: 48 } } as const;
+type Score = (typeof SCORE)[keyof typeof SCORE];
 const travelOf = (s: Score) => s.entry + (N - 1) * s.step + s.exit;
 
 const photoOf = (slug: string, phone: boolean) => path(phone ? atelierPlate[slug].windowMobile.webp : atelierPlate[slug].window.webp);
@@ -99,6 +99,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     const countN = $(".gx-count-n"), bead = $(".gx-bead"), live = $(".gx-live"), indexNav = $(".gx-band .gx-index");
     const guarded = $$("[data-guard]");
     const phoneMQ = window.matchMedia(MQ.mobile);
+    const score = () => phoneMQ.matches ? SCORE.phone : SCORE.desk;
     const fine = window.matchMedia(MQ.fine);
     const cleanups: (() => void)[] = [];
     const on = (t: EventTarget, type: string, fn: (e: Event) => void, o?: AddEventListenerOptions) => {
@@ -109,8 +110,18 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     /* ── The mode: the world (default) or the flat strip (reduced motion, gates, fallback, a phone on its side) ── */
     const cap = mondeCapable();
     const lowWide = window.innerHeight < 520 && !phoneMQ.matches;
-    let mode: "monde" | "plat" = !reduce && cap.ok && !lowWide ? "monde" : "plat";
+    let mode: "monde" | "plat" = !reduce && cap.ok && !isMondeFallback() && !lowWide ? "monde" : "plat";
+    if (mode === "plat" && phoneMQ.matches) return mountFolio(scope);
     scope.dataset.gx = mode;
+    const dockFrame = $("[data-dock-frame]")!;
+    const firstSrc = photoOf(ORDER[0], true);
+    if (phoneMQ.matches) {
+      dockFrame.dataset.src = firstSrc;
+      dockFrame.dataset.index = "0";
+      doorSrc?.setAttribute("srcset", firstSrc);
+      doorEl.href = atelierPath(ORDER[0]);
+      window.dispatchEvent(new CustomEvent("mm:gallerycard", { detail: { src: firstSrc, index: 0 } }));
+    }
     let dead = false;
 
     /* ── Metrics (on refresh, never per frame) ──────────────────────────────────────────────────────────── */
@@ -119,7 +130,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     let door: GRect | null = null;
     let box: GRect = { x: 0, y: 0, w: 1, h: 1 };
     let copyBox: GRect | null = null, nameBox: GRect | null = null;
-    const dockEl = () => $(".gx-dock--l");
+    const dockEl = () => phoneMQ.matches ? dockFrame : $(".gx-dock--l");
     const rel = (r: DOMRect, s: DOMRect): GRect => ({ x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height });
     function measure() {
       const r = track.getBoundingClientRect();
@@ -154,7 +165,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       barClear = Math.max(0, stageH - band.offsetTop - band.offsetHeight - (phone ? 8 : 24));
     }
     function state() {
-      const s = SCORE, T = travelOf(s);
+      const s = score(), T = travelOf(s);
       const travelPx = Math.max(1, trackH - stageH - holdPx);
       const y = clamp01((window.scrollY - trackTop) / travelPx) * T;
       const out = clamp01((window.scrollY - trackTop - travelPx) / Math.max(1, holdPx + stageH));
@@ -165,7 +176,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       const active = e < 1 ? 0 : x > 0 ? N - 1 : Math.round(ur);
       return { y, e, ur, x, u, active, s, T, travelPx, out };
     }
-    const yOf = (k: number) => { const s = SCORE, T = travelOf(s); return trackTop + ((s.entry + k * s.step) / T) * Math.max(1, trackH - stageH - holdPx); };
+    const yOf = (k: number) => { const s = score(), T = travelOf(s); return trackTop + ((s.entry + k * s.step) / T) * Math.max(1, trackH - stageH - holdPx); };
 
     /* ── « Replier »: the stand film folds into the door (desktop) or the first card (phones) ──────────────── */
     let folding = false, cleared = true, docking = false;
@@ -355,11 +366,12 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       if (mode === "plat") return;
       // A visit can lose its renderer with the next chapter already on screen.
       // Read its position while the full track and its overlap still exist.
-      const st = glReady ? state() : null;
+      const st = state();
       const nextTop = plinthSection?.getBoundingClientRect().top ?? Infinity;
       const keepChapter = st && st.x > 0 && nextTop < window.innerHeight;
       const keepCard = st && !keepChapter && st.e > 0.09;
-      const card = keepCard ? stripList?.querySelectorAll<HTMLAnchorElement>(".gx-card")[st.active] : null;
+      const mobile = phoneMQ.matches;
+      const card = keepCard ? (mobile ? $$<HTMLAnchorElement>(".gx-folio-go")[st.active] : stripList?.querySelectorAll<HTMLAnchorElement>(".gx-card")[st.active]) : null;
       const previousCard = card ? gl?.cardRect(st!.active) : null;
       const eye = previousCard ? stage.getBoundingClientRect().top + previousCard.y + previousCard.h / 2 : window.innerHeight * 0.46;
       const oldFocus = document.activeElement;
@@ -370,6 +382,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       releasePlinth();
       teardownWorld();
       scope.dataset.gx = "plat";
+      if (mobile) cleanups.push(mountFolio(scope, st.active));
       head.style.removeProperty("opacity");
       scope.removeAttribute("data-gx-ready");
       doorEl.removeAttribute("data-away");
@@ -380,6 +393,9 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       let delta = 0;
       if (keepChapter && plinthSection) {
         delta = plinthSection.getBoundingClientRect().top - nextTop;
+      } else if (card && mobile) {
+        const media = card.closest(".gx-folio-slide")!.querySelector(".gx-folio-media")!.getBoundingClientRect();
+        delta = media.top + media.height / 2 - Math.max(80, Math.min(window.innerHeight * 0.7, eye));
       } else if (card && stripList) {
         const first = stripList.querySelector<HTMLElement>(".gx-card")!;
         stripList.scrollLeft = card.getBoundingClientRect().left - first.getBoundingClientRect().left;
@@ -630,7 +646,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       const now = performance.now(), dt = Math.max(1, now - lastT);
       vx = vx * 0.6 + ((ev.clientX - lastX) / dt) * 1000 * 0.4;
       lastX = ev.clientX; lastT = now;
-      const s = SCORE, T = travelOf(s), per = (s.step / T) * Math.max(1, trackH - stageH - holdPx);
+      const s = score(), T = travelOf(s), per = (s.step / T) * Math.max(1, trackH - stageH - holdPx);
       // the over-run at the first and last atelier is viscous: x′ = x / (1 + |x| / .35)
       const raw = down.ur0 - dx / pxPerAtelier();
       const over = raw < 0 ? raw : raw > N - 1 ? raw - (N - 1) : 0;
@@ -794,11 +810,11 @@ export default function Galerie() {
   const root = useRef<HTMLElement>(null);
   useMotion(root, tools => {
     tools.mm.add("(min-width: 768px)", () => mountRotonde(tools));
-    tools.mm.add(MQ.mobile, () => mountFolio(tools.scope));
+    tools.mm.add(MQ.mobile, () => mountRotonde(tools));
   }, []);
 
   const s0 = ORDER[0];
-  const vars = { "--gx-travel-d": travelOf(SCORE) + "svh" } as CSSProperties;
+  const vars = { "--gx-travel-d": travelOf(SCORE.desk) + "svh", "--gx-travel-m": travelOf(SCORE.phone) + "svh" } as CSSProperties;
   const index = (strip: boolean) => <nav className="gx-index" aria-label="Les savoir-faire">
     {atelierFamilies.map(f => {
       const id = (strip ? "gx-sfam-" : "gx-fam-") + f.slugs[0];
@@ -822,6 +838,7 @@ export default function Galerie() {
     <span className="gx-gapp" aria-hidden="true"/>
 
     <div className="gx-track">
+      <span id="carrousel" className="gx-ring-stop" tabIndex={-1} role="region" aria-label="Carrousel des savoir-faire"/>
       <div className="gx-stage" role="region" aria-roledescription="carrousel" aria-labelledby="gx-title" suppressHydrationWarning>
         {/* the hall's wall (DOM): white, lit from a window out of frame, its cove at the floor (--gx-pied) */}
         <div className="gx-salle" aria-hidden="true"/>
@@ -838,6 +855,7 @@ export default function Galerie() {
         </header>
 
         <Folio order={ORDER}/>
+        <a className="gx-browse t-ui" href="#carrousel">Voir le carrousel <span aria-hidden="true">↓</span></a>
 
         <a className="gx-hit" href={atelierPath(s0)} tabIndex={-1} aria-hidden="true" data-route-prepare="" draggable={false}>
           <img alt="" decoding="async" draggable={false}/>

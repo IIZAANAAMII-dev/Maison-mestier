@@ -970,7 +970,7 @@ export default function PageTransition() {
       arrival.abort();
       ScrollTrigger.removeEventListener("refresh", alignFragment);
     };
-    if (studyReturn !== null || ["#ateliers", "#essentiels", "#etudes", "#offre-web"].includes(initialHash)) {
+    if (studyReturn !== null || ["#ateliers", "#carrousel", "#essentiels", "#etudes", "#offre-web"].includes(initialHash)) {
       for (const type of ["wheel", "touchstart", "keydown", "pointerdown", "pagehide", "hashchange"]) {
         window.addEventListener(type, stopAlignment, { passive: true, signal: arrival.signal });
       }
