@@ -402,10 +402,10 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
     --title-bottom: calc(var(--frame-top) + var(--crown) * var(--fh) + 22px - var(--opening-rise));
     --stand-center: calc((var(--title-bottom) + 100cqh - var(--signature-offset)) / 2);
   }
-  .seuil-plane--sujet :is(.seuil-plate--rouge, .seuil-sheen) {
-    translate: 0 calc(var(--stand-center) - var(--frame-top) - .4715 * var(--fh));
+  .seuil-plane--sujet :is(.seuil-lights, .seuil-sheen) {
+    translate: 0 calc((var(--stand-center) - var(--frame-top) - .4715 * var(--fh)) * var(--registration, 1));
     transform-origin: 50% 47.15%;
-    scale: var(--stand-scale, 1);
+    scale: calc(1 + (var(--stand-scale, 1) - 1) * var(--registration, 1));
   }
   .seuil-hero .seuil-acte { color: #fff5e9; }
 }
@@ -416,4 +416,26 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 }
 @media (max-width: 767px) {
   .seuil[data-film] .seuil-column[data-o="0.000"] { visibility: hidden !important; }
+}
+
+@media (max-width: 767px) and (max-aspect-ratio: 4/5) {
+  .seuil-plane--sujet .seuil-plate--rouge { translate: none; }
+  .seuil-plate[data-grain] {
+    mask-image: radial-gradient(circle, black var(--grain), transparent calc(var(--grain) + .4px));
+    mask-size: 4px 4px;
+    filter: brightness(var(--glow, 1));
+  }
+  .seuil[data-film] + .gx { margin-top: -100svh; }
+  .seuil[data-film] + .gx > :is(.gx-offres, .gx-track) { translate: 0 var(--gx-arrival, 0px); }
+  .seuil[data-film]:has(.seuil-stage[data-landed]) { pointer-events: none; }
+  .seuil[data-film] .seuil-plan {
+    display: grid; place-items: center; overflow: hidden; border-radius: var(--r-l);
+    background: var(--porcelain); pointer-events: none;
+  }
+  .seuil[data-film] .seuil-plan .dessin { width: 90%; height: 88%; }
+  .seuil[data-film] + .gx .gx-offres { padding-top: max(var(--head), env(safe-area-inset-top)); }
+}
+
+@media (max-width: 767px) and (max-height: 690px) and (max-aspect-ratio: 4/5) {
+  .seuil[data-film] + .gx { --gx-door-top: calc(var(--head) + 168px); }
 }

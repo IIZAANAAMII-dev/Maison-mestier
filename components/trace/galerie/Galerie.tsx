@@ -126,13 +126,13 @@ export default function Galerie() {
     const rel = (r: DOMRect, s: DOMRect): GRect => ({ x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height });
     function measure() {
       const r = track.getBoundingClientRect();
-      trackTop = r.top + window.scrollY;
+      trackTop = (phoneMQ.matches ? scope.getBoundingClientRect().top + track.offsetTop : r.top) + window.scrollY;
       trackH = track.offsetHeight;
       stageH = stage.offsetHeight;
       holdPx = holdProbe ? holdProbe.offsetHeight : 0;
       W = stage.clientWidth; H = stage.clientHeight;
       const sec = scope.getBoundingClientRect(), d = dockEl()?.getBoundingClientRect();
-      door = d && d.width > 40 ? { x: d.left - sec.left, y: d.top - sec.top, w: d.width, h: d.height } : null;
+      door = d && d.width > 40 ? { x: d.left - sec.left, y: phoneMQ.matches ? doorEl.offsetTop : d.top - sec.top, w: d.width, h: d.height } : null;
       const sr = stage.getBoundingClientRect();
       // the ring's box (spec §9.2): from just under the name's baseline down to the copy block − 48 px (32 on phones); the gutters at the sides
       const phone = phoneMQ.matches;

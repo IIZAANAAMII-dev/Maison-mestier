@@ -103,6 +103,7 @@ function film(section: HTMLElement): () => void {
   const canvas = $<HTMLCanvasElement>(".seuil-turn"), dockPic = $(".seuil-dock");
   const dockImg = dockPic ? $<HTMLImageElement>("img", dockPic) : null;
   const scanBox = $(".seuil-scan")!;
+  const gallery = document.querySelector<HTMLElement>(".gx");
   const heroBox = $(".seuil-hero")!, cue = $(".seuil-cue")!, acteM = $(".seuil-acte--m");
   const titleBox = $(".seuil-title")!, column = $(".seuil-column")!, floorEl = $(".seuil-floor");
   const steps = $$(".seuil-step");
@@ -236,6 +237,7 @@ function film(section: HTMLElement): () => void {
 
   /* ── Metrics (on refresh, never per frame) ─────────────────────────────────────────────────────────── */
   let W = 1, H = 1, k = 1, FR: Rect = { x: 0, y: 0, w: 1, h: 1 };
+  let openingRect: Rect = FR;
   let geo: Geo = data.l, floors = false, mobile = false, portrait = false, head = 72;
   let dockRect: Rect | null = null, dockTarget: HTMLElement | null = null, cardDock = false;
   let SC = { x: 0, y: 0 }, SB: Rect = FR, SBend: Rect = FR, SBturn: Rect = FR;
@@ -261,6 +263,14 @@ function film(section: HTMLElement): () => void {
     const keep = [plane.fond.style.transform, drift.fond.style.transform, zoomEl.style.transform];
     plane.fond.style.transform = ""; drift.fond.style.transform = ""; zoomEl.style.transform = "none";
     const s = stage.getBoundingClientRect(), f = frameFond.getBoundingClientRect();
+    const subjectTransform = plane.sujet.style.transform, subjectDrift = drift.sujet.style.transform;
+    plane.sujet.style.transform = "none"; drift.sujet.style.transform = "none";
+    const registration = frameSujet.style.getPropertyValue("--registration");
+    frameSujet.style.setProperty("--registration", "1");
+    const photo = rougeImg?.getBoundingClientRect() ?? f;
+    openingRect = { x: photo.left - s.left, y: photo.top - s.top, w: photo.width, h: photo.height };
+    frameSujet.style.setProperty("--registration", registration);
+    plane.sujet.style.transform = subjectTransform; drift.sujet.style.transform = subjectDrift;
     plane.fond.style.transform = keep[0]; drift.fond.style.transform = keep[1]; zoomEl.style.transform = keep[2];
     FR = { x: f.left - s.left, y: f.top - s.top, w: f.width, h: f.height };
     k = FR.w / geo.frame[0];
@@ -337,11 +347,15 @@ function film(section: HTMLElement): () => void {
     const card = document.querySelector<HTMLElement>('[data-dock-target="ateliers-mobile"]');
     cardDock = !!(mobile || (floors && card && card.getClientRects().length));
     dockTarget = cardDock ? card : document.querySelector<HTMLElement>('[data-dock-target="ateliers"]');
+    const registered = mobile && portrait;
+    if (registered) dockTarget = document.querySelector<HTMLElement>(".gx-door");
     const end = trackTop() + travel();
     let r: Rect | null = null;
     if (dockTarget && dockTarget.getClientRects().length) {
       const b = dockTarget.getBoundingClientRect();
-      r = { x: b.left, y: b.top + window.scrollY - end, w: b.width, h: b.height };
+      const track = registered ? dockTarget.closest<HTMLElement>(".gx-track") : null;
+      const top = track && gallery ? gallery.getBoundingClientRect().top + track.offsetTop + dockTarget.offsetTop : b.top;
+      r = { x: b.left, y: top + window.scrollY - end, w: b.width, h: b.height };
       if (r.w < 40 || r.y < 0 || r.y + r.h > H || r.x < 0 || r.x + r.w > W) r = null;
     }
     if (!r) {
@@ -409,6 +423,9 @@ function film(section: HTMLElement): () => void {
     if (cur === target) return;
     if (cur) {
       const b = blocks[cur];
+      if (mobile && cur !== "hero") {
+        b.tl.pause(0); b.el.removeAttribute("data-on"); cur = null; director(); return;
+      }
       leaving = true;
       const done = () => { leaving = false; b.el.removeAttribute("data-on"); if (b.el === heroBox) { heroBox.setAttribute("data-away", ""); dirty = true; } cur = null; director(); };
       if (b.tl.progress() === 0) { done(); return; }
@@ -421,7 +438,8 @@ function film(section: HTMLElement): () => void {
       b.el.setAttribute("data-on", "");
       if (b.el === heroBox) heroBox.removeAttribute("data-away");
       b.tl.eventCallback("onReverseComplete", null);
-      b.tl.timeScale(1).play();
+      if (mobile && target !== "hero") b.tl.progress(1).pause();
+      else b.tl.timeScale(1).play();
     }
   }
 
@@ -566,7 +584,7 @@ function film(section: HTMLElement): () => void {
     if (plane.avant) op(plane.avant, 0);
 
     // ── The room: the red studio dims to the graphite night; the house fold raises the day from the floor
-    op(fond.rouge, 1 - glide(span(p, mobile ? sv(68) : SCORE.lightsDown[0], mobile ? sv(122) : SCORE.lightsDown[1])));
+    op(fond.rouge, 1 - glide(span(p, mobile && portrait ? sv(54) : mobile ? sv(68) : SCORE.lightsDown[0], mobile && portrait ? sv(98) : mobile ? sv(122) : SCORE.lightsDown[1])));
     const r = has("jour-fond") ? glide(riseAt(pre)) : 0;
     const fold = foldAt(r);
     op(fond.jour, r > 0 ? 1 : 0);
@@ -575,6 +593,17 @@ function film(section: HTMLElement): () => void {
     if (fold && r < 1) foldVars(frameFond, fold, compose(mf, IDENT));
 
     // ── The stand: smooth crossfade from hero photograph into its points (world), or into its drawing (plates)
+    const registered = mobile && portrait;
+    // Uncover the receiving page in place as the window contracts. Once
+    // landed, both its links and track resume ordinary document scrolling.
+    if (gallery) setVar(gallery, "--gx-arrival", registered && p > REPLI.from && p < 1
+      ? -((1 - p) * travel()).toFixed(1) + "px" : "0px");
+    const registration = registered ? 1 - glide(span(pre, sv(109), sv(162))) : 0;
+    setVar(frameSujet, "--registration", registration.toFixed(5));
+    const projected = applyRect(ms, {
+      x: mix(FR.x, openingRect.x, registration), y: mix(FR.y, openingRect.y, registration),
+      w: mix(FR.w, openingRect.w, registration), h: mix(FR.h, openingRect.h, registration),
+    });
     const ws = u;
     if (world) {
       flag(sujet.rouge, "data-front", false);
@@ -597,6 +626,29 @@ function film(section: HTMLElement): () => void {
       op(sujet.trait, inkOn ? linesO : 0);
       flag(sujet.trait, "data-fold", inkOn && r < 1);
       if (inkOn && fold && r < 1) foldVars(frameSujet, fold, ms);
+    }
+    // First perforate the actual photograph. Only once it is all points does
+    // a common scanline exchange the raster for the registered survey.
+    if (registered && sujet.rouge && (world || has("trait-nuit"))) {
+      const exchange = glide(span(pre, sv(84), sv(109)));
+      const edge = mix(.34, .61, exchange);
+      const scanY = projected.y + projected.h * edge + lag[2];
+      const scanning = exchange > 0 && exchange < 1;
+      flag(sujet.rouge, "data-grain", ws.front > 0 && exchange < 1);
+      setVar(sujet.rouge, "--grain", mix(3, 1.15, glide(ws.front)).toFixed(3) + "px");
+      setVar(sujet.rouge, "--glow", mix(1, 2.2, glide(ws.front)).toFixed(3));
+      op(sujet.rouge, exchange < 1 ? 1 : 0);
+      sujet.rouge.style.clipPath = scanning ? `inset(${edge * 100}% 0 0)` : "";
+      scanBox.style.clipPath = exchange === 0 ? "inset(100% 0 0)" : scanning ? `inset(0 0 ${Math.max(0, H - scanY)}px)` : "";
+      if (!world && sujet.traitNuit) {
+        op(sujet.traitNuit, exchange > 0 ? u.lines : 0);
+        sujet.traitNuit.style.clipPath = scanning ? `inset(0 0 ${(1 - edge) * 100}%)` : "";
+      }
+    } else {
+      sujet.rouge?.removeAttribute("data-grain");
+      if (sujet.rouge) sujet.rouge.style.clipPath = "";
+      if (sujet.traitNuit) sujet.traitNuit.style.clipPath = "";
+      scanBox.style.clipPath = "";
     }
     // the built stand rises from the floor up on the drawing's pixels (soft edge, 6 % feather)
     const topE = geo.sb[1] / geo.frame[1] - 0.06, bottomE = geo.sb[3] / geo.frame[1] + 0.06;
@@ -621,9 +673,10 @@ function film(section: HTMLElement): () => void {
       op(canvas, c);
       if (turning && c > 0) seq!.draw(glide(span(p, turnFrom, TURN[1])));
     }
-    if (dockPic && dockImg && !turning && has("dock")) {
-      const d = span(p, 0.975, 0.997);
-      op(dockPic, d);
+    if (dockPic && dockImg && (!turning || registered) && has("dock")) {
+      const d = span(p, registered ? .94 : .975, .997);
+      op(dockPic, registered && d > 0 ? 1 : d);
+      dockImg.style.clipPath = registered && d < 1 ? `inset(0 ${100 * (1 - glide(d))}% 0 0)` : "";
       if (d > 0) Object.assign(dockImg.style, { left: `${R.x}px`, top: `${R.y}px`, width: `${R.w}px`, height: `${R.h}px` });
     } else if (dockPic) op(dockPic, 0);
 
@@ -638,7 +691,7 @@ function film(section: HTMLElement): () => void {
     const cotesP = u.cotes, cotesO = u.cotesO * (u.cotes > 0 ? 1 : 0);
     if (world && releve) {
       const input: ReleveInput = {
-        p: pre, rect: applyRect(ms, FR), drift: [-dx * 3, -dy * 2.25 + lag[2]], copyRight, topFade: cutY,
+        p: pre, rect: projected, drift: [-dx * 3, -dy * 2.25 + lag[2]], copyRight, topFade: cutY,
         fold: fold && r < 1 ? fold : r >= 1 ? { cx: W / 2, cy: H * 1.06, rx: 1e5, ry: 1e5, feather: FOLD_F } : null,
       };
       const out = releve.draw(input);
@@ -669,7 +722,7 @@ function film(section: HTMLElement): () => void {
     // ── Copy: one block at a time; the column (numerals over a 1 px progress line) through the three gestures
     target = mobile && p < sv(27) ? "hero" : copyAt(p);
     director();
-    op(column, win(p, SCORE.column), true);
+    op(column, mobile && target?.startsWith("s") ? 1 : win(p, SCORE.column), true);
     const ch = chapterAt(p);
     numerals.forEach((li, i) => flag(li, "data-current", i === (ch < 0 ? (p < SCORE.chapters[0][0] ? 0 : 2) : ch)));
     op(floorEl, floors ? win(p, [sv(150), sv(166), 0.86, 0.88]) : 0);
@@ -717,7 +770,20 @@ function film(section: HTMLElement): () => void {
     // ── « Replier »: the plan of the stand draws itself on the page the window uncovers (never an empty screen), in
     // its pen order: its first strokes as the window's edge passes, its labels once the edge has gone (a mask line
     // never slices a word). It leaves with the page, under the top bar, and is gone before the landing.
-    if (planBox && planH) {
+    if (planBox && registered) {
+      // Draw on the same card that receives the first atelier image. The
+      // incoming photograph uncovers this support from left to right.
+      const reveal = glide(span(p, .888, .926));
+      const photo = glide(span(p, .94, .997));
+      const visible = reveal > 0 && photo < 1 && has("dock");
+      op(planBox, visible ? 1 : 0);
+      if (visible) {
+        Object.assign(planBox.style, { left: R.x + "px", top: R.y + "px", width: R.w + "px", height: R.h + "px",
+          transform: "none", clipPath: `inset(0 ${100 * (1 - reveal)}% 0 ${100 * photo}%)` });
+        planPilote.current?.progression(glide(span(p, .884, .932)));
+      }
+    } else if (planBox && planH) {
+      for (const prop of ["left", "top", "width", "height"]) planBox.style.removeProperty(prop);
       // (desktop: drawn where the copy stood, still until the fold begins; then it rides the page, like the ateliers'
       // head under it. Phones: the same ride, shown above the window's top edge only)
       const draw = cardDock ? REPLI.planM : REPLI.plan, t0 = cardDock ? REPLI.from : REPLI.planIn[0];
@@ -892,8 +958,12 @@ function film(section: HTMLElement): () => void {
     section.removeAttribute("data-world");
     if (groundForced) headerGround("seuil", null);
     for (const el of [plane.fond, plane.sujet, plane.mast, plane.avant, drift.fond, drift.sujet, drift.mast, drift.avant, planBox]) if (el) el.style.transform = "";
-    if (planBox) { planBox.style.clipPath = ""; planBox.removeAttribute("data-nu"); }
-    win_.style.clipPath = "";
+    if (planBox) { for (const prop of ["left", "top", "width", "height"]) planBox.style.removeProperty(prop); planBox.style.clipPath = ""; planBox.removeAttribute("data-nu"); }
+    win_.style.clipPath = ""; scanBox.style.clipPath = "";
+    gallery?.style.removeProperty("--gx-arrival");
+    frameSujet.style.removeProperty("--registration");
+    sujet.rouge?.removeAttribute("data-grain");
+    for (const el of [sujet.rouge, sujet.traitNuit, dockImg]) if (el) el.style.clipPath = "";
     delete wnd.__seuil; delete wnd.__releve;
   };
 }
