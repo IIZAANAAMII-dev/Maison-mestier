@@ -91,6 +91,10 @@ const PAPER = { "--d-fond": "var(--paper)" } as CSSProperties;
 const LACQUER = { "--d-fond": "var(--maison)" } as CSSProperties;
 
 function Picture({ v, priority, souffle }: { v: WindowView; priority?: boolean; souffle?: boolean }) {
+  if (v.ambiance) return <picture className="ws-ambiance">
+    <img src={v.webp} srcSet={v.webpM + " 768w, " + v.webp + " 1536w"} sizes="(max-width: 767px) 94vw, 52vw"
+      width={v.width} height={v.height} alt={v.alt} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} />
+  </picture>;
   return <picture>
     <source media="(max-width: 767px)" type="image/avif" srcSet={v.avifM} />
     <source media="(max-width: 767px)" srcSet={v.webpM} />
@@ -583,7 +587,7 @@ export default function Atelier({ slug }: { slug: string }) {
           <div data-entree="soft"><Crumbs items={crumbs(item.name)} className="ws-crumbs" /></div>
           <div className="ws-cover__text">
             <p className="t-caption ws-family" data-entree="soft">{item.family}</p>
-            <h1 className="t-statement ws-cover__title" id="atelier-titre" data-shared-title={shared}>{item.name}</h1>
+            <h1 className="t-statement ws-cover__title" id="atelier-titre" data-shared-title={shared}>{item.h1}</h1>
             <p className="t-lead ws-cover__headline" data-entree="lead">{item.headline}</p>
             <div className="ws-cover__actions" data-entree="more">
               <Pill variant="red" icon="fleche" href={brief} magnetic data-brief-open="" data-brief-atelier={slug} aria-haspopup="dialog">

@@ -296,3 +296,12 @@
 }
 .ws-door:not([data-scene]) .ws-door__go { position: static; margin-top: var(--gap-action); }
 @media (max-width: 767px) { .ws-door:not([data-scene]) .ws-door__go { display: block; } }
+
+.ws-ambiance { position: relative; display: block; }
+.ws-ambiance::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(120deg, rgba(142,42,35,.18), transparent 70%); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ws-ambiance::after { animation: ws-matiere linear both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
+  }
+}
+@keyframes ws-matiere { to { opacity: 0; } }

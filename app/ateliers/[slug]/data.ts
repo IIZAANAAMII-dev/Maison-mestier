@@ -10,6 +10,37 @@
 import { atelierPath, carnetAteliers, path } from "../../../lib/maison";
 import { atelierFamilies, atelierPlate } from "../../../lib/pavillon";
 
+const editions: Record<string, { label: string; h1: string; intro: string; argument: string; cta: string; image: string; alt: string; steps: [string, string][] }> = {
+  "stands-salons": {
+    label: "Salons", h1: "Stand de salon sur mesure", image: "salons", alt: "Mise en situation d’un stand de salon.",
+    argument: "Avant de choisir un comptoir, on décide ce qu’un visiteur doit pouvoir voir, essayer et retenir.",
+    intro: "On examine le salon, l’emplacement et les flux avec votre équipe. Le plan relie le produit, la démonstration et la place nécessaire pour parler au calme.",
+    cta: "Dites-nous sur quel salon vous exposez, et quand.",
+    steps: [["Implanter", "On place les entrées, les branchements et les démonstrations sur le plan coté."], ["Valider en 3D", "On vérifie ensemble les volumes, les lignes de vue et les matières avant fabrication."], ["Monter", "On coordonne le partenaire menuisier, le dossier exposant et le montage sur place."], ["Relancer", "On prépare la collecte avec la badgeuse de l’organisateur et la transmission des contacts à votre équipe commerciale."]]
+  },
+  digital: {
+    label: "Digital", h1: "Création de sites, applications et référencement", image: "digital", alt: "Mise en situation du travail sur une interface numérique.",
+    argument: "Votre client doit pouvoir passer de la découverte à la commande sans que votre équipe ressaisisse les mêmes données.",
+    intro: "On suit une demande de bout en bout dans vos outils actuels. On distingue ce que le site doit expliquer, ce que la boutique doit vendre et ce que l’application doit permettre de faire.",
+    cta: "Envoyez-nous l’URL de votre site.",
+    steps: [["Observer le parcours", "On repère les étapes inutiles et les informations qui manquent au moment de choisir."], ["Essayer le prototype", "On teste les écrans avec un scénario concret : trouver une fiche, composer un panier ou suivre un dossier."], ["Relier les outils", "On définit avec vos équipes les échanges de commandes, de stocks et de données métier."], ["Préparer la recherche", "On structure les pages, les liens et les descriptions pour que moteurs et lecteurs comprennent votre offre."]]
+  },
+  ephemere: {
+    label: "Lieux", h1: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel", image: "lieux", alt: "Mise en situation d’un espace d’accueil.",
+    argument: "Un lieu commence sur la façade et se joue dès le premier échange avec votre équipe.",
+    intro: "Pour une ouverture, une réouverture ou un pop-up, on observe le quartier, les habitudes de la clientèle et les gestes du service avant de dessiner le parcours.",
+    cta: "Dites-nous où vous voulez ouvrir, ou rouvrir, et quand.",
+    steps: [["La façade", "On vérifie ce que le passant comprend depuis la rue et comment il trouve l’entrée."], ["L’accueil", "On prépare le premier contact, les repères et la circulation avec les personnes qui feront vivre le lieu."], ["Le service", "On déroule une visite réelle, du premier regard à l’essayage, à la démonstration ou à la remise des clés."], ["L’ouverture", "On coordonne les supports, l’équipe et le calendrier pour accueillir les premiers visiteurs."]]
+  },
+  evenement: {
+    label: "Lancements", h1: "Lancements, soirées et relations presse", image: "lancements", alt: "Mise en situation de la préparation d’un lancement.",
+    argument: "On construit la soirée autour de ce que les invités doivent découvrir et pouvoir raconter le lendemain.",
+    intro: "On fixe l’objectif et la liste des invités avant de réserver le lieu. Le déroulé sert ensuite de document commun à l’accueil, à la régie et aux relations presse.",
+    cta: "Donnez-nous la date et le nombre d’invités.",
+    steps: [["Objectif", "On choisit le public, le format et la personne qui porte le message."], ["Arrivée", "On prévoit l’invitation, les accès, le vestiaire et l’accueil des journalistes."], ["Moment clé", "La régie cale montage, son, lumière et prises de parole sur le même conducteur."], ["Bilan", "On rassemble les présences, les demandes de suivi et les retombées disponibles."]]
+  }
+};
+
 export type AtelierSlug = string;
 type Size = [number, number];
 
@@ -33,6 +64,7 @@ export function details(slug: string): { a: Size; b: Size } {
 /** One view of the window: its picture (3:2), its caption under the frame, and how it arrives. */
 export type WindowView = {
   webp: string; avif: string; webpM: string; avifM: string; width: number; height: number;
+  ambiance?: boolean;
   alt: string; caption: string;
   /** How this view replaces the previous one: from the top (a drawing, the evening) or from the floor (built). */
   wipe: "down" | "up";
@@ -62,6 +94,12 @@ export function windowViews(slug: string, steps: number): WindowView[] {
     webpM: path(plate.windowMobile.webp), avifM: path(plate.windowMobile.avif),
     width: plate.window.width, height: plate.window.height, alt: plate.window.alt, caption: plate.caption, wipe: "down",
   };
+  const edition = editions[slug];
+  if (edition) {
+    const stem = path("/ambiances/maison-mestier-" + edition.image);
+    Object.assign(base, { ambiance: true, webp: stem + ".webp", webpM: stem + "-768.webp", width: 1536, height: 1024,
+      alt: edition.alt, caption: "Mise en situation · image générée" });
+  }
   if (slug !== "stands-salons") return Array.from({ length: steps }, () => base);
   const trait = standView("trait", "Le stand de la Maison dessiné au trait, coté : un socle de 6,60 m et un portique de 3,14 m.", "Le plan coté", "down", [
     // lookdev’s measures (annotations-l.json), moved into the view’s crop by tools/views.py
@@ -193,6 +231,7 @@ export type AtelierView = {
   slug: string;
   /** The home index name (« Stands de salon »). */
   name: string;
+  h1: string;
   delivery: string;
   family: string;
   headline: string;
@@ -216,16 +255,18 @@ export function atelierView(slug: string): AtelierView | null {
     .map(name => carnetAteliers.find(a => a.name === name))
     .filter((a): a is (typeof carnetAteliers)[number] => Boolean(a) && a!.slug !== slug)
     .map(a => ({ slug: a.slug, name: atelierPlate[a.slug]?.name ?? a.name, href: atelierPath(a.slug) }));
+  const edition = editions[slug];
   return {
     slug,
-    name: plate.name,
+    name: edition?.label ?? plate.name,
+    h1: edition?.h1 ?? plate.name,
     delivery: plate.delivery,
     family: atelierFamilies.find(f => f.slugs.includes(slug))?.name ?? "",
-    headline: fr(item.headline),
-    intro: fr(item.intro),
-    cta: fr(item.cta),
-    action: ACTION[slug] ?? plate.action,
-    steps: item.chapters.map(c => ({ title: fr(c.title), body: fr(c.body) })),
+    headline: edition?.argument ?? fr(item.headline),
+    intro: edition?.intro ?? fr(item.intro),
+    cta: edition?.cta ?? fr(item.cta),
+    action: edition ? "Votre projet" : ACTION[slug] ?? plate.action,
+    steps: edition?.steps.map(([title, body]) => ({ title, body })) ?? item.chapters.map(c => ({ title: fr(c.title), body: fr(c.body) })),
     receive: (RECEIVE[slug] ?? []).map(fr),
     faq: (FAQ[slug] ?? []).map(({ q, a }) => ({ q: fr(q), a: fr(a) })),
     related,
