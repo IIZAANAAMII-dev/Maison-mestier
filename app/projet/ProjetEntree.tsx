@@ -86,7 +86,7 @@ export default function ProjetEntree() {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 19V5l8 8.5L20 5v14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </span>
         </div>
-        <Pill href="#projet-lettre" variant="red" icon="fleche" className="pj-decrire">Décrire mon projet</Pill>
+        <Pill href="#projet-lettre" variant="red" icon="fleche" sceau className="pj-decrire">Décrire mon projet</Pill>
         <a className="link t-ui pj-ecrire__mail" href={`mailto:${studioEmail}?subject=${encodeURIComponent("Un projet avec Maison Mestier")}`}>{local}<wbr />@{domain}</a>
         <noscript>
           <p className="t-ui pj-sans-script">Ouvrez cette adresse dans votre messagerie pour préparer votre e-mail.</p>

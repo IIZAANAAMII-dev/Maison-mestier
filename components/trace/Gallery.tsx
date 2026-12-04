@@ -90,6 +90,7 @@ export default function Gallery() {
       if (started) emit("mm:dock", { target: "ecran-produit", phase: "land" });
       started = false;
       scope.removeAttribute("data-flying");
+      scope.removeAttribute("data-vol-matiere");
     };
     const build = (t: HTMLElement) => {
       if (!last.querySelector("img")?.naturalWidth) return;
@@ -101,7 +102,13 @@ export default function Gallery() {
       const rect = () => t.getBoundingClientRect();
       // the decoded photograph on phones: a newly exposed WebGL canvas can paint transparent in WebKit
       fl = window.matchMedia(MQ.mobile).matches ? null : printFlight(last, rect, { ease: glide, radius: [R, rS], onLand, onLeave });
-      fl ??= flight(last, rect, { radius: [R, rS], onLand, onLeave });
+      if (fl) return;
+      fl = flight(last, rect, { radius: [R, rS], onLand, onLeave });
+      // The plain flight (phones, no WebGL) has no print → screen shader: HologrammeRelais lends it the survey's
+      // points instead, the paper turning into the screen's pixels on the way. The layer was just appended.
+      const layer = document.body.lastElementChild;
+      if (layer instanceof HTMLElement && layer.classList.contains("mm-flight")) layer.dataset.vol = "empreinte";
+      scope.setAttribute("data-vol-matiere", "");
     };
     const fly = (progress: number) => {
       const t = progress > 0 ? target() : null;

@@ -8,6 +8,7 @@
 // on-dark-2 · glass (chrome and controls over imagery only) · on-red (ivory, primary in the red room) · on-red-2.
 // Sizes: sm 36 (hit area 44) · md 48 · block 52 full width (thumb zone).
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from "react";
+import { Monogram } from "../../graphics/Monogram";
 import { UiIcon, type UiIconName } from "./icon";
 import { pillClass, type PillSize, type PillVariant } from "./classes";
 
@@ -27,13 +28,19 @@ type PillOwn = {
   iconStart?: UiIconName;
   /** Magnetic pull ≤ 4 px on fine pointers: the page’s one primary action only. */
   magnetic?: boolean;
+  /** « L’invitation signée »: the opening’s brush M in a round cachet at the head of the pill. It writes itself once
+   *  when it comes into view, again on hover or keyboard focus; still in reduced motion. Contact invitations only. */
+  sceau?: boolean;
   /** Forced state for the kit: "hover" | "active" | "focus". */
   state?: "hover" | "active" | "focus";
 };
 
-function PillInner({ children, icon, iconStart }: Pick<PillOwn, "children" | "icon" | "iconStart">) {
+const withSceau = (className: string | undefined, sceau?: boolean) => sceau ? (className ? className + " " : "") + "pill--sceau" : className;
+
+function PillInner({ children, icon, iconStart, sceau }: Pick<PillOwn, "children" | "icon" | "iconStart" | "sceau">) {
   const kind = icon === "oblique" ? "out" : "go";
   return <>
+    {sceau && <span className="pill__sceau" aria-hidden="true"><Monogram state="trait" draw drawOnHover /></span>}
     {iconStart && <span className="pill__icon pill__icon--start" aria-hidden="true"><UiIcon name={iconStart} /></span>}
     <span className="pill__label">{children}</span>
     {icon && <span className={`pill__icon pill__icon--${kind}`} aria-hidden="true"><UiIcon name={icon} /></span>}
@@ -42,21 +49,21 @@ function PillInner({ children, icon, iconStart }: Pick<PillOwn, "children" | "ic
 
 /** A pill that goes somewhere (<a>). disabled → aria-disabled, no href, out of the tab order. */
 export function Pill({
-  children, variant = "ink", size = "md", icon = null, iconStart, magnetic, state, className, href, disabled, tabIndex, ...rest
+  children, variant = "ink", size = "md", icon = null, iconStart, magnetic, sceau, state, className, href, disabled, tabIndex, ...rest
 }: PillOwn & { disabled?: boolean; ref?: Ref<HTMLAnchorElement> } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children">) {
-  return <a className={pillClass(variant, size, className, state)} href={disabled ? undefined : href}
+  return <a className={pillClass(variant, size, withSceau(className, sceau), state)} href={disabled ? undefined : href}
     aria-disabled={disabled || undefined} tabIndex={disabled ? -1 : tabIndex}
     data-magnetic={magnetic ? "" : undefined} {...rest}>
-    <PillInner icon={icon} iconStart={iconStart}>{children}</PillInner>
+    <PillInner icon={icon} iconStart={iconStart} sceau={sceau}>{children}</PillInner>
   </a>;
 }
 
 /** A pill that does something (<button type="button">). */
 export function PillButton({
-  children, variant = "ink", size = "md", icon = null, iconStart, magnetic, state, className, type = "button", ...rest
+  children, variant = "ink", size = "md", icon = null, iconStart, magnetic, sceau, state, className, type = "button", ...rest
 }: PillOwn & { ref?: Ref<HTMLButtonElement> } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
-  return <button type={type} className={pillClass(variant, size, className, state)} data-magnetic={magnetic ? "" : undefined} {...rest}>
-    <PillInner icon={icon} iconStart={iconStart}>{children}</PillInner>
+  return <button type={type} className={pillClass(variant, size, withSceau(className, sceau), state)} data-magnetic={magnetic ? "" : undefined} {...rest}>
+    <PillInner icon={icon} iconStart={iconStart} sceau={sceau}>{children}</PillInner>
   </button>;
 }
 

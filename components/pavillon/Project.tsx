@@ -47,6 +47,7 @@ import { GesteEcouter } from "../dessins/GesteEcouter";
 import { GesteDonnerForme } from "../dessins/GesteDonnerForme";
 import { GesteFaireVivre } from "../dessins/GesteFaireVivre";
 import { LOGO_M_BOX, LOGO_M_PATH } from "../graphics/paths";
+import { Monogram } from "../graphics/Monogram";
 import { dernierTrait } from "../trace/passages/dernier-trait";
 import "./correspondance.css";
 
@@ -908,8 +909,12 @@ export default function Project({ home = false }: { home?: boolean }) {
           {home ? <span className="projet-invitation">Parlons projet</span> : <>Quel est votre projet{NNBSP}?</>}
         </h2>
         <p className="t-body projet-lead">Un lieu, une date ou une idée. Trois questions pour écrire à la Maison.</p>
+        {/* « L’invitation signée »: the M the pen has just written across the table, now small, in the cachet of
+            the one invitation of the room. It writes itself again on hover and keyboard focus. */}
         {home && <a className="projet-lettre-ouvrir" href="#projet-lettre" data-transition="none">
-          <span>Écrire à la Maison</span><span className="projet-lettre-ouvrir__fleche" aria-hidden="true"><UiIcon name="fleche"/></span>
+          <span className="projet-lettre-ouvrir__sceau" aria-hidden="true"><Monogram state="trait" drawOnHover/></span>
+          <span className="projet-lettre-ouvrir__label">Écrire à la Maison</span>
+          <span className="projet-lettre-ouvrir__fleche" aria-hidden="true"><UiIcon name="fleche"/></span>
         </a>}
         {home && <noscript>
           <style>{".trace-home .projet .projet-lettre-ouvrir,.trace-home .projet .projet-form,.trace-home .projet .projet-aside{display:none!important}"}</style>

@@ -13,6 +13,8 @@
   padding-bottom: var(--s-7);
   border-bottom: 1px solid var(--line-strong);
 }
+/* the way back sits above the frontispice, across both columns (it is not part of the two-column title) */
+.repere-crumbs { grid-column: 1 / -1; align-self: start; margin-bottom: calc(var(--s-4) - var(--s-7)); }
 .repere-entete h1 { max-width: 17ch; }
 .repere-entete p { max-width: 35ch; }
 .repere-section, .repere-bloc, .repere-suite { margin-top: var(--s-8); }

@@ -284,7 +284,7 @@ export default function AteliersHub() {
           </ol>
         </div>
         <div className="hub-parcours__actions">
-          <Pill variant="ink" icon="fleche" href={path("/projet/")} data-brief-open="" aria-haspopup="dialog">Parlons de votre projet</Pill>
+          <Pill variant="ink" icon="fleche" sceau href={path("/projet/")} data-brief-open="" aria-haspopup="dialog">Parlons de votre projet</Pill>
           <TextLink kind="go" href={path("/comment-nous-travaillons/")}>Découvrir notre méthode</TextLink>
         </div>
       </div>

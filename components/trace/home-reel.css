@@ -89,3 +89,5 @@
   visibility: hidden; pointer-events: none; max-width: none;
 }
 .etudes-relais picture { opacity: var(--relais-hologramme, 1); }
+/* « Le papier devient écran » (plain flight): the points travel over the flying photograph, under the header. */
+.trace-home:has(.home-reel[data-reel]) .reel-hologramme[data-au-vol] { z-index: calc(var(--z-flight) + 1); }

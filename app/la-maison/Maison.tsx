@@ -453,7 +453,7 @@ export default function Maison() {
           On prépare avec vous les lieux où votre marque rencontre son public, sur un stand comme sur un site.
         </p>
         <div className="lm-hero__actions" data-entree="more">
-          <Pill variant="ink" icon="fleche" href={path("/projet/")} magnetic data-brief-open="" aria-haspopup="dialog">Parlons projet</Pill>
+          <Pill variant="ink" icon="fleche" sceau href={path("/projet/")} magnetic data-brief-open="" aria-haspopup="dialog">Parlons projet</Pill>
           <TextLink kind="go" href="#ateliers">Voir les ateliers</TextLink>
         </div>
       </div>
@@ -625,7 +625,7 @@ export default function Maison() {
         <h2 className="t-statement lm-action__title" id="maison-action" data-lines="">Quel est votre projet{NNBSP}?</h2>
         <p className="t-lead lm-action__lead" data-reveal="rise">Parlez-nous de votre produit, des personnes que vous voulez toucher et de la date que vous préparez.</p>
         <div className="lm-action__pill" data-reveal="rise">
-          <Pill variant="red" icon="fleche" href={path("/projet/")} magnetic data-brief-open="" aria-haspopup="dialog">Parlons projet</Pill>
+          <Pill variant="red" icon="fleche" sceau href={path("/projet/")} magnetic data-brief-open="" aria-haspopup="dialog">Parlons projet</Pill>
         </div>
         <div className="lm-action__dessin">
           <StandEnAxonometrie tone="ink" decorative />

@@ -592,7 +592,7 @@ export default function Atelier({ slug }: { slug: string }) {
             <h1 className="t-statement ws-cover__title" id="atelier-titre" data-shared-title={shared}>{item.h1}</h1>
             <p className="t-lead ws-cover__headline" data-entree="lead">{item.headline}</p>
             <div className="ws-cover__actions" data-entree="more">
-              <Pill variant="red" icon="fleche" href={brief} magnetic data-brief-open="" data-brief-atelier={slug} aria-haspopup="dialog">
+              <Pill variant="red" icon="fleche" sceau href={brief} magnetic data-brief-open="" data-brief-atelier={slug} aria-haspopup="dialog">
                 {item.action}
               </Pill>
               <a className="t-ui link ws-cover__jump" href={proofHref}>{proofLabel}</a>
@@ -662,7 +662,7 @@ export default function Atelier({ slug }: { slug: string }) {
         <div className="ws-grid ws-action__grid">
           <p className="t-statement ws-action__lead" id="atelier-action">{item.cta}</p>
           <div className="ws-action__pill" data-reveal="rise">
-            <Pill variant={item.laque ? "on-red" : "red"} icon="fleche" href={brief} magnetic data-brief-open="" data-brief-atelier={slug} aria-haspopup="dialog">
+            <Pill variant={item.laque ? "on-red" : "red"} icon="fleche" sceau href={brief} magnetic data-brief-open="" data-brief-atelier={slug} aria-haspopup="dialog">
               {item.action}
             </Pill>
           </div>

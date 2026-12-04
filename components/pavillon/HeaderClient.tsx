@@ -1404,8 +1404,9 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
           </div>
 
           <div className="mm-sommaire__foot" data-sheet-in="">
-            <a className="pill pill--ink mm-sommaire__write" href={write.href}
+            <a className="pill pill--ink pill--sceau mm-sommaire__write" href={write.href}
               {...writeAttrs}>
+              <span className="pill__sceau" aria-hidden="true"><Monogram state="trait" drawOnHover /></span>
               <span className="pill__label">Écrire à la Maison</span>
             </a>
             <a className="mm-sommaire__mail t-ui" href={"mailto:" + studioEmail}>{studioEmail}</a>

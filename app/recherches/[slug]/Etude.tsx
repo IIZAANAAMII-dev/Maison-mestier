@@ -287,7 +287,7 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
           <section className="etude-action" aria-label="Parler d’un projet">
             <p className="t-index etude-action__line">{offer ? ctaOf(item.workshop) : "Quel support souhaitez-vous imprimer, et pour quelle occasion ?"}</p>
             <div className="etude-action__row">
-              <Pill variant="red" icon="fleche" href={path("/projet/?atelier=" + item.workshop)} magnetic
+              <Pill variant="red" icon="fleche" sceau href={path("/projet/?atelier=" + item.workshop)} magnetic
                 data-brief-open="" data-brief-atelier={item.workshop} aria-haspopup="dialog">{note.action}</Pill>
               <TextLink kind="go" href={disciplineHref}>{"Voir l’atelier " + discipline}</TextLink>
             </div>

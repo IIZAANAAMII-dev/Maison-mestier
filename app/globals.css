@@ -435,6 +435,27 @@ sup { font-size: .62em; line-height: 0; vertical-align: .6em; }
 .pill--glass { --h: 44px; --bg: rgb(252 251 248 / .78); --fg: var(--ink); --bg-hover: rgb(252 251 248 / .86); --bg-press: rgb(252 251 248 / .92); padding: 0 18px; }
 .pill--sm { --h: 36px; padding: 0 16px; font-size: 14px; gap: 8px; }
 .pill--block { --h: 52px; display: flex; width: 100%; }
+/* « L’invitation signée » : the opening’s brush M in a round cachet at the head of the contact invitations
+   (Pill sceau). The cachet takes the pill’s height minus a 5 px rim, so the pill reads as one rounded seal.
+   The M writes itself once in view and again on hover / keyboard focus (graphics.css); reduced motion: still. */
+.pill--sceau { --sceau-bg: var(--maison); --sceau-fg: var(--on-red); gap: 12px; padding: 0 22px 0 5px; }
+.pill--sceau.pill--sm { gap: 8px; padding: 0 16px 0 4px; }
+.pill--sceau.pill--red { --sceau-bg: var(--on-red); --sceau-fg: var(--maison); }
+.pill--sceau.pill--on-red { --sceau-bg: var(--maison); --sceau-fg: var(--on-red); }
+.pill--sceau.pill--ink { --sceau-bg: var(--porcelain); --sceau-fg: var(--ink); }
+.pill--sceau.pill--on-dark { --sceau-bg: var(--ink); --sceau-fg: var(--on-dark); }
+.pill__sceau {
+  position: relative; display: grid; place-items: center; flex: none;
+  width: calc(var(--h) - 10px); height: calc(var(--h) - 10px); border-radius: 50%;
+  background: var(--sceau-bg); color: var(--sceau-fg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), inset 0 -1px 1px rgb(0 0 0 / .16);
+}
+.pill__sceau .mmg-m { width: 64%; translate: 0 4%; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .pill__sceau { transition: rotate .5s var(--ease-out, ease-out); }
+  .pill--sceau:hover .pill__sceau { rotate: -8deg; }
+}
+@media (forced-colors: active) { .pill__sceau { border: 1px solid CanvasText; } }
 @media (hover: hover) {
   .pill:hover { background: var(--bg-hover); }
   .pill:hover .pill__icon--go { transform: translateX(3px); }
