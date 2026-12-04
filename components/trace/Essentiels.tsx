@@ -189,10 +189,19 @@ export default function Essentiels() {
           }
           // the hologram's matter rides between the two ends with its own delays (HologrammeRelais.tsx)
           rememberRelayEnds(to && to.width > 4 ? { from, to: { x: to.left, y: to.top, w: to.width, h: to.height }, t } : null);
-          // (reads before the writes below) once the print is all but seated, the lines are whole again: no pop
-          // when the relay hands over to the frame, whatever the gap the layout leaves above the frame
+          // (reads before the writes below) each line follows only its real clearance from the print, scaled by the
+          // clearance it will have once the print is seated: whole exactly at the handover (no pop, whatever the gap
+          // the layout leaves above the frame) and never back while the print still covers it (Opus, 4 Dec: the old
+          // « seated » floor brought the title back at half strength through the photograph during the echo, r5).
+          // A layout whose seated print would still touch the line keeps that floor.
           const seated = ramp(.86, 1, t);
-          headClear(Math.max(seated, clearOf(headTitle, x, y, w, h)), Math.max(seated, clearOf(headLine, x, y, w, h)));
+          const seatedAt = to && to.width > 4 ? to : null;
+          const lineAlpha = (el: HTMLElement | null) => {
+            const now = clearOf(el, x, y, w, h);
+            const end = seatedAt ? clearOf(el, seatedAt.left, seatedAt.top, seatedAt.width, seatedAt.height) : 1;
+            return end >= 1 ? now : end > .02 ? Math.min(1, now / end) : Math.max(seated, now);
+          };
+          headClear(lineAlpha(headTitle), lineAlpha(headLine));
           const el = relais!;
           el.style.transform = `translate3d(${(x - host.left).toFixed(2)}px,${(y - host.top).toFixed(2)}px,0)`;
           el.style.width = w.toFixed(2) + "px"; el.style.height = h.toFixed(2) + "px";

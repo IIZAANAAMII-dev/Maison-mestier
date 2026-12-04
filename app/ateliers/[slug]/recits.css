@@ -55,6 +55,25 @@
 .archives-contenu__film img { height:100%; aspect-ratio:4/3; object-fit:cover; transform:scale(calc(1.03 + var(--recit) * .05)); }
 .archives-contenu__film > :first-child { opacity:.78; }
 .archives-contenu__film > :last-child img { transform:scale(calc(1.05 - var(--recit) * .05)); }
+/* « Le recadrage » (Opus, 4 déc.) : « Dans le cadre », on vérifie que le détail qui compte survit au recadrage. Deux
+   cadres se posent sur la composition, tous deux sur le vase : l'écran vertical (9:16, le reste s'assombrit : ce
+   qu'on perd) et la fiche produit (1:1). Sans animation (mouvement réduit, sans script) : posés d'emblée. */
+.archives-contenu__film > :last-child { --cx:42.4%; }
+.archives-contenu__cadre { position:absolute; inset:0; z-index:1; pointer-events:none; }
+.archives-contenu__cadre i {
+  position:absolute; left:var(--cx); top:50%; height:100%; aspect-ratio:9 / 16; translate:-50% -50%;
+  box-sizing:border-box; border:1px solid rgb(249 238 226 / .9); box-shadow:0 0 0 100vmax rgb(26 16 14 / .4);
+  transition:opacity .55s var(--ease-out), scale .55s var(--ease-out), box-shadow .7s var(--ease-out);
+}
+.archives-contenu__cadre i + i { top:55.6%; height:55.6%; aspect-ratio:1; border-style:dashed; box-shadow:none; }
+.archives-contenu__cadre i::after {
+  content:attr(data-format); position:absolute; left:5px; top:4px; font:500 10px/1 var(--font-sans);
+  letter-spacing:.04em; color:#f9eee2; text-shadow:0 1px 2px rgb(0 0 0 / .5);
+}
+.ws-recits[data-recit-anime] .archives-contenu__cadre i { opacity:0; scale:1.06; box-shadow:0 0 0 100vmax rgb(26 16 14 / 0); }
+.ws-recits[data-recit-anime] .archives-contenu__cadre i + i { box-shadow:none; transition-delay:.18s; }
+.ws-recits[data-recit-anime]:is([data-recit-actif="2"],[data-recit-actif="3"]) .archives-contenu__cadre i { opacity:1; scale:1; }
+.ws-recits[data-recit-anime]:is([data-recit-actif="2"],[data-recit-actif="3"]) .archives-contenu__cadre i:first-child { box-shadow:0 0 0 100vmax rgb(26 16 14 / .4); }
 .archives-contenu__coupe { list-style:none; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(1.25rem,3vw,3rem); margin-top:var(--epreuve-gap)!important; }
 .archives-contenu__coupe li { padding-top:1rem; border-top:1px solid rgb(231 173 137 / .4); }
 .archives-contenu__coupe li h3 { font-size:clamp(1.45rem,2.4vw,2.45rem); }
@@ -89,6 +108,16 @@
   border-bottom:1px solid currentColor; padding-bottom:.25rem;
   transform:scale(calc(1 + .13 * var(--recit-active,0))); transform-origin:left;
 }
+/* « La suite » (Opus, 4 déc.) : « chaque décision doit avoir une suite ». Sous chaque numéro, un filet Cachet descend
+   jusqu'au numéro suivant quand la lecture y arrive : la décision passe le relais à l'étape d'après. Sans animation :
+   la feuille entière, filets posés. */
+.archives-intendance__liste li:not(:last-child)::after {
+  content:""; position:absolute; left:.55rem; top:3.05rem; bottom:-1.15rem; width:1px; background:var(--maison);
+  transform-origin:top; transition:transform .8s var(--ease-out);
+}
+.ws-recits[data-recit-anime] .archives-intendance__liste li:not(:last-child)::after { transform:scaleY(0); }
+.ws-recits[data-recit-anime][data-recit-actif="2"] .archives-intendance__liste li:nth-child(1)::after,
+.ws-recits[data-recit-anime][data-recit-actif="3"] .archives-intendance__liste li:nth-child(-n+2)::after { transform:none; }
 .ws-action .ws-ateliers-guide { grid-column:1 / -1; width:fit-content; color:inherit; }
 
 @media (max-width:767px) {
@@ -99,9 +128,13 @@
   .archives-visibilite figure { grid-row:1; }
   .archives-contenu__film { grid-template-columns:minmax(0,.7fr) minmax(0,1fr); }
   .archives-contenu__film img { aspect-ratio:1/1; }
+  /* the square view is the source's central square: the vase's axis moves to 39.8 % */
+  .archives-contenu__film > :last-child { --cx:39.8%; }
   .archives-visibilite ol::after { display:none; }
 }
 @media (prefers-reduced-motion:reduce) {
+  .archives-contenu__cadre i { transition:none; }
+  .archives-intendance__liste li::after { transition:none; }
   .ws-recits :is(.archives-visibilite,.archives-intendance) figure { position:static; }
   .ws-recits :is(.archives-identite__relief,.archives-contenu__film img,.archives-visibilite figure img,.archives-intendance figure img) { transform:none!important; }
 }

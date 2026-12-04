@@ -203,14 +203,16 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
 /* Phones, inside pages (HeaderClient): over the page's opening the header is docked to the document, so it leaves
    and returns with the native scroll; then it yields to the H1 (out, even on the way up) until the H1 has left the
    screen. Docked and yielded print the same box at the switch (height + 16 px). Reduced motion: the yield is a
-   plain disappearance, nothing slides. */
+   plain fade, nothing slides; the header stays in the accessibility tree and in the tab order (no visibility:
+   hidden): a keyboard focus brings it back whole (HeaderClient, keyed). */
 .mm-head[data-dock] { position: absolute; }
 .mm-head[data-yield]:not([data-menu]) {
   transform: translate3d(0, calc(-100% - 16px), 0);
   transition-duration: var(--t-ui), .4s, .42s; transition-timing-function: var(--ease-ui), var(--ease-out), var(--ease-in);
 }
 @media (prefers-reduced-motion: reduce) {
-  .mm-head[data-yield]:not([data-menu]) { transform: none !important; opacity: 0; visibility: hidden; }
+  .mm-head[data-yield]:not([data-menu]) { transform: none !important; opacity: 0; }
+  .mm-head[data-yield]:not([data-menu]) :is(.mm-head__brand, .mm-head__capsule) { pointer-events: none; }
 }
 
 /* The glass answers the hand (§9.9): a soft highlight that follows the pointer inside the capsule (HeaderClient

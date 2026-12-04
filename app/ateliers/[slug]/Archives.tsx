@@ -29,7 +29,9 @@ export default function Archives({ slug }: { slug: string }) {
     <figure className="archives-contenu" data-recit-frame>
       <div className="archives-contenu__film">
         <div><Plate slug="contenu" name="a" alt="Réglage de la caméra avant la prise de vue." /></div>
-        <div><Plate slug="contenu" name="b" alt="Composition finale autour d’un vase, d’un support rouge et de papiers." /></div>
+        <div><Plate slug="contenu" name="b" alt="Composition finale autour d’un vase, d’un support rouge et de papiers." />
+          {/* « Le recadrage » : the two crops the shot must survive (« Dans le cadre »), both kept on the vase */}
+          <span className="archives-contenu__cadre" aria-hidden="true"><i data-format="9:16" /><i data-format="1:1" /></span></div>
       </div>
       <figcaption className="t-caption">Planche illustrative · préparation et cadrage</figcaption>
     </figure>

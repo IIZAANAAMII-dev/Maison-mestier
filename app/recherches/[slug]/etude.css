@@ -234,6 +234,13 @@
   stroke-width: .8; pointer-events: none;
 }
 .etude-recit[data-etude-recit="press"] .etude-recit__dessin { right: 7%; bottom: 6%; width: 24%; height: 27%; }
+/* « La mise au net » (EtudeRecit.tsx): a part not yet read is a construction line; the reading inks it, part by part.
+   Without a reading (no script, the first paint) the drawing is whole. */
+.etude-recit__dessin path { transition: opacity .6s var(--ease-out); }
+.etude-recit[data-beat] .etude-recit__dessin path { opacity: .34; stroke-dasharray: 1.5 2.5; }
+.etude-recit[data-beat] .etude-recit__dessin [data-trait="1"],
+.etude-recit[data-beat="2"] .etude-recit__dessin [data-trait="2"],
+.etude-recit[data-beat="3"] .etude-recit__dessin path { opacity: 1; stroke-dasharray: none; }
 .etude-recit__cartel { display: grid; position: relative; padding: 11px max(5.2%, 16px) 13px; overflow: clip; }
 .etude-recit__info { grid-area: 1 / 1; margin: 0; visibility: hidden; color: var(--recit-ink); }
 .etude-recit__info[data-active] { visibility: visible; }

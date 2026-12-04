@@ -10,10 +10,15 @@ const smooth = (from: number, to: number, p: number) => {
   return x * x * (3 - 2 * x);
 };
 
+/* « La mise au net » (Opus, 4 Dec): the study's drawing is the same as before, cut into the three readings in the
+   order the study resolves it. A part not yet read stays a construction line (dashed, faint); the reading inks it.
+   Le portique: the fold that becomes a roof, then the posts at a visitor's height, then the floor one walks.
+   L'entracte: the lit arch, then the curved wall of the halt, then the floor and the rail of the place.
+   L'empreinte: the sign in relief, then the press's register marks, then the plate that carries both. */
 const variants = {
-  "le-portique": { way: 1, angle: -14, pitch: 8, orientation: "cut", line: "M5 83H23V32L60 15l37 17v51H114M20 92H103M60 15v64" },
-  lentracte: { way: -1, angle: 19, pitch: 4, orientation: "curtain", line: "M7 84h106M17 84V63a43 43 0 0 1 86 0v21M25 62a35 35 0 0 1 70 0M38 52h44" },
-  lempreinte: { way: 1, angle: 5, pitch: 15, orientation: "press", line: "M28 15h64v64H28zM42 25v45h36V25zM60 4v16m0 53v19M15 47h22m42 0h24" },
+  "le-portique": { way: 1, angle: -14, pitch: 8, orientation: "cut", traits: ["M23 32L60 15l37 17M60 15v64", "M5 83H23V32M97 32v51H114", "M20 92H103"] },
+  lentracte: { way: -1, angle: 19, pitch: 4, orientation: "curtain", traits: ["M25 62a35 35 0 0 1 70 0", "M17 84V63a43 43 0 0 1 86 0v21", "M7 84h106M38 52h44"] },
+  lempreinte: { way: 1, angle: 5, pitch: 15, orientation: "press", traits: ["M42 25v45h36V25z", "M60 4v16m0 53v19M15 47h22m42 0h24", "M28 15h64v64H28z"] },
 } as const;
 
 export default function EtudeRecit({ slug, gesture, usage, overview }: {
@@ -129,7 +134,7 @@ export default function EtudeRecit({ slug, gesture, usage, overview }: {
             <img src={etudeImage(slug, suffix)} width={width} height={height} alt="" decoding="async" loading="lazy" fetchPriority="low" />
           </picture>)}
           <svg className="etude-recit__dessin" viewBox="0 0 120 100" focusable="false">
-            <path vectorEffect="non-scaling-stroke" d={direction.line}/>
+            {direction.traits.map((d, i) => <path key={i} vectorEffect="non-scaling-stroke" data-trait={i + 1} d={d}/>)}
           </svg>
         </div>
         <div className="etude-recit__cartel">
