@@ -116,6 +116,42 @@
 .repere-formules { margin: 0; display: grid; gap: var(--s-5); }
 .repere-formules dd { margin: var(--s-2) 0 0; }
 
+/* Marque · « Le filet qui court » (4 déc.) : sur le stand, le filet qui souligne le nom ne s'arrête pas sous lui ; il
+   descend la façade jusqu'au comptoir des échantillons (le texte : « le même filet court sur sa façade »). Le même
+   trait de 2 px que sur le carton et l'écran : c'est lui, la constante de la marque. */
+.repere-epreuve[data-support="1"] .repere-surface::before {
+  content: ""; position: absolute; z-index: 1; left: 7.7%; width: 2px; top: calc(7.7% + 1.32em); bottom: 27%;
+  font-size: clamp(1.1rem, 2.65vw, 2.8rem); background: var(--maison); transform-origin: top;
+}
+@media (max-width: 430px) { .repere-epreuve[data-support="1"] .repere-surface::before { font-size: clamp(.78rem, 3vw, 1.08rem); } }
+
+/* Méthode · « Trois portées » : chaque formule a son signe, à l'échelle du temps qu'elle engage. Le projet : un point
+   dans son cercle (un atelier). Le parcours : trois points sur un même fil (plusieurs ateliers, un rendez-vous). La
+   résidence : douze traits en couronne (une année), qui se remplissent comme un calendrier. Décoratif. */
+.repere-formules dt::before {
+  content: ""; display: block; width: 36px; height: 36px; margin-bottom: var(--s-3); color: var(--maison);
+}
+.repere-formules div:nth-child(1) dt::before {
+  background: radial-gradient(circle, currentColor 0 4px, transparent 4.5px),
+    radial-gradient(circle, transparent 0 14px, currentColor 14.5px 15.5px, transparent 16px);
+}
+.repere-formules div:nth-child(2) dt::before {
+  width: 64px;
+  background: radial-gradient(circle at 8px 50%, currentColor 0 4px, transparent 4.5px),
+    radial-gradient(circle at 50% 50%, currentColor 0 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 8px) 50%, currentColor 0 4px, transparent 4.5px),
+    linear-gradient(currentColor, currentColor) center / calc(100% - 16px) 1px no-repeat;
+}
+@property --annee { syntax: "<angle>"; inherits: false; initial-value: 360deg; }
+.repere-formules div:nth-child(3) dt::before {
+  border-radius: 50%;
+  background: conic-gradient(currentColor var(--annee), color-mix(in srgb, currentColor 22%, transparent) 0);
+  -webkit-mask: repeating-conic-gradient(from -4deg, #000 0 8deg, transparent 8deg 30deg), radial-gradient(circle, transparent 0 11px, #000 11.5px 17px, transparent 17.5px);
+  -webkit-mask-composite: source-in;
+  mask: repeating-conic-gradient(from -4deg, #000 0 8deg, transparent 8deg 30deg), radial-gradient(circle, transparent 0 11px, #000 11.5px 17px, transparent 17.5px);
+  mask-composite: intersect;
+}
+
 .repere-moniteurs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -161,6 +197,22 @@
       animation-timeline: view();
       animation-range: entry 0% cover 38%;
     }
+    /* the running filet starts down the façade once the name's underline is drawn */
+    .repere-epreuve[data-support="1"] .repere-surface::before {
+      animation: repere-validation linear both;
+      animation-timeline: view();
+      animation-range: entry 30% cover 52%;
+    }
+    .repere-formules div:nth-child(2) dt::before {
+      animation: repere-fil linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+    .repere-formules div:nth-child(3) dt::before {
+      animation: repere-annee linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 48%;
+    }
     .repere-showroom img {
       animation: repere-matiere linear both;
       animation-timeline: view();
@@ -170,6 +222,8 @@
 }
 @keyframes repere-trait { from { transform: scaleX(.16); } to { transform: scaleX(1); } }
 @keyframes repere-validation { from { transform: scaleY(.14); } to { transform: scaleY(1); } }
+@keyframes repere-fil { from { clip-path: inset(0 calc(100% - 16px) 0 0); } to { clip-path: inset(0); } }
+@keyframes repere-annee { from { --annee: 0deg; } to { --annee: 360deg; } }
 @keyframes repere-matiere { from { transform: scale(1); } to { transform: scale(1.07); } }
 
 @media (max-width: 799px) {

@@ -170,6 +170,14 @@ const SLOW_FRAMES = 30;
 // swapping it for the flat strip mid-gesture. Only a sustained crawl (< 22 fps, back-to-back frames) gives the plates.
 const CRAWL_MS = 45;
 const CRAWL_FRAMES = 45;
+// A lost context (Opus, 4 Dec): iOS takes a page's GPU memory back on an app or tab switch, a return through the
+// back-forward cache, a memory warning; until now that loss was a fallback, and a fallback is final for the visit:
+// from then on the home showed the flat strip instead of its ring (« carrousel horizontal sporadique »). The page
+// already asks to keep its context (preventDefault) and three re-creates its state and re-uploads every texture and
+// buffer it still holds when the browser restores it; the world waits for that, counting visible time only. A context
+// that does not come back in time, or a third loss, is the same fallback as before.
+const LOST_GRACE_MS = 2000;
+const LOST_RESTORES = 2;
 
 class World implements Monde {
   readonly renderer: THREE.WebGLRenderer;
@@ -206,7 +214,38 @@ class World implements Monde {
   private warm = 24;
   private slow = 0;
   private readonly tickFn = (t: number, dt: number) => this.tick(t, dt);
-  private readonly lost = (e: Event) => { e.preventDefault(); this.fallback("context-lost"); };
+  private contextLost = false;
+  private losses = 0;
+  private lostT = 0;
+  private readonly lost = (e: Event) => {
+    e.preventDefault();
+    if (this.isFallback || this.contextLost) return;
+    if (++this.losses > LOST_RESTORES) { this.fallback("context-lost"); return; }
+    this.contextLost = true;
+    this.renderedLast = false;
+    this.canvas.style.visibility = "hidden";
+    this.awaitRestore();
+  };
+  /** The grace runs while the page is shown: a page in the background is given its context back when it returns. */
+  private readonly awaitRestore = () => {
+    window.clearTimeout(this.lostT);
+    document.removeEventListener("visibilitychange", this.awaitRestore);
+    if (!this.contextLost || this.isFallback) return;
+    if (document.hidden) { document.addEventListener("visibilitychange", this.awaitRestore); return; }
+    this.lostT = window.setTimeout(() => { if (this.contextLost) this.fallback("context-lost"); }, LOST_GRACE_MS);
+  };
+  private readonly restored = () => {
+    window.clearTimeout(this.lostT);
+    document.removeEventListener("visibilitychange", this.awaitRestore);
+    if (!this.contextLost || this.isFallback) return;
+    this.contextLost = false;
+    // three has rebuilt its state on the same context (its own listener runs first: it was added first); the next
+    // frame re-uploads and recompiles, a cost that is not a slow frame
+    this.warm = 24; this.slow = 0; this.renderedLast = false;
+    this.size = { ...this.size, dpr: -1 };
+    this.resize();
+    this.dirty = true;
+  };
 
   constructor() {
     const canvas = document.createElement("canvas");
@@ -228,6 +267,7 @@ class World implements Monde {
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.autoClear = true;
     canvas.addEventListener("webglcontextlost", this.lost);
+    canvas.addEventListener("webglcontextrestored", this.restored);
     this.io = new IntersectionObserver(entries => {
       for (const e of entries) {
         const s = this.stages.find(r => r.el === e.target);
@@ -389,7 +429,7 @@ class World implements Monde {
 
   /* the clock */
   private tick(_t: number, dtMs: number) {
-    if (this.isFallback || !this.cur || !this.visible || document.hidden) { this.renderedLast = false; return; }
+    if (this.isFallback || this.contextLost || !this.cur || !this.visible || document.hidden) { this.renderedLast = false; return; }
     // The menu covers the page: once the world has drawn a frame, it keeps that last image and does not advance its
     // clock or run its callbacks. The ticker stays registered; the first tick after the attribute goes resumes with a draw.
     if (this.drawn && document.documentElement.hasAttribute("data-menu-open")) {
@@ -451,7 +491,7 @@ class World implements Monde {
   }
 
   renderNow() {
-    if (this.isFallback || !this.cur) return;
+    if (this.isFallback || this.contextLost || !this.cur) return;
     this.dirty = false;
     this.draw({ time: this.time, dt: 0, W: this.size.W, H: this.size.H, dpr: this.size.dpr, stage: this.cur.name, quality: this.quality });
   }
@@ -491,6 +531,10 @@ class World implements Monde {
     this.textures.forEach(t => t.tex.then(x => x?.dispose()));
     this.textures.clear();
     this.canvas.removeEventListener("webglcontextlost", this.lost);
+    this.canvas.removeEventListener("webglcontextrestored", this.restored);
+    window.clearTimeout(this.lostT);
+    document.removeEventListener("visibilitychange", this.awaitRestore);
+    this.contextLost = false;
     this.frames.clear(); this.qualityFns.clear(); this.fallbackFns.clear();
     this.stages = []; this.cur = null;
     this.renderer.dispose();

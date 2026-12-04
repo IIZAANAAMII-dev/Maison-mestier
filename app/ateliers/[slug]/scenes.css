@@ -1,0 +1,80 @@
+/* ════════════════════════════════════════════════════════════════════
+   Les scènes des quatre ateliers (4 déc. 2026). Chaque atelier prolonge son propre signe — celui de « Par exemple »
+   (interieur.css) — dans son épreuve : la cote (Salons), le curseur (Digital), le seuil (Lieux), le top (Lancements).
+   Un repère qui survit à la transformation, jamais un décor : le texte reste du HTML en place, rien n’est épinglé,
+   seuls des filets, des points et des découpes bougent. Mouvement réduit : l’état final, immobile.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── Salons · « Le repère qui survit » : le même comptoir, regardé depuis l’allée, à hauteur d’yeux, sous la lumière ── */
+.epreuve-repere { position:absolute; inset:0; z-index:1; pointer-events:none; --repere:1; --repere-c:var(--maison); }
+.epreuve-repere[data-vue="2"] { --repere-c:#EDE6D8; }
+.epreuve-repere svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+/* the picture pushes in with the score (recits.css): the drawing rides the same push, so it never slides off the counter */
+.ws-recits[data-recit-anime][data-recit="stands-salons"] .epreuve-repere svg { transform:scale(calc(1.02 + var(--recit) * .04)); }
+.epreuve-repere :is(path, circle, ellipse) { vector-effect:non-scaling-stroke; fill:none; stroke:var(--repere-c); }
+.epreuve-repere__rayons { stroke-width:1.25; stroke-dasharray:5 4; opacity:min(1, calc(var(--repere) * 3)); }
+.epreuve-repere__cote { stroke-width:1; opacity:clamp(0, calc((var(--repere) - .45) * 3), 1); }
+.epreuve-repere__sommet { stroke-width:1.25; fill:color-mix(in srgb, var(--repere-c) 22%, transparent); opacity:min(1, calc(var(--repere) * 4)); }
+.epreuve-repere__anneau { stroke-width:1.25; }
+.epreuve-repere__point { stroke:none; fill:var(--repere-c); }
+.epreuve-repere__flaque { stroke:none; fill:rgb(237 230 216 / .2); filter:blur(6px); opacity:clamp(0, calc((var(--repere) - .55) * 2.4), 1); }
+.epreuve-repere__libelle {
+  position:absolute; translate:-50% calc(-100% - 12px); white-space:nowrap;
+  padding:3px 7px; border-radius:var(--r-pill, 999px); letter-spacing:.06em; text-transform:uppercase; font-size:10.5px; line-height:1.2;
+  color:var(--repere-c); background:color-mix(in srgb, var(--paper) 88%, transparent);
+  opacity:clamp(0, calc((var(--repere) - .7) * 3.4), 1);
+}
+.epreuve-repere[data-vue="0"] .epreuve-repere__libelle { translate:14px -50%; }
+.epreuve-repere[data-vue="1"] .epreuve-repere__libelle { translate:-8% calc(-100% - 12px); }
+.epreuve-repere[data-vue="2"] .epreuve-repere__libelle { translate:16px -50%; background:rgb(20 26 23 / .55); }
+@media (max-width:767px) { .epreuve-repere__libelle { font-size:9.5px; padding:2px 6px; } }
+
+/* ── Lieux · « Le seuil » : la photo vue par une embrasure en arche, qui s’ouvre jusqu’au cadre ── */
+.epreuve-lieux__cadre { position:relative; --seuil-c:0px; --seuil-h:0px; --seuil-r:0px; }
+.epreuve-lieux__cadre > picture { display:block; overflow:hidden; }
+.epreuve-lieux__cadre[data-anime] > picture {
+  clip-path:inset(var(--seuil-h) var(--seuil-c) 0 var(--seuil-c) round var(--seuil-r) var(--seuil-r) 0 0);
+}
+.epreuve-seuil {
+  position:absolute; top:var(--seuil-h); left:var(--seuil-c); right:var(--seuil-c); bottom:0; pointer-events:none;
+  border:1px solid var(--maison); border-bottom:0; border-radius:var(--seuil-r) var(--seuil-r) 0 0;
+}
+/* the sill: the floor line the visitor crosses, a little wider than the opening */
+.epreuve-seuil::after { content:""; position:absolute; left:-14px; right:-14px; bottom:0; height:1px; background:var(--maison); }
+
+/* ── Lancements · « Les tops » : une lampe de top par poste. Le top lu est allumé (go), le suivant est en attente
+      (standby, il respire), les précédents sont passés. Le poste appelé (« Régie », « Accueil »…) s’éclaire. ── */
+.epreuve-regie__lampe {
+  display:inline-block; width:7px; height:7px; margin-right:.7em; vertical-align:.08em; border-radius:50%;
+  border:1px solid currentColor; opacity:.55; transition:background-color .3s var(--ease-ui, ease), box-shadow .45s var(--ease-out, ease), opacity .3s;
+}
+.ws-recits[data-recit="evenement"] .epreuve-regie__who { transition:color .35s var(--ease-ui, ease); }
+.ws-recits[data-recit="evenement"] .epreuve-regie__who::after {
+  content:""; display:block; width:2.2em; height:1px; margin-top:.35em; background:currentColor;
+  transform:scaleX(0); transform-origin:left; transition:transform .5s var(--ease-out, ease);
+}
+/* go */
+.ws-recits[data-recit-actif="1"] li:nth-child(1), .ws-recits[data-recit-actif="2"] li:nth-child(2),
+.ws-recits[data-recit-actif="3"] li:nth-child(3), .ws-recits[data-recit-actif="4"] li:nth-child(4) { --top:go; }
+.ws-recits[data-recit-actif="1"] li:nth-child(1) .epreuve-regie__lampe, .ws-recits[data-recit-actif="2"] li:nth-child(2) .epreuve-regie__lampe,
+.ws-recits[data-recit-actif="3"] li:nth-child(3) .epreuve-regie__lampe, .ws-recits[data-recit-actif="4"] li:nth-child(4) .epreuve-regie__lampe {
+  opacity:1; background:#B08D57; box-shadow:0 0 0 3px rgb(176 141 87 / .18), 0 0 14px 2px rgb(176 141 87 / .55);
+}
+.ws-recits[data-recit-actif="1"] li:nth-child(1) .epreuve-regie__who, .ws-recits[data-recit-actif="2"] li:nth-child(2) .epreuve-regie__who,
+.ws-recits[data-recit-actif="3"] li:nth-child(3) .epreuve-regie__who, .ws-recits[data-recit-actif="4"] li:nth-child(4) .epreuve-regie__who { color:#EDE6D8; }
+.ws-recits[data-recit-actif="1"] li:nth-child(1) .epreuve-regie__who::after, .ws-recits[data-recit-actif="2"] li:nth-child(2) .epreuve-regie__who::after,
+.ws-recits[data-recit-actif="3"] li:nth-child(3) .epreuve-regie__who::after, .ws-recits[data-recit-actif="4"] li:nth-child(4) .epreuve-regie__who::after { transform:scaleX(1); }
+/* passed */
+.ws-recits[data-recit-actif="2"] li:nth-child(-n+1) .epreuve-regie__lampe, .ws-recits[data-recit-actif="3"] li:nth-child(-n+2) .epreuve-regie__lampe,
+.ws-recits[data-recit-actif="4"] li:nth-child(-n+3) .epreuve-regie__lampe { opacity:.5; background:currentColor; }
+/* standby: the next post is warned before its top */
+@media (prefers-reduced-motion:no-preference) {
+  .ws-recits[data-recit-actif="1"] li:nth-child(2) .epreuve-regie__lampe, .ws-recits[data-recit-actif="2"] li:nth-child(3) .epreuve-regie__lampe,
+  .ws-recits[data-recit-actif="3"] li:nth-child(4) .epreuve-regie__lampe { animation:epreuve-standby 1.4s ease-in-out infinite alternate; }
+}
+@keyframes epreuve-standby { from { opacity:.45; background:transparent; } to { opacity:1; background:rgb(176 141 87 / .55); } }
+
+@media (prefers-reduced-motion:reduce) {
+  .epreuve-repere { --repere:1 !important; }
+  .ws-recits[data-recit="evenement"] .epreuve-regie__who::after { transition:none; }
+}

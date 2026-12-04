@@ -70,7 +70,7 @@ export default function Essentiels() {
         marks.set(name, next);
         scope.style.setProperty(name, next);
       };
-      let headMarks = "";
+      let headMarks = "", nightMark = "";
       const headClear = (title: number | null, line: number | null) => {
         if (!etudes) return;
         const next = title === null || line === null ? "" : title.toFixed(3) + " " + line.toFixed(3);
@@ -142,6 +142,14 @@ export default function Essentiels() {
           entry.style.opacity = (1 - ramp(.17, .50, Math.abs(cursor - i))).toFixed(3);
         });
         set("--ne-ground-in", ramp(.1, .61, exit));
+        // « La chambre noire » (plates, 4 Dec): the chapter's night is not faded over the carousel (paper and lacquer
+        // went grey under it). It is born behind the print, with the print's own corners, and grows to the screen's
+        // edges; the paper and the red stay whole until it reaches them. A pure function of exit: reverse replays it.
+        if (fallback) {
+          const g = ramp(.1, .61, exit), k = 1 - g;
+          const night = g >= .999 ? "none" : `inset(${(rect.y * k).toFixed(1)}px ${((width - rect.x - rect.w) * k).toFixed(1)}px ${((height - rect.y - rect.h) * k).toFixed(1)}px ${(rect.x * k).toFixed(1)}px round ${(corner(rect.w, rect.h) * k).toFixed(1)}px)`;
+          if (night !== nightMark) { nightMark = night; scope.style.setProperty("--ne-nuit", night); }
+        } else if (nightMark) { nightMark = ""; scope.style.removeProperty("--ne-nuit"); }
         set("--ne-compose", ramp(.25, .79, exit));
         set("--ne-letter-in", ramp(.16, .43, exit));
         set("--ne-read", reading);
@@ -220,7 +228,7 @@ export default function Essentiels() {
         scope.removeEventListener("focusin", focus);
         delete scope.dataset.neReel; delete scope.dataset.neStep; delete scope.dataset.neReading;
         entries.forEach(el => { el.removeAttribute("data-current"); el.style.removeProperty("opacity"); });
-        for (const name of ["ground-in", "compose", "letter-in", "read", "leave"]) scope.style.removeProperty("--ne-" + name);
+        for (const name of ["ground-in", "compose", "letter-in", "read", "leave", "nuit"]) scope.style.removeProperty("--ne-" + name);
       };
     });
   }, []);

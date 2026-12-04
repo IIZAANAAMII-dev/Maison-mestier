@@ -4,6 +4,37 @@ import Archives from "./Archives";
 import { pic } from "./data";
 import "./epreuves.css";
 import "./recits.css";
+import "./scenes.css";
+
+/* « Le repère qui survit » (Salons) : les trois vues partagent exactement le même cadrage (1050 × 700). Un même
+   comptoir — la démonstration — est regardé depuis trois points : l’allée (le plan coté : deux cotes tirées vers
+   lui), l’œil du visiteur (la vue de jour : son champ de vision), le projecteur (la mise en lumière : le faisceau).
+   Le sommet du triangle pivote d’une vue à l’autre ; les deux rayons et l’anneau du comptoir ne changent pas. */
+const REPERE = {
+  cible: [414, 391] as const,
+  coins: [[322, 386], [506, 396]] as const,
+  sommets: [[262, 636], [30, 292], [452, 42]] as const,
+  libelles: ["Depuis l’allée", "À hauteur d’yeux", "Le faisceau"],
+};
+const rayons = (s: readonly [number, number]) =>
+  `M${s[0].toFixed(1)} ${s[1].toFixed(1)}L${REPERE.coins[0][0]} ${REPERE.coins[0][1]}M${s[0].toFixed(1)} ${s[1].toFixed(1)}L${REPERE.coins[1][0]} ${REPERE.coins[1][1]}`;
+
+function Repere({ i }: { i: number }) {
+  const s = REPERE.sommets[i];
+  const [cx, cy] = REPERE.cible;
+  return <div className="epreuve-repere" data-vue={i} aria-hidden="true">
+    <svg viewBox="0 0 1050 700" preserveAspectRatio="xMidYMid slice">
+      {i === 2 && <ellipse className="epreuve-repere__flaque" cx={cx} cy={cy + 4} rx="118" ry="26" />}
+      <path className="epreuve-repere__rayons" d={rayons(s)} />
+      {/* le plan coté : la largeur du comptoir, cotée sur le plateau (attaches, trait, deux obliques) */}
+      {i === 0 && <path className="epreuve-repere__cote" d="M325 520L322 560M505 522L506 570M322 550L506 560M314 558L330 542M498 568L514 552" />}
+      <circle className="epreuve-repere__sommet" cx={s[0]} cy={s[1]} r="7" />
+      <circle className="epreuve-repere__anneau" cx={cx} cy={cy} r="15" />
+      <circle className="epreuve-repere__point" cx={cx} cy={cy} r="3.4" />
+    </svg>
+    <span className="epreuve-repere__libelle t-caption" style={{ left: (s[0] / 10.5).toFixed(2) + "%", top: (s[1] / 7).toFixed(2) + "%" }}>{REPERE.libelles[i]}</span>
+  </div>;
+}
 
 const plans = [
   { view: "trait", tag: "Le plan coté", title: "Depuis l’allée", alt: "Plan coté du stand avec son portique et son comptoir.", text: "On place la démonstration là où elle se voit depuis l’allée, sans couper le passage des visiteurs qui souhaitent simplement regarder." },
@@ -29,7 +60,7 @@ function Stand() {
     <header><p className="t-caption">Étude de la Maison · Plan, volume, lumière</p><h2 id="epreuve-titre">Un même stand, trois lectures.</h2></header>
     <div className="epreuve-vues">{plans.map(({ view, tag, title, alt, text }, i) => <figure key={view} data-recit-beat>
       <div className="epreuve-vues__plate" data-recit-frame><picture><source type="image/avif" srcSet={pic("stands-salons", "-" + view + "-m", "avif") + " 1050w, " + pic("stands-salons", "-" + view, "avif") + " 1600w"} sizes="(min-width: 768px) 57vw, 92vw"/>
-        <img src={pic("stands-salons", "-" + view + "-m")} alt={alt} width="1600" height="1067" loading="lazy" decoding="async"/></picture></div>
+        <img src={pic("stands-salons", "-" + view + "-m")} alt={alt} width="1600" height="1067" loading="lazy" decoding="async"/></picture><Repere i={i} /></div>
       <figcaption><p className="t-caption epreuve-key"><b aria-hidden="true">0{i + 1}</b>{tag}</p><h3>{title}</h3><p>{text}</p></figcaption>
     </figure>)}</div>
   </section>;
@@ -44,7 +75,12 @@ function Parcours() {
       </li>)}</ol>
     </div>
     <figure className="epreuve-lieux__photo" data-recit-frame>
-      <picture><source type="image/avif" srcSet={pic("ephemere", "-b", "avif")}/><img src={pic("ephemere", "-b")} alt="Comptoir rouge au premier plan d’un showroom lumineux." width="720" height="540" loading="lazy" decoding="async"/></picture>
+      {/* « Le seuil » : le signe de l’atelier (une arche qui monte du sol) à l’échelle de la photo. On voit d’abord le
+          showroom par l’embrasure d’une porte ; elle s’élargit pendant le parcours, et l’arche ouverte devient le cadre. */}
+      <div className="epreuve-lieux__cadre">
+        <picture><source type="image/avif" srcSet={pic("ephemere", "-b", "avif")}/><img src={pic("ephemere", "-b")} alt="Comptoir rouge au premier plan d’un showroom lumineux." width="720" height="540" loading="lazy" decoding="async"/></picture>
+        <span className="epreuve-seuil" aria-hidden="true" />
+      </div>
       <figcaption><span className="t-caption">Mise en situation · image générée</span><p>Le comptoir donne un repère dès l’entrée ; la table d’essai laisse du champ autour du produit.</p></figcaption>
     </figure>
   </section>;
@@ -59,7 +95,7 @@ function Regie() {
         <figcaption className="t-caption">Mise en situation · image générée</figcaption>
       </figure>
       <ol className="epreuve-regie__cues" aria-label="Les relais pendant un lancement">{cues.map(([when, who, action],i) =>
-        <li key={when} data-recit-beat><span aria-hidden="true" className="epreuve-regie__cue t-caption">TOP 0{i + 1}</span><div><h3>{when}</h3><p className="t-caption epreuve-regie__who">{who}</p><p>{action}</p></div></li>)}</ol>
+        <li key={when} data-recit-beat><span aria-hidden="true" className="epreuve-regie__cue t-caption"><i className="epreuve-regie__lampe" />TOP 0{i + 1}</span><div><h3>{when}</h3><p className="t-caption epreuve-regie__who">{who}</p><p>{action}</p></div></li>)}</ol>
     </div>
   </section>;
 }
@@ -99,7 +135,73 @@ export default function Epreuve({ slug, children }: { slug: string; children?: R
       onUpdate: self => sync(self.scroll()),
     });
     scope.dataset.recitAnime = "";
-    return () => { st.kill(); score.kill(); delete scope.dataset.recitActif; delete scope.dataset.recitAnime; };
+    const local: (() => void)[] = [];
+    const smooth = (t: number) => t * t * (3 - 2 * t);
+
+    /* Salons · « Le repère qui survit » : dans chaque vue, le sommet arrive de la position qu’il avait dans la vue
+       précédente et tourne autour du comptoir jusqu’à la sienne (interpolation polaire : il orbite, il ne traverse
+       pas l’image). La première vue tire ses rayons depuis le comptoir lui-même. Sous la lecture, sans épinglage. */
+    if (slug === "stands-salons") {
+      const [cx, cy] = REPERE.cible;
+      const polar = (s: readonly [number, number]) => ({ a: Math.atan2(s[1] - cy, s[0] - cx), r: Math.hypot(s[0] - cx, s[1] - cy) });
+      Array.from(scope.querySelectorAll<HTMLElement>(".epreuve-vues__plate")).forEach((plate, i) => {
+        const rays = plate.querySelector<SVGPathElement>(".epreuve-repere__rayons");
+        const apex = plate.querySelector<SVGCircleElement>(".epreuve-repere__sommet");
+        const box = plate.querySelector<HTMLElement>(".epreuve-repere");
+        if (!rays || !apex || !box) return;
+        const to = polar(REPERE.sommets[i]);
+        const from = i ? polar(REPERE.sommets[i - 1]) : { a: to.a, r: 0 };
+        let da = to.a - from.a;
+        if (da > Math.PI) da -= 2 * Math.PI;
+        if (da < -Math.PI) da += 2 * Math.PI;
+        const proxy = { p: 0 };
+        const render = () => {
+          const e = smooth(proxy.p);
+          const a = from.a + da * e, r = from.r + (to.r - from.r) * e;
+          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+          rays.setAttribute("d", rayons([x, y]));
+          apex.setAttribute("cx", x.toFixed(1));
+          apex.setAttribute("cy", y.toFixed(1));
+          box.style.setProperty("--repere", proxy.p.toFixed(3));
+        };
+        box.setAttribute("data-anime", "");
+        const tw = gsap.to(proxy, { p: 1, ease: "none", onUpdate: render,
+          scrollTrigger: { trigger: plate, start: "top 86%", end: "top 26%", scrub: touch ? .3 : .5, invalidateOnRefresh: true } });
+        render();
+        local.push(() => { tw.scrollTrigger?.kill(); tw.kill(); box.removeAttribute("data-anime"); box.style.removeProperty("--repere");
+          rays.setAttribute("d", rayons(REPERE.sommets[i])); apex.setAttribute("cx", String(REPERE.sommets[i][0])); apex.setAttribute("cy", String(REPERE.sommets[i][1])); });
+      });
+    }
+
+    /* Lieux · « Le seuil » : la photo se lit d’abord dans une embrasure en arche (un tiers de la largeur, le haut en
+       plein cintre), qui s’élargit et s’aplatit jusqu’au cadre entier. Le filet rouge suit le bord de l’arche : ouvert,
+       il reste comme le cadre de la photo. À côté du parcours (≥ 768 px) l’ouverture suit les trois étapes ; sur
+       téléphone, l’entrée de la photo dans l’écran. */
+    if (slug === "ephemere") {
+      const cadre = scope.querySelector<HTMLElement>(".epreuve-lieux__cadre");
+      const list = scope.querySelector<HTMLElement>(".epreuve-parcours");
+      if (cadre && list) {
+        const beside = window.matchMedia("(min-width: 768px)").matches;
+        const proxy = { s: 0 };
+        let W = 0, H = 0;
+        const size = () => { W = cadre.clientWidth; H = cadre.clientHeight; };
+        const render = () => {
+          const k = 1 - smooth(proxy.s);
+          const side = k * W * 0.31, top = k * H * 0.1, rad = Math.max(0, W / 2 - side) * k;
+          cadre.style.setProperty("--seuil-c", side.toFixed(1) + "px");
+          cadre.style.setProperty("--seuil-h", top.toFixed(1) + "px");
+          cadre.style.setProperty("--seuil-r", rad.toFixed(1) + "px");
+        };
+        size();
+        cadre.setAttribute("data-anime", "");
+        const tw = gsap.to(proxy, { s: 1, ease: "none", onUpdate: render,
+          scrollTrigger: { trigger: beside ? list : cadre, start: beside ? "top 72%" : "top 94%", end: beside ? "bottom 66%" : "center 46%",
+            scrub: touch ? .3 : .5, invalidateOnRefresh: true, onRefresh: () => { size(); render(); } } });
+        render();
+        local.push(() => { tw.scrollTrigger?.kill(); tw.kill(); cadre.removeAttribute("data-anime"); ["--seuil-c", "--seuil-h", "--seuil-r"].forEach(v => cadre.style.removeProperty(v)); });
+      }
+    }
+    return () => { st.kill(); score.kill(); local.forEach(f => f()); delete scope.dataset.recitActif; delete scope.dataset.recitAnime; };
   }, [slug]);
   return <div ref={root} className="ws-recits" data-recit={slug}>
     {children ?? (slug === "stands-salons" ? <Stand/> : slug === "ephemere" ? <Parcours/> : slug === "evenement" ? <Regie/> : <Archives slug={slug}/>)}

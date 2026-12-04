@@ -155,15 +155,20 @@ export default function HologrammeRelais() {
     /** One pass over the grains. Each travels from `from` to `to` with its own delay (spread: the share of the
      *  travel the delays take; 0 moves the frame as one block), lifted by its light (depth), drawn on the pixel grid
      *  (grid), in the inks of the ground (day). `light`: where the raking line crosses (−1: none). */
+    /* Finition (4 Dec, « plus de neige ») : the study's echo no longer spreads its grains over half the travel (a snow
+       over the whole screen, the photograph at 14 %, dots over the room's title). The grains ride with the print, a
+       short trail behind its leading edge (spread .14), drifting ±4 px at most; only its contours and its lights are
+       kept (keep < 1), so the silhouette reads while the photograph itself stays at ≥ 70 %. Grains are finer. */
     const draw = (G: Grains, o: { from: Box; to: Box; t: number; spread: number; depth: number; day: number;
-      grid: number; cell: number; light: number; guard: DOMRect[] }) => {
+      grid: number; cell: number; light: number; guard: DOMRect[]; drift?: number; keep?: number }) => {
       const tones = inks(o.day);
       const paths = tones.map(() => new Path2D()), lit = new Path2D();
       const { from, to, spread, depth, day, grid, cell, light, guard } = o;
+      const drift = o.drift ?? 30, keep = o.keep ?? 1;
       for (let i = 0; i < G.n; i++) {
         const l = G.lum[i], e = G.edge[i];
         const ink = l + (1 - 2 * l) * day;                       // strength: light at night, darkness by day
-        const dens = .05 + .95 * Math.pow(ink, 1.35);
+        const dens = (.05 + .95 * Math.pow(ink, 1.35)) * keep;
         if (G.q[i] > Math.max(dens, e * .9)) continue;
         const u = G.u[i], v = G.v[i];
         // own delay: the lower edge leaves first, with some grain of its own
@@ -173,8 +178,8 @@ export default function HologrammeRelais() {
         let x = from.x + u * from.w + ((to.x + u * to.w) - (from.x + u * from.w)) * ti;
         let y = from.y + v * from.h + ((to.y + v * to.h) - (from.y + v * from.h)) * ti;
         // the stream has a body: grains in flight drift aside by their seed, the bright ones lift a little
-        x += (G.seed[i] - .5) * 30 * fly;
-        y -= 12 * l * fly;
+        x += (G.seed[i] - .5) * drift * fly;
+        y -= drift * .4 * l * fly;
         // relief: in place, bright grains stand forward of the print, out from its centre
         const w = from.w + (to.w - from.w) * ti, h = from.h + (to.h - from.h) * ti;
         x += (u - .5) * w * .06 * depth * ink;
@@ -185,7 +190,7 @@ export default function HologrammeRelais() {
         }
         if (guard.length && guard.some(b => x > b.left - 3 && x < b.right + 3 && y > b.top - 3 && y < b.bottom + 3)) continue;
         let band = Math.min(4, (ink * 5) | 0);
-        let side = (.6 + .72 * ink) * (1 + .4 * grid);
+        let side = (.5 + .62 * ink) * (1 + .4 * grid);
         if (light >= 0) {
           const off = Math.abs((u + .55 * v) / 1.55 - light);
           if (off < .016 && ink > .25) { lit.rect(x - ox - side * .65, y - oy - side * .65, side * 1.3, side * 1.3); continue; }
@@ -264,7 +269,7 @@ export default function HologrammeRelais() {
         const r = first!.getBoundingClientRect();
         from = to = { x: r.left, y: r.top, w: r.width, h: r.height };
       } else {
-        from = ends!.from; to = ends!.to; t = ends!.t; spread = .5;
+        from = ends!.from; to = ends!.to; t = ends!.t; spread = .14;
       }
       const span = union(from, to);
       if (to.w < 18 || to.h < 18 || span.y > innerHeight || span.y + span.h < 0) { reset(); return; }
@@ -284,17 +289,17 @@ export default function HologrammeRelais() {
       // leaves the original photograph alone (prepare returns null above)
       if (exitEcho) {
         relay.style.removeProperty("--relais-hologramme");
-        first!.style.setProperty("--relais-hologramme", (1 - .4 * amount).toFixed(3));
+        first!.style.setProperty("--relais-hologramme", (1 - .22 * amount).toFixed(3));
       } else {
         first?.style.removeProperty("--relais-hologramme");
-        relay.style.setProperty("--relais-hologramme", (1 - .86 * amount).toFixed(3));
+        relay.style.setProperty("--relais-hologramme", (1 - .3 * amount).toFixed(3));
       }
       fit(span, 26);
       const depth = exitEcho ? amount : amount * (1 - t);
       // the raking light crosses the frame once over the moment, top left to bottom right, with the gesture
       const light = exitEcho ? -.1 + 1.2 * ease(.12, .62, f.exit) : -.1 + 1.2 * ease(.02, .5, f.studyEntry);
       const guard = studyEcho ? visibleBoxes(captions.concat(f.studyEntry < .44 ? notes.filter(el => parseFloat(el.style.opacity || "1") > .1) : [])) : [];
-      draw(G, { from, to, t, spread, depth, day: 0, grid: 0, cell: 1, light, guard });
+      draw(G, { from, to, t, spread, depth, day: 0, grid: 0, cell: 1, light, guard, drift: exitEcho ? 0 : 8, keep: exitEcho ? .8 : .55 });
     };
     const redessiner = () => { if (!queued) queued = requestAnimationFrame(paint); };
     const stop = subscribeHomeReel(frame => {

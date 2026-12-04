@@ -244,12 +244,44 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
       const r = film.getBoundingClientRect();
       return r.top <= 1 && r.bottom > window.innerHeight + 1;
     };
+    /* Phones, inside pages: the opening of the page (kicker + H1) belongs to the page, not to the header.
+       · Dock: up to its own height plus the 16 px gap, the header is docked to the document (position: absolute).
+         It leaves and comes back with the native scroll, on the compositor, without a frame of lag on iOS.
+         At y = height + 16, docked and stepped-away print the same box, so the switch is invisible.
+       · Yield: from there until the H1 has left the screen (plus one header), the header stays out, also on the
+         way up; it slides out when you come back up to the H1 and docks again above it at the top.
+       Past the H1 the phone header steps away and returns as before. The keyboard (focus-visible inside the
+       header), the menu, a route and a scroll lock always bring it back in full. The home keeps its own header. */
+    let docked = false;
+    let yielding = false;
+    let replace = false;
+    let dockTimer = 0;
+    const keyed = () => {
+      const a = document.activeElement;
+      return !!a && a !== document.body && el.contains(a) && a.matches(":focus-visible");
+    };
+    const opening = () => {
+      const h = document.querySelector<HTMLElement>("body > main h1");
+      const r = h?.getBoundingClientRect();
+      if (!r || !r.height) return 0;
+      return Math.min(r.bottom + window.scrollY, window.innerHeight * 0.9);
+    };
+    const setDock = (on: boolean) => {
+      if (on === docked) return;
+      docked = on;
+      // the box is the same on both sides of the switch: no transform tween across it
+      el.setAttribute("data-instant", "");
+      window.clearTimeout(dockTimer);
+      dockTimer = window.setTimeout(() => el.removeAttribute("data-instant"), 80);
+      el.toggleAttribute("data-dock", on);
+    };
     const tick = () => {
       const y = window.scrollY;
       const now = performance.now();
-      if (y !== lastY) {
+      if (y !== lastY || replace) {
         const dy = lastY < 0 ? 0 : y - lastY;
         lastY = y;
+        replace = false;
         dirty = true;
         const next = scrolled ? y > SCROLLED_AT - 8 : y > SCROLLED_AT;
         if (next !== scrolled) { scrolled = next; el.toggleAttribute("data-scrolled", scrolled); }
@@ -257,18 +289,30 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
         // back on the way up, near the top, at the pointer’s call, on focus, and while a forced-tone scene holds it.
         const small = phone.matches;
         const first = small ? 120 : window.innerHeight * 0.9;
-        const hold = y < first || el.hasAttribute("data-menu") || html.hasAttribute("data-route")
-          || html.hasAttribute("data-scroll-locked") || el.contains(document.activeElement)
+        const key = keyed();
+        const called = key || el.hasAttribute("data-menu") || html.hasAttribute("data-route") || html.hasAttribute("data-scroll-locked");
+        const inside = small && route(location.pathname) !== "/";
+        const H = inside ? el.offsetHeight : 0;
+        // the docked box is the natural one: only the keyboard undocks it (a focused control must be fully on screen)
+        const dockNow = inside && !key && y < H + 16;
+        const yieldNow = inside && !dockNow && !called && y < Math.max(opening() + H, first);
+        setDock(dockNow);
+        if (yieldNow !== yielding) { yielding = yieldNow; el.toggleAttribute("data-yield", yieldNow); }
+        const hold = y < first || called || el.contains(document.activeElement)
           || (!small && (nearTop && fine.matches || filmHolds()));
-        travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
-        const nextAway = hold ? false : travel > (small ? 16 : 24) ? true : travel < (small ? -8 : -6) ? false : away;
+        if (dockNow) travel = 0;
+        else if (dy) travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
+        // docked: in place; yielding: out (and still out when the H1 is passed on the way down)
+        const nextAway = dockNow ? false : yieldNow ? true
+          : hold ? false : travel > (small ? 16 : 24) ? true : travel < (small ? -8 : -6) ? false : away;
         if (nextAway !== away) { away = nextAway; el.toggleAttribute("data-away", away); }
       }
       if (dirty || now - since > 500) { since = now; dirty = false; apply(false); }
     };
     const onForce = () => { apply(true); };
-    const onAny = () => { dirty = true; };
-    const onFocus = () => { if (away) { away = false; el.removeAttribute("data-away"); } };
+    const onAny = () => { dirty = true; replace = true; };
+    const onFocus = () => { replace = true; if (away) { away = false; el.removeAttribute("data-away"); } };
+    const onBlur = () => { replace = true; };
     // A route, the menu or a dialog: the header is there for the whole cover (it is persistent across pages).
     const onRoute = () => { travel = 0; onFocus(); };
     gsap.ticker.add(tick);
@@ -277,6 +321,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     window.addEventListener("pointermove", onPointer, { passive: true });
     window.addEventListener("mm:route-start", onRoute);
     el.addEventListener("focusin", onFocus);
+    el.addEventListener("focusout", onBlur);
     const events = ["mm:header-refresh", "resize", "mm:curtain-lift", "mm:curtain-done", "mm:depth-refresh", "mm:intro-done", "mm:cut"];
     events.forEach(e => window.addEventListener(e, onAny));
     apply(true);
@@ -287,8 +332,12 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("mm:route-start", onRoute);
       el.removeEventListener("focusin", onFocus);
+      el.removeEventListener("focusout", onBlur);
       events.forEach(e => window.removeEventListener(e, onAny));
       window.clearTimeout(instantTimer);
+      window.clearTimeout(dockTimer);
+      el.removeAttribute("data-dock");
+      el.removeAttribute("data-yield");
     };
   }, []);
 
@@ -1248,6 +1297,8 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
             {room.subs.map((s, k) => s.family !== f ? null : <li key={s.href}>
               <a className="mm-row t-ui" href={path(s.href)} aria-current={rowCurrent(i, s)} data-hot={hotSub?.i === i && hotSub.k === k ? "" : undefined}
                 onPointerEnter={onRowEnter(i, k)} onFocus={() => showRow(i, k)}>
+                {/* the atelier's sign (the one of its « Par exemple »): a cote, a caret, a threshold, a top */}
+                {room.key === "ateliers" && s.slug && <span className="mm-row__signe" data-signe={s.slug} aria-hidden="true" />}
                 <span className="mm-row__label">{s.label}</span>
                 <span className="sr-only"> · {s.line}</span>
                 <Icon name="suite" size={16} className="mm-row__suite" />

@@ -249,20 +249,55 @@ const journeys = {
   ],
 } as const;
 
-function PrototypeJourney({ mode }: { mode: Mode }) {
+/* « La donnée qui traverse » (4 déc. 2026) : ce que le parcours doit garder intact, résumé de son propre texte, change
+   de forme à chaque poste — une puce d’interface à l’écran, une étiquette de référence dans l’outil, un bordereau
+   dans l’équipe. Le curseur de saisie (le signe de l’atelier) se pose sur le poste lu. Décoratif : le texte est dans dd. */
+const carried: Record<Mode, readonly [string, string, string]> = {
+  store: ["Finition · quantité", "Réf. finition · stock", "Colis · réf. + adresse"],
+  site: ["Métier choisi", "Demande · métier", "Réponse · la bonne personne"],
+  app: ["Version à valider", "À relire → approuvée", "Document validé"],
+};
+
+function PrototypeJourney({ mode, at }: { mode: Mode; at?: number | null }) {
   const example = examples[mode];
   return <>
     <h3 className="t-title">{example.heading}</h3>
     <p className="t-body t-2">{example.copy}</p>
-    <dl className="ds-workshop-journey">
-      {journeys[mode].map(([label, action]) => <div key={label}><dt>{label}</dt><dd>{action}</dd></div>)}
+    <dl className="ds-workshop-journey" data-at={at ?? undefined}>
+      {journeys[mode].map(([label, action], k) => <div key={label} data-k={k}>
+        <dt data-carry={carried[mode][k]}>{label}</dt>
+        <dd>{action}</dd>
+      </div>)}
     </dl>
   </>;
 }
 
 export default function DigitalShowcase() {
   const [mode, setMode] = useState<Mode>("store");
+  /** The post being read (null: reduced motion or no observer, every form printed; −1: none reached yet). */
+  const [at, setAt] = useState<number | null>(null);
   const root = useRef<HTMLElement>(null);
+
+  // The post on the reading line (the middle band of the screen) holds the cursor; the last one met stays lit when
+  // the reading goes on below. Measured again for each prototype (the list is rebuilt). Reduced motion: all three
+  // forms are printed, no cursor.
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setAt(null); return; }
+    const posts = Array.from(el.querySelectorAll<HTMLElement>(".ds-workshop-journey > div"));
+    const band = () => window.innerHeight * 0.54;
+    // the last post whose top has crossed the reading line (54 % of the screen): forward and back alike
+    const read = () => {
+      let k = -1;
+      posts.forEach((p, i) => { if (p.getBoundingClientRect().top < band()) k = i; });
+      setAt(k);
+    };
+    const io = new IntersectionObserver(read, { rootMargin: "0px 0px -46% 0px", threshold: [0, 1] });
+    posts.forEach(p => io.observe(p));
+    read();
+    return () => { io.disconnect(); setAt(null); };
+  }, [mode]);
 
   // Hovering a device scrolls its page a little (24 px, .6 s mm-out): CSS reads data-peek.
   useEffect(() => {
@@ -288,7 +323,7 @@ export default function DigitalShowcase() {
     </div>
     <div className="ds-showcase__details">
       <div className="ds-showcase__copy" aria-live="polite" aria-atomic="true">
-        <PrototypeJourney mode={mode}/>
+        <PrototypeJourney mode={mode} at={at}/>
       </div>
       {/* no action of its own: the page's one action (« Parler de votre projet », §4.13) follows the block */}
     </div>

@@ -200,6 +200,19 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
 }
 @media (prefers-reduced-motion: reduce) { .mm-head[data-away] { transform: none !important; } }
 
+/* Phones, inside pages (HeaderClient): over the page's opening the header is docked to the document, so it leaves
+   and returns with the native scroll; then it yields to the H1 (out, even on the way up) until the H1 has left the
+   screen. Docked and yielded print the same box at the switch (height + 16 px). Reduced motion: the yield is a
+   plain disappearance, nothing slides. */
+.mm-head[data-dock] { position: absolute; }
+.mm-head[data-yield]:not([data-menu]) {
+  transform: translate3d(0, calc(-100% - 16px), 0);
+  transition-duration: var(--t-ui), .4s, .42s; transition-timing-function: var(--ease-ui), var(--ease-out), var(--ease-in);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-head[data-yield]:not([data-menu]) { transform: none !important; opacity: 0; visibility: hidden; }
+}
+
 /* The glass answers the hand (§9.9): a soft highlight that follows the pointer inside the capsule (HeaderClient
    eases it 120 ms); pressed, it dims; on touch it blooms where the finger lands and fades. Opacity and transform. */
 .mm-glint { position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden; pointer-events: none;
@@ -344,6 +357,28 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
 .mm-row[aria-current]::before { content: ""; position: absolute; left: -14px; top: 50%; width: 2px; height: 16px; margin-top: -8px; border-radius: 1px; background: currentColor; }
 .mm-row--two { flex-direction: column; align-items: flex-start; justify-content: center; height: 52px; gap: 4px; }
 .mm-row__line, .mm-row__kind { color: var(--text-2); }
+/* « Le signe de l'atelier » (4 déc.) : dans le menu, chaque offre porte le signe de sa page (une cote, un curseur de
+   saisie, un seuil en arche, un top de régie). Posé à 35 %, il se pose entier quand la ligne est désignée (survol,
+   focus, page en cours) et fait son geste une fois : la cote se tire, le curseur clignote, le seuil monte, le top bat. */
+.mm-row__signe { position: relative; flex: none; width: 16px; height: 12px; margin-right: 2px; color: var(--maison); opacity: .35;
+  transition: opacity var(--t-hover) var(--ease-ui); }
+.mm-row__signe::before { content: ""; position: absolute; box-sizing: border-box; }
+.mm-row__signe[data-signe="stands-salons"]::before { left: 0; right: 0; top: 2px; height: 8px; border-inline: 1px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat; transform-origin: 0 50%; }
+.mm-row__signe[data-signe="digital"]::before { left: 7px; top: -1px; width: 2px; height: 14px; background: currentColor; }
+.mm-row__signe[data-signe="ephemere"]::before { left: 2px; right: 2px; top: 0; bottom: 0; border: 1px solid currentColor; border-bottom: 0; border-radius: 6px 6px 0 0; }
+.mm-row__signe[data-signe="evenement"]::before { left: 4px; top: 2px; width: 8px; height: 8px; border-radius: 50%; background: #B08D57; }
+:is(.mm-row[data-hot], .mm-row:focus-visible, .mm-row[aria-current]) .mm-row__signe { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .mm-row[data-hot] .mm-row__signe[data-signe="stands-salons"]::before, .mm-row:focus-visible .mm-row__signe[data-signe="stands-salons"]::before { animation: mm-signe-cote .5s var(--ease-out) both; }
+  .mm-row[data-hot] .mm-row__signe[data-signe="digital"]::before, .mm-row:focus-visible .mm-row__signe[data-signe="digital"]::before { animation: mm-signe-curseur .8s steps(1, end) 2 both; }
+  .mm-row[data-hot] .mm-row__signe[data-signe="ephemere"]::before, .mm-row:focus-visible .mm-row__signe[data-signe="ephemere"]::before { animation: mm-signe-seuil .55s var(--ease-out) both; }
+  .mm-row[data-hot] .mm-row__signe[data-signe="evenement"]::before, .mm-row:focus-visible .mm-row__signe[data-signe="evenement"]::before { animation: mm-signe-top 1.2s ease-out both; }
+}
+@keyframes mm-signe-cote { from { transform: scaleX(.25); } to { transform: none; } }
+@keyframes mm-signe-curseur { 50% { opacity: 0; } }
+@keyframes mm-signe-seuil { from { clip-path: inset(65% 0 0 0); } to { clip-path: inset(0); } }
+@keyframes mm-signe-top { 0% { box-shadow: 0 0 0 0 rgb(176 141 87 / .6); } 100% { box-shadow: 0 0 0 7px rgb(176 141 87 / 0); } }
 .mm-row--result { width: 100%; justify-content: space-between; cursor: pointer; }
 .mm-sub__note { max-width: 380px; margin: 0 0 var(--clear); color: var(--text-2); line-height: 1.45; }
 .mm-results__empty { max-width: 440px; }
