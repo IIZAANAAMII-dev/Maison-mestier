@@ -783,7 +783,7 @@ export default function Footer() {
     const target = event.target as HTMLElement;
     if (!main || !target.getBoundingClientRect) return;
     const cover = main.getBoundingClientRect().bottom - (target.getBoundingClientRect().top - 24);
-    if (cover > 0) window.scrollTo({ top: window.scrollY + cover, behavior: "auto" });
+    if (cover > 0) window.scrollTo({ top: window.scrollY + cover, behavior: "instant" });
   };
 
   const toTop = () => {

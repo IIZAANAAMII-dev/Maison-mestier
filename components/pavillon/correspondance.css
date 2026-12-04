@@ -822,3 +822,21 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
   .projet-lettre-ouvrir__fleche svg { transition: transform 230ms ease; }
   .projet-lettre-ouvrir:is(:hover, :focus-visible) .projet-lettre-ouvrir__fleche svg { transform: translateX(2px); }
 }
+
+/* A genuine review before leaving the website or transmitting the brief. */
+.projet-relecture {
+  margin: 0 clamp(16px, 3.2vw, 42px) clamp(18px, 3.2vw, 42px);
+  display: grid; gap: .75rem; min-width: 0;
+  padding: clamp(16px, 2.4vw, 32px); border-radius: clamp(18px, 2.4vw, 32px);
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  scroll-margin-top: calc(var(--head-safe) + 1rem);
+}
+.projet-relecture:focus-visible { outline: 2px solid var(--maison); outline-offset: 3px; }
+.projet-relecture__message {
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  margin: 0; font: inherit; line-height: 1.5; max-height: 45vh; overflow-y: auto;
+}
+.projet-relecture__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+
+.projet-courriel-sec { margin-top: 1rem; overflow-wrap: anywhere; }
+.projet-courriel-sec a { color: inherit; }

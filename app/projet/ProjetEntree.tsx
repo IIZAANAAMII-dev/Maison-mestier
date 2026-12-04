@@ -16,7 +16,7 @@ import { gsap, MQ, useMotion } from "../../lib/motion";
 import type { Pilote } from "../../components/dessins/anime";
 import { StandEnAxonometrie } from "../../components/dessins/StandEnAxonometrie";
 import { studioEmail } from "../../lib/pavillon";
-import { CopyButton } from "../../components/global/ui";
+import { CopyButton, Pill } from "../../components/global/ui";
 import { Crumbs, useArrival } from "../_salles/Salle";
 
 const PLATES = path("/seuil/v4/");
@@ -86,10 +86,11 @@ export default function ProjetEntree() {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 19V5l8 8.5L20 5v14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </span>
         </div>
+        <Pill href="#projet-lettre" variant="red" icon="fleche" className="pj-decrire">Décrire mon projet</Pill>
         <a className="link t-ui pj-ecrire__mail" href={`mailto:${studioEmail}?subject=${encodeURIComponent("Un projet avec Maison Mestier")}`}>{local}<wbr />@{domain}</a>
         <noscript>
           <p className="t-ui pj-sans-script">Ouvrez cette adresse dans votre messagerie pour préparer votre e-mail.</p>
-          <style>{".salle--projet #projet, .salle--projet .pj-ecrire__copy { display: none }"}</style>
+          <style>{".salle--projet #projet, .salle--projet .pj-ecrire__copy, .salle--projet .pj-decrire { display: none }"}</style>
         </noscript>
         <CopyButton text={studioEmail} toast="Adresse copiée." size="sm" className="pj-ecrire__copy">Copier l’adresse</CopyButton>
       </div>

@@ -9,7 +9,8 @@ import "./editions.css";
 import DigitalShowcase from "../../../components/pavillon/DigitalShowcase";
 import { DESSINS_ATELIERS, type Pilote } from "../../../components/dessins";
 import { Crumbs } from "../../_salles/Salle";
-import { path } from "../../../lib/maison";
+import { path, studies } from "../../../lib/maison";
+import { studyPath } from "../../../lib/pavillon";
 import {
   EASE, MQ, ScrollTrigger, armPoints, gsap, lineDelays, litWords, revealLines, splitText, useMotion,
   type PointsReveal,
@@ -163,6 +164,7 @@ function Window({ views, shared, priority, className, trait }: { views: WindowVi
 }
 
 export default function Atelier({ slug }: { slug: string }) {
+  const relevantStudies = studies.filter(item => item.workshop === slug);
   const root = useRef<HTMLElement>(null);
   const trait = useRef<Pilote | null>(null);
   const roomTrait = useRef<Pilote | null>(null);
@@ -664,6 +666,14 @@ export default function Atelier({ slug }: { slug: string }) {
               {item.action}
             </Pill>
           </div>
+          {relevantStudies.length > 0 && <nav className="ws-related" aria-label="Études de création liées">
+            <p className="t-caption ws-related__label">À voir au Laboratoire</p>
+            <ul className="ws-related__list" role="list">
+              {relevantStudies.map(study => <li key={study.slug}>
+                <TextLink kind="go" href={studyPath(study.slug)}>{study.name}</TextLink>
+              </li>)}
+            </ul>
+          </nav>}
           {guide && <p className="ws-ateliers-guide"><TextLink kind="go" href={path(guide.route)}>{guide.name}</TextLink></p>}
           {item.related.length > 0 && <nav className="ws-related" aria-labelledby="atelier-lies" data-reveal="rise">
             <p className="t-caption ws-related__label" id="atelier-lies">Pour prolonger le projet</p>

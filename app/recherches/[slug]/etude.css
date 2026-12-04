@@ -30,6 +30,14 @@
   color: var(--on-dark);
 }
 .etude-cover__count { color: var(--on-dark); }
+.etude-cover__orientation { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .85rem; }
+.etude-cover__index {
+  display: inline-flex; align-items: center; gap: .45rem; min-height: 44px;
+  padding-inline: .78rem; border-radius: 999px;
+  background: rgb(18 14 15 / .74); color: var(--on-dark); text-decoration: none; pointer-events: auto;
+}
+.etude-cover__index:is(:hover, :focus-visible) { text-decoration: underline; }
+.etude-cover__index:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .etude-cover__title, .etude-door__land .t-display { margin-top: var(--s-4); max-width: 12em; }
 .etude-cover__matter, .etude-door__land .t-ui { margin-top: var(--s-5); }
 .etude-door__land .t-display { color: var(--on-dark); }

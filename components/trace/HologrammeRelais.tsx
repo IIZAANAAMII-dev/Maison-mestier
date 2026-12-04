@@ -19,7 +19,7 @@ export default function HologrammeRelais() {
     const stage = canvas.closest(".trace-home")?.querySelector<HTMLElement>(".home-reel-stage");
     const relay = document.querySelector<HTMLElement>(".etudes-relais");
     const study = relay?.querySelector<HTMLImageElement>("img");
-    const captions = Array.from(document.querySelectorAll<HTMLElement>(".etudes-open__title, .etudes-open__lead"));
+    const captions = Array.from(document.querySelectorAll<HTMLElement>(".etudes-open__title, .etudes-open__lead, #etudes .th-head__title, #etudes .th-head__line"));
 
     const first = stage?.querySelector<HTMLImageElement>("#essentiels .ne-flat-photo");
     if (!stage || !study || !relay) return;

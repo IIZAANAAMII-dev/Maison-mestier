@@ -51,3 +51,5 @@
 }
 
 .pj-sans-script { max-width: 32em; margin-top: 12px; line-height: 1.45; }
+
+.pj-ecrire .pj-decrire { width: fit-content; margin-block: .3rem .6rem; }

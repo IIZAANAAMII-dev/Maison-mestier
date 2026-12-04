@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { basePath, path } from "../../lib/maison";
+import { basePath, carnetAteliers, path, studies } from "../../lib/maison";
 import { studioEmail } from "../../lib/pavillon";
 import { emit, gsap, lockScroll, onScroll, prefersReducedMotion, unlockScroll } from "../../lib/motion";
 import { getForcedHeaderGround, getForcedHeaderTone, type HeaderGround } from "../../lib/motion/route";
@@ -1209,7 +1209,19 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     return comp === "laque";
   })();
 
-  const write = { href: path("/#projet"), brief: !onHome };
+  // The same shortcut always keeps the room's context. The anchor at the end
+  // of the home stays part of that film; interior visitors need not replay it.
+  const currentProject = here === "/projet";
+  const contextSlug = currentAtelier ?? studies.find(item => item.slug === currentStudy)?.workshop;
+  const atelier = carnetAteliers.find(item => item.slug === contextSlug)?.slug;
+  const write = {
+    href: onHome || !hasProjet ? path("/#projet") : currentProject ? "#projet" :
+      path("/projet/" + (atelier ? "?atelier=" + encodeURIComponent(atelier) : "")),
+    brief: !onHome && !currentProject && hasProjet,
+  };
+  const writeAttrs = write.brief
+    ? { "data-brief-open": "", "data-brief-atelier": atelier, "aria-haspopup": "dialog" as const }
+    : currentProject ? { "aria-current": "location" as const } : {};
   const rowCurrent = (i: number, s: MenuEntry) => {
     const room = rooms[i];
     if (room.key === "accueil" && onHome && s.chapter && s.chapter === chapter) return "location" as const;
@@ -1294,7 +1306,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
         onPointerEnter={() => ensureEngine()} onFocus={() => ensureEngine()}>
         <span className="mm-glint" aria-hidden="true"><i /></span>
         <a className="mm-head__item mm-head__write" href={write.href}
-          {...(write.brief ? { "data-brief-open": "", "aria-haspopup": "dialog" as const } : {})}>Écrire</a>
+          {...writeAttrs}>Écrire</a>
         <span className="mm-head__sep" aria-hidden="true" />
         <button type="button" ref={toggle} className="mm-head__item mm-head__menu" data-menu-toggle=""
           aria-haspopup="dialog" aria-controls="sommaire" aria-expanded={open} aria-keyshortcuts="Meta+K Control+K /"
@@ -1393,7 +1405,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
 
           <div className="mm-sommaire__foot" data-sheet-in="">
             <a className="pill pill--ink mm-sommaire__write" href={write.href}
-              {...(write.brief ? { "data-brief-open": "", "aria-haspopup": "dialog" as const } : {})}>
+              {...writeAttrs}>
               <span className="pill__label">Écrire à la Maison</span>
             </a>
             <a className="mm-sommaire__mail t-ui" href={"mailto:" + studioEmail}>{studioEmail}</a>

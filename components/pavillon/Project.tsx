@@ -549,15 +549,18 @@ function useSheet(onClosed?: () => void) {
     st.p.v = menuWasOpen ? 1 : 0;
     paint();
     gsap.set(c, { clearProps: "transform,opacity,visibility,clipPath" });
+    c.style.visibility = "visible";
     place();
     (o.focus?.() ?? c)?.focus({ preventScroll: true });
     const reduce = prefersReducedMotion();
     const tl = gsap.timeline();
     st.tl = tl;
     if (reduce) {
-      tl.fromTo(c, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2, ease: EASE.ui }, 0)
-        .to(st.p, { v: 1, duration: 0.2, ease: EASE.ui, onUpdate: paint }, 0);
-      if (shade.current) tl.fromTo(shade.current, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: EASE.ui }, 0);
+      // Changing visibility after focus makes Chromium drop the heading.
+      // Reduced motion gets the complete dialog in the same frame.
+      st.p.v = 1;
+      paint();
+      if (shade.current) gsap.set(shade.current, { opacity: 1 });
       return true;
     }
     if (mode === "bottom") {
@@ -566,7 +569,7 @@ function useSheet(onClosed?: () => void) {
       const r = st.origin;
       tl.add(sheetFrom(originEl(r), c, { ease: EASE.sheet, radius: [Math.min(r.height / 2, 24), 34], duration: 0.8 }).play(), 0);
     } else {
-      tl.fromTo(c, { y: 28, scale: 0.98, autoAlpha: 0 }, { y: 0, scale: 1, autoAlpha: 1, duration: 0.8, ease: EASE.sheet, clearProps: "transform" }, 0);
+      tl.fromTo(c, { y: 28, scale: 0.98, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.8, ease: EASE.sheet, clearProps: "transform,opacity" }, 0);
     }
     // The card’s elevation (e3) arrives as a layer of its own once the card has grown (a clipped card cannot cast it).
     if (mode === "grow" && shade.current) tl.fromTo(shade.current, { opacity: 0 }, { opacity: 1, duration: 0.45, ease: EASE.ui }, 0.38);
@@ -671,6 +674,9 @@ export default function Project({ home = false }: { home?: boolean }) {
   const setErrors = useCallback((fn: Errors | ((e: Errors) => Errors)) => setErrorsState(fn), []);
   const dirty = useRef<Partial<Record<Field, boolean>>>({});
   const [prepared, setPrepared] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [delivering, setDelivering] = useState(false);
+  const review = useRef<HTMLElement>(null);
   const submit = useSubmit(id, read, setErrors, dirty);
   const message = compose(brief);
   // ?atelier=<slug>#projet (an atelier page, a link from elsewhere): that atelier is ticked.
@@ -750,10 +756,22 @@ export default function Project({ home = false }: { home?: boolean }) {
 
   function prepare(event?: FormEvent) {
     event?.preventDefault();
-    if (!submit()) { setPrepared(false); return; }
+    if (!submit()) { setPrepared(false); setReviewing(false); return; }
+    setPrepared(false);
+    setReviewing(true);
+  }
+  useEffect(() => {
+    if (!reviewing || !review.current) return;
+    scrollToTarget(review.current, { focus: true, cut: false });
+  }, [reviewing]);
+
+  async function sendReviewed() {
+    if (!reviewing || delivering || !submit()) return;
     const current = read();
+    setDelivering(true);
     setPrepared(true);
-    void deliverBrief(current, compose(current));
+    try { await deliverBrief(current, compose(current)); }
+    finally { setDelivering(false); }
   }
 
   useMotion(root, ({ mm, reduce, scope }) => {
@@ -869,7 +887,7 @@ export default function Project({ home = false }: { home?: boolean }) {
   }, []);
 
   const steps = <BriefSteps id={id} brief={brief} update={update} errors={errors} setErrors={setErrors} dirty={dirty}
-    onEdit={() => setPrepared(false)} reveal gestes/>;
+    onEdit={() => { setPrepared(false); setReviewing(false); }} reveal gestes/>;
 
   return <section ref={root} id="projet" className="projet sheet-rise lacquer sq" data-section="projet" data-hour="laque"
     aria-labelledby="projet-title">
@@ -893,10 +911,14 @@ export default function Project({ home = false }: { home?: boolean }) {
         {home && <a className="projet-lettre-ouvrir" href="#projet-lettre" data-transition="none">
           <span>Écrire à la Maison</span><span className="projet-lettre-ouvrir__fleche" aria-hidden="true"><UiIcon name="fleche"/></span>
         </a>}
+        {home && <noscript>
+          <style>{".trace-home .projet .projet-lettre-ouvrir,.trace-home .projet .projet-form,.trace-home .projet .projet-aside{display:none!important}"}</style>
+          <p className="t-body projet-courriel-sec">Écrivez-nous directement : <a className="link" href={"mailto:" + studioEmail}>{studioEmail}</a></p>
+        </noscript>}
       </div>
       {/* « La lettre » : une feuille de papier sur la laque. Les trois questions tiennent sur la feuille ; l’action
           reste sous le pouce (barre collante) tant que la feuille est à l’écran. Rien n’est envoyé d’ici. */}
-      <form id={home ? "projet-lettre" : undefined} tabIndex={home ? -1 : undefined} className="projet-form projet-lettre on-light sq" onSubmit={prepare} noValidate aria-labelledby="projet-title">
+      <form id="projet-lettre" tabIndex={-1} className="projet-form projet-lettre on-light sq" onSubmit={prepare} noValidate aria-labelledby="projet-title">
         {home && <div className="projet-lettre__en-tete" aria-hidden="true">
           <span>Maison Mestier</span><span>Note de projet</span>
         </div>}
@@ -907,16 +929,30 @@ export default function Project({ home = false }: { home?: boolean }) {
             <Summary brief={brief} prepared={prepared} message={message}/>
           </div>
         </details>
-        <p className="t-caption projet-send__note">{CONTACT_ENDPOINT
-          ? "Votre message part à la Maison après votre relecture."
-          : "Votre messagerie s’ouvre avec le message prêt. Rien n’est envoyé avant votre relecture."}</p>
+        <p className="t-caption projet-send__note">La relecture s’ouvre ici. Rien ne part à cette étape.</p>
         <div className="projet-send">
           <button type="submit" className={pillClass("red", "md", "projet-send__pill")}>
-            <span className="pill__label">{CONTACT_ENDPOINT ? "Envoyer à la Maison" : "Préparer mon e-mail"}</span>
+            <span className="pill__label">Relire mon message</span>
             <span className="pill__icon pill__icon--go" aria-hidden="true"><UiIcon name="fleche"/></span>
           </button>
           <span className="t-caption projet-send__aide" aria-hidden="true">Trois questions · rien n’est envoyé d’ici</span>
         </div>
+        {reviewing && <section className="projet-relecture" ref={review} tabIndex={-1} aria-labelledby="projet-relecture-title">
+          <h3 id="projet-relecture-title" className="t-title">Votre message, avant envoi.</h3>
+          <p className="t-caption">À : {studioEmail}</p>
+          <pre className="projet-relecture__message">{message}</pre>
+          <div className="projet-relecture__actions">
+            {CONTACT_ENDPOINT
+              ? <button className={pillClass("red", "md")} type="button" onClick={sendReviewed} disabled={delivering}>
+                  {delivering ? "Envoi…" : "Envoyer à la Maison"}
+                </button>
+              : <a className={pillClass("red", "md")} href={mailto(message)} onClick={() => setPrepared(true)}>Ouvrir ma messagerie</a>}
+            <CopyButton text={message} toast="Message copié." size="sm">Copier le message</CopyButton>
+          </div>
+          <p className="t-caption">{CONTACT_ENDPOINT
+            ? "Le bouton d’envoi transmet le message."
+            : "Vous pourrez encore le modifier dans votre messagerie avant de l’envoyer."}</p>
+        </section>}
       </form>
       <aside className="projet-aside" aria-label="Votre message" data-depth-scene="pin">
         <div className="projet-aside__sticky">

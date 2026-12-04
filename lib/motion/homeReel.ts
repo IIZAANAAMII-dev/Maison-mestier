@@ -147,6 +147,21 @@ export function mountHomeReel(root: HTMLElement) {
     phase("exit", lastCard, exitEnd);
     phase("plan", planStart, release);
     const studyTop = position(studies) - top;
+    const studyBeats: [number, string][] = [];
+    const theatre = studies.querySelector<HTMLElement>(".th[data-scene]");
+    const track = theatre?.querySelector<HTMLElement>(".th-track");
+    const studyStage = theatre?.querySelector<HTMLElement>(".th-stage");
+    if (theatre && track && studyStage) {
+      const travel = track.offsetHeight - studyStage.offsetHeight;
+      const hold = Number(theatre.dataset.chapterHold);
+      const step = Number(theatre.dataset.chapterStep);
+      if (travel > 0 && hold > 0 && step > 0) {
+        const start = position(track) - top;
+        theatre.querySelectorAll(".th-item").forEach((_, i) => {
+          studyBeats.push([start + (i * step + hold * .5) * travel, "Étude " + (i + 1)]);
+        });
+      }
+    }
     const paperTop = position(boundary) - top;
     const contactTop = position(contact) - top;
     // Land where each composition is already legible, never in the fade.
@@ -160,7 +175,7 @@ export function mountHomeReel(root: HTMLElement) {
       ...heroPoses.map(([p, key]): [number, string] => [p * heroEnd, key]),
       ...Array.from({ length: 8 }, (_, i): [number, string, "carousel"] => [ringStart + i * step + 2, "Savoir-faire " + (i + 1), "carousel"]),
       ...[.22, .52, .83].map((p, i): [number, string] => [planStart + p * (release - planStart), "Essentiels " + (i + 1)]),
-      [studyTop, "Trois études"], [paperTop, "Du papier à l’écran"], [contactTop, "Parlons projet"],
+      ...(studyBeats.length ? studyBeats : [[studyTop, "Trois études"] as [number, string]]), [paperTop, "Du papier à l’écran"], [contactTop, "Parlons projet"],
     ];
     snapStops = beats.sort(([a], [b]) => a - b).reduce<HomeStop[]>((out, [at, key, kind]) => {
       if (!out.length || (top + at) - out[out.length - 1].at > .10 * height) out.push({ at: top + at, key, kind });

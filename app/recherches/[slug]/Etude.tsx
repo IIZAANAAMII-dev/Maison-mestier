@@ -84,8 +84,8 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
   const shared = "tirage-" + slug;
   const note = notes[slug];
   const offer = offres.find(o => o.slug === item.workshop);
-  const discipline = offer?.label ?? "Identité de marque";
-  const disciplineHref = offer ? atelierPath(offer.slug) : path("/marque/");
+  const discipline = offer?.label ?? atelierPlate[item.workshop]?.name ?? "Identité de marque";
+  const disciplineHref = atelierPath(item.workshop);
   const door = doorOf(index);
   const Croquis = DESSINS_ETUDES[slug];
   const DessinAtelier = DESSINS_ATELIERS[item.workshop];
@@ -247,7 +247,10 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
       <span className="etude-cover__scrim" aria-hidden="true" />
       <span className="etude-cover__veil" aria-hidden="true" />
       <div className="etude-cover__copy">
-        <p className="t-caption etude-cover__count">Étude de création, {index + 1} sur 3</p>
+        <div className="etude-cover__orientation">
+          <a className="t-caption etude-cover__index" href={path("/recherches/")}><span aria-hidden="true">↖</span> Toutes les études</a>
+          <p className="t-caption etude-cover__count">Étude de création, {index + 1} sur 3</p>
+        </div>
         <h1 className="t-display etude-cover__title" id="etude-titre" data-shared-title={shared}>{item.name}</h1>
         <p className="t-ui etude-cover__matter">{item.material}</p>
       </div>
@@ -267,7 +270,7 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
               {/* The same cartel as the gallery’s (design §5.1): a hairline and stacked labels, no panel. */}
               <dl className="etude-cartel">
                 <div><dt className="t-caption">Matières</dt><dd className="t-ui">{item.material}</dd></div>
-                <div><dt className="t-caption">{offer ? "Atelier" : "Dans chaque projet"}</dt><dd className="t-ui"><a className="link" href={disciplineHref}>{discipline}</a></dd></div>
+                <div><dt className="t-caption">Atelier</dt><dd className="t-ui"><a className="link" href={disciplineHref}>{discipline}</a></dd></div>
                 <div><dt className="t-caption">Statut</dt><dd className="t-ui">Étude de création du <a className="link" href={path("/laboratoire/")}>Laboratoire de Maison Mestier</a></dd></div>
               </dl>
               {/* E4 + E5: the study’s sketch (its labels are the materials), then its atelier’s drawing. */}
@@ -286,7 +289,7 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
             <div className="etude-action__row">
               <Pill variant="red" icon="fleche" href={path("/projet/?atelier=" + item.workshop)} magnetic
                 data-brief-open="" data-brief-atelier={item.workshop} aria-haspopup="dialog">{note.action}</Pill>
-              <TextLink kind="go" href={disciplineHref}>{offer ? "Voir l’atelier " + discipline : "Découvrir le travail de marque"}</TextLink>
+              <TextLink kind="go" href={disciplineHref}>{"Voir l’atelier " + discipline}</TextLink>
             </div>
           </section>
         </div>
