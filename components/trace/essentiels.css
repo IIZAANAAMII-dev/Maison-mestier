@@ -39,6 +39,14 @@
   opacity: var(--ne-ground-in, 0);
 }
 .ne[data-plan-world] .ne-stage-art::before { display: none; }
+/* Plates (« un seul film », 4 Dec): not a flat fade through grey but the light going down, from the edges of the
+   screen onto the last photograph, which stays lit until the chapter is composed around it. */
+.ne[data-ne-reel]:not([data-plan-world]) .ne-stage-art::before {
+  opacity: 1;
+  background: radial-gradient(ellipse farthest-corner at var(--ne-centre, 50% 45%),
+    transparent calc((1 - var(--ne-ground-in, 0)) * 150% - 45%),
+    var(--ne-ground) calc((1 - var(--ne-ground-in, 0)) * 150%));
+}
 .ne-map { position: absolute; left: 24%; top: 20%; width: 52%; height: 59%; }
 .ne-source { display: block; width: 100%; height: 100%; }
 .ne-flat-photo {

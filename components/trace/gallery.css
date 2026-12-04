@@ -50,10 +50,18 @@
   opacity: var(--relais-edge, 0);
 }
 .etudes[data-relais] [data-relais-cible] { visibility: hidden; }
-/* The photograph in flight never runs over the room's title and line: each steps aside only while the print crosses
-   it, and is whole again as the print settles (Essentiels.tsx, clearOf). Opacity only, no layout. */
-.etudes[data-relais] .th-head__title { opacity: var(--etudes-titre, 1); }
-.etudes[data-relais] .th-head__line { opacity: var(--etudes-ligne, 1); }
+/* The held print never covers the room's title and line as they rise through it: it opens a soft window around their
+   letters (Essentiels.tsx, windowOf; the hologram's points pass there, HologrammeRelais.tsx) and heals behind them.
+   Two masks added together: the photograph shows outside the band OR outside the words' width. No layout. */
+.etudes-relais[data-ouvert] picture {
+  --fondu: 38px; --voile: rgb(0 0 0 / .1);
+  -webkit-mask-image:
+    linear-gradient(#000 calc(var(--ouvert-t) - var(--fondu)), var(--voile) var(--ouvert-t) var(--ouvert-b), #000 calc(var(--ouvert-b) + var(--fondu))),
+    linear-gradient(90deg, #000 calc(var(--ouvert-l) - var(--fondu)), var(--voile) var(--ouvert-l) var(--ouvert-r), #000 calc(var(--ouvert-r) + var(--fondu)));
+  mask-image:
+    linear-gradient(#000 calc(var(--ouvert-t) - var(--fondu)), var(--voile) var(--ouvert-t) var(--ouvert-b), #000 calc(var(--ouvert-b) + var(--fondu))),
+    linear-gradient(90deg, #000 calc(var(--ouvert-l) - var(--fondu)), var(--voile) var(--ouvert-l) var(--ouvert-r), #000 calc(var(--ouvert-r) + var(--fondu)));
+}
 
 /* ── « L’empreinte devient écran »: the night becomes the white table by light, not by a wipe. A daylight from
    a tall window upper left comes up over the night (screen-blended), before the ground itself turns. ───── */

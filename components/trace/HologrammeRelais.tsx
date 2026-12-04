@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { EASE, gsap, lerpRect } from "../../lib/motion";
 import { homeReelMedia, subscribeHomeReel, type HomeReelFrame } from "../../lib/motion/homeReel";
 import { surveyPoints, type PointsField } from "../../lib/motion/points";
+import { planFrame, planPass } from "./monde/plan-cadrage";
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 function ease(a: number, b: number, n: number) {
@@ -43,7 +44,8 @@ export default function HologrammeRelais() {
     const paperCopy = Array.from(document.querySelectorAll<HTMLElement>(".numerique-thread, .numerique-title, .numerique-lead, .etudes-honest, #etudes .th-count"));
     const glide = gsap.parseEase(EASE.glide) as (v: number) => number;
 
-    const first = stage?.querySelector<HTMLImageElement>("#essentiels .ne-flat-photo");
+    const prints = Array.from(stage?.querySelectorAll<HTMLImageElement>("#essentiels .ne-flat-photo") ?? []);
+    const first = prints[0];
     if (!stage || !study || !relay) return;
     const media = matchMedia(homeReelMedia);
     const ctx = canvas.getContext("2d", { alpha: true });
@@ -188,24 +190,35 @@ export default function HologrammeRelais() {
       if (f.paper > .002 && f.paper < .998 && etudes?.hasAttribute("data-vol-matiere")) { paintPaper(f.paper); return; }
       if (vol) releaseVol();
       if (!f.active) { reset(); return; }
-      // Mobile/flat only: read the actual last carousel print as it changes
-      // scale. On WebGL the shared world already draws that departing cloud.
-      const exitEcho = f.exit > .20 && f.exit < .73 &&
+      // « Un seul film » (4 Dec). Three moments of one device, the photograph's matter turning:
+      //   exit   (plates) the carousel's last print, held in its place, answers the gesture at once: its points rise
+      //          from it (exit .02) and settle back as « Nos essentiels » composes around it;
+      //   pass   (phones, both renders) each note's print develops over the previous one in the same frame;
+      //   study  Le portique develops over the last print (the third pass), then holds while « Trois études » rises:
+      //          its points thin out as it lands, and fill the window it opens around the room's title.
+      // On WebGL the shared world draws the ring's own departing cloud, hence no exit echo there.
+      const exitEcho = f.exit > .02 && f.exit < .72 &&
         !!first?.closest(".ne[data-ne-flat]:not([data-plan-world])");
-      const studyEcho = f.exit >= .9 && f.plan >= .879 && f.studyEntry <= .985 &&
+      const studyEcho = !exitEcho && f.exit >= .9 && f.plan >= .855 && f.studyEntry <= .985 &&
         !!relay.closest("[data-relais]");
-      const plate = exitEcho ? first : studyEcho ? study : null;
-      const frame = exitEcho ? first : studyEcho ? relay : null;
-      if (!frame || !plate) { reset(); return; }
-      const r = frame.getBoundingClientRect();
-      if (r.width < 18 || r.height < 18 || r.top > innerHeight || r.bottom < 0) { reset(); return; }
+      const pass = !exitEcho && !studyEcho && mobile() && f.exit >= .72 && f.studyEntry === 0 ? planPass(f.plan, false) : null;
+      const plate = exitEcho ? first : studyEcho ? study : pass ? prints[pass.to] : null;
+      let r: { x: number; y: number; width: number; height: number } | null = null;
+      if (exitEcho) r = first!.getBoundingClientRect();
+      else if (studyEcho) r = relay.getBoundingClientRect();
+      else if (pass) {
+        const box = planFrame(stage.clientWidth, stage.clientHeight, f.exit);
+        r = { x: box.x, y: box.y + f.stageTop, width: box.w, height: box.h };
+      }
+      if (!r || !plate) { reset(); return; }
+      if (r.width < 18 || r.height < 18 || r.y > innerHeight || r.y + r.height < 0) { reset(); return; }
       const points = prepare(plate, r.width / r.height);
       if (!points?.n) { reset(); return; }
-      const show = exitEcho ? ease(.24, .38, f.exit) : ease(.88, .925, f.plan);
-      const settle = exitEcho ? ease(.41, .70, f.exit) : ease(.59, .93, f.studyEntry);
+      const show = exitEcho ? ease(.03, .17, f.exit) : studyEcho ? ease(.862, .93, f.plan) : ease(.06, .32, pass!.t);
+      const settle = exitEcho ? ease(.36, .68, f.exit) : studyEcho ? ease(.8, .985, f.studyEntry) : ease(.56, .94, pass!.t);
       const amount = show * (1 - settle);
       if (amount < .004) { reset(); return; }
-      const css = `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)},${amount.toFixed(3)},${settle.toFixed(3)},${f.studyEntry.toFixed(3)}`;
+      const css = `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)},${amount.toFixed(3)},${settle.toFixed(3)},${f.studyEntry.toFixed(3)},${pass ? pass.to : -1}`;
       if (css === previous) return;
       previous = css;
       playing = true;
@@ -215,18 +228,20 @@ export default function HologrammeRelais() {
       // a missed image request leaves the original photographic fallback alone.
       if (exitEcho) {
         relay.style.removeProperty("--relais-hologramme");
-        first?.style.setProperty("--relais-hologramme", String(1 - amount * .52));
+        first?.style.setProperty("--relais-hologramme", String(1 - amount * .3));
+      } else if (studyEcho) {
+        first?.style.removeProperty("--relais-hologramme");
+        // The print stays a print (never a field of points over the dark): its matter only thins while it turns.
+        relay.style.setProperty("--relais-hologramme", (1 - .32 * amount).toFixed(3));
       } else {
         first?.style.removeProperty("--relais-hologramme");
-        // The travelling rectangle is just geometry; it must not paint the
-        // solid photo. Material develops only as the points take their place.
-        const photo = 1 - ease(.885, .922, f.plan) * (1 - ease(.64, .88, f.studyEntry));
-        relay.style.setProperty("--relais-hologramme", photo.toFixed(3));
+        relay.style.removeProperty("--relais-hologramme");
       }
       const pad = 12;
       fit(r, pad);
-      const depth = exitEcho ? 1 - settle : (.35 + .65 * ease(.016, .22, f.studyEntry)) * (1 - settle);
-      const slip = exitEcho ? 0 : ease(.05, .27, f.studyEntry) * (1 - ease(.53, .86, f.studyEntry));
+      const depth = exitEcho ? 1 - settle : studyEcho ? (.2 + .5 * (1 - ease(.93, 1, f.plan))) * (1 - settle)
+        : (.25 + .6 * Math.sin(Math.PI * pass!.t)) * (1 - settle);
+      const slip = 0;
       // Paint in five tonal batches; no independent timer, filters or
       // blur pass. Reversing uses exactly the same particle positions at a y.
       const protectedText = studyEcho ? captions.map(el => el.getBoundingClientRect()).filter(box => box.width && box.height && box.bottom > 0 && box.top < innerHeight) : [];
@@ -250,15 +265,16 @@ export default function HologrammeRelais() {
     const redessiner = () => { if (!queued) queued = requestAnimationFrame(paint); };
     const stop = subscribeHomeReel(frame => {
       last = frame;
-      if (playing || (frame.exit > .20 && frame.exit < .73) || (frame.exit >= .9 && frame.plan >= .879 && frame.studyEntry <= .985)
+      if (playing || (frame.exit > .02 && frame.exit < .72) || (frame.exit >= .9 && frame.plan >= .855 && frame.studyEntry <= .985)
+        || (frame.exit >= .72 && frame.studyEntry === 0 && mobile() && planPass(frame.plan, false))
         || (frame.paper > .002 && frame.paper < .998)) redessiner();
     });
-    study.addEventListener("load", redessiner); first?.addEventListener("load", redessiner);
+    study.addEventListener("load", redessiner); prints.forEach(img => img.addEventListener("load", redessiner));
     printImg?.addEventListener("load", redessiner);
     media.addEventListener("change", redessiner);
     return () => {
       stop(); cancelAnimationFrame(queued); reset(); releaseVol();
-      study.removeEventListener("load", redessiner); first?.removeEventListener("load", redessiner);
+      study.removeEventListener("load", redessiner); prints.forEach(img => img.removeEventListener("load", redessiner));
       printImg?.removeEventListener("load", redessiner);
       media.removeEventListener("change", redessiner);
     };

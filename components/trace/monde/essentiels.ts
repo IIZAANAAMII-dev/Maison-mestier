@@ -31,7 +31,7 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
           p.y *= cos(uTilt);
           p.x *= 1. + .26 * (uBow / uSize.x) * envelope.y * envelope.y;
           p.y += .04 * z;
-          // a print turning on the desk (phones: the liasse), about its own centre
+          // a print turning about its own centre (uTurn; 0 on phones since the prints develop in one frame)
           p.xy = mat2(cos(uTurn), sin(uTurn), -sin(uTurn), cos(uTurn)) * p.xy;
           // The derivative also vanishes at the edges. Light changes on the
           // printed matter while the shared border preserves its original tone.
@@ -84,7 +84,8 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
       });
     },
     draw(frame: FramePlan, camera: Three.Camera, width: number, height: number, card: PlanRect | null) {
-      rememberPlanCard(card);
+      // as on the plates: on a phone the last card's place is the frame (plan-cadrage planFrame `hold`)
+      rememberPlanCard(card, true);
       const stageRect = stage?.getBoundingClientRect();
       const rect = plate && stageRect ? measurePlanPlate(plate, stageRect) : { x: width * .05, y: height * .26, w: width * .42, h: height * .45 };
       const pose = planPose(frame, width, height, rect, card);

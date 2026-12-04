@@ -25,7 +25,9 @@ export function foldedFloor() {
   return new DOMMatrix([a, b, c, d, p[0] - 64 * a - 44 * c, p[1] - 64 * b - 44 * d]);
 }
 let latestCard: PlanRect | null = null;
-export function rememberPlanCard(card: PlanRect | null) { latestCard = card; }
+let latestHold = false;
+/** `hold` (the plates on phones): the frame is the card's own place, so the print never travels as a block. */
+export function rememberPlanCard(card: PlanRect | null, hold = false) { latestCard = card; latestHold = hold && !!card; }
 export function measurePlanPlate(el: Element, stage: DOMRect): PlanRect {
   const r = el.getBoundingClientRect();
   return { x: r.x - stage.x, y: r.y - stage.y, w: r.width, h: r.height };
@@ -46,7 +48,9 @@ export type PlanSheet = PlanRect & { shade: number; bow: number; alpha: number; 
 // function of the scroll, not a velocity accumulator: reverse and flings resolve
 // to precisely the same scene on resize, back and touch.
 export const PLAN_STOPS = [.22, .52, .83] as const;
-const PLAN_PASSES = [[.28, .46], [.58, .77], [.88, .997]] as const;
+// Each pass begins a short breath after its reading stop (about 50 px on a phone): the gesture that leaves a note is
+// answered at once, the landing of a snap stays still (finition, 4 Dec).
+const PLAN_PASSES = [[.245, .465], [.545, .77], [.852, .99]] as const;
 export const PLAN_TURNS = PLAN_PASSES.map(([a, b]) => (a + b) / 2);
 export function planReveals(progress: number) {
   return [1, ...PLAN_PASSES.map(([a, b]) => ramp(a, b, progress))];
@@ -58,8 +62,21 @@ export function planCursor(progress: number, withStudy = true) {
 
 /** The exit's last photograph provides the initial rectangle; camera motion
  * starts there instead of showing a new image or introducing another pin. */
-export function planFrame(width: number, height: number, exit = 1, card = latestCard): PlanRect {
+export function planFrame(width: number, height: number, exit = 1, card = latestCard, hold = latestHold): PlanRect {
   const phone = width < 768;
+  // Finition (4 Dec, « un seul film »): on a phone without the world the last photograph keeps its place and its
+  // corners; the chapter changes around it (ground, heading, note) and its matter turns, it does not slide.
+  // It only grows about its own centre as the chapter composes (toward the lens: the old rest width), and a short
+  // screen nudges it, gently, between the heading and the note.
+  if (hold && phone && card && card.w > 4) {
+    const lo = height * .19, hi = height * .71;
+    const grow = Math.max(1, Math.min(width * .74, height * .47) / card.w);
+    const k = Math.min(grow, (hi - lo) / card.h);
+    const w = card.w * k, h = card.h * k;
+    const cy = Math.min(Math.max(card.y + card.h / 2, lo + h / 2), hi - h / 2);
+    const s = ramp(.21, .83, exit);
+    return { x: lerp(card.x, card.x + (card.w - w) / 2, s), y: lerp(card.y, cy - h / 2, s), w: lerp(card.w, w, s), h: lerp(card.h, h, s) };
+  }
   const restW = Math.min(width * (phone ? .74 : .43), height * (phone ? .47 : .74));
   const sourceW = Math.min(width * (phone ? .76 : .43), height * .59);
   const source = card && card.w > 4 ? card : {
@@ -72,32 +89,22 @@ export function planFrame(width: number, height: number, exit = 1, card = latest
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
 
-// Phones (finition, 4 Dec): one stack of prints instead of the vertical drum (a rise mixed with a turn). The print
-// being read lies flat where the ring's last photograph landed; the next ones show only their edges beneath it, each
-// with its own small turn, like a liasse on a desk; reading on lifts the top print off toward the upper left while the
-// one beneath comes up. The fourth print is the first study (the relay), so the stack hands it to « Trois études ».
+// Phones (« un seul film », 4 Dec): one frame, one print at a time, no stack and no flight. Reading on, the next
+// print develops over the one being read, in its very frame (a dissolve the hologram's points carry, drawn by
+// HologrammeRelais.tsx); it settles from a breath larger (1.5 %) onto the paper. The print it covers stays whole
+// beneath it until covered, so the frame never shows the ground through two half prints. The fourth print is the
+// first study (the relay, Essentiels.tsx), which develops the same way and then holds while « Trois études » rises.
 // A pure function of the cursor: reverse, jumps and back replay the same poses.
-const UNDER_TURN = [.024, -.031, .037, -.022];
-function liassePose(frame: PlanRect, offset: number, exit: number, index: number): PlanSheet {
-  const cx0 = frame.x + frame.w / 2, cy0 = frame.y + frame.h / 2;
-  if (offset < 0) {
-    const d = Math.min(1.25, -offset), lift = ramp(0, 1, d), flex = Math.sin(Math.PI * Math.min(1, d));
-    const w = frame.w * (1 + .035 * flex), h = frame.h * (1 + .035 * flex);
-    const cx = cx0 - lift * lift * frame.w * 1.3, cy = cy0 - lift * frame.h * .2;
-    return { x: cx - w / 2, y: cy - h / 2, w, h, shade: 0, bow: frame.w * .055 * flex, tilt: 0,
-      turn: lift * .13, alpha: 1 - ramp(.6, 1.05, d), lift: 1 };
-  }
-  const depth = Math.min(2, offset), under = ramp(0, 1, depth);
-  const scale = 1 - .04 * depth, w = frame.w * scale, h = frame.h * scale;
-  const cx = cx0 + 6 * depth, cy = cy0 + 9 * depth;
-  // the prints beneath arrive as the fold settles; a third one deep only shows a hair of its edge
-  const alpha = depth < .01 ? 1 : ramp(.42, .86, exit) * (1 - ramp(1.6, 2, offset) * .65);
-  return { x: cx - w / 2, y: cy - h / 2, w, h, shade: .58 * under, bow: 0, tilt: 0,
-    turn: (UNDER_TURN[index] ?? 0) * under, alpha, lift: 0 };
+function transmutePose(frame: PlanRect, offset: number): PlanSheet {
+  const cx = frame.x + frame.w / 2, cy = frame.y + frame.h / 2;
+  const d = Math.max(0, offset), k = 1 + .015 * ramp(0, 1, Math.min(1, d));
+  const w = frame.w * k, h = frame.h * k;
+  const alpha = offset < 0 ? 1 - ramp(.94, 1, -offset) : 1 - ramp(.18, .82, d);
+  return { x: cx - w / 2, y: cy - h / 2, w, h, shade: 0, bow: 0, tilt: 0, turn: 0, alpha, lift: offset > 0 ? 1 : 0 };
 }
 
-export function printPose(frame: PlanRect, offset: number, exit: number, phone: boolean, index = 3): PlanSheet {
-  if (phone) return liassePose(frame, offset, exit, index);
+export function printPose(frame: PlanRect, offset: number, exit: number, phone: boolean): PlanSheet {
+  if (phone) return transmutePose(frame, offset);
   const distance = Math.abs(offset);
   const forward = 1 - ramp(0, .87, distance);
   const rail = ramp(.20, .79, exit);
@@ -116,7 +123,14 @@ export function printPose(frame: PlanRect, offset: number, exit: number, phone: 
 export function planSheets(progress: number, width: number, height: number, exit = 1, card = latestCard, withStudy = true): PlanSheet[] {
   const frame = planFrame(width, height, exit, card);
   const cursor = planCursor(progress, withStudy);
-  return [0, 1, 2].map((i) => printPose(frame, i - cursor, exit, width < 768, i));
+  return [0, 1, 2].map((i) => printPose(frame, i - cursor, exit, width < 768));
+}
+
+/** The pass under way (phones): which print develops over which, and how far (0 → 1). Null at a reading stop. */
+export function planPass(progress: number, withStudy = true) {
+  const cursor = planCursor(progress, withStudy);
+  const from = Math.floor(cursor), t = cursor - from;
+  return t > .002 && t < .998 ? { from, to: from + 1, t } : null;
 }
 
 /** Match the shader: the corners preserve a printed rectangle while the
