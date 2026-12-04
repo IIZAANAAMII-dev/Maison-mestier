@@ -9,7 +9,7 @@ import { HOME_SOFT, forceHeaderGround, type HeaderGround } from "../../lib/motio
 import { CURTAIN_FLAG } from "../../lib/motion/curtain";
 import { destinationOf, stripBase, type Destination } from "../../lib/motion/destinations";
 import { layoutPlate } from "../pavillon/fenetre";
-import { PHOTO_FLAG, coverIn, photoKey, positionOf, type PhotoRecord } from "../../lib/motion/photo";
+import { PHOTO_FLAG, closePhotoTransition, coverIn, openPhotoTransition, photoKey, positionOf, type PhotoRecord } from "../../lib/motion/photo";
 import "./transitions.css";
 
 /**
@@ -651,6 +651,8 @@ export default function PageTransition() {
     const clearPhoto = () => {
       photoBusy = null;
       window.clearTimeout(photoTimer);
+      // Raccord fini, annulé ou rendu par le bfcache : la navigation suivante redevient un chargement simple.
+      closePhotoTransition();
       photoTween?.kill(); photoTween = null;
       const host = flightRef.current;
       if (!host) return;
@@ -706,6 +708,9 @@ export default function PageTransition() {
       const img = from ? (from instanceof HTMLImageElement ? from : from.querySelector("img")) : null;
       if (!from || !img || !img.complete || !img.naturalWidth) return false;
       prevent();
+      // Seul ce départ ouvre la transition de document ; posée dès le début du vol (≈ 0,5 s avant location.assign)
+      // pour que le navigateur la connaisse avant la navigation.
+      openPhotoTransition();
       const vw = innerWidth, vh = innerHeight;
       const fr = frameOf(img), ir = img.getBoundingClientRect(), pos = positionOf(img);
       const nw = img.naturalWidth, nh = img.naturalHeight;

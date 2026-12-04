@@ -79,7 +79,9 @@ function Industrie() {
     <section className="repere-bloc">
       <h2 className="repere-titre">Décider de ce qui peut sortir de la salle</h2>
       <div className="repere-prose">
-        <p>On a appris à préparer ces démonstrations en travaillant sur des logiciels du broadcast, avec les personnes qui les utilisent en régie.</p>
+        {/* Attribution exacte (mission du 4 déc. 2026) : cette expérience du broadcast précède la Maison et relève d’un
+            employeur précédent. Aucun salon ni projet de cette période n’est attribué à la Maison. */}
+        <p>Cette façon de préparer une démonstration vient d’une expérience antérieure à la Maison, sur des logiciels du broadcast, aux côtés des personnes qui les utilisent en régie.</p>
         <p>En santé, votre équipe valide les termes médicaux avant diffusion. En défense, on distingue avec vous ce qu’on peut montrer sur place, photographier et publier.</p>
       </div>
     </section>

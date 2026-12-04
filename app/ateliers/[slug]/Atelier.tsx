@@ -614,7 +614,7 @@ export default function Atelier({ slug }: { slug: string }) {
         </div>
 
         <section className="ws-faire" aria-labelledby="atelier-faire" data-hour={edition?.dark ? "jour" : undefined}>
-          <h2 className="t-index ws-h2" id="atelier-faire">Ce que nous faisons</h2>
+          <h2 className="t-index ws-h2" id="atelier-faire">Ce qu’on fait</h2>
           <p className="t-lead ws-faire__text">{item.intro}</p>
           {/* phones: the situations follow the window, so the photograph keeps the first screen */}
           {edition && overview("ws-overview ws-overview--suite")}
@@ -624,6 +624,15 @@ export default function Atelier({ slug }: { slug: string }) {
         <section className="ws-steps" aria-labelledby="atelier-etapes">
           <h2 className="t-index ws-h2" id="atelier-etapes">Comment ça se passe</h2>
           <WorkshopChapters steps={item.steps} after={mobileView} />
+          {/* « Sur le terrain » (data.ts, recit) : une histoire vraie sous le déroulé, comme une note de chantier.
+              Ni photo, ni citation, ni nom de client ; attribuée comme le dossier l’attribue. */}
+          {item.recit && <aside className="ws-recit" aria-labelledby="atelier-recit">
+            <h2 className="t-index ws-recit__k" id="atelier-recit">Sur le terrain<span className="ws-recit__lieu"> · {item.recit.lieu}</span></h2>
+            <p className="ws-recit__titre">{item.recit.titre}</p>
+            <p className="t-body ws-recit__texte">{item.recit.texte}</p>
+            <p className="t-body ws-recit__lecon">{item.recit.lecon}</p>
+            <p className="t-caption ws-recit__credit">{item.recit.credit}</p>
+          </aside>}
         </section>
 
         {item.receive.length > 0 && <section className="ws-pair ws-pair--receive" aria-labelledby="atelier-recevez">

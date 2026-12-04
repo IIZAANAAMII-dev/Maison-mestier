@@ -148,9 +148,9 @@ export default function Sequence() {
     { n: "01", thread: "Tout commence par une conversation.", title: "Écouter.",
       text: "Votre ambition, vos contraintes, ce qui vous rend singulier. Chaque projet commence par une conversation, puis une direction claire." },
     { n: "02", thread: "Puis vient le premier trait.", title: "Donner forme.",
-      text: "Un signe, un lieu, une expérience. Nous dessinons un langage qui vous ressemble et relie chaque point de contact de votre marque." },
+      text: "Un signe, un lieu, une expérience. On dessine votre identité, puis on la décline du carton d’invitation au stand et à l’écran." },
     { n: "03", thread: "Le jour J, tout est en place.", title: "Faire vivre.",
-      text: "Du premier dessin au dernier détail sur place, un chef de projet coordonne la réalisation. Vous gardez le même interlocuteur.",
+      text: "Du premier dessin au dernier détail sur place, une interlocutrice coordonne la réalisation. Vous la gardez du début à la fin.",
       link: <TextLink kind="go" href={atelierPath("stands-salons")}>Découvrir l’atelier Salons</TextLink> },
   ];
   const gesture = (g: (typeof gestures)[number], heading: "h3" | "p" = "h3") => <>

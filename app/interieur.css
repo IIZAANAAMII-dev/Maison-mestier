@@ -187,6 +187,24 @@
   .ws-receive__item:hover { border-top-color: color-mix(in srgb, var(--maison) 40%, var(--line)); padding-left: 6px; }
 }
 
+/* « Sur le terrain » (Atelier.tsx, data.ts recit): one true story under the steps, set like a site note pinned to
+   the rail: a Cachet tick on a hairline, the place, the fact in the serif, what it says of the job, its attribution.
+   No photograph, no client name. Small text stays on --text-2 (5.3 : 1); --text-3 is for 24 px and above. */
+.ws-recit {
+  position: relative; max-width: 34em; margin-top: var(--s-9);
+  padding: var(--s-5) 0 var(--s-5) var(--s-6); border-left: 1px solid var(--line);
+}
+.ws-recit::before { content: ""; position: absolute; left: -1px; top: var(--s-5); width: 2px; height: 28px; background: var(--maison); }
+.ws-recit__k { margin: 0; color: var(--text-2); }
+.ws-recit__lieu { color: var(--maison); }
+.ws-recit__titre {
+  margin: var(--s-4) 0 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(1.35rem, 1.1rem + .8vw, 1.8rem);
+  line-height: 1.15; letter-spacing: -.01em; color: var(--ink); text-wrap: balance;
+}
+.ws-recit__texte { margin: var(--s-4) 0 0; color: var(--ink); text-wrap: pretty; }
+.ws-recit__lecon { margin: var(--s-3) 0 0; color: var(--text-2); font-style: italic; text-wrap: pretty; }
+.ws-recit__credit { margin: var(--s-5) 0 0; color: var(--text-2); }
+
 .ws-faq { border-bottom: 1px solid var(--line); }
 .ws-faq__item { border-top: 1px solid var(--line); }
 .ws-faq__q {

@@ -24,10 +24,17 @@ const savoirFaire: Partial<Record<string, SavoirFaire>> = {
 };
 export function contexteMetier(slug: string) { return savoirFaire[slug]; }
 
+/**
+ * « Sur le terrain » : une histoire vraie du dossier Trello (cahier du 1er décembre 2026), racontée sans citation,
+ * sans photo, sans logo ni nom de client, et attribuée comme le dossier l'attribue (jamais durcie en « réalisation
+ * de la Maison » quand le dossier ne le dit pas). Les autres offres n'en ont pas tant qu'aucun récit n'est validé.
+ */
+export type Recit = { lieu: string; titre: string; texte: string; lecon: string; credit: string };
 type Edition = {
   label: string; h1: string; intro: string; argument: string; cta: string; image: string; alt: string;
   steps: [string, string][];
   related: (OfferSlug | "marque")[];
+  recit?: Recit;
 };
 const isOffer = (slug: string): slug is OfferSlug => offerOrder.some(offer => offer === slug);
 
@@ -44,6 +51,13 @@ const editions: Record<OfferSlug, Edition> = {
       ["Préparer la relance", "Si l’organisateur fournit une badgeuse, on prépare la collecte. Votre équipe commerciale décide qui reprend chaque contact et quelle suite donner au rendez-vous."],
     ],
     related: ["digital", "evenement", "marque"],
+    recit: {
+      lieu: "Euronaval",
+      titre: "Une console de stand, redimensionnée sur place en deux heures.",
+      texte: "Sur le salon, une console du stand a dû changer de dimensions. Elle a été reprise sur place, en deux heures.",
+      lecon: "Un stand se dessine sur plan, puis se règle dans le hall : c’est pour cela qu’on vérifie sur place les accès et la démonstration avec votre équipe.",
+      credit: "Intervention menée par Nexora.",
+    },
   },
   digital: {
     label: "Digital", h1: "Création de sites, applications et référencement", image: "digital", alt: "Mise en situation du travail sur une interface numérique.",
@@ -57,6 +71,13 @@ const editions: Record<OfferSlug, Edition> = {
       ["Rendre l’offre trouvable", "Sur les pages publiques, on répond aux questions que les acheteurs posent dans leurs mots. On relie les fiches et les explications utiles, jusqu’à la demande de contact."],
     ],
     related: ["stands-salons", "marque", "ephemere"],
+    recit: {
+      lieu: "Une boutique en ligne",
+      titre: "Une boutique sur mesure, reliée au logiciel de stock du client.",
+      texte: "Le stock vivait dans le logiciel du client, pour lequel aucun connecteur n’existait. La boutique a été construite sur mesure, puis reliée à ce logiciel.",
+      lecon: "C’est pour cela qu’on commence par vos outils : ce qu’ils savent transmettre décide de l’intégration.",
+      credit: "Le client n’est pas nommé.",
+    },
   },
   ephemere: {
     label: "Lieux", h1: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel", image: "lieux", alt: "Mise en situation d’un espace d’accueil.",
@@ -298,6 +319,8 @@ export type AtelierView = {
   /** Trois situations d’usage (les quatre offres) : des cas de figure, pas des réalisations. */
   usages: string[];
   steps: { title: string; body: string }[];
+  /** « Sur le terrain » : une histoire vraie, attribuée comme le dossier l’attribue (Salons, Digital). */
+  recit: Recit | null;
   receive: string[];
   faq: { q: string; a: string }[];
   related: { slug: string; name: string; href: string }[];
@@ -321,6 +344,7 @@ export function atelierView(slug: string): AtelierView | null {
       .filter((a): a is (typeof carnetAteliers)[number] => Boolean(a) && a!.slug !== slug)
       .map(a => ({ slug: a.slug, name: isOffer(a.slug) ? editions[a.slug].label : a.name, href: atelierPath(a.slug) }));
   if (metier) related.unshift({ slug: metier.guide.route, name: metier.guide.name, href: path(metier.guide.route) });
+  const recit = edition?.recit;
   return {
     slug,
     name: edition?.label ?? plate.name,
@@ -333,6 +357,7 @@ export function atelierView(slug: string): AtelierView | null {
     action: isOffer(slug) ? decision[slug].action : ACTION[slug] ?? plate.action,
     usages: isOffer(slug) ? decision[slug].usages.map(fr) : [],
     steps: edition?.steps.map(([title, body]) => ({ title: fr(title), body: fr(body) })) ?? item.chapters.map(c => ({ title: fr(c.title), body: fr(c.body) })),
+    recit: recit ? { lieu: fr(recit.lieu), titre: fr(recit.titre), texte: fr(recit.texte), lecon: fr(recit.lecon), credit: fr(recit.credit) } : null,
     receive: (RECEIVE[slug] ?? []).map(fr),
     faq: (FAQ[slug] ?? []).map(({ q, a }) => ({ q: fr(q), a: fr(a) })),
     related,

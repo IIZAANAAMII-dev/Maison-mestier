@@ -50,6 +50,10 @@
   opacity: var(--relais-edge, 0);
 }
 .etudes[data-relais] [data-relais-cible] { visibility: hidden; }
+/* The photograph in flight never runs over the room's title and line: each steps aside only while the print crosses
+   it, and is whole again as the print settles (Essentiels.tsx, clearOf). Opacity only, no layout. */
+.etudes[data-relais] .th-head__title { opacity: var(--etudes-titre, 1); }
+.etudes[data-relais] .th-head__line { opacity: var(--etudes-ligne, 1); }
 
 /* ── « L’empreinte devient écran »: the night becomes the white table by light, not by a wipe. A daylight from
    a tall window upper left comes up over the night (screen-blended), before the ground itself turns. ───── */

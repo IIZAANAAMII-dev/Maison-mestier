@@ -20,19 +20,19 @@ export const examples = {
   store: {
     label: "Boutique",
     heading: "De la collection à la commande.",
-    copy: "Nous concevons le catalogue, les fiches, le panier et le paiement autour de vos produits. Côté gestion, votre équipe retrouve ses commandes dans la boutique ou dans son logiciel habituel.",
+    copy: "On conçoit le catalogue, les fiches, le panier et le paiement autour de vos produits. Côté gestion, votre équipe retrouve ses commandes dans la boutique ou dans son logiciel habituel.",
     features: ["Catalogue, variantes et stock", "Panier et paiement en ligne", "Gestion des commandes et des livraisons"],
   },
   site: {
     label: "Site vitrine",
     heading: "De la découverte au premier échange.",
-    copy: "Un visiteur découvre vos métiers, trouve ce qui lui correspond et vous contacte. Nous dessinons ce parcours, développons les pages et donnons à votre équipe la main sur les contenus.",
+    copy: "Un visiteur découvre vos métiers, trouve ce qui lui correspond et vous contacte. On dessine ce parcours, on développe les pages et votre équipe garde la main sur les contenus.",
     features: ["Site et direction artistique sur mesure", "Gestion des contenus", "Formulaires et connexion CRM"],
   },
   app: {
     label: "Application",
     heading: "Simplifier le travail au quotidien.",
-    copy: "Une application web ou mobile pour piloter un projet, suivre des commandes ou réunir vos documents. Nous concevons les écrans autour de vos usages et connectons vos outils existants.",
+    copy: "Une application web ou mobile pour piloter un projet, suivre des commandes ou réunir vos documents. On conçoit les écrans autour de vos usages et on les relie aux outils que vous avez déjà.",
     features: ["Application web et mobile", "Comptes, rôles et espace client", "Tableaux de bord et intégrations métier"],
   },
 } as const;

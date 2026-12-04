@@ -33,9 +33,9 @@ html[data-photo]::before {
 }
 html[data-photo="fly"]::before { display: none; }
 html[data-photo="out"]::before { opacity: 0; }
-/* Le changement de document du navigateur n’est ouvert que pour ce raccord (photoBoot passe tous les autres) :
-   l’ancienne image plein cadre reste nette pendant que la nouvelle se peint dessous, puis se dissout. */
-@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+/* Le changement de document du navigateur n’est ouvert que pour ce raccord : la règle @view-transition n’est plus
+   globale, elle est posée par la page quittée au départ de la photo et par photoBoot à l’arrivée (lib/motion/photo,
+   PHOTO_VT). L’ancienne image plein cadre reste nette pendant que la nouvelle se peint dessous, puis se dissout. */
 html[data-photo]::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; animation: mm-vt-out .2s linear .1s both; }
 html[data-photo]::view-transition-new(root) { mix-blend-mode: normal; animation: none; }
 

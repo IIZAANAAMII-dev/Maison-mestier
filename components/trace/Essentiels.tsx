@@ -42,6 +42,17 @@ export default function Essentiels() {
     const relais = etudes?.querySelector<HTMLElement>(".etudes-relais") ?? null;
     const relaisImg = relais?.querySelector<HTMLImageElement>("img") ?? null;
     const target = etudes?.querySelector<HTMLElement>("[data-relais-cible], .etude-card--portique .media") ?? null;
+    // The room's running title and its line sit just above the first frame. The photograph in flight comes down onto
+    // that frame while the room rises under it (z 400 over the stage): each line steps aside while the print crosses
+    // it and is back, whole, as the print settles, never a subtitle sliding under the photograph's top edge.
+    const headTitle = etudes?.querySelector<HTMLElement>(".th-head__title") ?? null;
+    const headLine = etudes?.querySelector<HTMLElement>(".th-head__line") ?? null;
+    const clearOf = (el: HTMLElement | null, x: number, y: number, w: number, h: number) => {
+      if (!el) return 1;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1 || x >= r.right || x + w <= r.left) return 1;
+      return clampPlan((Math.max(y - r.bottom, r.top - (y + h)) - 2) / 14);
+    };
     const entries = Array.from(scope.querySelectorAll<HTMLElement>(".ne-step"));
     const photos = Array.from(scope.querySelectorAll<HTMLImageElement>(".ne-flat-photo"));
     mm.add(homeReelMedia, () => {
@@ -56,8 +67,19 @@ export default function Essentiels() {
         marks.set(name, next);
         scope.style.setProperty(name, next);
       };
+      let headMarks = "";
+      const headClear = (title: number | null, line: number | null) => {
+        if (!etudes) return;
+        const next = title === null || line === null ? "" : title.toFixed(3) + " " + line.toFixed(3);
+        if (next === headMarks) return;
+        headMarks = next;
+        if (!next) { etudes.style.removeProperty("--etudes-titre"); etudes.style.removeProperty("--etudes-ligne"); return; }
+        etudes.style.setProperty("--etudes-titre", title!.toFixed(3));
+        etudes.style.setProperty("--etudes-ligne", line!.toFixed(3));
+      };
       function clear() {
         scope.removeAttribute("data-ne-flat");
+        headClear(null, null);
         if (relayed) { relayed = false; etudes?.removeAttribute("data-relais"); }
         missedRelay = false;
         scope.removeAttribute("data-ne-cold");
@@ -136,6 +158,10 @@ export default function Essentiels() {
             t = travel(studyEntry);
             x += (to.left - x) * t; y += (to.top - y) * t; w += (to.width - w) * t; h += (to.height - h) * t;
           }
+          // (reads before the writes below) once the print is all but seated, the lines are whole again: no pop
+          // when the relay hands over to the frame, whatever the gap the layout leaves above the frame
+          const seated = ramp(.86, 1, t);
+          headClear(Math.max(seated, clearOf(headTitle, x, y, w, h)), Math.max(seated, clearOf(headLine, x, y, w, h)));
           const el = relais!;
           el.style.transform = `translate3d(${(x - host.left).toFixed(2)}px,${(y - host.top).toFixed(2)}px,0)`;
           el.style.width = w.toFixed(2) + "px"; el.style.height = h.toFixed(2) + "px";
@@ -144,6 +170,7 @@ export default function Essentiels() {
           el.style.opacity = (1 - (1 - ramp(0, .66, reveals[3])) * (1 - t)).toFixed(4);
           el.style.setProperty("--relais-edge", clampPlan((studyEntry - .68) / .32).toFixed(3));
         }
+        else headClear(null, null);
         if (relay !== relayed) { relayed = relay; etudes?.toggleAttribute("data-relais", relay); }
       }
       const repaint = () => { if (last) paint(last); };

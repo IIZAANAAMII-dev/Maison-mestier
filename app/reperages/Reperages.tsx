@@ -29,7 +29,7 @@ const REFERENCES: Row[] = [
   },
   {
     name: "Hearst Exhibit", by: "OSMOS · 2026",
-    note: { lead: "Du mur à la page.", text: "L’exposition de photographies de Hearst se prolonge dans une galerie éditoriale. Pour la Maison, nous avons cherché comment passer d’un signe accroché au mur à son empreinte sur le papier." },
+    note: { lead: "Du mur à la page.", text: "L’exposition de photographies de Hearst se prolonge dans une galerie éditoriale. Pour la Maison, on a cherché comment passer d’un signe accroché au mur à son empreinte sur le papier." },
     links: [{ label: "Voir la référence", href: "https://www.osmos.co/project/hearst-exhibit-2026" }],
   },
   {
