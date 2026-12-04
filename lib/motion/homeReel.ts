@@ -108,6 +108,9 @@ export function mountHomeReel(root: HTMLElement) {
     root.toggleAttribute("data-reel-arrival", frame.transfer > 0);
     root.toggleAttribute("data-reel-exit", frame.exit > 0);
     root.toggleAttribute("data-reel-landed", frame.transfer >= 1);
+    // The ring's rail (mountRingRail) owns a phone's vertical gesture from here: the folio stops panning the page
+    // (home-reel.css). Same bounds as the rail's own test, written with every scroll the rail or the snap makes.
+    root.toggleAttribute("data-ring-armed", y >= marks.ringStart - 6 && y <= marks.lastCard + 6);
     root.style.setProperty("--reel-exit", String(frame.exit));
     listeners.forEach(fn => fn(frame));
   }
@@ -227,18 +230,27 @@ export function mountHomeReel(root: HTMLElement) {
   window.addEventListener("scroll", syncReel, { passive: true });
   window.addEventListener("pageshow", queueMeasure);
   document.fonts.ready.then(() => { if (!disposed) queueMeasure(); });
-  /* Phones, ring drawn by the world: one vertical gesture = one card (finition, 4 Dec). The finger still scrubs the
-     ring 1:1 like native scroll; the release glides to the neighbouring pose (a card, or past the first/last card the
-     previous/next stop of the home), so a thumb flick no longer throws the reader across three ateliers and no snap
-     pulls against an inertia it did not start. Elsewhere the page keeps native scroll; the plates (flat strip),
-     reduced motion, keyboard, wheel and the carousel's own buttons are untouched. */
+  /* Phones, on the ring: one vertical gesture = one card (finition, 4 Dec). The finger still scrubs the ring like
+     native scroll; the release glides to the neighbouring pose (a card, or past the first/last card the previous/next
+     stop of the home), so a thumb flick no longer throws the reader across three ateliers and no snap pulls against an
+     inertia it did not start. Elsewhere the page keeps native scroll; reduced motion, keyboard, wheel and the
+     carousel's own buttons are untouched.
+     « Une seule main » (lot 1, P0, 4 Dec): the rail is the gesture's only authority on the ring whichever renderer
+     draws it, the world or the folio (both turn with the same pose.ring). It used to act only once the world had
+     painted; the folio got native scroll and the home snap, whose cap (.43 of a screen from a card) refused
+     « Essentiels 1 »: from the last card, the same slow 210 px drag landed 568 px further with the world and 195 px
+     with the folio (390 × 844), and the renderer chose whether the chapter was reached. The folio keeps its native
+     horizontal swipe: its ring does not pan the page vertically while the rail is armed (touch-action, home-reel.css),
+     so the rail never needs to cancel the touch there. */
   function mountRingRail() {
     const phoneTouch = matchMedia("(max-width: 767px) and (pointer: coarse)");
     const ease = gsap.parseEase("power3.out");
     const ac = new AbortController();
-    let finger: { x: number; y: number; from: number; axis?: "x" | "y"; v: number; lastY: number; lastT: number } | null = null;
+    let finger: { x: number; y: number; from: number; axis?: "x" | "y"; v: number; lastY: number; lastT: number; folio: boolean } | null = null;
     let glide = 0;
-    const ringDrawn = () => ring.dataset.gx === "monde" && ring.hasAttribute("data-gx-camera");
+    // A finger the rail moved never also opens the link or presses the button it started on (a tap still does).
+    let quietClick = 0;
+    const ringShown = () => ring.dataset.gx === "folio" || (ring.dataset.gx === "monde" && ring.hasAttribute("data-gx-camera"));
     const inRing = (y: number) => !!marks && y - marks.top >= marks.ringStart - 6 && y - marks.top <= marks.lastCard + 6;
     function stop() {
       if (glide) cancelAnimationFrame(glide);
@@ -262,6 +274,7 @@ export function mountHomeReel(root: HTMLElement) {
     function release() {
       const f = finger;
       finger = null;
+      if (f?.axis === "y") quietClick = performance.now() + 450;
       if (!f || f.axis !== "y" || !marks) { if (f?.axis === "y") root.removeAttribute("data-ring-rail"); return; }
       const y = window.scrollY;
       const ordered = snapStops.slice().sort((a, b) => a.at - b.at);
@@ -286,26 +299,33 @@ export function mountHomeReel(root: HTMLElement) {
     window.addEventListener("touchstart", e => {
       stop();
       finger = null;
-      if (!e.isTrusted || e.touches.length !== 1 || !phoneTouch.matches || !ringDrawn() || !inRing(window.scrollY)) return;
-      // the front card's own link (.gx-hit) is the ring's surface: a moved finger never opens it, a tap still does
-      if (e.target instanceof Element && e.target.closest("a:not(.gx-hit), button, input, textarea, select, .gx-folio-controls")) return;
+      quietClick = 0;
+      if (!e.isTrusted || e.touches.length !== 1 || !phoneTouch.matches || !ringShown() || !inRing(window.scrollY)) return;
+      const target = e.target instanceof Element ? e.target : null;
+      const folio = ring.dataset.gx === "folio";
+      // World: the front card's own link (.gx-hit) is the ring's surface, the other controls keep native scroll.
+      // Folio: nothing on the ring pans the page (touch-action), so every touch on it is the rail's, links and buttons
+      // included; a touch outside it (the header) keeps native scroll and the home snap.
+      if (folio ? !target || !ring.contains(target) || !!target.closest("input, textarea, select")
+        : !!target?.closest("a:not(.gx-hit), button, input, textarea, select, .gx-folio-controls")) return;
       const t = e.touches[0];
-      finger = { x: t.clientX, y: t.clientY, from: window.scrollY, v: 0, lastY: t.clientY, lastT: performance.now() };
+      finger = { x: t.clientX, y: t.clientY, from: window.scrollY, v: 0, lastY: t.clientY, lastT: performance.now(), folio };
     }, { passive: true, signal: ac.signal });
     window.addEventListener("touchmove", e => {
       const f = finger;
       if (!f) return;
       if (e.touches.length !== 1) { finger = null; root.removeAttribute("data-ring-rail"); return; }
       const t = e.touches[0], dx = t.clientX - f.x, dy = t.clientY - f.y;
+      // (the folio never cancels: its photographs must still be able to start their native horizontal scroll)
       if (!f.axis) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) { if (e.cancelable) e.preventDefault(); return; }
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) { if (e.cancelable && !f.folio) e.preventDefault(); return; }
         f.axis = Math.abs(dy) >= Math.abs(dx) ? "y" : "x";
-        if (f.axis === "x") return; // the ring's own horizontal swipe (pointer events) keeps it
+        if (f.axis === "x") return; // the ring's own horizontal swipe (world: pointer events; folio: native) keeps it
         root.setAttribute("data-ring-rail", "");
         claimScroll("ring-rail");
       }
       if (f.axis !== "y") return;
-      if (e.cancelable) e.preventDefault();
+      if (e.cancelable && !f.folio) e.preventDefault();
       const now = performance.now(), dt = Math.max(1, now - f.lastT);
       f.v = f.v * .5 + (-(t.clientY - f.lastY) / dt) * .5;
       f.lastY = t.clientY; f.lastT = now;
@@ -314,6 +334,12 @@ export function mountHomeReel(root: HTMLElement) {
     }, { passive: false, signal: ac.signal });
     window.addEventListener("touchend", release, { passive: true, signal: ac.signal });
     window.addEventListener("touchcancel", () => { finger = null; stop(); }, { passive: true, signal: ac.signal });
+    window.addEventListener("click", e => {
+      if (!quietClick || !e.detail) return; // (a keyboard click, detail 0, is never the finger's)
+      const moved = performance.now() < quietClick;
+      quietClick = 0;
+      if (moved) { e.preventDefault(); e.stopPropagation(); }
+    }, { capture: true, signal: ac.signal });
     const offClaim = onScrollClaim(owner => { if (owner !== "ring-rail") { finger = null; stop(); } });
     return () => { ac.abort(); offClaim(); stop(); };
   }
@@ -336,7 +362,7 @@ export function mountHomeReel(root: HTMLElement) {
     timeline.kill();
     last = null; marks = null;
     hero.inert = false; ring.inert = false; plan.inert = false;
-    for (const name of ["data-reel", "data-reel-phase", "data-reel-arrival", "data-reel-landed", "data-reel-exit"]) root.removeAttribute(name);
+    for (const name of ["data-reel", "data-reel-phase", "data-reel-arrival", "data-reel-landed", "data-reel-exit", "data-ring-armed"]) root.removeAttribute(name);
     for (const name of ["run", "exit", "played", "hero-run", "ateliers", "essentiels", "ring"]) root.style.removeProperty("--reel-" + name);
   };
 }
