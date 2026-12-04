@@ -84,6 +84,8 @@ export function mountHomeReel(root: HTMLElement) {
   let raf = 0;
   let disposed = false;
   let snapStops: HomeStop[] = [];
+  // The last note of « Nos essentiels » (from the reel's top): the end of the rail's raccord (mountRingRail).
+  let planEnd = 0;
   const position = (el: Element) => el.getBoundingClientRect().top + window.scrollY;
   function paint() {
     if (!marks || disposed) return;
@@ -175,10 +177,12 @@ export function mountHomeReel(root: HTMLElement) {
       [0, "Ouverture"], [.205, "Le relevé"], [.340, "Écouter"], [.543, "Donner forme"],
       [.76, "Faire vivre"], [.935, "Le plan"],
     ];
+    const notes = [.22, .52, .83].map(p => planStart + p * (release - planStart));
+    planEnd = notes[notes.length - 1];
     const beats: [number, string, HomeStop["kind"]?][] = [
       ...heroPoses.map(([p, key]): [number, string] => [p * heroEnd, key]),
       ...Array.from({ length: 8 }, (_, i): [number, string, "carousel"] => [ringStart + i * step + 2, "Savoir-faire " + (i + 1), "carousel"]),
-      ...[.22, .52, .83].map((p, i): [number, string] => [planStart + p * (release - planStart), "Essentiels " + (i + 1)]),
+      ...notes.map((at, i): [number, string] => [at, "Essentiels " + (i + 1)]),
       ...(studyBeats.length ? studyBeats : [[studyTop, "Trois études"] as [number, string]]), [paperTop, "Du papier à l’écran"], [contactTop, "Parlons projet"],
     ];
     snapStops = beats.sort(([a], [b]) => a - b).reduce<HomeStop[]>((out, [at, key, kind]) => {
@@ -246,12 +250,16 @@ export function mountHomeReel(root: HTMLElement) {
     const phoneTouch = matchMedia("(max-width: 767px) and (pointer: coarse)");
     const ease = gsap.parseEase("power3.out");
     const ac = new AbortController();
-    let finger: { x: number; y: number; from: number; axis?: "x" | "y"; v: number; lastY: number; lastT: number; folio: boolean } | null = null;
+    // passive: never cancelled (the folio's armed ring refuses the vertical pan by CSS); hold: cancelled from the first
+    // move (the world's surface, as before); edge: started on the last note, where a forward gesture is native again.
+    let finger: { x: number; y: number; from: number; axis?: "x" | "y"; v: number; lastY: number; lastT: number; passive: boolean; hold: boolean; edge: boolean } | null = null;
     let glide = 0;
     // A finger the rail moved never also opens the link or presses the button it started on (a tap still does).
     let quietClick = 0;
     const ringShown = () => ring.dataset.gx === "folio" || (ring.dataset.gx === "monde" && ring.hasAttribute("data-gx-camera"));
     const inRing = (y: number) => !!marks && y - marks.top >= marks.ringStart - 6 && y - marks.top <= marks.lastCard + 6;
+    // Gestes compacts (lot 2): the same hand carries on past the ring through the raccord, up to the last note.
+    const inRail = (y: number) => !!marks && y - marks.top >= marks.ringStart - 6 && y - marks.top <= planEnd + 6;
     function stop() {
       if (glide) cancelAnimationFrame(glide);
       glide = 0;
@@ -278,18 +286,24 @@ export function mountHomeReel(root: HTMLElement) {
       if (!f || f.axis !== "y" || !marks) { if (f?.axis === "y") root.removeAttribute("data-ring-rail"); return; }
       const y = window.scrollY;
       const ordered = snapStops.slice().sort((a, b) => a.at - b.at);
-      const cards = ordered.filter(s => s.kind === "carousel");
-      if (!cards.length) { root.removeAttribute("data-ring-rail"); return; }
-      // The card the gesture started from; a release with speed is exactly its neighbour (two only after a long
-      // throw), a slow release the nearest card: never three ateliers for one thumb, never pulled against it.
-      const i0 = cards.reduce((best, s, i) => Math.abs(s.at - f.from) < Math.abs(cards[best].at - f.from) ? i : best, 0);
-      const r = (y - cards[i0].at) / marks.step;
+      // The rail's poses: the eight cards, then the notes of « Nos essentiels » (the raccord).
+      const after = marks.top + marks.lastCard + 2, end = marks.top + planEnd + 2;
+      const poses = ordered.filter(s => s.kind === "carousel" || (s.at > after && s.at <= end));
+      const cards = poses.filter(s => s.kind === "carousel").length; // (also the index of the first note)
+      if (!cards) { root.removeAttribute("data-ring-rail"); return; }
+      // The pose the gesture started from; a release with speed is exactly its neighbour (two cards only after a long
+      // throw), a slow release the nearest pose: never three ateliers for one thumb, never pulled against it.
+      const i0 = poses.reduce((best, s, i) => Math.abs(s.at - f.from) < Math.abs(poses[best].at - f.from) ? i : best, 0);
+      const r = (y - poses[i0].at) / marks.step;
       const v = performance.now() - f.lastT > 120 ? 0 : f.v; // a finger held still before lifting throws nothing
       const k = Math.abs(v) > .3 ? Math.sign(v) * Math.max(1, Math.round(Math.abs(r))) : Math.round(r);
-      const t = i0 + k;
-      const pick = t < 0 ? ordered.filter(s => s.at < cards[0].at - 2).at(-1)
-        : t >= cards.length ? ordered.find(s => s.at > cards[cards.length - 1].at + 2) : cards[t];
-      const target = (pick ?? cards[Math.max(0, Math.min(cards.length - 1, t))]).at;
+      // A note is one gesture away, never two; from a card the raccord always lands on the first note (never burnt).
+      let t = i0 + k;
+      if (i0 >= cards) t = Math.min(poses.length - 1, i0 + Math.max(-1, Math.min(1, k)));
+      else if (poses.length > cards) t = Math.min(t, cards);
+      const pick = t < 0 ? ordered.filter(s => s.at < poses[0].at - 2).at(-1)
+        : t >= poses.length ? ordered.find(s => s.at > poses[poses.length - 1].at + 2) : poses[t];
+      const target = (pick ?? poses[Math.max(0, Math.min(poses.length - 1, t))]).at;
       const distance = Math.abs(target - y);
       if (distance < 1) { root.removeAttribute("data-ring-rail"); return; }
       // a card is brisk; the exit into « Nos essentiels » (or back to the stand) is given the time its fold needs
@@ -300,32 +314,44 @@ export function mountHomeReel(root: HTMLElement) {
       stop();
       finger = null;
       quietClick = 0;
-      if (!e.isTrusted || e.touches.length !== 1 || !phoneTouch.matches || !ringShown() || !inRing(window.scrollY)) return;
+      const y = window.scrollY;
+      // (a zoomed-in page pans its visual viewport natively)
+      if (!e.isTrusted || e.touches.length !== 1 || !phoneTouch.matches || !inRail(y)
+        || (window.visualViewport?.scale ?? 1) > 1.01) return;
+      const ringZone = inRing(y);
+      if (ringZone && !ringShown()) return;
       const target = e.target instanceof Element ? e.target : null;
-      const folio = ring.dataset.gx === "folio";
-      // World: the front card's own link (.gx-hit) is the ring's surface, the other controls keep native scroll.
-      // Folio: nothing on the ring pans the page (touch-action), so every touch on it is the rail's, links and buttons
-      // included; a touch outside it (the header) keeps native scroll and the home snap.
-      if (folio ? !target || !ring.contains(target) || !!target.closest("input, textarea, select")
-        : !!target?.closest("a:not(.gx-hit), button, input, textarea, select, .gx-folio-controls")) return;
+      // Who takes the gesture never depends on the renderer (lot 2): every touch on the home is the rail's, links,
+      // buttons and chips included (a tap still clicks), form fields and what lies outside it (header, menu, dialogs)
+      // excepted. It used to depend on it: the world left its band's controls to native scroll, and the chips to no
+      // snap at all (360 × 740, bottom edge, from the last card: 5516 instead of « Essentiels 1 », 5819, in the folio).
+      if (!target || !home.contains(target) || target.closest("input, textarea, select")) return;
+      // Only how the native pan is held back depends on the surface: the folio's armed ring refuses it by CSS and is
+      // never cancelled (its photographs' swipe and the pinch keep starting); a horizontal scroller (the world's
+      // chips, the folio's rail) is cancelled once the gesture is vertical; the world's ring from the first move.
+      const passive = ringZone && ring.dataset.gx === "folio" && ring.contains(target);
+      const scroller = !!target.closest(".gx-chips, .gx-folio-list");
       const t = e.touches[0];
-      finger = { x: t.clientX, y: t.clientY, from: window.scrollY, v: 0, lastY: t.clientY, lastT: performance.now(), folio };
+      finger = { x: t.clientX, y: t.clientY, from: y, v: 0, lastY: t.clientY, lastT: performance.now(),
+        passive, hold: ringZone && !passive && !scroller, edge: !!marks && y - marks.top >= planEnd - 6 };
     }, { passive: true, signal: ac.signal });
     window.addEventListener("touchmove", e => {
       const f = finger;
       if (!f) return;
       if (e.touches.length !== 1) { finger = null; root.removeAttribute("data-ring-rail"); return; }
       const t = e.touches[0], dx = t.clientX - f.x, dy = t.clientY - f.y;
-      // (the folio never cancels: its photographs must still be able to start their native horizontal scroll)
+      // (the folio's ring never cancels: its photographs must still be able to start their native horizontal scroll)
       if (!f.axis) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) { if (e.cancelable && !f.folio) e.preventDefault(); return; }
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) { if (e.cancelable && f.hold) e.preventDefault(); return; }
         f.axis = Math.abs(dy) >= Math.abs(dx) ? "y" : "x";
         if (f.axis === "x") return; // the ring's own horizontal swipe (world: pointer events; folio: native) keeps it
+        // past the last note the page is the reader's again: a forward gesture there keeps native scroll and the snap
+        if (f.edge && dy < 0) { finger = null; return; }
         root.setAttribute("data-ring-rail", "");
         claimScroll("ring-rail");
       }
       if (f.axis !== "y") return;
-      if (e.cancelable && !f.folio) e.preventDefault();
+      if (e.cancelable && !f.passive) e.preventDefault();
       const now = performance.now(), dt = Math.max(1, now - f.lastT);
       f.v = f.v * .5 + (-(t.clientY - f.lastY) / dt) * .5;
       f.lastY = t.clientY; f.lastT = now;
