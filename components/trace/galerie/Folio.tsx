@@ -2,7 +2,7 @@ import { homeCardY, readHomeReel, subscribeHomeReel, usesHomeReel } from "../../
 import { scrollToTarget } from "../../../lib/motion/scroll";
 import { STAND_VUES } from "../../dessins/geometrie-stand";
 import { atelierPath, path } from "../../../lib/maison";
-import { atelierPlate } from "../../../lib/pavillon";
+import { atelierAction, atelierPlate, atelierThread } from "../../../lib/pavillon";
 
 export function Folio({ order }: { order: string[] }) {
   // Bookends are previews only: all eight real, labelled links occur once.
@@ -11,11 +11,11 @@ export function Folio({ order }: { order: string[] }) {
   </li>;
   return <div className="gx-folio">
     <span className="gx-folio-frame" data-dock-frame="" data-dock-target="ateliers-mobile" data-index="0" data-src={path(atelierPlate[order[0]].windowMobile.webp)} aria-hidden="true"/>
-    <ul id="gx-folio-list" className="gx-folio-list" role="list" aria-label="Les savoir-faire en images">
+    <ul id="gx-folio-list" className="gx-folio-list" role="list" aria-label="Les ateliers et leurs appuis en images">
       {bookend(order[order.length - 1], "first")}
       {order.map((slug, index) => {
         const card = atelierPlate[slug];
-        return <li className="gx-folio-slide" key={slug} data-first={index === 0 ? "" : undefined}
+        return <li className="gx-folio-slide" key={slug} data-first={index === 0 ? "" : undefined} data-thread={atelierThread(slug)}
           data-plan-source={index === order.length - 1 ? "" : undefined} data-src={path(card.windowMobile.webp)}>
           <a className={index === 0 ? "gx-folio-media gx-door" : "gx-folio-media"} href={atelierPath(slug)} tabIndex={-1} aria-hidden="true" draggable={false}>
             <picture>
@@ -28,7 +28,7 @@ export function Folio({ order }: { order: string[] }) {
             <h3 className="t-title">{card.name}</h3>
             <p className="t-body">{card.delivery}</p>
             <div className="gx-folio-actions">
-              <a className="gx-folio-go t-ui" href={atelierPath(slug)} aria-label={"Ouvrir l’atelier " + card.name}>Ouvrir l’atelier <span aria-hidden="true">↗</span></a>
+              <a className="gx-folio-go t-ui" href={atelierPath(slug)} aria-label={atelierAction(slug) + " : " + card.name}>{atelierAction(slug)} <span aria-hidden="true">↗</span></a>
               {index === order.length - 1 && <a className="gx-chapitre t-ui" href="#essentiels" aria-label="Chapitre suivant : Nos essentiels">Nos essentiels <span aria-hidden="true">↓</span></a>}
             </div>
           </div>
@@ -36,7 +36,7 @@ export function Folio({ order }: { order: string[] }) {
       })}
       {bookend(order[0], "last")}
     </ul>
-    <div className="gx-folio-controls" role="group" aria-label="Parcourir les savoir-faire">
+    <div className="gx-folio-controls" role="group" aria-label="Parcourir les ateliers">
       <button className="gx-folio-prev" type="button" aria-controls="gx-folio-list" aria-label="Savoir-faire précédent">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
       </button>
@@ -163,7 +163,7 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
     frame.dataset.src = src;
     frame.dataset.index = String(index);
     count.textContent = String(index + 1).padStart(2, "0");
-    live.textContent = cards[index].querySelector("h3")!.textContent + ", " + (index + 1) + " sur " + cards.length;
+    live.textContent = cards[index].querySelector("h3")!.textContent + ", " + (cards[index].dataset.thread ?? "").replace(/^./, c => c.toLowerCase());
     decodeNeighbors();
     window.dispatchEvent(new CustomEvent("mm:gallerycard", { detail: { src, index } }));
   };

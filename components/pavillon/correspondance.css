@@ -806,6 +806,12 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
   font: 600 .94rem/1.2 var(--font-sans); text-decoration: none;
   border: 1px solid rgb(255 235 220 / .6);
 }
+/* Phones: the pill takes the width of the note it opens (and of the hero's « Parlons projet »), so the seal, the
+   label and the arrow sit on the same margins as the card below instead of a shorter, off-axis pill. */
+@media (max-width: 767px) {
+  .projet-lettre-ouvrir { width: 100%; min-height: 58px; padding-right: 24px; }
+  .projet-lettre-ouvrir__sceau { flex-basis: 48px; height: 48px; }
+}
 /* the cachet: the brush M of the opening, ivory on the deep lacquer, one rounded seal at the head of the pill */
 .projet-lettre-ouvrir__sceau {
   flex: 0 0 46px; height: 46px; display: grid; place-items: center;

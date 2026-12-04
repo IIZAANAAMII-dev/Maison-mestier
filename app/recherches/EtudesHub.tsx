@@ -53,7 +53,7 @@ export default function EtudesHub() {
       {/* One warm light from the upper left, held in screen space (≤ 6 % lift on night, §2.1). */}
       <span className="eh-light" aria-hidden="true" />
       <header ref={opening} className="salle-entree salle-grid eh-head">
-        <Crumbs className="eh-crumbs" items={[{ label: "Accueil", href: path("/") }, { label: "Laboratoire", href: path("/laboratoire/") }, { label: "Les études" }]} />
+        <Crumbs className="eh-crumbs" items={[{ label: "Accueil", href: path("/") }, { label: "Les études" }]} />
         <h1 className="t-statement salle-entree__title eh-title" id="etudes-titre" data-entree="title">Trois études de création.</h1>
         <p className="t-lead eh-lead" data-entree="lead">{CHAPEAU}</p>
       </header>

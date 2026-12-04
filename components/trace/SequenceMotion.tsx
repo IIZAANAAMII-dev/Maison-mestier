@@ -279,7 +279,19 @@ function film(section: HTMLElement): () => void {
     const r = applyRect(m, SB);
     return { s: m.s, x: m.x + (cx - (r.x + r.w / 2)), y: m.y + (top - r.y) };
   };
+  /** P0 (audit A1, 4 Dec 2026): on phones, Chromium left this window without a layout box (display: block, no client
+   *  rect) once the reel had re-laid its ancestors. Every plate and the H1 live in it: the frame then measured 0 × 0,
+   *  `cover` pushed the room off screen and the first screen showed only the paper. A display flip rebuilds that one
+   *  box (verified: 0 rect before, the full stage after). Returns true when it had to repair. */
+  function restoreWindowBox() {
+    if (win_.getClientRects().length || !stage.getClientRects().length) return false;
+    win_.style.display = "none";
+    void win_.offsetWidth;
+    win_.style.removeProperty("display");
+    return true;
+  }
   function measure() {
+    restoreWindowBox();
     floors = mq.floors.matches;
     mobile = mq.mobile.matches;
     portrait = mq.portrait.matches;
@@ -1015,6 +1027,11 @@ function film(section: HTMLElement): () => void {
   const yOfHero = (value: number) => shared ? homeHeroY(value) : st ? st.start + value * (st.end - st.start) : null;
   gsap.ticker.add(tick);
   render();
+  // The window can also lose its box after the first measure (see restoreWindowBox): a ResizeObserver sees it go to
+  // 0 × 0, the box is rebuilt and the plates are measured again. No cost while the box keeps its size.
+  const boxWatch = new ResizeObserver(() => { if (restoreWindowBox()) { measure(); dirty = true; } });
+  boxWatch.observe(win_);
+  ac.signal.addEventListener("abort", () => boxWatch.disconnect());
 
   // Lines and fonts: split once the fonts are in (a split before would measure the fallback).
   const fontsReady = document.fonts?.ready ?? Promise.resolve();

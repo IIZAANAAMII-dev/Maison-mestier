@@ -79,19 +79,21 @@ const proofLinks: Partial<Record<string, [string, string]>> = {
 // « Quatre matières » (4 déc. 2026) : chaque offre arrive dans sa propre matière, prise dans la charte. `dark` marque
 // les deux couvertures sombres (Encre pour Digital, Nuit & Laiton pour Lancements) : l’en-tête y lit la nuit, puis
 // retrouve le jour dès « Ce que nous faisons ». Les styles sont dans editions.css.
-const atelierEditions: Partial<Record<string, { key: string; number: string; title: string; dark?: boolean }>> = {
+// Only the four ateliers are numbered (01–04, the brief's order). The four savoir-faire pages keep their edition but
+// read « En appui » instead of 05–08: they explain a part of a project, not a fifth to eighth atelier (audit A3).
+const atelierEditions: Partial<Record<string, { key: string; number?: string; title: string; dark?: boolean }>> = {
   "stands-salons": { key: "stand", number: "01", title: "Plan d’implantation" },
   digital: { key: "digital", number: "02", title: "Laboratoire d’écrans", dark: true },
   ephemere: { key: "lieux", number: "03", title: "Le passage du seuil" },
   evenement: { key: "launch", number: "04", title: "Avant le top départ", dark: true },
-  identite: { key: "print", number: "05", title: "Papier, signe, relief" },
-  contenu: { key: "film", number: "06", title: "Deux côtés du cadre" },
-  visibilite: { key: "search", number: "07", title: "Carnet de recherche" },
-  intendance: { key: "score", number: "08", title: "Feuille de route" },
+  identite: { key: "print", title: "Papier, signe, relief" },
+  contenu: { key: "film", title: "Deux côtés du cadre" },
+  visibilite: { key: "search", title: "Carnet de recherche" },
+  intendance: { key: "score", title: "Feuille de route" },
 };
 
-function EditionIndex({ edition }: { edition?: { number: string; title: string } }) {
-  return edition ? <p className="ws-edition-index" aria-hidden="true"><b>{edition.number}</b><span className="t-caption">{edition.title}</span></p> : null;
+function EditionIndex({ edition }: { edition?: { number?: string; title: string } }) {
+  return edition ? <p className="ws-edition-index" aria-hidden="true"><b>{edition.number ?? "En appui"}</b><span className="t-caption">{edition.title}</span></p> : null;
 }
 
 function pointsOnEntry(frame: HTMLElement, img: HTMLImageElement) {

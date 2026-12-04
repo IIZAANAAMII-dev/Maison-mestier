@@ -1,4 +1,5 @@
 import { path } from "./maison";
+import { offres } from "./offres";
 
 export const studyPath = (slug: string) => path("/recherches/" + slug + "/");
 const configuredEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim();
@@ -48,26 +49,39 @@ function plate(art: string, slug: string, name: string, delivery: string, title:
 }
 
 const standAlt = "Le stand de la Maison : un portique en laque rouge, un comptoir d’accueil et un mur d’image sur une estrade ivoire.";
-const stands = plate("stands", "stands-salons", "Stands de salon", "Plans 3D, fabrication et montage", ["Stands", "de salon"], "Architecture d’exposition", "Discuter de mon stand", "Le portique d’accueil", "Stand en laque rouge et pierre, ouvert sur une allée de salon.");
+// The four offers carry their public names everywhere (cahier Trello du 1er déc. 2026 : Salons, Digital, Lieux,
+// Lancements, as in lib/offres.ts); their delivery lines follow the brief, without a promise it does not make.
+const stands = plate("stands", "stands-salons", "Salons", "Stands sur mesure, de la 3D au montage", ["Stands", "de salon"], "Architecture d’exposition", "Discuter de mon stand", "Le portique d’accueil", "Stand en laque rouge et pierre, ouvert sur une allée de salon.");
 stands.window = { webp: "/seuil/v4/dock-l.webp", avif: "/seuil/v4/dock-l.avif", width: 1600, height: 1066, alt: standAlt };
 stands.windowMobile = { webp: "/seuil/v4/dock-m.webp", avif: "/seuil/v4/dock-m.avif", width: 1050, height: 700, alt: standAlt };
 
 export const atelierPlate: Record<string, AtelierPlate> = {
   "stands-salons": stands,
-  evenement: plate("evenements", "evenement", "Événements", "Lancements, soirées et conventions", ["Soirées et", "événements"], "Scénographie", "Préparer un événement", "Le décor de réception", "Une tenture bordeaux descend au-dessus de la table dressée dans un lieu de réception."),
-  ephemere: plate("ephemere", "ephemere", "Espaces éphémères", "Pop-up stores, corners et showrooms", ["Boutiques", "éphémères"], "Espaces de vente", "Préparer un pop-up", "Le comptoir du pop-up", "Comptoir rouge d’une boutique temporaire et étagères de présentation en pierre claire."),
+  evenement: plate("evenements", "evenement", "Lancements", "Soirées, produits et relations presse", ["Soirées et", "événements"], "Scénographie", "Préparer un événement", "Le décor de réception", "Une tenture bordeaux descend au-dessus de la table dressée dans un lieu de réception."),
+  ephemere: plate("ephemere", "ephemere", "Lieux", "Boutiques, showrooms, hôtels et pop-up", ["Boutiques", "éphémères"], "Espaces de vente", "Préparer un pop-up", "Le comptoir du pop-up", "Comptoir rouge d’une boutique temporaire et étagères de présentation en pierre claire."),
   identite: plate("identite", "identite", "Identité visuelle", "Logo, charte, papeterie et packaging", ["Identité", "de marque"], "Direction artistique", "Parler de mon identité", "Le jeu de papeterie", "Cartes de visite gaufrées sur un support en acier brossé, posées sur un carton rouge."),
-  digital: plate("digital", "digital", "Sites et applications", "Sites vitrines, boutiques et outils métier", ["Sites web et", "applications"], "Design et développement", "Parler de mon site ou de mon app", "Une interface, deux formats", "Le prototype de site vitrine de la Maison, dans une fenêtre de navigateur et sur un téléphone."),
+  digital: plate("digital", "digital", "Digital", "Sites, applications, e-commerce et référencement", ["Sites web et", "applications"], "Design et développement", "Parler de mon site ou de mon app", "Une interface, deux formats", "Le prototype de site vitrine de la Maison, dans une fenêtre de navigateur et sur un téléphone."),
   visibilite: plate("visibilite", "visibilite", "Visibilité", "Référencement, campagnes et mesure", ["Référencement", "et visibilité"], "Acquisition", "Travailler ma visibilité", "L’intention derrière la recherche", "Carnet de recherche imprimé de l’atelier Visibilité, sur une reliure en toile rouge."),
   contenu: plate("contenu", "contenu", "Photo et film", "Prises de vue, interviews et montage", ["Photographie", "et film"], "Production de contenu", "Préparer une production", "La prise de vue", "Un photographe cadre une nature morte sur une table d’atelier."),
   intendance: plate("intendance", "intendance", "Intendance", "Dossiers exposants, logistique et coordination", ["L’intendance", "de projet"], "Coordination", "Parler de mon calendrier", "La feuille de route", "Feuille de route imprimée détaillant les phases de préparation, de production et de montage d’un projet."),
 };
 
-/** « Huit ateliers » in their three families (direction §4.3, §8 A-3). Not a sequence: no numbers. */
+/** The home order (carousel, index, menu brief, SEO lists): the four ateliers in the brief's order (Salons → Digital →
+ *  Lieux → Lancements; Salons stays first, the hero's stand lands in its card), then the four savoir-faire that support
+ *  every project (cahier Trello du 1er déc. 2026 : marque et coordination forment le socle, pas des ateliers vendus seuls). */
 export const atelierFamilies: { name: string; slugs: string[] }[] = [
-  // « Le terrain » (cahier Trello du 1er déc. 2026 : stands, lancements, lieux). L’ancien nom « Les lieux » se
-  // confondait avec l’atelier Lieux sur les couvertures Salons et Lancements.
-  { name: "Le terrain", slugs: ["stands-salons", "evenement", "ephemere", "intendance"] },
-  { name: "L’image", slugs: ["identite", "contenu"] },
-  { name: "Le numérique", slugs: ["digital", "visibilite"] },
+  { name: "Les quatre ateliers", slugs: ["stands-salons", "digital", "ephemere", "evenement"] },
+  { name: "En appui de chaque projet", slugs: ["identite", "contenu", "visibilite", "intendance"] },
 ];
+/** What each savoir-faire supports (the same guides as the atelier pages, app/ateliers/[slug]/data.ts). */
+export const atelierAppui: Record<string, string> = {
+  identite: "la marque", contenu: "la marque", visibilite: "l’atelier Digital", intendance: "la coordination",
+};
+export const isOffre = (slug: string) => offres.some(o => o.slug === slug);
+/** A card's caption or announcement: « Atelier 2 sur 4 » for an offer, « En appui de la marque » for a savoir-faire. */
+export function atelierThread(slug: string) {
+  const i = offres.findIndex(o => o.slug === slug);
+  return i >= 0 ? `Atelier ${i + 1} sur ${offres.length}` : `En appui de ${atelierAppui[slug] ?? "chaque projet"}`;
+}
+/** The action of a card: an offer opens its atelier; a savoir-faire is explained inside a project. */
+export const atelierAction = (slug: string) => isOffre(slug) ? "Ouvrir l’atelier" : "Voir ce savoir-faire";

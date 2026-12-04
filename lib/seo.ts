@@ -48,7 +48,8 @@ export const identityComplete = () => Boolean(identity.legalName && identity.sir
 /* ── Titles and descriptions (direction §9.6, byte for byte) ──────────────────────────────────────────── */
 type Seo = { title: string; description: string };
 export const SEO: Record<string, Seo> = {
-  ...Object.fromEntries(reperes.map(r => ["/" + r.slug + "/", { title: r.title, description: r.intro }])),
+  // (the H1 ends with a period; the <title> does not: « … art de vivre · Maison Mestier », never « …. · »)
+  ...Object.fromEntries(reperes.map(r => ["/" + r.slug + "/", { title: r.title.replace(/\.$/, ""), description: r.intro }])),
   "/": { title: "Maison Mestier · Salons, sites, lieux et lancements, de A à Z", description: "Maison de communication : stands de salon sur mesure, événements, pop-up stores, identité visuelle, sites web et applications, du croquis au jour J." },
   "/marque/": { title: "Identité de marque, packaging, photo et vidéo · Maison Mestier", description: "De l’invitation au stand et à l’écran, découvrez comment la Maison travaille les signes, les images et les supports de votre projet." },
   "/comment-nous-travaillons/": { title: "Comment nous travaillons · Une extension de vos équipes · Maison Mestier", description: "Un premier échange de vingt minutes, trois options de budget et une interlocutrice pour suivre les décisions et les livrables de votre projet." },

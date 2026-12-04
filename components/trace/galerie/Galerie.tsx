@@ -33,7 +33,7 @@
 import { offres } from "../../../lib/offres";
 import { useRef, type CSSProperties } from "react";
 import { atelierPath, path } from "../../../lib/maison";
-import { atelierFamilies, atelierPlate } from "../../../lib/pavillon";
+import { atelierAction, atelierFamilies, atelierPlate, atelierThread } from "../../../lib/pavillon";
 import { MQ, claimScroll, lineDelays, onScrollClaim, scrollToTarget, splitText, useMotion, type MotionTools } from "../../../lib/motion";
 import { homeCardY, homeReelMedia, readHomeReel, subscribeHomeReel, usesHomeReel, type HomeReelFrame } from "../../../lib/motion/homeReel";
 import { isMondeFallback, mondeCapable, onMondeState } from "../monde/gate";
@@ -45,8 +45,12 @@ import { Folio, mountFolio } from "./Folio";
 import "./galerie.css";
 
 const N = 8;
+/** The four ateliers are counted (« Atelier 2 sur 4 »); the savoir-faire are shown in support of a project, never as
+ *  a fifth to eighth atelier (audit A3: « 1 sur 8 » contradicted the four offers on the same screen). */
+const OFFERS: readonly string[] = offres.map(o => o.slug);
+const groupOf = (k: number) => OFFERS.includes(ORDER[k]) ? { n: OFFERS.indexOf(ORDER[k]) + 1, of: OFFERS.length } : { n: k - OFFERS.length + 1, of: ORDER.length - OFFERS.length };
+const threadOf = (k: number) => atelierThread(ORDER[k]);
 const ORDER = atelierFamilies.flatMap(f => f.slugs);
-const FAMILY: Record<string, string> = Object.fromEntries(atelierFamilies.flatMap(f => f.slugs.map(s => [s, f.name])));
 const DESSIN: Record<string, string> = {
   "stands-salons": "/dessins/atelier-stands.svg", evenement: "/dessins/atelier-evenement.svg", ephemere: "/dessins/atelier-ephemere.svg",
   intendance: "/dessins/atelier-intendance.svg", identite: "/dessins/atelier-identite.svg", contenu: "/dessins/atelier-contenu.svg",
@@ -349,14 +353,14 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       activeNow = k;
       if (shared) {
         const atelier = atelierPlate[ORDER[k]];
-        arrivalNumber.textContent = String(k + 1);
+        arrivalNumber.textContent = threadOf(k);
         arrivalName.textContent = atelier.name;
         arrivalDelivery.textContent = atelier.delivery;
       }
       ix.forEach((a, i) => { if (i === k) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
       chips.forEach((c, i) => { if (i === k) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current"); });
       if (countN) {
-        countN.textContent = String(k + 1);
+        countN.textContent = String(groupOf(k).n);
         if (prev >= 0 && !reduce) gsap.fromTo(countN, { yPercent: k > prev ? 100 : -100 }, { yPercent: 0, duration: 0.45, ease: "mm-out", overwrite: true });
       }
       scope.style.setProperty("--gx-prog", ((k + 1) / N).toFixed(4));
@@ -641,7 +645,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       const st = state();
       const kk = Math.max(0, Math.min(N - 1, k));
       const steps = Math.abs((st.e < 1 ? -1 : st.ur) - kk);
-      glideTo(yOf(kk), Math.min(1.2, 0.55 + 0.12 * steps), "mm-glide", say && live ? () => { live.textContent = `${atelierPlate[ORDER[kk]].name}, ${kk + 1} sur ${N}`; } : undefined, kk);
+      glideTo(yOf(kk), Math.min(1.2, 0.55 + 0.12 * steps), "mm-glide", say && live ? () => { live.textContent = `${atelierPlate[ORDER[kk]].name}, ${threadOf(kk).replace(/^./, c => c.toLowerCase())}`; } : undefined, kk);
     }
 
     let idleT = 0, touching = false, dragging = false;
@@ -987,7 +991,7 @@ export default function Galerie() {
 
   const s0 = ORDER[0];
   const vars = { "--gx-travel-d": travelOf(SCORE.desk) + "svh", "--gx-travel-m": travelOf(SCORE.phone) + "svh" } as CSSProperties;
-  const index = (strip: boolean) => <nav className="gx-index" aria-label="Les savoir-faire">
+  const index = (strip: boolean) => <nav className="gx-index" aria-label="Les ateliers et leurs appuis">
     {atelierFamilies.map(f => {
       const id = (strip ? "gx-sfam-" : "gx-fam-") + f.slugs[0];
       return <div key={f.name} className="gx-fam" role="group" aria-labelledby={id}>
@@ -1011,7 +1015,7 @@ export default function Galerie() {
     <span className="gx-gapp" aria-hidden="true"/>
 
     <div className="gx-track">
-      <span id="carrousel" className="gx-ring-stop" tabIndex={-1} role="region" aria-label="Carrousel des savoir-faire"/>
+      <span id="carrousel" className="gx-ring-stop" tabIndex={-1} role="region" aria-label="Carrousel des ateliers"/>
       <div className="gx-stage" role="region" aria-roledescription="carrousel" aria-labelledby="gx-title" suppressHydrationWarning>
         {/* the hall's wall (DOM): white, lit from a window out of frame, its cove at the floor (--gx-pied) */}
         <div className="gx-salle" aria-hidden="true"/>
@@ -1023,12 +1027,12 @@ export default function Galerie() {
 
         <header className="gx-head">
           <p className="t-caption gx-thread" data-guard="">Du salon au site.</p>
-          <h2 id="gx-title" className="t-statement gx-title" data-guard="">Nos savoir-faire.</h2>
-          <p className="t-lead gx-lead" data-guard="">Un métier pour un besoin précis, ou plusieurs ateliers pour porter votre projet du premier croquis au jour&nbsp;J.</p>
+          <h2 id="gx-title" className="t-statement gx-title" data-guard="">Nos ateliers.</h2>
+          <p className="t-lead gx-lead" data-guard="">Salons, Digital, Lieux et Lancements. La marque et la coordination viennent en appui de chaque projet, du premier croquis au jour&nbsp;J.</p>
         </header>
 
         <div className="gx-arrival-head">
-          <p className="t-caption gx-thread">Nos savoir-faire · <span data-gx-number="">1</span> sur {N}</p>
+          <p className="t-caption gx-thread"><span data-gx-number="">{threadOf(0)}</span></p>
           <p className="t-statement gx-title">{atelierPlate[s0].name}</p>
           <p className="t-lead gx-lead">{atelierPlate[s0].delivery}</p>
         </div>
@@ -1046,9 +1050,9 @@ export default function Galerie() {
             {ORDER.map((slug, i) => {
               const a = atelierPlate[slug];
               return <div key={slug} className="gx-room" data-i={i} role="group" aria-labelledby={"gx-nom-" + slug} aria-hidden="true">
-                <p className="t-caption gx-room-fam"><span>{FAMILY[slug]}</span><span className="gx-room-n"><span aria-hidden="true"> · </span><span>{i + 1}&nbsp;sur&nbsp;{N}</span></span></p>
+                <p className="t-caption gx-room-fam"><span>{threadOf(i)}</span></p>
                 <p className="t-lead gx-room-line">{a.delivery}</p>
-                <p className="gx-room-go"><Pill href={atelierPath(slug)} variant="on-red" icon="fleche" magnetic aria-label={"Ouvrir l’atelier " + a.name}>Ouvrir l’atelier</Pill>{i === N - 1 && <a className="gx-chapitre t-ui" href="#essentiels" aria-label="Chapitre suivant : Nos essentiels">Nos essentiels <span aria-hidden="true">↓</span></a>}</p>
+                <p className="gx-room-go"><Pill href={atelierPath(slug)} variant="on-red" icon="fleche" magnetic aria-label={atelierAction(slug) + " : " + a.name}>{atelierAction(slug)}</Pill>{i === N - 1 && <a className="gx-chapitre t-ui" href="#essentiels" aria-label="Chapitre suivant : Nos essentiels">Nos essentiels <span aria-hidden="true">↓</span></a>}</p>
               </div>;
             })}
           </div>
@@ -1062,7 +1066,7 @@ export default function Galerie() {
                   <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
                 </button>
               </div>
-              <p className="t-caption gx-count" aria-hidden="true"><span className="gx-count-m"><span className="gx-count-n">1</span></span>&nbsp;/&nbsp;{N}</p>
+              <p className="t-caption gx-count" aria-hidden="true"><span className="gx-count-m"><span className="gx-count-n">1</span></span>&nbsp;/&nbsp;{groupOf(0).of}</p>
             </div>
             <div className="gx-prog" aria-hidden="true"><i className="gx-prog-bar"/></div>
             {index(false)}

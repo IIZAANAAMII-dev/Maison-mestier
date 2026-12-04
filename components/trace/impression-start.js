@@ -399,9 +399,13 @@
   on(w, "pointerdown", event => { if (!skipBtn.contains(event.target)) skip(false); }, { passive: true });
   on(w, "keydown", event => {
     if (event.key === "Tab") {
+      // The first Tab shows the skip control and plays the shortened exit, like any deliberate input: the keyboard is
+      // never held on the intro (audit: 8 Tabs out of 8 stayed on « Passer »). Once it closes, the next Tab reaches
+      // the skip link and the header in document order; Enter on the control still moves focus to the content.
       event.preventDefault();
       dialog.setAttribute("data-trait-keyboard", "");
       skipBtn.focus({ preventScroll: true });
+      skip(false);
       return;
     }
     if (event.key === "Escape") { event.preventDefault(); skip(true); return; }

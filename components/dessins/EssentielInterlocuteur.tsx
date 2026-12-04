@@ -18,7 +18,7 @@ function plan(): PlanDessin {
   p.t(points, "trait", 2);
   return {
     id: "essentiel-interlocuteur", w: 120, h: 120,
-    label: "Un seul interlocuteur, relié aux huit ateliers.",
+    label: "Un seul interlocuteur, relié aux quatre ateliers et à leurs appuis.",
     traits: p.traits, legendes: p.legendes,
   };
 }

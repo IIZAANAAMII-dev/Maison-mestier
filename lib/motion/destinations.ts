@@ -33,7 +33,7 @@ export const HOME_ANCHORS: Record<string, { title: string; hour: Ground }> = {
   ecouter: { title: "Écouter", hour: "jour" },
   maison: { title: "Donner forme", hour: "jour" },
   montage: { title: "Faire vivre", hour: "jour" },
-  ateliers: { title: "Huit ateliers", hour: "jour" },
+  ateliers: { title: "Nos ateliers", hour: "jour" },
   etudes: { title: "Trois études", hour: "nuit" },
   "offre-web": { title: "Du papier à l’écran", hour: "jour" },
   projet: { title: "Votre projet", hour: "laque" },

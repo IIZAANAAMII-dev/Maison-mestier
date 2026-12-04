@@ -38,7 +38,9 @@ export default function HologrammeRelais() {
     const boundary = etudes?.querySelector<HTMLElement>("[data-boundary='etudes-numerique']") ?? null;
     const print = etudes?.querySelector<HTMLElement>(".th-item:last-child .th-frame") ?? null;
     const printImg = print?.querySelector<HTMLImageElement>("img") ?? null;
-    const paperCopy = Array.from(document.querySelectorAll<HTMLElement>(".numerique-thread, .numerique-title, .etudes-honest"));
+    // (audit A4) every line the flight crosses: the study's label, the honesty line, the thread, title and lead of
+    // « Du papier à l’écran ». The points skip them; the photograph fades while its frame crosses them.
+    const paperCopy = Array.from(document.querySelectorAll<HTMLElement>(".numerique-thread, .numerique-title, .numerique-lead, .etudes-honest, #etudes .th-count"));
     const glide = gsap.parseEase(EASE.glide) as (v: number) => number;
 
     const first = stage?.querySelector<HTMLImageElement>("#essentiels .ne-flat-photo");
@@ -142,14 +144,21 @@ export default function HologrammeRelais() {
         vol = document.querySelector<HTMLElement>('.mm-flight[data-vol="empreinte"]');
         canvas.setAttribute("data-au-vol", "");
       }
-      // the photograph gives way to its points, and comes back whole as it lands on the screen
-      vol?.style.setProperty("opacity", (1 - .62 * loose).toFixed(3));
+      const guard = paperCopy.map(el => el.getBoundingClientRect()).filter(b => b.width && b.height && b.bottom > 0 && b.top < innerHeight);
+      // the photograph gives way to its points, and comes back whole as it lands on the screen. While its frame
+      // crosses a line of copy it gives way entirely (48 px of fade on each side): only its points pass, between the
+      // letters, so no word is ever covered (audit A4). Same scroll playhead both ways: the reverse replays it.
+      const clearOfCopy = guard.reduce((m, b) => {
+        if (r.x + r.width < b.left || r.x > b.right) return m;
+        const gap = Math.max(b.top - (r.y + r.height), r.y - b.bottom);
+        return Math.min(m, clamp(gap / 48));
+      }, 1);
+      vol?.style.setProperty("opacity", ((1 - .62 * loose) * clearOfCopy).toFixed(3));
       canvas.style.visibility = "visible";
       canvas.style.opacity = Math.min(1, amount * 1.25).toFixed(3);
       const pad = 18;
       fit(r, pad);
       const cell = mobile() ? 5 : 6;
-      const guard = paperCopy.map(el => el.getBoundingClientRect()).filter(b => b.width && b.height && b.bottom > 0 && b.top < innerHeight);
       const tones = inks(day);
       for (let band = 0; band < tones.length; band++) {
         ctx.fillStyle = tones[band]; ctx.beginPath();

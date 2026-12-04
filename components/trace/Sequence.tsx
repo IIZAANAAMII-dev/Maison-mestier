@@ -151,7 +151,7 @@ export default function Sequence() {
       text: "Un signe, un lieu, une expérience. Nous dessinons un langage qui vous ressemble et relie chaque point de contact de votre marque." },
     { n: "03", thread: "Le jour J, tout est en place.", title: "Faire vivre.",
       text: "Du premier dessin au dernier détail sur place, un chef de projet coordonne la réalisation. Vous gardez le même interlocuteur.",
-      link: <TextLink kind="go" href={atelierPath("stands-salons")}>Découvrir l’atelier Stands de salon</TextLink> },
+      link: <TextLink kind="go" href={atelierPath("stands-salons")}>Découvrir l’atelier Salons</TextLink> },
   ];
   const gesture = (g: (typeof gestures)[number], heading: "h3" | "p" = "h3") => <>
     <p className="t-caption seuil-thread">{g.thread}</p>
