@@ -810,11 +810,11 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
    label and the arrow sit on the same margins as the card below instead of a shorter, off-axis pill. */
 @media (max-width: 767px) {
   .projet-lettre-ouvrir { width: 100%; min-height: 58px; padding-right: 24px; }
-  .projet-lettre-ouvrir__sceau { flex-basis: 48px; height: 48px; }
 }
-/* the cachet: the brush M of the opening, ivory on the deep lacquer, one rounded seal at the head of the pill */
+/* the cachet: the brush M of the opening, ivory on the deep lacquer, one rounded seal at the head of the pill
+   (48 px everywhere: the phone override used to sit above this rule and lose to its 46 px) */
 .projet-lettre-ouvrir__sceau {
-  flex: 0 0 46px; height: 46px; display: grid; place-items: center;
+  flex: 0 0 48px; height: 48px; display: grid; place-items: center;
   border-radius: 50%; color: var(--on-red); background: var(--maison-deep);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 -1px 1px rgb(0 0 0 / .2);
 }

@@ -1,5 +1,6 @@
 import { gsap, ScrollTrigger } from "./gsap";
 import { mountHomeSnap, type HomeStop } from "./homeSnap";
+import { claimScroll, onScrollClaim, scrollToTarget } from "./scroll";
 
 export type HomeReelFrame = {
   hero: number; transfer: number; entry: number; ring: number; exit: number; plan: number;
@@ -213,6 +214,7 @@ export function mountHomeReel(root: HTMLElement) {
   // a heavily loaded renderer. Paint the actual offset without doubling work.
   const syncReel = () => { if (last?.absoluteY !== window.scrollY) paint(); };
   const unmountSnap = mountHomeSnap(root, () => snapStops, () => marks?.height ?? 0, syncReel);
+  const unmountRail = mountRingRail();
   plan.addEventListener("click", bookmarkNote, true);
   window.addEventListener("pointerdown", clearArrival, { passive: true });
   window.addEventListener("keydown", clearArrival);
@@ -225,9 +227,100 @@ export function mountHomeReel(root: HTMLElement) {
   window.addEventListener("scroll", syncReel, { passive: true });
   window.addEventListener("pageshow", queueMeasure);
   document.fonts.ready.then(() => { if (!disposed) queueMeasure(); });
+  /* Phones, ring drawn by the world: one vertical gesture = one card (finition, 4 Dec). The finger still scrubs the
+     ring 1:1 like native scroll; the release glides to the neighbouring pose (a card, or past the first/last card the
+     previous/next stop of the home), so a thumb flick no longer throws the reader across three ateliers and no snap
+     pulls against an inertia it did not start. Elsewhere the page keeps native scroll; the plates (flat strip),
+     reduced motion, keyboard, wheel and the carousel's own buttons are untouched. */
+  function mountRingRail() {
+    const phoneTouch = matchMedia("(max-width: 767px) and (pointer: coarse)");
+    const ease = gsap.parseEase("power3.out");
+    const ac = new AbortController();
+    let finger: { x: number; y: number; from: number; axis?: "x" | "y"; v: number; lastY: number; lastT: number } | null = null;
+    let glide = 0;
+    const ringDrawn = () => ring.dataset.gx === "monde" && ring.hasAttribute("data-gx-camera");
+    const inRing = (y: number) => !!marks && y - marks.top >= marks.ringStart - 6 && y - marks.top <= marks.lastCard + 6;
+    function stop() {
+      if (glide) cancelAnimationFrame(glide);
+      glide = 0;
+      root.removeAttribute("data-ring-rail");
+    }
+    function glideTo(target: number, duration: number) {
+      if (glide) cancelAnimationFrame(glide);
+      root.setAttribute("data-ring-rail", "");
+      claimScroll("ring-rail");
+      const from = window.scrollY, distance = target - from, start = performance.now();
+      const tick = (now: number) => {
+        glide = 0;
+        const t = Math.min(1, (now - start) / duration);
+        scrollToTarget(from + distance * ease(t), { immediate: true, focus: false, onComplete: syncReel });
+        if (t < 1) glide = requestAnimationFrame(tick);
+        else root.removeAttribute("data-ring-rail");
+      };
+      glide = requestAnimationFrame(tick);
+    }
+    function release() {
+      const f = finger;
+      finger = null;
+      if (!f || f.axis !== "y" || !marks) { if (f?.axis === "y") root.removeAttribute("data-ring-rail"); return; }
+      const y = window.scrollY;
+      const ordered = snapStops.slice().sort((a, b) => a.at - b.at);
+      const cards = ordered.filter(s => s.kind === "carousel");
+      if (!cards.length) { root.removeAttribute("data-ring-rail"); return; }
+      // The card the gesture started from; a release with speed is exactly its neighbour (two only after a long
+      // throw), a slow release the nearest card: never three ateliers for one thumb, never pulled against it.
+      const i0 = cards.reduce((best, s, i) => Math.abs(s.at - f.from) < Math.abs(cards[best].at - f.from) ? i : best, 0);
+      const r = (y - cards[i0].at) / marks.step;
+      const v = performance.now() - f.lastT > 120 ? 0 : f.v; // a finger held still before lifting throws nothing
+      const k = Math.abs(v) > .3 ? Math.sign(v) * Math.max(1, Math.round(Math.abs(r))) : Math.round(r);
+      const t = i0 + k;
+      const pick = t < 0 ? ordered.filter(s => s.at < cards[0].at - 2).at(-1)
+        : t >= cards.length ? ordered.find(s => s.at > cards[cards.length - 1].at + 2) : cards[t];
+      const target = (pick ?? cards[Math.max(0, Math.min(cards.length - 1, t))]).at;
+      const distance = Math.abs(target - y);
+      if (distance < 1) { root.removeAttribute("data-ring-rail"); return; }
+      // a card is brisk; the exit into « Nos essentiels » (or back to the stand) is given the time its fold needs
+      const leavesRing = target < marks.top + marks.ringStart - 2 || target > marks.top + marks.lastCard + 2;
+      glideTo(target, leavesRing ? Math.min(1250, 620 + distance * .55) : Math.min(640, 380 + distance * .6));
+    }
+    window.addEventListener("touchstart", e => {
+      stop();
+      finger = null;
+      if (!e.isTrusted || e.touches.length !== 1 || !phoneTouch.matches || !ringDrawn() || !inRing(window.scrollY)) return;
+      // the front card's own link (.gx-hit) is the ring's surface: a moved finger never opens it, a tap still does
+      if (e.target instanceof Element && e.target.closest("a:not(.gx-hit), button, input, textarea, select, .gx-folio-controls")) return;
+      const t = e.touches[0];
+      finger = { x: t.clientX, y: t.clientY, from: window.scrollY, v: 0, lastY: t.clientY, lastT: performance.now() };
+    }, { passive: true, signal: ac.signal });
+    window.addEventListener("touchmove", e => {
+      const f = finger;
+      if (!f) return;
+      if (e.touches.length !== 1) { finger = null; root.removeAttribute("data-ring-rail"); return; }
+      const t = e.touches[0], dx = t.clientX - f.x, dy = t.clientY - f.y;
+      if (!f.axis) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) { if (e.cancelable) e.preventDefault(); return; }
+        f.axis = Math.abs(dy) >= Math.abs(dx) ? "y" : "x";
+        if (f.axis === "x") return; // the ring's own horizontal swipe (pointer events) keeps it
+        root.setAttribute("data-ring-rail", "");
+        claimScroll("ring-rail");
+      }
+      if (f.axis !== "y") return;
+      if (e.cancelable) e.preventDefault();
+      const now = performance.now(), dt = Math.max(1, now - f.lastT);
+      f.v = f.v * .5 + (-(t.clientY - f.lastY) / dt) * .5;
+      f.lastY = t.clientY; f.lastT = now;
+      // .62: one card asks ~0.45 of the screen of thumb travel (a card is 0.28 of a screen of scroll)
+      scrollToTarget(f.from - dy * .62, { immediate: true, focus: false, onComplete: syncReel });
+    }, { passive: false, signal: ac.signal });
+    window.addEventListener("touchend", release, { passive: true, signal: ac.signal });
+    window.addEventListener("touchcancel", () => { finger = null; stop(); }, { passive: true, signal: ac.signal });
+    const offClaim = onScrollClaim(owner => { if (owner !== "ring-rail") { finger = null; stop(); } });
+    return () => { ac.abort(); offClaim(); stop(); };
+  }
   return () => {
     disposed = true;
     unmountSnap();
+    unmountRail();
     resize.disconnect();
     window.clearTimeout(bootLimit);
     plan.removeEventListener("click", bookmarkNote, true);

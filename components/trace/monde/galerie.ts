@@ -497,7 +497,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
      depth look-up, the liquid's fragment terms, and 40 % of the points (DPR 1 is the world's) */
   let q1 = false;
   const applyQuality = (q: Quality) => {
-    q1 = q.level === 1;
+    q1 = q.level >= 1;
     pGeo.setDrawRange(0, Math.round(nPts * Math.min(1, q.points)));
     hGeo.setDrawRange(0, Math.round(nPts * Math.min(1, q.points) * (phone ? 0.1 : 0.2)));
     PU.uDense.value = 1 / Math.sqrt(Math.max(0.25, q.points));

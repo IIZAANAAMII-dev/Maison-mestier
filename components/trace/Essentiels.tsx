@@ -114,10 +114,10 @@ export default function Essentiels() {
             img.toggleAttribute("data-visible", visible);
             if (!visible) return;
             img.style.opacity = `calc(${(sheet.alpha * print).toFixed(3)} * var(--relais-hologramme, 1))`;
-            img.style.zIndex = String(Math.round(12 * (1 - sheet.shade)));
+            img.style.zIndex = String(Math.round(12 * (1 - sheet.shade)) + (sheet.lift ? 14 : 0));
             img.style.width = sheet.w + "px"; img.style.height = sheet.h + "px";
             img.style.borderRadius = planCorner(sheet.w, sheet.h, width < 768) + "px";
-            img.style.transform = `translate3d(${sheet.x.toFixed(2)}px,${sheet.y.toFixed(2)}px,0) perspective(${Math.round(sheet.w * 1.25)}px) rotateX(${sheet.tilt.toFixed(4)}rad)`;
+            img.style.transform = `translate3d(${sheet.x.toFixed(2)}px,${sheet.y.toFixed(2)}px,0) perspective(${Math.round(sheet.w * 1.25)}px) rotateX(${sheet.tilt.toFixed(4)}rad) rotate(${(-(sheet.turn ?? 0)).toFixed(4)}rad)`;
             img.style.filter = sheet.shade > .004 ? `grayscale(${sheet.shade.toFixed(3)}) brightness(${(1 - .54 * sheet.shade).toFixed(3)})` : "none";
           });
           scope.toggleAttribute("data-ne-flat", ready);

@@ -52,7 +52,7 @@ export function mountHomeSnap(reel: HTMLElement, stopsNow: () => HomeStop[], hei
   let timer = 0, lastWheel = 0, glide = 0;
   const ease = gsap.parseEase("power2.inOut");
 
-  const canSnap = () => reel.isConnected && !document.hidden
+  const canSnap = () => reel.isConnected && !document.hidden && !reel.hasAttribute("data-ring-rail")
     && !page.matches(BLOCKERS) && !page.getAttribute("data-curtain")
     && !document.querySelector("dialog[open]")
     && !(document.activeElement?.matches("input, textarea, select, [contenteditable=true]"));

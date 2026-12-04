@@ -380,7 +380,7 @@
   .gx[data-gx="folio"] .gx-folio-controls {
     display: flex; justify-content: center; gap: 20px; align-items: center; padding: 6px 0 0; color: var(--on-red);
   }
-  .gx-folio-controls button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0;
+  .gx-folio-controls button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0;
     border-radius: 50%; border: 1px solid var(--line-red-strong); color: inherit; background: transparent; cursor: pointer; }
   .gx-folio-go:focus-visible, .gx-folio-controls button:focus-visible { outline: 2px solid var(--on-red); outline-offset: 2px; }
   .gx-folio-count { font-variant-numeric: tabular-nums; }
@@ -458,7 +458,7 @@
   .gx[data-gx-shared][data-gx="folio"] .gx-folio-copy :is(h3,p) { margin:0 0 .4em; }
   .gx[data-gx-shared][data-gx="folio"] .gx-folio-go { display:inline-flex; align-items:center; padding:0 18px; min-height:44px; background:var(--on-red); color:var(--ink); border-radius:99px; text-decoration:none; }
   .gx[data-gx-shared][data-gx="folio"] .gx-folio-controls { display:flex; justify-content:center; align-items:center; gap:20px; color:var(--on-red); }
-  .gx[data-gx-shared][data-gx="folio"] .gx-folio-controls button { display:grid; place-items:center; width:46px; height:46px; background:transparent; color:inherit; border:1px solid var(--line-red-strong); border-radius:50%; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio-controls button { display:grid; place-items:center; width:48px; height:48px; background:transparent; color:inherit; border:1px solid var(--line-red-strong); border-radius:50%; }
 }
 .gx-arrival-head { display: none; }
 .gx[data-gx-shared] .gx-head { visibility: hidden; }

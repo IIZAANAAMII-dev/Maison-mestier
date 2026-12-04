@@ -77,6 +77,12 @@
 @media (max-width: 767px) {
   .ne-map { inset: 12% 10% auto; width: 80%; height: 43%; }
   .ne[data-ne-reel] .ne-letter { left: var(--margin); top: max(72px, 11%); }
+  /* Finition (4 Dec): on a phone the letter no longer rises 42svh through the photograph. It settles in its own
+     place once the ring's name has gone (that name leaves over .29 → .50 of the exit): .49 → .71, a short 4svh. */
+  .ne[data-ne-reel] .ne-letter {
+    opacity: calc(clamp(0, (var(--ne-compose, 0) - .45) / .4, 1) * var(--ne-leave, 1));
+    transform: translate3d(0, calc((1 - var(--ne-compose, 0)) * 4svh), 0);
+  }
   .ne[data-ne-reel] .ne-letter h2 { font-size: clamp(2rem, 9.4vw, 3.8rem); }
   .ne[data-ne-reel] .ne-w { display: inline; }
   .ne[data-ne-reel] .ne-notes { width: auto; left: var(--margin); right: var(--margin); bottom: max(5%,env(safe-area-inset-bottom)); }

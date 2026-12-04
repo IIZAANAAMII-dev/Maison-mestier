@@ -12,13 +12,13 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
     const uniforms = {
       uPhoto: { value: null as Three.Texture | null }, uTile: { value: new T.Vector4(0,0,1,1) },
       uSize: { value: new T.Vector2(1,1) }, uBow: { value: 0 }, uGrey: { value: 1 },
-      uAlpha: { value: 0 }, uCorner: { value: 20 }, uSeam: { value: i === 0 ? 1 : 0 }, uTilt: { value: 0 },
+      uAlpha: { value: 0 }, uCorner: { value: 20 }, uSeam: { value: i === 0 ? 1 : 0 }, uTilt: { value: 0 }, uTurn: { value: 0 },
     };
     const material = new T.ShaderMaterial({
       uniforms, side:T.DoubleSide, transparent:true, depthWrite:false, toneMapped:false,
       vertexShader: `
         uniform vec2 uSize;
-        uniform float uBow, uTilt;
+        uniform float uBow, uTilt, uTurn;
         varying vec2 vPrint;
         varying float vLight;
         void main() {
@@ -31,6 +31,8 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
           p.y *= cos(uTilt);
           p.x *= 1. + .26 * (uBow / uSize.x) * envelope.y * envelope.y;
           p.y += .04 * z;
+          // a print turning on the desk (phones: the liasse), about its own centre
+          p.xy = mat2(cos(uTurn), sin(uTurn), -sin(uTurn), cos(uTurn)) * p.xy;
           // The derivative also vanishes at the edges. Light changes on the
           // printed matter while the shared border preserves its original tone.
           vec2 slope = 4. * uBow * (1. - 2. * uv) * envelope.yx / uSize;
@@ -103,14 +105,14 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
           if (!object.visible) return;
           uniforms.uSize.value.set(s.w,s.h); uniforms.uBow.value=s.bow;
           uniforms.uGrey.value=s.shade; uniforms.uAlpha.value=s.alpha*fade;
-          uniforms.uTilt.value=s.tilt;
+          uniforms.uTilt.value=s.tilt; uniforms.uTurn.value=s.turn ?? 0;
           uniforms.uCorner.value=planCorner(s.w,s.h,width < 768);
           uniforms.uSeam.value=i === 0 ? 1 - Math.min(1, frame.exit * 1.4) : 0;
           const cx=(2*s.x+s.w)/width-1, cy=1-(2*s.y+s.h)/height, f=s.w*1.05;
           projection.set(2/width,0,-cx/f,cx, 0,2/height,-cy/f,cy, 0,0,-.1/f,-.43, 0,0,-1/f,1);
           object.matrix.copy(registration).multiply(projection); object.matrixWorldNeedsUpdate=true;
           // The plane nearest the lens is drawn above the glancing prints.
-          object.renderOrder = 33 + Math.round(10 * (1 - s.shade));
+          object.renderOrder = 33 + Math.round(10 * (1 - s.shade)) + (s.lift ? 12 : 0);
         });
       }
       return pose.axo;

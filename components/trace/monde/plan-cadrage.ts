@@ -40,7 +40,7 @@ export function planAttention(p: number) {
 export function planCorner(w: number, h: number, phone: boolean) {
   return Math.min(phone ? 26 : 34, Math.min(w, h) * .155);
 }
-export type PlanSheet = PlanRect & { shade: number; bow: number; alpha: number; tilt: number };
+export type PlanSheet = PlanRect & { shade: number; bow: number; alpha: number; tilt: number; turn?: number; lift?: number };
 
 // One optical axis, with short rests at the three reading marks. Position is a
 // function of the scroll, not a velocity accumulator: reverse and flings resolve
@@ -72,7 +72,32 @@ export function planFrame(width: number, height: number, exit = 1, card = latest
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
 
-export function printPose(frame: PlanRect, offset: number, exit: number, phone: boolean): PlanSheet {
+// Phones (finition, 4 Dec): one stack of prints instead of the vertical drum (a rise mixed with a turn). The print
+// being read lies flat where the ring's last photograph landed; the next ones show only their edges beneath it, each
+// with its own small turn, like a liasse on a desk; reading on lifts the top print off toward the upper left while the
+// one beneath comes up. The fourth print is the first study (the relay), so the stack hands it to « Trois études ».
+// A pure function of the cursor: reverse, jumps and back replay the same poses.
+const UNDER_TURN = [.024, -.031, .037, -.022];
+function liassePose(frame: PlanRect, offset: number, exit: number, index: number): PlanSheet {
+  const cx0 = frame.x + frame.w / 2, cy0 = frame.y + frame.h / 2;
+  if (offset < 0) {
+    const d = Math.min(1.25, -offset), lift = ramp(0, 1, d), flex = Math.sin(Math.PI * Math.min(1, d));
+    const w = frame.w * (1 + .035 * flex), h = frame.h * (1 + .035 * flex);
+    const cx = cx0 - lift * lift * frame.w * 1.3, cy = cy0 - lift * frame.h * .2;
+    return { x: cx - w / 2, y: cy - h / 2, w, h, shade: 0, bow: frame.w * .055 * flex, tilt: 0,
+      turn: lift * .13, alpha: 1 - ramp(.6, 1.05, d), lift: 1 };
+  }
+  const depth = Math.min(2, offset), under = ramp(0, 1, depth);
+  const scale = 1 - .04 * depth, w = frame.w * scale, h = frame.h * scale;
+  const cx = cx0 + 6 * depth, cy = cy0 + 9 * depth;
+  // the prints beneath arrive as the fold settles; a third one deep only shows a hair of its edge
+  const alpha = depth < .01 ? 1 : ramp(.42, .86, exit) * (1 - ramp(1.6, 2, offset) * .65);
+  return { x: cx - w / 2, y: cy - h / 2, w, h, shade: .58 * under, bow: 0, tilt: 0,
+    turn: (UNDER_TURN[index] ?? 0) * under, alpha, lift: 0 };
+}
+
+export function printPose(frame: PlanRect, offset: number, exit: number, phone: boolean, index = 3): PlanSheet {
+  if (phone) return liassePose(frame, offset, exit, index);
   const distance = Math.abs(offset);
   const forward = 1 - ramp(0, .87, distance);
   const rail = ramp(.20, .79, exit);
@@ -91,7 +116,7 @@ export function printPose(frame: PlanRect, offset: number, exit: number, phone: 
 export function planSheets(progress: number, width: number, height: number, exit = 1, card = latestCard, withStudy = true): PlanSheet[] {
   const frame = planFrame(width, height, exit, card);
   const cursor = planCursor(progress, withStudy);
-  return [0, 1, 2].map((i) => printPose(frame, i - cursor, exit, width < 768));
+  return [0, 1, 2].map((i) => printPose(frame, i - cursor, exit, width < 768, i));
 }
 
 /** Match the shader: the corners preserve a printed rectangle while the

@@ -22,7 +22,7 @@ export { mondeCapable, mondeForced, mondeFlag, onMondeState, getMondeState, getM
 /* ── Types ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 /** Quality level. 0: as designed. 1: after 30 slow frames (> 20 ms): DPR 1 and points × .6 (§9.13.4). */
-export type Quality = { level: 0 | 1; dpr: number; points: number };
+export type Quality = { level: 0 | 1 | 2; dpr: number; points: number };
 
 /** What a layer and a frame callback receive. W, H in CSS px (the stage's box), dpr the renderer's pixel ratio. */
 export type FrameInfo = { time: number; dt: number; W: number; H: number; dpr: number; stage: string; quality: Quality };
@@ -166,6 +166,10 @@ type LayerRec = { name: string; stage: string; layer: Layer };
 const PHONE = "(max-width: 767px), (pointer: coarse) and (max-width: 1023px)";
 const SLOW_MS = 20;
 const SLOW_FRAMES = 30;
+// The last rung (finition, 4 Dec): a phone that scrolls at 30–45 fps keeps its ring at a leaner level instead of
+// swapping it for the flat strip mid-gesture. Only a sustained crawl (< 22 fps, back-to-back frames) gives the plates.
+const CRAWL_MS = 45;
+const CRAWL_FRAMES = 45;
 
 class World implements Monde {
   readonly renderer: THREE.WebGLRenderer;
@@ -292,6 +296,7 @@ class World implements Monde {
   }
 
   private dprFor(W: number, H: number) {
+    if (this.quality.level === 2) return this.phone.matches ? 0.8 : 1;
     if (this.quality.level === 1) return 1;
     const cap = Math.min(window.devicePixelRatio || 1, this.phone.matches ? 1.35 : 2);
     const budget = this.phone.matches ? 1.0e6 : 3.7e6; // device pixels: leaner fill-rate on phones for 60fps
@@ -424,18 +429,25 @@ class World implements Monde {
     if (!this.renderedLast) { this.renderedLast = true; return; }
     if (this.warm > 0) { this.warm--; return; }
     if (gap > 250) return; // a pause, a tab switch: not a frame time
+    if (this.quality.level === 2) {
+      // Only a crawl counts now; an ordinary uneven phone frame pays it back at once.
+      if (gap > CRAWL_MS) this.slow++;
+      else this.slow = Math.max(0, this.slow - 1);
+      if (this.slow < CRAWL_FRAMES) return;
+      this.slow = 0;
+      if (!mondeForced()) this.fallback("slow");
+      return;
+    }
     if (gap > SLOW_MS) this.slow++;
     else this.slow = Math.max(0, this.slow - 0.5);
     if (this.slow < SLOW_FRAMES) return;
     this.slow = 0; this.warm = 24;
-    if (this.quality.level === 0) {
-      this.quality = { level: 1, dpr: 1, points: 0.6 };
-      this.size = { ...this.size, dpr: -1 };
-      this.resize();
-      for (const l of this.layers) l.layer.quality?.(this.quality);
-      for (const fn of this.qualityFns) fn(this.quality);
-      this.dirty = true;
-    } else if (!mondeForced()) this.fallback("slow");
+    this.quality = this.quality.level === 0 ? { level: 1, dpr: 1, points: 0.6 } : { level: 2, dpr: 1, points: 0.38 };
+    this.size = { ...this.size, dpr: -1 };
+    this.resize();
+    for (const l of this.layers) l.layer.quality?.(this.quality);
+    for (const fn of this.qualityFns) fn(this.quality);
+    this.dirty = true;
   }
 
   renderNow() {
