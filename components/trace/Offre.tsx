@@ -11,7 +11,7 @@
 // Reduced motion: the numérique shows its three stills in flow.
 import { useEffect, useRef, useState } from "react";
 import { path } from "../../lib/maison";
-import { MQ, depthScene, lineDelays, scrollToTarget, splitText, useMotion } from "../../lib/motion";
+import { MQ, depthScene, scrollToTarget, useMotion } from "../../lib/motion";
 import { Pill, Segmented } from "../global/ui";
 import { Devices, MODES, examples, type Mode } from "../pavillon/DigitalShowcase";
 import { TRAIT_SVH } from "./passages/dernier-trait";
@@ -72,7 +72,7 @@ export function OffreDigitale() {
       if (d?.target !== "ecran-produit") return;
       veil(d);
       if (d.phase === "fly") return;
-      flying = d.phase !== "land";
+      flying = d.phase === "start" || d.phase === "leave" || d.phase === "cover";
       applyFlight();
     };
     window.addEventListener("mm:dock", onDock);
@@ -89,29 +89,25 @@ export function OffreDigitale() {
     frames.forEach(f => { f.addEventListener("pointerenter", peekOn); f.addEventListener("pointerleave", peekOff); });
 
     if (!reduce) {
+      // While the embossed photograph travels, the copy and the tablet
+      // settle on the same scroll playhead. Nothing restarts on a fast reverse.
       mm.add("(min-width: 768px)", () => {
-        /* ── Copy: resolves as the ground passes 50 % on its way to day (T03), so the title is legible through
-           the flight instead of a dead grey band; the thread line rises in the title’s mask, 60 ms ahead ── */
-        const thread = q(".numerique-thread")[0];
-        const title = q(".numerique-title")[0];
-        const rest = q(".numerique-copy > :not(.numerique-title):not(.numerique-thread):not(.numerique-fil)");
-        const splitThread = thread ? splitText(thread) : null;
-        const split = title ? splitText(title) : null;
-        const tl = gsap.timeline({ paused: true });
-        if (splitThread) tl.fromTo(splitThread.inners, { yPercent: 125 }, { yPercent: 0, duration: 1.1, ease: "mm-out" }, 0);
-        if (split) tl.fromTo(split.inners, { yPercent: 125 }, { yPercent: 0, duration: 1.1, ease: "mm-out", stagger: lineDelays(split, 0.08) }, 0.06);
-        const restTl = gsap.timeline({ paused: true })
-          .fromTo(rest, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "mm-out", stagger: 0.08 }, 0.2);
-        const tablet = () => window.matchMedia(MQ.tablet).matches;
+        let last = -1;
+        const paint = (raw: number) => {
+          const t = clamp01(raw), p = t * t * (3 - 2 * t);
+          const quantized = Math.round(p * 1000);
+          if (quantized === last) return;
+          last = quantized;
+          scope.style.setProperty("--paper-entry", (quantized / 1000).toFixed(3));
+        };
         const st = ScrollTrigger.create({
-          // desktop: on the light's midpoint (the header flips on the same frame), never ink over a ground still dark
-          trigger: scope, start: "top 50%", end: "max",
-          onEnter: () => { tl.timeScale(1).play(); if (!tablet()) restTl.timeScale(1).play(); },
-          onLeaveBack: () => { tl.timeScale(1.6).reverse(); if (!tablet()) restTl.timeScale(1.6).reverse(); },
+          trigger: scope, start: "top 70%", end: "top 18%",
+          onUpdate: self => paint(self.progress),
+          onRefresh: self => paint(self.progress),
         });
-        if (tablet()) restTl.progress(1);
-        if (st.isActive) { tl.progress(1); restTl.progress(1); }
-        return () => { splitThread?.revert(); split?.revert(); };
+        scope.setAttribute("data-paper-entry", "");
+        paint(st.progress);
+        return () => { st.kill(); scope.removeAttribute("data-paper-entry"); scope.style.removeProperty("--paper-entry"); };
       });
 
       /* ── The pin: three thirds; the screens scroll; the segmented control follows ── */

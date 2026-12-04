@@ -47,11 +47,11 @@
 .eh-intro { margin-top: var(--s-6); max-width: 22em; color: var(--text-2); }
 .eh-go { margin-top: var(--gap-action); }
 
-/* Hover a work: it settles 3 % closer inside its fixed frame; the other two step back (.45) */
+/* Hover is a local response, not a dimmer on the other studies. */
 @media (hover: hover) and (pointer: fine) {
-  .eh-study { transition: opacity var(--t-hover) var(--ease-ui); }
-  .eh-list:has(.eh-study :is(.eh-card, .link-go):hover) .eh-study:not(:has(:is(.eh-card, .link-go):hover)) { opacity: .45; }
-  .eh-study:has(.link-go:hover) .mmg-media__img { transform: scale(1.03); }
+  .eh-card .media::after { transition: box-shadow var(--t-hover) var(--ease-ui); }
+  .eh-study:has(:is(.eh-card,.link-go):hover) .eh-card .media::after { box-shadow: inset 0 0 0 1px rgb(255 246 230 / .48); }
+
 }
 .eh-card:active .media { transform: scale(.985); transition: transform var(--t-press) linear; }
 .eh-card:focus-visible .media { outline: 2px solid var(--focus); outline-offset: 3px; }
@@ -103,4 +103,23 @@
     margin-bottom: calc(-1 * var(--r-xl) * var(--k));
   }
   @supports (corner-shape: superellipse(1.8)) { main.salle--nuit { corner-shape: superellipse(1.8); } }
+}
+
+.eh-study__grid { perspective: 1200px; }
+.eh-card { --eh-approach-y: 40px; --eh-approach-r: -4deg; }
+.eh-study--entracte .eh-card { --eh-approach-y: 48px; --eh-approach-r: 5deg; }
+.eh-study--empreinte .eh-card { --eh-approach-y: 27px; --eh-approach-r: -2deg; }
+.eh-count { color: #e09887; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .eh-card { animation: eh-hang linear both; animation-timeline: view(block); animation-range: entry 0% entry 100%; }
+    @keyframes eh-hang {
+      from { transform: translate3d(0,var(--eh-approach-y),-54px) rotateY(var(--eh-approach-r)); }
+      to { transform: none; }
+    }
+  }
+  @media (max-width: 767px) {
+    .eh-study__grid .eh-card { --eh-approach-y: 17px; --eh-approach-r: 0deg; }
+    .eh-list { row-gap: clamp(44px,9vw,66px); margin-top: clamp(43px,9vw,65px); }
+  }
 }

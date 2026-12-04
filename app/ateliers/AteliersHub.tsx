@@ -53,8 +53,13 @@ export default function AteliersHub() {
     // Start from a clean, known state (a remount or a route can leave a view half-wiped): view 0, nothing moving.
     const reset = () => {
       gsap.killTweensOf(views);
-      views.forEach((v, k) => { v.toggleAttribute("data-on", k === 0); v.style.zIndex = k === 0 ? "2" : "0"; v.style.removeProperty("clip-path"); });
+      views.forEach((v, k) => {
+        v.toggleAttribute("data-on", k === 0);
+        v.style.zIndex = k === 0 ? "2" : "0";
+        gsap.set(v, { clearProps: "transform,opacity,clipPath" });
+      });
       links.forEach((a, k) => a.toggleAttribute("data-active", k === 0));
+      win.removeAttribute("data-changing");
     };
     reset();
     let current = 0, requested = 0, pointed = -1, scrolled = 0, live = true;
@@ -70,23 +75,34 @@ export default function AteliersHub() {
         const prev = views[current], dir = i > current ? 1 : -1;
         const { slug, label } = offres[i];
         current = i;
-        // The frame, its accessible link and its caption always describe the same picture.
-        win.href = atelierPath(slug);
-        if (capLink) { capLink.href = atelierPath(slug); capLink.setAttribute("aria-label", "Ouvrir l’atelier " + label); }
-        if (capName) capName.textContent = label;
-        if (capLine) capLine.textContent = COVERS[slug].caption;
-        links.forEach((a, k) => a.toggleAttribute("data-active", k === i));
         gsap.killTweensOf(views);
-        prev.style.removeProperty("clip-path");
+        win.setAttribute("data-changing", "");
         views.forEach(v => {
+          gsap.set(v, { clearProps: "transform,opacity,clipPath" });
           v.style.zIndex = v === next ? "2" : v === prev ? "1" : "0";
           v.toggleAttribute("data-on", v === next || v === prev);
         });
-        const settle = () => prev.removeAttribute("data-on");
-        if (reduce) { gsap.set(next, { clearProps: "clipPath" }); settle(); return; }
-        gsap.fromTo(next, { clipPath: dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" }, {
-          clipPath: "inset(0% 0% 0% 0%)", duration: 0.4, ease: "mm-out", overwrite: true,
-          onComplete: () => { gsap.set(next, { clearProps: "clipPath" }); settle(); },
+        // While two photographs share the frame, keep the old link and mark
+        // the frame busy. Each row remains independently clickable.
+        const settle = () => {
+          prev.removeAttribute("data-on");
+          win.href = atelierPath(slug);
+          win.removeAttribute("data-changing");
+          if (capLink) { capLink.href = atelierPath(slug); capLink.setAttribute("aria-label", "Ouvrir l’atelier " + label); }
+          if (capName) capName.textContent = label;
+          if (capLine) capLine.textContent = COVERS[slug].caption;
+          links.forEach((a, k) => a.toggleAttribute("data-active", k === i));
+          gsap.set([next, prev], { clearProps: "transform,opacity,clipPath" });
+        };
+        if (reduce) { settle(); return; }
+        gsap.to(prev, { yPercent: -3 * dir, scale: .978, duration: .52, ease: "mm-out", overwrite: true });
+        gsap.fromTo(next, {
+          yPercent: 6 * dir, rotationX: -4 * dir, scale: 1.035,
+          clipPath: dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)",
+        }, {
+          yPercent: 0, rotationX: 0, scale: 1, clipPath: "inset(0% 0% 0% 0%)",
+          duration: .52, ease: "mm-out", force3D: true, overwrite: true,
+          onComplete: settle,
         });
       };
       if (img.complete) go();
@@ -130,6 +146,13 @@ export default function AteliersHub() {
     const leaveAside = (e: PointerEvent) => { if (pointed >= 0 && !index.contains(e.relatedTarget as Node | null)) leave(); };
     const focus = (e: FocusEvent) => { const k = at(e); if (k >= 0) { pointed = k; show(k); } };
     const cap = capLink?.closest<HTMLElement>(".hub-cap") ?? null;
+    const blockChangingCaption = (event: Event) => {
+      if (!win.hasAttribute("data-changing")) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    // Capture on the hub to run before document-level photo flight handling.
+    cap?.addEventListener("click", blockChangingCaption, true);
     const blur = (e: FocusEvent) => {
       const to = e.relatedTarget as Node | null;
       if (index.contains(to) || (cap && cap.contains(to))) return;
@@ -172,6 +195,7 @@ export default function AteliersHub() {
       index.removeEventListener("focusin", focus);
       index.removeEventListener("focusout", blur);
       cap?.removeEventListener("focusout", capBlur);
+      cap?.removeEventListener("click", blockChangingCaption, true);
       reset();
     };
   }, []);
@@ -190,6 +214,7 @@ export default function AteliersHub() {
             {offres.map(({ slug, label }, i) => {
               return <li key={slug} className="hub-row">
                 <a className="hub-link" href={atelierPath(slug)} data-active={i === 0 ? "" : undefined}>
+                  <span className="t-caption hub-number" aria-hidden="true">0{i + 1} / 04</span>
                   <span className="t-index hub-name">{label}</span>
                   <span className="t-body hub-situation">{doors[slug].situation}</span>
                   <span className="t-ui hub-delivery">{doors[slug].delivery}</span>

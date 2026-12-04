@@ -189,3 +189,27 @@
     background:var(--edition-ground); border-bottom:1px solid var(--edition-accent);
   }
 }
+
+/* Actes 05 à 08. Les cadres répondent au geste propre à l’atelier ; la vue
+   reste mise en partage avec le palier du hub et la porte de l'atelier suivant. */
+[data-workshop-edition="print"] .ws-window { --r:0; outline:1px solid var(--edition-line); outline-offset:8px; }
+[data-workshop-edition="print"] .ws-window::after { inset:auto 7% 9% auto; width:15%; aspect-ratio:1; border-radius:50%; border-width:1px; }
+[data-workshop-edition="film"] .ws-window { --r:0; box-shadow:0 24px 75px -28px #2b1d1b85; }
+[data-workshop-edition="film"] .ws-window::after {
+  inset:7px; border:0; background:
+    linear-gradient(#fff5e0,#fff5e0) 0 0/24px 1px no-repeat, linear-gradient(#fff5e0,#fff5e0) 0 0/1px 24px no-repeat,
+    linear-gradient(#fff5e0,#fff5e0) 100% 100%/24px 1px no-repeat, linear-gradient(#fff5e0,#fff5e0) 100% 100%/1px 24px no-repeat;
+}
+[data-workshop-edition="search"] .ws-window { --r:2px; box-shadow:0 15px 34px -18px #3a2016a1; }
+[data-workshop-edition="search"] .ws-window::after { inset:auto 9% 9%; height:1px; background:#faf0dbb3; border:0; }
+[data-workshop-edition="score"] .ws-window { --r:0; outline:1px solid var(--edition-line); outline-offset:5px; }
+[data-workshop-edition="score"] .ws-window::after { inset:1rem 1rem 1rem auto; border:0; border-right:1px solid #fff9ea8c; width:1px; }
+[data-workshop-edition="score"] .ws-edition-index { border-top:0; border-inline-start:1px solid var(--maison); padding:0 0 0 .75rem; }
+@media (min-width:1024px) {
+  [data-workshop-edition="film"] > :is(.ws-frame__copy,.ws-faire,.ws-steps,.ws-pair) { grid-column:8 / -1; }
+  [data-workshop-edition="film"] > :is(.ws-aside,.ws-door__aside) { grid-column:1 / span 6; }
+  [data-workshop-edition="film"] :is(.ws-sticky,.ws-door__link) { margin-inline:0 auto; max-width:100%; }
+  [data-workshop-edition="print"] > :is(.ws-aside,.ws-door__aside) { grid-column:7 / span 5; }
+  [data-workshop-edition="print"] :is(.ws-sticky,.ws-door__link) { width:100%; }
+  [data-workshop-edition="score"] > :is(.ws-frame__copy,.ws-faire,.ws-steps,.ws-pair) { grid-column:2 / span 4; }
+}

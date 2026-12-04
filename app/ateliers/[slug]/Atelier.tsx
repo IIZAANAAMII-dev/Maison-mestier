@@ -69,6 +69,10 @@ const proofLinks: Partial<Record<string, [string, string]>> = {
   digital: ["#prototypes", "Explorer les prototypes"],
   ephemere: ["#epreuve-titre", "Suivre le parcours en showroom"],
   evenement: ["#epreuve-titre", "Lire le conducteur de régie"],
+  identite: ["#epreuve-titre", "Voir l’épreuve de support"],
+  contenu: ["#epreuve-titre", "Voir la planche de prise de vue"],
+  visibilite: ["#epreuve-titre", "Ouvrir le carnet de recherche"],
+  intendance: ["#epreuve-titre", "Lire la feuille de route"],
 };
 
 // « Quatre matières » (4 déc. 2026) : chaque offre arrive dans sa propre matière, prise dans la charte. `dark` marque
@@ -79,6 +83,10 @@ const atelierEditions: Partial<Record<string, { key: string; number: string; tit
   digital: { key: "digital", number: "02", title: "Laboratoire d’écrans", dark: true },
   ephemere: { key: "lieux", number: "03", title: "Le passage du seuil" },
   evenement: { key: "launch", number: "04", title: "Avant le top départ", dark: true },
+  identite: { key: "print", number: "05", title: "Papier, signe, relief" },
+  contenu: { key: "film", number: "06", title: "Deux côtés du cadre" },
+  visibilite: { key: "search", number: "07", title: "Carnet de recherche" },
+  intendance: { key: "score", number: "08", title: "Feuille de route" },
 };
 
 function EditionIndex({ edition }: { edition?: { number: string; title: string } }) {
@@ -166,7 +174,7 @@ export default function Atelier({ slug }: { slug: string }) {
   const nextHref = path("/ateliers/" + next.slug + "/");
   const brief = path("/projet/?atelier=" + slug);
   const guide = contexteMetier(slug)?.guide;
-  const [proofHref, proofLabel] = guide ? [path(guide.route), guide.name] : proofLinks[slug] ?? ["#atelier-etapes", "Voir les étapes"];
+  const [proofHref, proofLabel] = proofLinks[slug] ?? (guide ? [path(guide.route), guide.name] : ["#atelier-etapes", "Voir les étapes"]);
   const perStep = windowViews(slug, item.steps.length);
   const unique = perStep.filter((v, i) => perStep.findIndex(w => w.webp === v.webp) === i);
   const viewOf = perStep.map(v => unique.findIndex(w => w.webp === v.webp));
@@ -640,10 +648,10 @@ export default function Atelier({ slug }: { slug: string }) {
     </div>
 
     {/* The digital atelier: after the drawing, the live prototypes are its matter (§9.14). */}
-    {slug === "digital" ? <div className="ws-grid ws-prototypes ws-lab">
+    <Epreuve slug={slug}>{slug === "digital" ? <div className="ws-grid ws-prototypes ws-lab">
       <p className="ws-lab__index t-caption"><span aria-hidden="true">⌑</span> Laboratoire d’écrans <span>Trois prototypes de la Maison</span></p>
       <DigitalShowcase />
-    </div> : <Epreuve slug={slug}/>}
+    </div> : undefined}</Epreuve>
 
     {/* 5 · The one action, in the atelier’s red room (§9.17). */}
     <section className="ws-action" aria-labelledby="atelier-action" data-hour={item.laque ? "laque" : "jour"}>
@@ -656,6 +664,7 @@ export default function Atelier({ slug }: { slug: string }) {
               {item.action}
             </Pill>
           </div>
+          {guide && <p className="ws-ateliers-guide"><TextLink kind="go" href={path(guide.route)}>{guide.name}</TextLink></p>}
           {item.related.length > 0 && <nav className="ws-related" aria-labelledby="atelier-lies" data-reveal="rise">
             <p className="t-caption ws-related__label" id="atelier-lies">Pour prolonger le projet</p>
             <ul className="ws-related__list" role="list">

@@ -46,21 +46,20 @@ export default function EtudesHub() {
   useArrival(opening);
   useLines(root);
 
-  // « Les croquis »: one trigger for the row; the three sketches draw left to right (one set, placement R1).
-  useMotion(croquis, ({ reduce, scope }) => {
+  // The actual three sketches are the final chapter. Their strokes are seekable,
+  // not started by three independent timers, and already present in HTML.
+  useMotion(croquis, ({ gsap, reduce, scope }) => {
     if (reduce) return;
-    const timers: number[] = [];
-    const io = new IntersectionObserver(entries => {
-      if (!entries.some(e => e.isIntersecting)) return;
-      io.disconnect();
-      pilotes.forEach((p, i) => {
-        timers.push(window.setTimeout(() => p.current?.rejouer(), i * 350));
-        // A resize in the middle of a stroke can leave a scrubbed drawing blank: settle each one once it is due.
-        timers.push(window.setTimeout(() => p.current?.progression(1), i * 350 + 3200));
-      });
-    }, { threshold: 0.35 });
-    io.observe(scope);
-    return () => { io.disconnect(); timers.forEach(t => window.clearTimeout(t)); };
+    const score = gsap.timeline({
+      scrollTrigger: { trigger: scope, start: "top 92%", end: "top 46%", scrub: true },
+      defaults: { ease: "none", duration: 1 },
+    });
+    pilotes.forEach((p, i) => {
+      const cursor = { v: 0 };
+      score.to(cursor, { v: 1, onUpdate: () => p.current?.progression(cursor.v) }, i * .24);
+      p.current?.progression(0);
+    });
+    return () => { score.scrollTrigger?.kill(); score.kill(); pilotes.forEach(p => p.current?.progression(1)); };
   }, []);
 
   return <main ref={root} id="contenu" className="salle salle--nuit salle--etudes" tabIndex={-1}>
@@ -89,7 +88,7 @@ export default function EtudesHub() {
                   sizes="(max-width: 767px) 90vw, 52vw" depth={-1} overscan={10} shared={shared} />
               </a>
               <div className="eh-cartel">
-                <p className="t-caption eh-count">Étude {i + 1} sur 3</p>
+                <p className="t-caption eh-count">0{i + 1} / 03</p>
                 <h2 className="t-index eh-name" id={id} data-shared-title={shared}>{s.name}</h2>
                 <p className="t-ui eh-disc">{discipline}</p>
                 <p className="t-caption eh-matter">{s.material}</p>
@@ -110,7 +109,7 @@ export default function EtudesHub() {
             const s = studies.find(x => x.slug === slug)!;
             return <li key={slug} className={"eh-croquis__item eh-croquis__item--" + KEY[slug]}>
               <figure className="eh-croquis__fig">
-                {Croquis && <Croquis tone="ivory" labels={false} progress={0} pilote={pilotes[i]} />}
+                {Croquis && <Croquis tone="ivory" labels={false} progress={1} pilote={pilotes[i]} />}
                 <figcaption className="t-caption eh-croquis__nom">{s.name}</figcaption>
               </figure>
             </li>;

@@ -185,3 +185,71 @@
   .repere-surface { width: 86%; }
   .repere-surface span { font-size: clamp(.78rem, 3vw, 1.08rem); }
 }
+
+/* An editorial dossier opens on a title leaf, then its actual working
+   material takes over. The decoration never contains reading text. */
+.repere-cahier { --dossier-line: color-mix(in srgb, var(--maison), var(--paper) 48%); }
+.repere-frontispice .repere-legende { letter-spacing: .16em; }
+.repere-chapitres { counter-reset: feuille; }
+.repere-chapitres > section {
+  position: relative; counter-increment: feuille;
+  padding-top: clamp(2.7rem, 5vw, 4.7rem);
+  border-top: 1px solid var(--line-strong);
+}
+.repere-chapitres > section::before {
+  content: "0" counter(feuille);
+  position: absolute; top: .8rem; left: 0;
+  font: 600 .68rem/1.2 var(--font-sans); letter-spacing: .12em;
+  color: var(--maison);
+}
+.repere-chapitres > section::after {
+  content: ""; position: absolute; top: 0; left: 0; width: min(36%, 12rem); height: 1px;
+  background: var(--maison); transform-origin: left center; pointer-events: none;
+}
+.repere-chapitres > :first-child { margin-top: 0; border-top: 0; }
+.repere-chapitres > :first-child::after { top: -1px; }
+.repere-chapitres .repere-showroom > div { background: var(--ivory); overflow: clip; }
+.repere-chapitres .repere-regie { border-bottom: 1px solid var(--dossier-line); padding-bottom: var(--s-4); }
+.repere-chapitres .repere-support { border-top: 1px solid var(--dossier-line); }
+.repere-chapitres .repere-formules div { border-left: 1px solid var(--dossier-line); padding-left: var(--s-4); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .repere-chapitres > section { view-timeline-name: --feuille-repere; }
+    .repere-chapitres > section::after {
+      animation: repere-trait linear both;
+      animation-timeline: --feuille-repere; animation-range: entry 0% cover 30%;
+    }
+    .repere-support, .repere-regie { view-timeline-name: --objet-repere; }
+    .repere-surface {
+      animation: repere-feuillet linear both;
+      animation-timeline: --objet-repere; animation-range: entry 0% cover 40%;
+      transform-origin: center bottom;
+    }
+    .repere-moniteurs { overflow: clip; }
+    .repere-moniteurs div:last-child {
+      animation: repere-monitor linear both;
+      animation-timeline: --objet-repere; animation-range: entry 0% cover 38%;
+      transform-origin: center right;
+    }
+    .repere-chapitres .repere-showroom img {
+      animation-name: repere-photo-depth;
+    }
+  }
+}
+@keyframes repere-feuillet {
+  from { transform: perspective(48rem) translateY(9%) rotateX(10deg) scale(.96); }
+  to { transform: none; }
+}
+@keyframes repere-monitor {
+  from { transform: perspective(45rem) translateX(4%) rotateY(-7deg); }
+  to { transform: none; }
+}
+@keyframes repere-photo-depth {
+  from { transform: scale(1.11) translate3d(0, -2%, 0); }
+  to { transform: scale(1.04) translate3d(0, 1%, 0); }
+}
+@media (max-width: 799px) {
+  .repere-frontispice .repere-legende { margin-bottom: var(--s-2); }
+  .repere-chapitres .repere-support { padding-top: var(--s-3); }
+  .repere-surface { min-width: 0; }
+}

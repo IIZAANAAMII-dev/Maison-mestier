@@ -20,13 +20,14 @@ export default async function ReperePage({ params }: Props) {
   const item = reperes.find(r => r.slug === repere) ?? notFound();
   const { Contenu, question, invitation } = dossiers[item.slug];
 
-  return <main id="contenu" tabIndex={-1} className="repere wrap">
-    <article>
+  return <main id="contenu" tabIndex={-1} className="repere wrap" data-dossier={item.slug}>
+    <article className="repere-cahier">
       <header className="repere-entete">
-        <h1 className="t-statement">{item.title}</h1>
+        <div className="repere-frontispice"><p className="t-caption repere-legende">Cahier de la Maison</p>
+        <h1 className="t-statement">{item.title}</h1></div>
         <p className="t-lead">{item.intro}</p>
       </header>
-      <Contenu />
+      <div className="repere-chapitres"><Contenu /></div>
       <footer className="repere-suite">
         <div>
           <h2 className="repere-titre">{question}</h2>

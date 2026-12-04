@@ -16,9 +16,10 @@
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: repeat(3, auto);
   align-content: center; column-gap: 24px; row-gap: var(--s-3);
   min-height: 104px; padding: 22px 0;
-  color: var(--ink); text-decoration: none; border-radius: 14px;
+  color: var(--ink); text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
+.hub-number { display: none; }
 .hub-name { grid-column: 1; grid-row: 1; color: var(--text-3); transition: color var(--t-hover) var(--ease-ui); }
 .hub-situation { grid-column: 1; grid-row: 2; line-height: 1.35; color: var(--ink); }
 .hub-delivery { grid-column: 1; grid-row: 3; max-width: 39em; line-height: 1.45; color: var(--text-2); }
@@ -41,11 +42,12 @@
 .hub-window {
   --r: var(--r-l);
   position: relative; display: block; aspect-ratio: 3 / 2; overflow: hidden; isolation: isolate;
-  background: var(--ivory);
+  background: var(--ivory); perspective: 1000px;
   box-shadow:
     inset calc(var(--light-x, -0.4) * -1px) calc(var(--light-y, -0.4) * -1px) 0 rgb(255 255 255 / .7),
     0 24px 54px -26px rgb(21 24 31 / .24);
 }
+.hub-window[data-changing] { pointer-events: none; }
 .hub-view { position: absolute; inset: 0; visibility: hidden; }
 .hub-view[data-on] { visibility: visible; }
 .hub-view picture, .hub-view img, .hub-thumb picture, .hub-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -84,21 +86,30 @@
   .hub-parcours__steps li { grid-template-columns: 1fr; }
 }
 
-/* Phones: the rows carry their 64 px thumbnails (the shared element of the route) */
+/* Phones: each real cover opens the next chapter, never a tiny thumbnail. */
 @media (max-width: 767px) {
   .hub-grid { display: block; }
   .hub-aside { display: none; }
-  .hub-index { margin-top: 40px; padding-bottom: 0; }
-  .hub-link { grid-template-columns: minmax(0, 1fr) 64px; column-gap: 16px; row-gap: var(--s-2); min-height: 88px; padding: 18px 0; }
-  .hub-name { color: var(--ink); }
-  .hub-go { display: none; }
+  .hub-index { margin-top: 2rem; padding-bottom: 0; }
+  .hub-link { grid-template-columns: minmax(0, 1fr) 24px; grid-template-rows: auto auto auto auto auto; column-gap: 12px; row-gap: 9px; padding: 18px 0 34px; }
+  .hub-number { display: block; grid-column: 1; grid-row: 1; color: var(--maison); }
+  .hub-name { color: var(--ink); grid-row: 2; }
+  .hub-situation { grid-row: 4; }
+  .hub-delivery { grid-row: 5; }
+  .hub-go { display: flex; grid-row: 2; opacity: 1; transform: none; color: var(--maison); }
   .hub-thumb {
-    --r: var(--r-s);
-    display: block; grid-column: 2; grid-row: 1 / span 3; align-self: center;
-    width: 64px; height: 64px; overflow: hidden; background: var(--ivory);
-    transition: transform var(--t-press) linear;
+    --r: 0px;
+    display: block; grid-column: 1/-1; grid-row: 3; width: 100%; aspect-ratio: 3/2;
+    margin-block: 4px; overflow: hidden; background: var(--ivory);
   }
-  .hub-link:active .hub-thumb { transform: scale(.97); }
+  .hub-thumb img { height: 110%; }
   .hub-parcours__intro, .hub-parcours__example { grid-column: 1 / -1; }
   .hub-parcours__steps li { grid-template-columns: 1fr; }
+}
+
+@supports (animation-timeline: view()) {
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .hub-thumb img { animation: hub-near linear both; animation-timeline: view(block); animation-range: entry 0% exit 100%; }
+    @keyframes hub-near { from { transform: translateY(0); } to { transform: translateY(-9%); } }
+  }
 }

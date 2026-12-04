@@ -7,9 +7,9 @@ import { offres } from "../../../lib/offres";
 import { atelierPlate, studyPath } from "../../../lib/pavillon";
 import { Media } from "../../../components/graphics";
 import { Pill, TextLink } from "../../../components/global/ui";
-import { EASE, ScrollTrigger, coverFit, gsap, insetFromRect, lerpRect, lockScroll, unlockScroll, useMotion } from "../../../lib/motion";
-import { navigate } from "../../../lib/motion/route";
+import { EASE, ScrollTrigger, coverFit, gsap, insetFromRect, lerpRect, useMotion } from "../../../lib/motion";
 import { ETUDE_ORDER, etudeImage, notes, type EtudeSlug } from "./data";
+import EtudeRecit from "./EtudeRecit";
 
 /*
  * Study page « Entrer dans l’étude, c’est rester dans la salle » (owner: études · direction §4.14, §5.3 R1, R3).
@@ -17,11 +17,8 @@ import { ETUDE_ORDER, etudeImage, notes, type EtudeSlug } from "./data";
  *              « Étude de création, n sur 3 », the name (.t-display, data-shared-title), the materials.
  *   2 Sheet    an ivory reading sheet rises (« monter »); the cover stays (sticky), lags as the far plane and
  *              darkens under a night veil.
- *   3 Chapters « Le geste », « L’usage »: subhead sticky on the left, text on columns 4–9, the fact card on
- *              10–12; two details of the same study on 5 of the 6 reading columns (≥ 526 px at 1440: never a
- *              small photograph in a wide sheet), 64 px under their text and a column clear of the fact card
- *              (§9.19), at two depths: the first drifts inside its fixed frame (P−1), the second is a near plane
- *              (P+1.5) that only ever moves away from the text above it. Both develop from their points (§9.17).
+ *   3 Chapters Three subject-specific readings in a sticky photographic plate (EtudeRecit.tsx), or an
+ *              ordinary sequence of illustrated chapters without motion.
  *   Fiche      the fact card (sticky, columns 10–12, from « Le geste » to the action) holds the study’s sketch
  *              under « Matières » (direction §9.11, placement E4): traced on the study’s photograph, labelled with
  *              its materials, it draws itself as it enters. When the action arrives, the sketch hands over to the
@@ -29,8 +26,8 @@ import { ETUDE_ORDER, etudeImage, notes, type EtudeSlug } from "./data";
  *              cotes on hover), which lands bottom-aligned with the action row: one drawing on screen at a time
  *              (placement R1). Below 1024 px the card is in flow under the chapters and keeps the sketch only.
  *   4 Action   Pill red « Parler d’un projet » (opens the brief with the study’s atelier ticked).
- *   5 Door     the next study’s card peeks 40 vh; scrolling on opens it to full bleed (T01) and the route fires
- *              there (R3 « door »: a .25 s fade-through onto the same picture); back above .8 nothing fires.
+ *   5 Door     the next study’s card peeks 40 vh; scrolling on opens it to full bleed (T01) and the next image is available
+ *              as a link there (R3). Scrolling never navigates away on its own.
  *              The last study leads to « Les ateliers » (a card, by click).
  * Reduced motion: no veil, no lag, no planes; the door is a card; the drawings are finished and the hand-over is a
  * fade. Copy is visible by default.
@@ -140,7 +137,7 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
     });
     cleanups.push(() => { coverST.kill(); [plane, copy, veil].forEach(el => { el.style.removeProperty("transform"); el.style.removeProperty("opacity"); }); });
 
-    /* ── The door (R3): the next study’s card opens to full bleed, then the route fires ── */
+    /* ── The door (R3): the next study’s card opens to full bleed, then remains an explicit link ── */
     const doorEl = scope.querySelector<HTMLElement>(".etude-door[data-door-open]");
     if (doorEl) {
       const track = doorEl.querySelector<HTMLElement>(".etude-door__track")!;
@@ -152,7 +149,6 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
       const scrim = doorEl.querySelector<HTMLElement>(".etude-door__scrim")!;
       const land = doorEl.querySelector<HTMLElement>(".etude-door__land")!;
       const lines = Array.from(land.querySelectorAll<HTMLElement>(".etude-mask > span"));
-      const href = doorEl.getAttribute("data-door-open")!;
       doorEl.setAttribute("data-scene", "");
       const ZOOM = 1.12, OPEN = 0.9;
       let card = new DOMRect(), W = 1, H = 1, R = 34, w0 = 1, h0 = 1, open = false, ready = false;
@@ -175,14 +171,6 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
         shown = v;
         if (v) { land.setAttribute("data-on", ""); reveal.timeScale(1).play(); } else reveal.timeScale(1.6).reverse();
       };
-      // The route fires only when the visitor scrolls the door open (never on a restored scroll position).
-      let armed = false, fired = false, prev = 0;
-      const arm = () => { armed = true; };
-      const armTimer = window.setTimeout(() => {
-        window.addEventListener("wheel", arm, { passive: true });
-        window.addEventListener("touchmove", arm, { passive: true });
-        window.addEventListener("keydown", arm);
-      }, 600);
       const hs = { v: 1 };
       let headCap = 1, headTarget = 1;
       let headTween: gsap.core.Tween | null = null;
@@ -201,7 +189,11 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
       cleanups.push(() => headTween?.kill());
       const paint = (p: number) => {
         const nowOpen = p > 0.0005 && ready;
-        if (nowOpen !== open) { open = nowOpen; stage.toggleAttribute("data-open", open); }
+        if (nowOpen !== open) {
+          open = nowOpen;
+          stage.toggleAttribute("data-open", open);
+          win.toggleAttribute("inert", !open);
+        }
         const e = glide(p / OPEN);
         // The door’s label leaves on its own clock as the card starts to open (never a half-faded line on a still),
         // capped by the opening so the growing window never meets it.
@@ -219,33 +211,7 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
           const s = fit.scale * z;
           img.style.transform = `translate3d(${(rect.left + (rect.width - w0 * s) / 2).toFixed(2)}px, ${(rect.top + (rect.height - h0 * s) / 2).toFixed(2)}px, 0) scale(${s.toFixed(5)})`;
         }
-        if (armed && !fired && prev < 0.995 && p >= 0.995) {
-          fired = true;
-          win.style.pointerEvents = "none";   // the room no longer takes clicks once the route is on its way
-          // The wheel’s momentum must not scroll the next cover away: hold the scroll until the cut has landed.
-          lockScroll();
-          let held = true;
-          const release = () => { if (!held) return; held = false; unlockScroll(); window.clearTimeout(safety); };
-          const safety = window.setTimeout(release, 2400);
-          window.addEventListener("mm:curtain-done", () => window.setTimeout(release, 450), { once: true });
-          navigate(href, { transition: "door" });
-        }
-        if (p < 0.8 && fired) { fired = false; win.style.removeProperty("pointer-events"); }
-        prev = p;
-        lastP = p;
       };
-      // The opening window is the door too: a click on it goes on (a fade-through once it is the next cover, at full
-      // bleed with its copy; before that the régisseur's flight carries the picture). Never a dead click.
-      let lastP = 0;
-      const onWin = () => {
-        if (fired) return;
-        fired = true;
-        win.style.pointerEvents = "none";
-        navigate(href, lastP >= 0.86 ? { transition: "door" } : {});
-      };
-      win.addEventListener("click", onWin);
-      win.style.cursor = "pointer";
-      cleanups.push(() => win.removeEventListener("click", onWin));
       const st = ScrollTrigger.create({
         trigger: track, start: "top top", end: "bottom bottom", invalidateOnRefresh: true,
         onRefresh: self => { measure(); paint(self.progress); },
@@ -257,8 +223,7 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
       const onLoad = () => { (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => { ready = true; measure(); paint(st.progress); }); };
       if (img.complete && img.naturalWidth) onLoad(); else img.addEventListener("load", onLoad);
       cleanups.push(() => {
-        st.kill(); reveal.kill(); window.clearTimeout(armTimer); img.removeEventListener("load", onLoad);
-        window.removeEventListener("wheel", arm); window.removeEventListener("touchmove", arm); window.removeEventListener("keydown", arm);
+        st.kill(); reveal.kill(); img.removeEventListener("load", onLoad);
         doorEl.removeAttribute("data-scene"); stage.removeAttribute("data-open"); land.removeAttribute("data-on");
         gsap.set(lines, { clearProps: "all" });
         [head, win, img, scrim].forEach(el => { el.style.removeProperty("opacity"); el.style.removeProperty("transform"); el.style.removeProperty("clip-path"); });
@@ -295,35 +260,7 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
 
         {/* Each chapter is its own depth scene: its planes rest in place when it is read (p = 0 at its centre). */}
         <div className="etude-body">
-          <div className="etude-chapters">
-            <section className="etude-chapter" aria-labelledby="etude-geste" data-reveal="stagger" data-depth-scene="pointer">
-              <h2 className="t-title etude-chapter__title" id="etude-geste">Le geste</h2>
-              <div className="etude-chapter__body">
-                <p className="t-body etude-chapter__text">{item.gesture}</p>
-                {/* A fixed frame 64 px under its text; the photograph drifts inside it (P−1), so the gap never
-                    changes with the scroll (§9.19). It develops from its points (§9.17) after its sketch has
-                    started to draw in the fact card. */}
-                <figure className="etude-plane etude-plane--geste">
-                  <div data-reveal="image" data-reveal-delay="0.3">
-                    <Media src={etudeImage(slug, "-geste")} avif width={1000} height={1250} alt=""
-                      sizes="(max-width: 767px) 90vw, 37vw" className="etude-detail" depth={-1} />
-                  </div>
-                  <figcaption className="t-caption">{note.gesture}</figcaption>
-                </figure>
-              </div>
-            </section>
-            <section className="etude-chapter" aria-labelledby="etude-usage" data-reveal="stagger" data-depth-scene="pointer">
-              <h2 className="t-title etude-chapter__title" id="etude-usage">L’usage</h2>
-              <div className="etude-chapter__body">
-                <p className="t-body etude-chapter__text">{item.use}</p>
-                <figure className="etude-plane etude-plane--usage" data-depth="1.5">
-                  <Media src={etudeImage(slug, "-usage")} avif width={1200} height={900} alt=""
-                    sizes="(max-width: 767px) 90vw, 34vw" className="etude-detail" />
-                  <figcaption className="t-caption">{note.use}</figcaption>
-                </figure>
-              </div>
-            </section>
-          </div>
+          <EtudeRecit key={slug} slug={slug} gesture={item.gesture} usage={item.use} overview={item.alt} />
 
           <aside className="etude-facts" aria-label={"Fiche de l’étude " + item.name}>
             <div className="etude-facts__sticky">
@@ -356,7 +293,7 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
       </div>
     </article>
 
-    {/* 5 · The door: the next study (opens on scroll), or the ateliers (a card). */}
+    {/* 5 · The door: show the next study at full size; the choice to enter is explicit. */}
     <nav className="etude-door" data-hour="jour" aria-label={door.kind === "etude" ? "Étude suivante" : "Les ateliers"}
       data-door-open={door.kind === "etude" ? door.href : undefined}>
       <div className="etude-door__track">
@@ -379,7 +316,8 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
               label={door.kind === "etude" ? "Voir l’étude" : "Voir les ateliers"} />
           </a>
           {door.kind === "etude" && <>
-            <div className="etude-door__window" aria-hidden="true" data-shared={door.shared} data-chrome-ground="" data-ground="nuit">
+            <a className="etude-door__window" href={door.href} inert tabIndex={-1}
+              aria-label={`Ouvrir l’étude : ${door.title}`} data-shared={door.shared} data-chrome-ground="" data-ground="nuit">
               <picture>
                 <source media="(max-width: 767px)" type="image/avif" srcSet={door.avifMobile} />
                 <source media="(max-width: 767px)" srcSet={door.srcMobile} />
@@ -388,12 +326,13 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
                 <img className="etude-door__img" src={door.src} alt="" width={door.width} height={door.height} loading="lazy" decoding="async" data-souffle="" />
               </picture>
               <span className="etude-door__scrim" />
-            </div>
+            </a>
             {/* The landing frame: the next cover’s own copy, so the route is a cut on the same picture. */}
             <div className="etude-door__land" aria-hidden="true">
               <p className="t-caption"><span className="etude-mask"><span>{door.count}</span></span></p>
               <p className="t-display"><span className="etude-mask"><span>{door.title}</span></span></p>
               <p className="t-ui"><span className="etude-mask"><span>{door.material}</span></span></p>
+              <p className="t-caption etude-door__enter">Ouvrir l’étude <span>↗</span></p>
             </div>
           </>}
         </div>

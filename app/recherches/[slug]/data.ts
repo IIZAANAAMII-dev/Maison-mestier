@@ -30,3 +30,27 @@ export const notes: Record<EtudeSlug, { gesture: string; use: string; action: st
     action: "Parler de mes imprimés",
   },
 };
+
+/** Titles and closing reading are grounded in the materials pictured here, not in completed client work. */
+export const studyStories: Record<EtudeSlug, {
+  folio: string; title: string; labels: [string, string, string]; cue: [string, string, string]; close: string;
+}> = {
+  "le-portique": {
+    folio: "Coupe 01 / Architecture", title: "Construire un seuil",
+    labels: ["Le pli devient un toit", "À hauteur de visiteur", "Une architecture à parcourir"],
+    cue: ["Pli · couverture", "Allée · comptoir", "Maquette · vue d’ensemble"],
+    close: "Revenir à la vue d’ensemble permet de lire ce que les détails ne disent pas seuls : la couverture donne une adresse au stand, mais c’est l’espace laissé libre sous le toit qui dessine l’accueil.",
+  },
+  lentracte: {
+    folio: "Régie 02 / Scénographie", title: "Quand la salle s’ouvre",
+    labels: ["La lumière avant les mots", "Le temps d’une halte", "Le lieu devient rendez-vous"],
+    cue: ["Relief · lumière", "Arche · assise", "Seuil · scène"],
+    close: "Le vert de la tenture, l’ivoire du décor et le rouge de l’assise n’arrivent pas au même moment dans le regard. La vue d’ensemble rend lisible cette progression : approcher, regarder, s’arrêter.",
+  },
+  lempreinte: {
+    folio: "Épreuve 03 / Identité", title: "Du métal au papier",
+    labels: ["Lire un signe en relief", "Le geste avant l’invitation", "L’outil et son empreinte"],
+    cue: ["Grain · gaufrage", "Laiton · matrice", "Signe · épreuve finale"],
+    close: "La matrice et la feuille portent le même M, sans se ressembler. L’une montre l’outil ; l’autre révèle le relief par l’ombre. C’est le passage entre les deux qui donne au signe son caractère.",
+  },
+};

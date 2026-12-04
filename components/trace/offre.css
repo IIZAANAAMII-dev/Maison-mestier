@@ -159,3 +159,28 @@
   height: 1.5px; background: var(--maison); box-shadow: none;
 }
 .trace-home .numerique-fil[data-threading] { background: transparent; }
+
+/* The preceding print owns the foreground until this table is nearly level.
+   Keep the real docking target still: only the copy/depth outside it moves. */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .numerique[data-paper-entry] .numerique-copy {
+    opacity: calc(.58 + var(--paper-entry, 1) * .42);
+    transform: translate3d(0, calc((1 - var(--paper-entry, 1)) * 28px), 0);
+  }
+  .numerique[data-paper-entry] .numerique-devices::before {
+    opacity: calc(.15 + var(--paper-entry, 1) * .6);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .numerique-mobile-preview {
+      animation: paper-table-phone linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 100%;
+    }
+    @keyframes paper-table-phone {
+      from { transform: perspective(860px) translate3d(0,12px,-24px) rotateX(7deg); }
+      to { transform: none; }
+    }
+  }
+}
