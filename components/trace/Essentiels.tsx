@@ -113,7 +113,7 @@ export default function Essentiels() {
             const img = photos[i], visible = sheet.alpha * print > .002 && !!img.naturalWidth;
             img.toggleAttribute("data-visible", visible);
             if (!visible) return;
-            img.style.opacity = (sheet.alpha * print).toFixed(3);
+            img.style.opacity = `calc(${(sheet.alpha * print).toFixed(3)} * var(--relais-hologramme, 1))`;
             img.style.zIndex = String(Math.round(12 * (1 - sheet.shade)));
             img.style.width = sheet.w + "px"; img.style.height = sheet.h + "px";
             img.style.transform = `translate3d(${sheet.x.toFixed(2)}px,${sheet.y.toFixed(2)}px,0) perspective(${Math.round(sheet.w * 1.25)}px) rotateX(${sheet.tilt.toFixed(4)}rad)`;

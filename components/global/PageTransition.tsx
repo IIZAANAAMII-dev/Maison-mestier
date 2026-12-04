@@ -1242,7 +1242,7 @@ export default function PageTransition() {
       arrival.abort();
       ScrollTrigger.removeEventListener("refresh", alignFragment);
     };
-    if (homeReturn || ["#ateliers", "#carrousel", "#essentiels", "#etudes", "#offre-web"].includes(initialHash)) {
+    if (homeReturn || ["#ateliers", "#carrousel", "#essentiels", "#etudes", "#offre-web", "#projet", "#contact"].includes(initialHash)) {
       for (const type of ["wheel", "touchstart", "keydown", "pointerdown", "pagehide", "hashchange"]) {
         window.addEventListener(type, stopAlignment, { passive: true, signal: arrival.signal });
       }

@@ -865,7 +865,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       PU.uDrawCross.value.set(2 * pose.c / W, -2 * pose.b / H);
       PU.uGather.value = smooth(.27, .78, x);
       // The arriving photograph takes over before the points can form a second outline.
-      PU.uDrawA.value = 1 - smooth(.34, .57, x);
+      PU.uDrawA.value = 1 - smooth(.34, .65, x);
     } else {
       const dr = drawTarget(W, H, x > 0.39);
       PU.uDrawCross.value.set(0, 0);
