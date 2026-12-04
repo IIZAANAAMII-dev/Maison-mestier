@@ -823,17 +823,44 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
 .projet-lettre-ouvrir__fleche { flex: none; display: inline-flex; color: var(--maison-deep); }
 .projet-lettre-ouvrir__fleche svg { width: 18px; height: 18px; }
 .projet-lettre-ouvrir:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
-.projet[data-trait-writing]:not(:focus-within) .projet-lettre-ouvrir { opacity: 0; }
-@media (hover: hover) {
+/* (reprise iPhone) while the pen writes the pill is invisible: it must not take a tap either (keyboard focus still
+   brings it back, :focus-within) */
+.projet[data-trait-writing]:not(:focus-within) .projet-lettre-ouvrir { opacity: 0; pointer-events: none; }
+.projet-lettre-ouvrir { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (hover: hover) and (pointer: fine) {
   .projet-lettre-ouvrir:hover { background: var(--ivory); }
 }
+/* the press, for a finger as for a click: the seal sinks, the pill darkens a breath (no sticky hover on iOS) */
+.projet-lettre-ouvrir:active { background: color-mix(in srgb, var(--ivory) 92%, var(--maison)); }
+.projet-lettre-ouvrir:active .projet-lettre-ouvrir__sceau { scale: .9; }
 @media (prefers-reduced-motion: no-preference) {
   .projet-lettre-ouvrir { transition: opacity .28s var(--ease-out), transform .34s var(--ease-out), background .2s ease; }
   .projet[data-trait-writing]:not(:focus-within) .projet-lettre-ouvrir { transform: translateY(8px); }
   .projet-lettre-ouvrir__fleche svg { transition: transform 230ms ease; }
-  .projet-lettre-ouvrir:is(:hover, :focus-visible) .projet-lettre-ouvrir__fleche svg { transform: translateX(2px); }
-  .projet-lettre-ouvrir__sceau { transition: rotate .5s var(--ease-out); }
-  .projet-lettre-ouvrir:is(:hover, :focus-visible) .projet-lettre-ouvrir__sceau { rotate: -8deg; }
+  .projet-lettre-ouvrir__sceau { transition: rotate .5s var(--ease-out), scale .14s var(--ease-out); }
+  .projet-lettre-ouvrir:focus-visible .projet-lettre-ouvrir__fleche svg { transform: translateX(2px); }
+  .projet-lettre-ouvrir:focus-visible .projet-lettre-ouvrir__sceau { rotate: -8deg; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .projet-lettre-ouvrir:hover .projet-lettre-ouvrir__fleche svg { transform: translateX(2px); }
+  .projet-lettre-ouvrir:hover .projet-lettre-ouvrir__sceau { rotate: -8deg; }
+}
+
+/* The note's own cachet: the same M as the pill's seal, small, at the head of the letter. The pill's tap stamps it
+   (data-scelle, Project.tsx): it comes down from a little above the paper and settles, once. */
+.projet-lettre__signe { display: inline-flex; align-items: center; gap: .55rem; }
+.projet-lettre__cachet {
+  flex: none; width: 22px; height: 22px; display: grid; place-items: center;
+  border-radius: 50%; color: var(--on-red); background: var(--maison-deep);
+}
+.projet-lettre__cachet .mmg-m { width: 64%; translate: 0 4%; }
+@media (prefers-reduced-motion: no-preference) {
+  .projet-lettre[data-scelle] .projet-lettre__cachet { animation: projet-sceller .62s var(--ease-out) .18s both; }
+}
+@keyframes projet-sceller {
+  0% { scale: 1.9; opacity: 0; }
+  55% { scale: .92; opacity: 1; }
+  100% { scale: 1; opacity: 1; }
 }
 @media (forced-colors: active) { .projet-lettre-ouvrir__sceau { border: 1px solid CanvasText; } }
 

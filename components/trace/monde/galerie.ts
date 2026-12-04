@@ -405,7 +405,8 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     uCA: { value: cA }, uCB: { value: cB }, uCC: { value: cC },
     uPhotos: U.uPhotos, uDrawings: U.uDrawings, uAtlas: U.uAtlas, uPad: U.uPad, uFeather: U.uFeather, uRadius: U.uRadius, uFlow: U.uFlow, uY0: U.uY0,
     uFocal: { value: 1000 }, uRef: { value: 6 }, uPFogNear: { value: 7 }, uPFogFar: { value: 16 }, uPFogMax: { value: 0.5 }, uDrop: { value: 1 },
-    uPx: { value: phone ? 2.4 : 2.3 }, uHi: { value: 1.6 }, uDense: { value: 1 }, uHolo: { value: 0.8 },
+    // phones (reprise iPhone, 4 Dec): a finer grain (2.0 CSS px at the reference distance, was 2.4)
+    uPx: { value: phone ? 2.0 : 2.3 }, uHi: { value: phone ? 1.4 : 1.6 }, uDense: { value: 1 }, uHolo: { value: 0.8 },
     uGather: { value: 0 }, uDraw: { value: new THREE.Vector4() }, uDrawCross: { value: new THREE.Vector2() }, uDrawA: { value: 1 },
   };
   // the holographic points (« Le relevé »'s look, monde.ts MONDE_GLSL.palette / holo: round crisp sprites ≤ 6 px)
@@ -500,8 +501,10 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     q1 = q.level >= 1;
     pGeo.setDrawRange(0, Math.round(nPts * Math.min(1, q.points)));
     hGeo.setDrawRange(0, Math.round(nPts * Math.min(1, q.points) * (phone ? 0.1 : 0.2)));
-    PU.uDense.value = 1 / Math.sqrt(Math.max(0.25, q.points));
-    haloOn = q.level === 0;
+    // (phones) fewer points stay fine grains rather than swelling into dots; and no halo pass: its gaussians (up to
+    // 18 CSS px) read on an iPhone as « gros ronds flous », and cost the most fill rate of the ring
+    PU.uDense.value = 1 / Math.sqrt(Math.max(phone ? 0.6 : 0.25, q.points));
+    haloOn = q.level === 0 && !phone;
     U.uParIter.value = q1 || phone ? 1 : 4;
     U.uLiqFrag.value = q1 ? 0 : 1;
   };

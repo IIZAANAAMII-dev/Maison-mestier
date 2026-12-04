@@ -3,8 +3,7 @@
 import { useEffect, useRef } from "react";
 import { EASE, gsap, lerpRect } from "../../lib/motion";
 import { homeReelMedia, subscribeHomeReel, type HomeReelFrame } from "../../lib/motion/homeReel";
-import { surveyPoints, type PointsField } from "../../lib/motion/points";
-import { planFrame, planPass } from "./monde/plan-cadrage";
+import { latestRelayEnds, type PlanRect } from "./monde/plan-cadrage";
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 function ease(a: number, b: number, n: number) {
@@ -12,21 +11,75 @@ function ease(a: number, b: number, n: number) {
   return x * x * (3 - 2 * x);
 }
 
-/* The survey's inks, by luminance band (dark → light). Night: the warm light of the hologram over the graphite.
-   Day: the same bands in the house inks (Encre, Cachet, Pierre, Laiton), for the porcelain of « Du papier à l’écran ». */
-const NIGHT = [[112, 91, 88, .28], [172, 100, 95, .45], [204, 146, 126, .64], [237, 181, 154, .80], [250, 220, 182, .92]];
-const DAY = [[28, 35, 51, .74], [60, 46, 52, .6], [142, 42, 35, .5], [154, 150, 142, .44], [176, 141, 87, .4]];
+/* « Le relevé microgranulaire » (reprise iPhone, 4 Dec). The earlier echo drew ~900 round dots of up to 3 CSS px on a
+   canvas capped at 1.5 device px per CSS px: on an iPhone (3) the browser doubled them, hence « de gros ronds flous ».
+   The hologram is now the photograph itself re-laid in grains of light about 2 CSS px apart (≈ 10 000 on a phone
+   frame), each a crisp square under 1.4 CSS px drawn at the screen's own density. A grain is kept by the picture's
+   light (dense in its highlights at night, in its shadows on the porcelain) and always on its edges, so the
+   silhouette reads like a fine stochastic screen, never a cloud. Bright grains stand a little forward (relief), and
+   one thin raking light crosses the frame with the gesture: no timer, a pure function of the scroll, so the reverse
+   replays the same grains at the same place. */
+type Grains = { n: number; u: Float32Array; v: Float32Array; lum: Float32Array; edge: Float32Array; q: Float32Array; seed: Float32Array };
+type Box = { x: number; y: number; w: number; h: number };
+
+/* Inks by strength (0 faint → 4 strong). Night: warm light over the graphite. Day (the porcelain of « Du papier à
+   l'écran »): the house inks, Pierre → Encre, no brass: on the light ground a strong grain is a dark one. */
+const NIGHT = [[118, 96, 92, .32], [168, 110, 98, .5], [206, 148, 126, .66], [236, 188, 160, .82], [251, 226, 196, .95]];
+const DAY = [[154, 150, 142, .34], [122, 108, 104, .46], [142, 42, 35, .55], [60, 46, 52, .66], [28, 35, 51, .8]];
+const LIGHT = "rgba(255,246,232,1)";
 const inks = (day: number) => NIGHT.map((n, i) => {
   const d = DAY[i], c = (k: number) => Math.round(n[k] + (d[k] - n[k]) * day);
   return `rgba(${c(0)},${c(1)},${c(2)},${(n[3] + (d[3] - n[3]) * day).toFixed(3)})`;
 });
 
-/** The later echoes of the stand's survey. The particles are sampled from the
- * actual photographs and rematerialize on their exact frames:
- *   exit   (mobile/flat) the last carousel print as it leaves for « Nos essentiels »;
- *   study  Le portique flying from the film column onto the first print of « Trois études »;
- *   paper  (plain flight only: phones, no WebGL) L’empreinte flying into the boutique screen of « Du papier à
- *          l’écran »: the print loosens into its points, which settle on the screen's pixel grid as it lands. */
+function sampleGrains(plate: HTMLImageElement, w: number, h: number, phone: boolean): Grains | null {
+  const cap = phone ? 11000 : 19000;
+  let pitch = phone ? 2.2 : 2.6;
+  if ((w / pitch) * (h / pitch) > cap) pitch = Math.sqrt((w * h) / cap);
+  const cols = Math.max(8, Math.round(w / pitch)), rows = Math.max(8, Math.round(h / pitch));
+  const c = document.createElement("canvas");
+  c.width = cols; c.height = rows;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  if (!g || !plate.naturalWidth || !plate.naturalHeight) return null;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  const k = Math.max(cols / plate.naturalWidth, rows / plate.naturalHeight);
+  g.drawImage(plate, (cols - k * plate.naturalWidth) / 2, (rows - k * plate.naturalHeight) / 2, k * plate.naturalWidth, k * plate.naturalHeight);
+  let data: Uint8ClampedArray;
+  try { data = g.getImageData(0, 0, cols, rows).data; } catch { return null; }
+  const n = cols * rows, L = new Float32Array(n), hist = new Uint32Array(64);
+  for (let i = 0; i < n; i++) {
+    L[i] = (data[i * 4] * .2126 + data[i * 4 + 1] * .7152 + data[i * 4 + 2] * .0722) / 255;
+    hist[Math.min(63, (L[i] * 64) | 0)]++;
+  }
+  // the picture's own 2nd and 98th percentiles become black and white: a dim photograph still reads
+  let lo = 0, hi = 1, run = 0;
+  for (let b = 0; b < 64; b++) { run += hist[b]; if (run >= n * .02) { lo = b / 64; break; } }
+  run = 0;
+  for (let b = 63; b >= 0; b--) { run += hist[b]; if (run >= n * .02) { hi = (b + 1) / 64; break; } }
+  const span = Math.max(.12, hi - lo);
+  let s = (cols * 7919 + rows * 104729) >>> 0 || 1;
+  const rnd = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+  const u = new Float32Array(n), v = new Float32Array(n), lum = new Float32Array(n), edge = new Float32Array(n);
+  const q = new Float32Array(n), seed = new Float32Array(n);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const p = j * cols + i;
+    const gx = i + 1 < cols ? Math.abs(L[p + 1] - L[p]) : 0, gy = j + 1 < rows ? Math.abs(L[p + cols] - L[p]) : 0;
+    u[p] = (i + .5 + (rnd() - .5) * .9) / cols;
+    v[p] = (j + .5 + (rnd() - .5) * .9) / rows;
+    lum[p] = clamp((L[p] - lo) / span);
+    edge[p] = clamp((gx + gy) * 2.6 / span - .12);
+    q[p] = rnd(); seed[p] = rnd();
+  }
+  return { n, u, v, lum, edge, q, seed };
+}
+
+/** The later echoes of the stand's survey, drawn from the actual photographs onto their exact frames:
+ *   exit   (plates, no WebGL) the carousel's last print as it becomes the first of « Nos essentiels »: surveyed in
+ *          place while it travels, then settled back into the photograph;
+ *   study  Le portique leaving the liasse for the first frame of « Trois études »: its matter goes over in grains,
+ *          each with its own delay (the lower edge first), and the photograph re-forms where they land;
+ *   paper  (plain flight only: phones, no WebGL) L'empreinte flying into the boutique screen of « Du papier à
+ *          l'écran »: its grains find the screen's pixel grid as it lands. Never over a word or a control. */
 export default function HologrammeRelais() {
   const layer = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -34,24 +87,24 @@ export default function HologrammeRelais() {
     const stage = canvas.closest(".trace-home")?.querySelector<HTMLElement>(".home-reel-stage");
     const relay = document.querySelector<HTMLElement>(".etudes-relais");
     const study = relay?.querySelector<HTMLImageElement>("img");
-    const captions = Array.from(document.querySelectorAll<HTMLElement>(".etudes-open__title, .etudes-open__lead, #etudes .th-head__title, #etudes .th-head__line"));
     const etudes = document.querySelector<HTMLElement>("#etudes");
+    const captions = Array.from(document.querySelectorAll<HTMLElement>(".etudes-open__title, .etudes-open__lead, #etudes .th-head__title, #etudes .th-head__line"));
+    // the notes of « Nos essentiels » the stream passes on its way out, while they are still legible
+    const notes = Array.from(document.querySelectorAll<HTMLElement>("#essentiels .ne-step"));
     const boundary = etudes?.querySelector<HTMLElement>("[data-boundary='etudes-numerique']") ?? null;
     const print = etudes?.querySelector<HTMLElement>(".th-item:last-child .th-frame") ?? null;
     const printImg = print?.querySelector<HTMLImageElement>("img") ?? null;
-    // (audit A4) every line the flight crosses: the study's label, the honesty line, the thread, title and lead of
-    // « Du papier à l’écran ». The points skip them; the photograph fades while its frame crosses them.
-    const paperCopy = Array.from(document.querySelectorAll<HTMLElement>(".numerique-thread, .numerique-title, .numerique-lead, .etudes-honest, #etudes .th-count"));
+    // every line and control the paper flight crosses: the study's label, the honesty line, and all the copy and
+    // controls of « Du papier à l'écran » (thread, title, lead, the segmented bar, the meta list)
+    const paperCopy = Array.from(document.querySelectorAll<HTMLElement>(".numerique-thread, .numerique-title, .numerique-lead, .numerique-seg-bar, .numerique-meta, .numerique-copy, .etudes-honest p, #etudes .th-count, #etudes .th-item:last-child .th-cap, [role='tablist']"));
     const glide = gsap.parseEase(EASE.glide) as (v: number) => number;
 
-    const prints = Array.from(stage?.querySelectorAll<HTMLImageElement>("#essentiels .ne-flat-photo") ?? []);
-    const first = prints[0];
+    const first = stage?.querySelector<HTMLImageElement>("#essentiels .ne-flat-photo") ?? null;
     if (!stage || !study || !relay) return;
     const media = matchMedia(homeReelMedia);
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
-    let field: PointsField | null = null, src = "", key = "", playing = false, previous = "";
-    let groups: number[][] = [];
+    let grains: Grains | null = null, key = "", playing = false, previous = "";
     let last: HomeReelFrame | null = null;
     let queued = 0;
     let vol: HTMLElement | null = null;
@@ -69,53 +122,81 @@ export default function HologrammeRelais() {
       releaseVol();
       previous = "";
     };
-    const prepare = (plate: HTMLImageElement, ratio: number) => {
+    const prepare = (plate: HTMLImageElement, w: number, h: number) => {
       const current = plate.currentSrc || plate.src;
-      const shape = Math.round(ratio * 7);
-      const next = current + ":" + String(shape) + ":" + String(mobile());
-      if (next === key && src === current) return field;
-      if (!plate.naturalWidth || !plate.naturalHeight) return null;
-      src = current; key = next;
-      const w = mobile() ? 200 : 310, h = Math.round(w / ratio);
-      const cover = (c: CanvasRenderingContext2D, width: number, height: number) => {
-        const k = Math.max(width / plate.naturalWidth, height / plate.naturalHeight);
-        const sx = (width - k * plate.naturalWidth) * .5, sy = (height - k * plate.naturalHeight) * .5;
-        c.drawImage(plate, sx, sy, k * plate.naturalWidth, k * plate.naturalHeight);
-      };
-      field = surveyPoints(c => cover(c, w, h), w, h, { count: mobile() ? 940 : 1580, dpr: 1 });
-      groups = [[], [], [], [], []];
-      // Quantize the actual photograph's luminance so the silhouette survives.
-      // Assigning random colors instead would make this read like confetti.
-      if (field) {
-        const sample = document.createElement("canvas");
-        sample.width = 44; sample.height = 30;
-        const c = sample.getContext("2d", { willReadFrequently: true });
-        try {
-          if (!c) return null;
-          cover(c, 44, 30);
-          const pixels = c.getImageData(0, 0, 44, 30).data;
-          for (let i = 0; i < field.n; i++) {
-            const x = Math.min(43, Math.max(0, Math.floor(field.x[i] / w * 44)));
-            const y = Math.min(29, Math.max(0, Math.floor(field.y[i] / h * 30)));
-            const p = (y * 44 + x) * 4;
-            const y8 = pixels[p] * .21 + pixels[p + 1] * .72 + pixels[p + 2] * .07;
-            const id = y8 < 47 ? 0 : y8 < 91 ? 1 : y8 < 132 ? 2 : y8 < 179 ? 3 : 4;
-            groups[id].push(i);
-          }
-        } catch { field = null; }
-      }
-      return field;
+      // re-surveyed only when the picture, the frame's proportion or its size class changes
+      const next = `${current}:${Math.round((w / h) * 8)}:${Math.round(Math.log2(Math.max(16, w)) * 3)}:${mobile()}`;
+      if (next === key) return grains;
+      const g = sampleGrains(plate, w, h, mobile());
+      if (!g) return null;
+      key = next; grains = g;
+      return grains;
     };
-    const fit = (r: { x: number; y: number; width: number; height: number }, pad: number) => {
-      const w = r.width + 2 * pad, h = r.height + 2 * pad;
-      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    let ox = 0, oy = 0;
+    const fit = (b: Box, pad: number) => {
+      const w = b.w + 2 * pad, h = b.h + 2 * pad;
+      // the screen's own density, lowered only for a very large layer (≤ 2.6 M device px)
+      const dpr = Math.min(3, window.devicePixelRatio || 1, Math.sqrt(2.6e6 / Math.max(1, w * h)));
       const bw = Math.ceil(w * dpr), bh = Math.ceil(h * dpr);
       if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
       canvas.style.width = w + "px"; canvas.style.height = h + "px";
-      canvas.style.transform = `translate3d(${(r.x - pad).toFixed(1)}px,${(r.y - pad).toFixed(1)}px,0)`;
+      ox = b.x - pad; oy = b.y - pad;
+      canvas.style.transform = `translate3d(${ox.toFixed(1)}px,${oy.toFixed(1)}px,0)`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
     };
+    const union = (a: Box, b: Box): Box => {
+      const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+      return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+    };
+    const visibleBoxes = (els: HTMLElement[]) => els.map(el => el.getBoundingClientRect())
+      .filter(b => b.width && b.height && b.bottom > 0 && b.top < innerHeight);
+
+    /** One pass over the grains. Each travels from `from` to `to` with its own delay (spread: the share of the
+     *  travel the delays take; 0 moves the frame as one block), lifted by its light (depth), drawn on the pixel grid
+     *  (grid), in the inks of the ground (day). `light`: where the raking line crosses (−1: none). */
+    const draw = (G: Grains, o: { from: Box; to: Box; t: number; spread: number; depth: number; day: number;
+      grid: number; cell: number; light: number; guard: DOMRect[] }) => {
+      const tones = inks(o.day);
+      const paths = tones.map(() => new Path2D()), lit = new Path2D();
+      const { from, to, spread, depth, day, grid, cell, light, guard } = o;
+      for (let i = 0; i < G.n; i++) {
+        const l = G.lum[i], e = G.edge[i];
+        const ink = l + (1 - 2 * l) * day;                       // strength: light at night, darkness by day
+        const dens = .05 + .95 * Math.pow(ink, 1.35);
+        if (G.q[i] > Math.max(dens, e * .9)) continue;
+        const u = G.u[i], v = G.v[i];
+        // own delay: the lower edge leaves first, with some grain of its own
+        const d = spread * (.62 * (1 - v) + .38 * G.seed[i]);
+        const ti = spread > 0 ? ease(0, 1, (o.t - d) / (1 - spread)) : o.t;
+        const fly = Math.sin(Math.PI * ti) * (spread > 0 ? 1 : 0);
+        let x = from.x + u * from.w + ((to.x + u * to.w) - (from.x + u * from.w)) * ti;
+        let y = from.y + v * from.h + ((to.y + v * to.h) - (from.y + v * from.h)) * ti;
+        // the stream has a body: grains in flight drift aside by their seed, the bright ones lift a little
+        x += (G.seed[i] - .5) * 30 * fly;
+        y -= 12 * l * fly;
+        // relief: in place, bright grains stand forward of the print, out from its centre
+        const w = from.w + (to.w - from.w) * ti, h = from.h + (to.h - from.h) * ti;
+        x += (u - .5) * w * .06 * depth * ink;
+        y += (v - .5) * h * .06 * depth * ink - 3 * depth * ink;
+        if (grid > 0) {
+          x += (ox + Math.round((x - ox) / cell) * cell - x) * grid;
+          y += (oy + Math.round((y - oy) / cell) * cell - y) * grid;
+        }
+        if (guard.length && guard.some(b => x > b.left - 3 && x < b.right + 3 && y > b.top - 3 && y < b.bottom + 3)) continue;
+        let band = Math.min(4, (ink * 5) | 0);
+        let side = (.6 + .72 * ink) * (1 + .4 * grid);
+        if (light >= 0) {
+          const off = Math.abs((u + .55 * v) / 1.55 - light);
+          if (off < .016 && ink > .25) { lit.rect(x - ox - side * .65, y - oy - side * .65, side * 1.3, side * 1.3); continue; }
+          if (off < .05) { band = Math.min(4, band + 1); side *= 1.08; }
+        }
+        paths[band].rect(x - ox - side / 2, y - oy - side / 2, side, side);
+      }
+      tones.forEach((tone, b) => { ctx.fillStyle = tone; ctx.fill(paths[b]); });
+      if (light >= 0 && day < .5) { ctx.fillStyle = LIGHT; ctx.fill(lit); }
+    };
+
     const dock = () => Array.from(document.querySelectorAll<HTMLElement>('[data-dock-target="ecran-produit"]'))
       .find(el => { const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4; }) ?? null;
 
@@ -128,14 +209,13 @@ export default function HologrammeRelais() {
       if (from.width < 18 || from.height < 18) { reset(); return; }
       const r = lerpRect(from, to.getBoundingClientRect(), glide(p));
       if (r.width < 12 || r.height < 12 || r.top > innerHeight || r.bottom < 0) { reset(); return; }
-      // the field keeps the print's own proportions; it is stretched with the flying frame
-      const points = prepare(printImg, from.width / from.height);
-      if (!points?.n) { reset(); return; }
+      const G = prepare(printImg, from.width, from.height);
+      if (!G?.n) { reset(); return; }
       const show = ease(.05, .24, p), settle = ease(.74, .97, p);
       const amount = show * (1 - settle);
       if (amount < .004) { reset(); return; }
       const loose = ease(.06, .4, p) * (1 - ease(.56, .9, p));   // the print loosens, mid-flight
-      const grid = ease(.44, .86, p);                            // then the points find the screen's pixel grid
+      const grid = ease(.44, .86, p);                            // then the grains find the screen's pixel grid
       const day = boundary ? clamp((innerHeight * .75 - boundary.getBoundingClientRect().top) / (innerHeight * .5)) : 1;
       const state = `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)},${p.toFixed(3)}`;
       if (state === previous) return;
@@ -146,10 +226,10 @@ export default function HologrammeRelais() {
         vol = document.querySelector<HTMLElement>('.mm-flight[data-vol="empreinte"]');
         canvas.setAttribute("data-au-vol", "");
       }
-      const guard = paperCopy.map(el => el.getBoundingClientRect()).filter(b => b.width && b.height && b.bottom > 0 && b.top < innerHeight);
-      // the photograph gives way to its points, and comes back whole as it lands on the screen. While its frame
-      // crosses a line of copy it gives way entirely (48 px of fade on each side): only its points pass, between the
-      // letters, so no word is ever covered (audit A4). Same scroll playhead both ways: the reverse replays it.
+      const guard = visibleBoxes(paperCopy);
+      // the photograph gives way to its grains, and comes back whole as it lands on the screen. While its frame
+      // crosses a line of copy it gives way entirely (48 px of fade on each side): only grains pass, between the
+      // words' boxes, so no word is ever covered (audit A4). Same scroll playhead both ways: the reverse replays it.
       const clearOfCopy = guard.reduce((m, b) => {
         if (r.x + r.width < b.left || r.x > b.right) return m;
         const gap = Math.max(b.top - (r.y + r.height), r.y - b.bottom);
@@ -158,29 +238,12 @@ export default function HologrammeRelais() {
       vol?.style.setProperty("opacity", ((1 - .62 * loose) * clearOfCopy).toFixed(3));
       canvas.style.visibility = "visible";
       canvas.style.opacity = Math.min(1, amount * 1.25).toFixed(3);
-      const pad = 18;
-      fit(r, pad);
-      const cell = mobile() ? 5 : 6;
-      const tones = inks(day);
-      for (let band = 0; band < tones.length; band++) {
-        ctx.fillStyle = tones[band]; ctx.beginPath();
-        for (const i of groups[band]) {
-          const u = points.x[i] / points.w - .5;
-          const v = points.y[i] / points.h - .5;
-          const k = 1 + loose * (.1 + (i % 7) * .016);
-          let x = pad + r.width * (.5 + u * k) + Math.sin(i * 2.71) * 11 * loose;
-          let y = pad + r.height * (.5 + v * k) + (Math.cos(i * 2.23) * 14 - u * 10) * loose;
-          // on the screen's grid: each point is drawn to the nearest pixel cell of the landing frame
-          x += (Math.round(x / cell) * cell - x) * grid;
-          y += (Math.round(y / cell) * cell - y) * grid;
-          const size = Math.max(.55, Math.min(1.6, points.r[i] * (.7 + .5 * loose))) * (1 + .5 * grid);
-          const px = r.x - pad + x, py = r.y - pad + y;
-          if (guard.some(b => px > b.left - 4 && px < b.right + 4 && py > b.top - 2 && py < b.bottom + 2)) continue;
-          if (grid > .5) { ctx.rect(x - size, y - size, 2 * size, 2 * size); continue; }
-          ctx.moveTo(x + size, y); ctx.arc(x, y, size, 0, Math.PI * 2);
-        }
-        ctx.fill();
-      }
+      const box = { x: r.x, y: r.y, w: r.width, h: r.height };
+      fit(box, 10);
+      // loose: the frame breathes out by 4 % at most (no grain wanders off the print to float over the page)
+      const k = 1 + .04 * loose;
+      const swell = { x: box.x - box.w * (k - 1) / 2, y: box.y - box.h * (k - 1) / 2, w: box.w * k, h: box.h * k };
+      draw(G, { from: swell, to: swell, t: 1, spread: 0, depth: loose, day, grid, cell: mobile() ? 4 : 5, light: -1, guard });
     };
 
     const paint = () => {
@@ -190,91 +253,61 @@ export default function HologrammeRelais() {
       if (f.paper > .002 && f.paper < .998 && etudes?.hasAttribute("data-vol-matiere")) { paintPaper(f.paper); return; }
       if (vol) releaseVol();
       if (!f.active) { reset(); return; }
-      // « Un seul film » (4 Dec). Three moments of one device, the photograph's matter turning:
-      //   exit   (plates) the carousel's last print, held in its place, answers the gesture at once: its points rise
-      //          from it (exit .02) and settle back as « Nos essentiels » composes around it;
-      //   pass   (phones, both renders) each note's print develops over the previous one in the same frame;
-      //   study  Le portique develops over the last print (the third pass), then holds while « Trois études » rises:
-      //          its points thin out as it lands, and fill the window it opens around the room's title.
-      // On WebGL the shared world draws the ring's own departing cloud, hence no exit echo there.
-      const exitEcho = f.exit > .02 && f.exit < .72 &&
-        !!first?.closest(".ne[data-ne-flat]:not([data-plan-world])");
-      const studyEcho = !exitEcho && f.exit >= .9 && f.plan >= .855 && f.studyEntry <= .985 &&
-        !!relay.closest("[data-relais]");
-      const pass = !exitEcho && !studyEcho && mobile() && f.exit >= .72 && f.studyEntry === 0 ? planPass(f.plan, false) : null;
-      const plate = exitEcho ? first : studyEcho ? study : pass ? prints[pass.to] : null;
-      let r: { x: number; y: number; width: number; height: number } | null = null;
-      if (exitEcho) r = first!.getBoundingClientRect();
-      else if (studyEcho) r = relay.getBoundingClientRect();
-      else if (pass) {
-        const box = planFrame(stage.clientWidth, stage.clientHeight, f.exit);
-        r = { x: box.x, y: box.y + f.stageTop, width: box.w, height: box.h };
+      // exit: plates only (with WebGL the shared world draws the ring's own departing cloud)
+      const exitEcho = f.exit > .12 && f.exit < .72 && !!first?.closest(".ne[data-ne-flat]:not([data-plan-world])");
+      const ends = latestRelayEnds();
+      const studyEcho = !exitEcho && f.exit >= .9 && f.studyEntry > 0 && f.studyEntry <= .985 && !!ends && !!relay.closest("[data-relais]");
+      const plate = exitEcho ? first : studyEcho ? study : null;
+      if (!plate) { reset(); return; }
+      let from: PlanRect, to: PlanRect, t = 1, spread = 0;
+      if (exitEcho) {
+        const r = first!.getBoundingClientRect();
+        from = to = { x: r.left, y: r.top, w: r.width, h: r.height };
+      } else {
+        from = ends!.from; to = ends!.to; t = ends!.t; spread = .5;
       }
-      if (!r || !plate) { reset(); return; }
-      if (r.width < 18 || r.height < 18 || r.y > innerHeight || r.y + r.height < 0) { reset(); return; }
-      const points = prepare(plate, r.width / r.height);
-      if (!points?.n) { reset(); return; }
-      const show = exitEcho ? ease(.03, .17, f.exit) : studyEcho ? ease(.862, .93, f.plan) : ease(.06, .32, pass!.t);
-      const settle = exitEcho ? ease(.36, .68, f.exit) : studyEcho ? ease(.8, .985, f.studyEntry) : ease(.56, .94, pass!.t);
+      const span = union(from, to);
+      if (to.w < 18 || to.h < 18 || span.y > innerHeight || span.y + span.h < 0) { reset(); return; }
+      const G = prepare(plate, to.w, to.h);
+      if (!G?.n) { reset(); return; }
+      const show = exitEcho ? ease(.12, .3, f.exit) : ease(0, .12, f.studyEntry);
+      const settle = exitEcho ? ease(.42, .7, f.exit) : ease(.86, .975, f.studyEntry);
       const amount = show * (1 - settle);
       if (amount < .004) { reset(); return; }
-      const css = `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)},${amount.toFixed(3)},${settle.toFixed(3)},${f.studyEntry.toFixed(3)},${pass ? pass.to : -1}`;
-      if (css === previous) return;
-      previous = css;
+      const state = `${Math.round(from.x)},${Math.round(from.y)},${Math.round(to.x)},${Math.round(to.y)},${Math.round(to.w)},${amount.toFixed(3)},${t.toFixed(3)}`;
+      if (state === previous) return;
+      previous = state;
       playing = true;
       canvas.style.visibility = "visible";
       canvas.style.opacity = Math.min(1, amount * 1.2).toFixed(3);
-      // The physical photograph remains faintly present until the field settles;
-      // a missed image request leaves the original photographic fallback alone.
+      // the photograph gives its matter to the grains and takes it back where they land; a missed image request
+      // leaves the original photograph alone (prepare returns null above)
       if (exitEcho) {
         relay.style.removeProperty("--relais-hologramme");
-        first?.style.setProperty("--relais-hologramme", String(1 - amount * .3));
-      } else if (studyEcho) {
-        first?.style.removeProperty("--relais-hologramme");
-        // The print stays a print (never a field of points over the dark): its matter only thins while it turns.
-        relay.style.setProperty("--relais-hologramme", (1 - .32 * amount).toFixed(3));
+        first!.style.setProperty("--relais-hologramme", (1 - .4 * amount).toFixed(3));
       } else {
         first?.style.removeProperty("--relais-hologramme");
-        relay.style.removeProperty("--relais-hologramme");
+        relay.style.setProperty("--relais-hologramme", (1 - .86 * amount).toFixed(3));
       }
-      const pad = 12;
-      fit(r, pad);
-      const depth = exitEcho ? 1 - settle : studyEcho ? (.2 + .5 * (1 - ease(.93, 1, f.plan))) * (1 - settle)
-        : (.25 + .6 * Math.sin(Math.PI * pass!.t)) * (1 - settle);
-      const slip = 0;
-      // Paint in five tonal batches; no independent timer, filters or
-      // blur pass. Reversing uses exactly the same particle positions at a y.
-      const protectedText = studyEcho ? captions.map(el => el.getBoundingClientRect()).filter(box => box.width && box.height && box.bottom > 0 && box.top < innerHeight) : [];
-      const ink = inks(0);
-      for (let band = 0; band < ink.length; band++) {
-        ctx.fillStyle = ink[band]; ctx.beginPath();
-        for (const i of groups[band]) {
-          const u = points.x[i] / points.w - .5;
-          const v = points.y[i] / points.h - .5;
-          const k = 1 + depth * (.12 + (i % 7) * .014);
-          const x = pad + r.width * (.5 + u * k) + Math.sin(i * 2.71) * (3 + 9 * slip) * depth;
-          const y = pad + r.height * (.5 + v * k) + (u * 20 + Math.cos(i * 2.23) * (6 + 14 * slip)) * depth;
-          const size = Math.max(.55, Math.min(1.56, points.r[i] * (.65 + .52 * depth)));
-          const px = r.x - pad + x, py = r.y - pad + y;
-          if (protectedText.some(b => px > b.left - 4 && px < b.right + 4 && py > b.top + 2 && py < b.bottom - 2)) continue;
-          ctx.moveTo(x + size, y); ctx.arc(x, y, size, 0, Math.PI * 2);
-        }
-        ctx.fill();
-      }
+      fit(span, 26);
+      const depth = exitEcho ? amount : amount * (1 - t);
+      // the raking light crosses the frame once over the moment, top left to bottom right, with the gesture
+      const light = exitEcho ? -.1 + 1.2 * ease(.12, .62, f.exit) : -.1 + 1.2 * ease(.02, .5, f.studyEntry);
+      const guard = studyEcho ? visibleBoxes(captions.concat(f.studyEntry < .44 ? notes.filter(el => parseFloat(el.style.opacity || "1") > .1) : [])) : [];
+      draw(G, { from, to, t, spread, depth, day: 0, grid: 0, cell: 1, light, guard });
     };
     const redessiner = () => { if (!queued) queued = requestAnimationFrame(paint); };
     const stop = subscribeHomeReel(frame => {
       last = frame;
-      if (playing || (frame.exit > .02 && frame.exit < .72) || (frame.exit >= .9 && frame.plan >= .855 && frame.studyEntry <= .985)
-        || (frame.exit >= .72 && frame.studyEntry === 0 && mobile() && planPass(frame.plan, false))
+      if (playing || (frame.exit > .12 && frame.exit < .72) || (frame.exit >= .9 && frame.studyEntry > 0 && frame.studyEntry <= .985)
         || (frame.paper > .002 && frame.paper < .998)) redessiner();
     });
-    study.addEventListener("load", redessiner); prints.forEach(img => img.addEventListener("load", redessiner));
+    study.addEventListener("load", redessiner); first?.addEventListener("load", redessiner);
     printImg?.addEventListener("load", redessiner);
     media.addEventListener("change", redessiner);
     return () => {
       stop(); cancelAnimationFrame(queued); reset(); releaseVol();
-      study.removeEventListener("load", redessiner); prints.forEach(img => img.removeEventListener("load", redessiner));
+      study.removeEventListener("load", redessiner); first?.removeEventListener("load", redessiner);
       printImg?.removeEventListener("load", redessiner);
       media.removeEventListener("change", redessiner);
     };

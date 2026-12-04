@@ -911,7 +911,26 @@ export default function Project({ home = false }: { home?: boolean }) {
         <p className="t-body projet-lead">Un lieu, une date ou une idée. Trois questions pour écrire à la Maison.</p>
         {/* « L’invitation signée »: the M the pen has just written across the table, now small, in the cachet of
             the one invitation of the room. It writes itself again on hover and keyboard focus. */}
-        {home && <a className="projet-lettre-ouvrir" href="#projet-lettre" data-transition="none">
+        {/* Touch (reprise iPhone, 4 Dec): one tap, one clear sequence, no hover and no jump. The seal sinks under
+            the finger (:active), the page glides natively to the note (no hash, so Back leaves the page as before),
+            the same cachet stamps the note's heading and the note takes the focus without scrolling again. A second
+            tap replays only the stamp. Reduced motion: no glide, no stamp, the focus alone. */}
+        {home && <a className="projet-lettre-ouvrir" href="#projet-lettre" data-transition="none" onClick={event => {
+          const letter = document.getElementById("projet-lettre");
+          if (!letter || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          const reduce = prefersReducedMotion();
+          const margin = parseFloat(getComputedStyle(letter).scrollMarginTop) || 0;
+          const top = letter.getBoundingClientRect().top;
+          if (top < margin - 4 || top > innerHeight * .45) letter.scrollIntoView({ behavior: reduce ? "instant" : "smooth", block: "start" });
+          if (!reduce) {
+            letter.removeAttribute("data-scelle");
+            void letter.offsetWidth;
+            letter.setAttribute("data-scelle", "");
+            window.setTimeout(() => letter.removeAttribute("data-scelle"), 1200);
+          }
+          letter.focus({ preventScroll: true });
+        }}>
           <span className="projet-lettre-ouvrir__sceau" aria-hidden="true"><Monogram state="trait" drawOnHover/></span>
           <span className="projet-lettre-ouvrir__label">Écrire à la Maison</span>
           <span className="projet-lettre-ouvrir__fleche" aria-hidden="true"><UiIcon name="fleche"/></span>
@@ -925,7 +944,8 @@ export default function Project({ home = false }: { home?: boolean }) {
           reste sous le pouce (barre collante) tant que la feuille est à l’écran. Rien n’est envoyé d’ici. */}
       <form id="projet-lettre" tabIndex={-1} className="projet-form projet-lettre on-light sq" onSubmit={prepare} noValidate aria-labelledby="projet-title">
         {home && <div className="projet-lettre__en-tete" aria-hidden="true">
-          <span>Maison Mestier</span><span>Note de projet</span>
+          <span className="projet-lettre__signe"><span className="projet-lettre__cachet"><Monogram state="trait"/></span>Maison Mestier</span>
+          <span>Note de projet</span>
         </div>}
         {steps}
         <details className="projet-recap">

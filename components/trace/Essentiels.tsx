@@ -6,7 +6,7 @@ import { atelierPath, path } from "../../lib/maison";
 import { atelierFamilies, atelierPlate } from "../../lib/pavillon";
 import { useMotion } from "../../lib/motion";
 import { homePlanY, homeReelMedia, subscribeHomeReel, usesHomeReel, type HomeReelFrame } from "../../lib/motion/homeReel";
-import { PLAN_STOPS, PLAN_TURNS, clampPlan, planCursor, planCorner, planFrame, planReveals, planSheets, printPose, printPresence, ramp, rememberPlanCard, type PlanRect } from "./monde/plan-cadrage";
+import { PLAN_STOPS, PLAN_TURNS, clampPlan, planCursor, planCorner, planFrame, planReveals, planSheets, printPose, printPresence, ramp, rememberRelayEnds, type PlanRect } from "./monde/plan-cadrage";
 import "./essentiels.css";
 
 /** The carousel's last card: its photograph is the first print of the chapter, as in the world (galerie.ts, tile N − 1). */
@@ -45,22 +45,16 @@ export default function Essentiels() {
     const relais = etudes?.querySelector<HTMLElement>(".etudes-relais") ?? null;
     const relaisImg = relais?.querySelector<HTMLImageElement>("img") ?? null;
     const target = etudes?.querySelector<HTMLElement>("[data-relais-cible], .etude-card--portique .media") ?? null;
-    // The room's running title and its line ride on the rising night sheet, above the first frame; the print holds
-    // on screen above that frame, so the words must pass through it. They are never hidden: the print opens around
-    // their very letters (a soft window in its matter, where only its points pass between them) and closes behind.
-    const words = [".th-head__title", ".th-head__line"].map(s => etudes?.querySelector<HTMLElement>(s)).filter(Boolean) as HTMLElement[];
-    const span = document.createRange();
-    const windowOf = (x: number, y: number, w: number, h: number) => {
-      let l = Infinity, r = -Infinity, top = Infinity, bottom = -Infinity;
-      for (const el of words) {
-        span.selectNodeContents(el);
-        const q = span.getBoundingClientRect();
-        if (q.width < 1 || q.height < 1) continue;
-        l = Math.min(l, q.left); r = Math.max(r, q.right); top = Math.min(top, q.top); bottom = Math.max(bottom, q.bottom);
-      }
-      const pad = 8;
-      if (!(r > l) || r + pad <= x || l - pad >= x + w || bottom + pad <= y || top - pad >= y + h) return null;
-      return [l - x - pad, r - x + pad, top - y - pad, bottom - y + pad];
+    // The room's running title and its line sit just above the first frame. The photograph in flight comes down onto
+    // that frame while the room rises under it (z 400 over the stage): each line steps aside while the print crosses
+    // it and is back, whole, as the print settles, never a subtitle sliding under the photograph's top edge.
+    const headTitle = etudes?.querySelector<HTMLElement>(".th-head__title") ?? null;
+    const headLine = etudes?.querySelector<HTMLElement>(".th-head__line") ?? null;
+    const clearOf = (el: HTMLElement | null, x: number, y: number, w: number, h: number) => {
+      if (!el) return 1;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1 || x >= r.right || x + w <= r.left) return 1;
+      return clampPlan((Math.max(y - r.bottom, r.top - (y + h)) - 2) / 14);
     };
     const entries = Array.from(scope.querySelectorAll<HTMLElement>(".ne-step"));
     const photos = Array.from(scope.querySelectorAll<HTMLImageElement>(".ne-flat-photo"));
@@ -76,18 +70,23 @@ export default function Essentiels() {
         marks.set(name, next);
         scope.style.setProperty(name, next);
       };
-      // The plates' last card, measured while it is the carousel's subject (and kept: the frame is its place).
-      let held: PlanRect | null = null, heldRadius = 0, opened = "";
-      const openAround = (box: number[] | null) => {
-        const next = box ? box.map(v => v.toFixed(1)).join(" ") : "";
-        if (next === opened || !relais) return;
-        opened = next;
-        relais.toggleAttribute("data-ouvert", !!box);
-        if (box) ["l", "r", "t", "b"].forEach((k, i) => relais.style.setProperty("--ouvert-" + k, box[i].toFixed(1) + "px"));
+      let headMarks = "";
+      const headClear = (title: number | null, line: number | null) => {
+        if (!etudes) return;
+        const next = title === null || line === null ? "" : title.toFixed(3) + " " + line.toFixed(3);
+        if (next === headMarks) return;
+        headMarks = next;
+        if (!next) { etudes.style.removeProperty("--etudes-titre"); etudes.style.removeProperty("--etudes-ligne"); return; }
+        etudes.style.setProperty("--etudes-titre", title!.toFixed(3));
+        etudes.style.setProperty("--etudes-ligne", line!.toFixed(3));
       };
+      // The plates' last card, measured while it is the carousel's subject (kept: it is where the first print leaves
+      // from, with the card's own corners).
+      let held: PlanRect | null = null, heldRadius = 0;
       function clear() {
         scope.removeAttribute("data-ne-flat");
-        openAround(null);
+        headClear(null, null);
+        rememberRelayEnds(null);
         held = null;
         if (relayed) { relayed = false; etudes?.removeAttribute("data-relais"); }
         missedRelay = false;
@@ -120,11 +119,14 @@ export default function Essentiels() {
           }
         }
         const source = folio && held ? held : undefined;
-        const hold = !!source && width < 768;
-        if (folio) rememberPlanCard(source ?? null, hold);
-        const corner = (w: number, h: number) => hold && heldRadius ? heldRadius : planCorner(w, h, width < 768);
-        // (with the world, the card and its hold are the ones the world remembered on its last frame)
-        const rect = folio ? planFrame(width, height, exit, source, hold) : planFrame(width, height, exit);
+        const phone = width < 768;
+        // the corners: the first print leaves the carousel with its card's own radius and takes the plan's as the
+        // chapter composes (same ramp as planFrame), so no corner jumps at the handover
+        const settle = ramp(.21, .83, exit);
+        const corner = (w: number, h: number) => source && heldRadius
+          ? heldRadius + (planCorner(w, h, phone) - heldRadius) * settle : planCorner(w, h, phone);
+        // (with the world, the card is the one the world remembered on its last frame)
+        const rect = planFrame(width, height, exit, source);
         const reveals = planReveals(plan);
         const index = plan < PLAN_TURNS[0] ? 0 : plan < PLAN_TURNS[1] ? 1 : 2;
         if (index !== current) {
@@ -139,10 +141,7 @@ export default function Essentiels() {
         entries.forEach((entry, i) => {
           entry.style.opacity = (1 - ramp(.17, .50, Math.abs(cursor - i))).toFixed(3);
         });
-        // (plates) the night closes from the screen's edges onto the print, whose place is the light's centre
-        set("--ne-ground-in", ramp(.03, .58, exit));
-        const centre = (rect.x + rect.w / 2).toFixed(0) + "px " + (rect.y + rect.h / 2).toFixed(0) + "px";
-        if (marks.get("centre") !== centre) { marks.set("centre", centre); scope.style.setProperty("--ne-centre", centre); }
+        set("--ne-ground-in", ramp(.1, .61, exit));
         set("--ne-compose", ramp(.25, .79, exit));
         set("--ne-letter-in", ramp(.16, .43, exit));
         set("--ne-read", reading);
@@ -172,30 +171,29 @@ export default function Essentiels() {
         const relay = !!relais && !!etudes && relayReady && (pickup || studyEntry > 0) && studyEntry < .999;
         if (relay) {
           const host = etudes!.getBoundingClientRect();
-          const phone = width < 768;
           const next = printPose(rect, 3 - cursor, exit, phone);
-          // « Un seul film » (4 Dec): the print holds on screen while the two rooms change around it (the stage
-          // leaves, the night sheet rises; no stageTop here). It goes, monotonically, to where its frame will be once
-          // the sheet has risen (studyEntry 1 puts the section's top at .04 of the screen): it never comes down and
-          // goes back up past the room's title, and lands on the frame exactly as the sheet arrives.
-          let x = next.x, y = next.y, w = next.w, h = next.h, t = 0;
+          const from = { x: next.x, y: next.y + stageTop, w: next.w, h: next.h };
+          let x = from.x, y = from.y, w = from.w, h = from.h, t = 0;
           const to = studyEntry > 0 ? target?.getBoundingClientRect() : undefined;
           if (to && to.width > 4) {
             t = travel(studyEntry);
-            const landing = to.top - (host.top - .04 * height);
-            x += (to.left - x) * t; y += (landing - y) * t; w += (to.width - w) * t; h += (to.height - h) * t;
+            x += (to.left - x) * t; y += (to.top - y) * t; w += (to.width - w) * t; h += (to.height - h) * t;
           }
-          openAround(windowOf(x, y, w, h));
+          // the hologram's matter rides between the two ends with its own delays (HologrammeRelais.tsx)
+          rememberRelayEnds(to && to.width > 4 ? { from, to: { x: to.left, y: to.top, w: to.width, h: to.height }, t } : null);
+          // (reads before the writes below) once the print is all but seated, the lines are whole again: no pop
+          // when the relay hands over to the frame, whatever the gap the layout leaves above the frame
+          const seated = ramp(.86, 1, t);
+          headClear(Math.max(seated, clearOf(headTitle, x, y, w, h)), Math.max(seated, clearOf(headLine, x, y, w, h)));
           const el = relais!;
           el.style.transform = `translate3d(${(x - host.left).toFixed(2)}px,${(y - host.top).toFixed(2)}px,0)`;
           el.style.width = w.toFixed(2) + "px"; el.style.height = h.toFixed(2) + "px";
           el.style.setProperty("--relais-t", t.toFixed(4));
-          el.style.setProperty("--relais-rayon", corner(next.w, next.h) + "px");
-          // phones: the study develops over the last print in its frame (the same dissolve as the notes)
-          el.style.opacity = (phone ? Math.max(next.alpha, t) : 1 - (1 - ramp(0, .66, reveals[3])) * (1 - t)).toFixed(4);
+          el.style.setProperty("--relais-rayon", planCorner(next.w, next.h, phone) + "px");
+          el.style.opacity = (1 - (1 - ramp(0, .66, reveals[3])) * (1 - t)).toFixed(4);
           el.style.setProperty("--relais-edge", clampPlan((studyEntry - .68) / .32).toFixed(3));
         }
-        else openAround(null);
+        else { headClear(null, null); rememberRelayEnds(null); }
         if (relay !== relayed) { relayed = relay; etudes?.toggleAttribute("data-relais", relay); }
       }
       const repaint = () => { if (last) paint(last); };
@@ -222,8 +220,7 @@ export default function Essentiels() {
         scope.removeEventListener("focusin", focus);
         delete scope.dataset.neReel; delete scope.dataset.neStep; delete scope.dataset.neReading;
         entries.forEach(el => { el.removeAttribute("data-current"); el.style.removeProperty("opacity"); });
-        for (const name of ["ground-in", "compose", "letter-in", "read", "leave", "centre"]) scope.style.removeProperty("--ne-" + name);
-        relais?.removeAttribute("data-ouvert");
+        for (const name of ["ground-in", "compose", "letter-in", "read", "leave"]) scope.style.removeProperty("--ne-" + name);
       };
     });
   }, []);
