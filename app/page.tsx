@@ -1,5 +1,6 @@
 import type { Viewport } from "next";
 import HomeReel from "../components/trace/HomeReel";
+import HologrammeRelais from "../components/trace/HologrammeRelais";
 import Sequence from "../components/trace/Sequence";
 import Impression from "../components/trace/Impression";
 import Gallery from "../components/trace/Gallery";
@@ -31,6 +32,7 @@ export default function Home() {
       <Essentiels/>
     </HomeReel>
     <Gallery/>
+    <HologrammeRelais/>
     <OffreDigitale/>
     <Project home/>
     <CinemaBars/>

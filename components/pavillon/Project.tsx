@@ -890,10 +890,13 @@ export default function Project({ home = false }: { home?: boolean }) {
           {home ? <span className="projet-invitation">Parlons projet</span> : <>Quel est votre projet{NNBSP}?</>}
         </h2>
         <p className="t-body projet-lead">Un lieu, une date ou une idée. Trois questions pour écrire à la Maison.</p>
+        {home && <a className="projet-lettre-ouvrir" href="#projet-lettre" data-transition="none">
+          <span>Écrire à la Maison</span><span className="projet-lettre-ouvrir__fleche" aria-hidden="true"><UiIcon name="fleche"/></span>
+        </a>}
       </div>
       {/* « La lettre » : une feuille de papier sur la laque. Les trois questions tiennent sur la feuille ; l’action
           reste sous le pouce (barre collante) tant que la feuille est à l’écran. Rien n’est envoyé d’ici. */}
-      <form className="projet-form projet-lettre on-light sq" onSubmit={prepare} noValidate aria-labelledby="projet-title">
+      <form id={home ? "projet-lettre" : undefined} tabIndex={home ? -1 : undefined} className="projet-form projet-lettre on-light sq" onSubmit={prepare} noValidate aria-labelledby="projet-title">
         {home && <div className="projet-lettre__en-tete" aria-hidden="true">
           <span>Maison Mestier</span><span>Note de projet</span>
         </div>}

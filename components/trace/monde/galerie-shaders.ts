@@ -122,8 +122,7 @@ void main() {
   float fl = abs(uFlow) * vBend;
   vec3 sw = fl > 0. ? swell(vPhi, p.y) : vec3(0.);
   // Only the print that travels into the next room develops square corners.
-  float print = vKind < .5 && vTile > 6.5 ? uPrint : 0.;
-  float d = sdRound(p, vSize * .5, uRadius * (1. - print));
+  float d = sdRound(p, vSize * .5, uRadius);
   d += fl * .007 * sw.x;                                       // LIQUID 2/3: the rounded edge flows too (≤ 2 px)
   float aa = max(fwidth(d), 1e-5) * .75;
   float mask = 1. - smoothstep(-aa, aa, d);

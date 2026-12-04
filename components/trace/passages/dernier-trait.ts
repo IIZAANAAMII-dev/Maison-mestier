@@ -105,12 +105,16 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
   };
 
   let u = -1, clipOn = "", arrived = false;
+  const editing = () => room.contains(document.activeElement);
   const setClip = (v: string) => { if (v === clipOn) return; clipOn = v; room.style.clipPath = v; room.style.setProperty("-webkit-clip-path", v); };
   const render = (v: number, refreshed = false) => {
     // At the clamped ends the finished room can still be translated
     // while it lands, but an unchanged animation pose needs no SVG writes.
     if (!refreshed && v === u && v < T.done) return;
     u = v;
+    // Once a visitor enters the form, keep the complete writing surface
+    // accessible even while a viewport resize or keyboard moves the page.
+    if (editing() && v < T.done) v = 1;
     // The dry impression appears with the flood; the same beat draws the
     // real rule under the heading, not a second overlay or scroll stop.
     if (v > 0 && v < T.done) {
@@ -168,7 +172,7 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
     if (u >= T.done) return;
     const position = window.scrollY + Math.max(0, naturalTop()) + 2;
     window.scrollTo({ top: position, behavior: "instant" });
-    render(at());
+    render(at(), true);
   };
   room.addEventListener("focusin", onFocus);
   return {

@@ -1024,7 +1024,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
     }
     const front = Math.max(0.5, monde.camera.position.z - r * Math.cos(th));
-    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, r: U.uRadius.value * (focal(H) / front) * (id === N - 1 ? 1 - U.uPrint.value : 1) };
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, r: U.uRadius.value * (focal(H) / front) };
   }
 
   function horizon(W: number, H: number, box: GRect) {

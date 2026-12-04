@@ -36,6 +36,10 @@ export function planAttention(p: number) {
   return [1 - second, second - third, third];
 }
 
+/** The same softened corners as the carousel, reduced with distant prints. */
+export function planCorner(w: number, h: number, phone: boolean) {
+  return Math.min(phone ? 26 : 34, Math.min(w, h) * .155);
+}
 export type PlanSheet = PlanRect & { shade: number; bow: number; alpha: number; tilt: number };
 
 // One optical axis, with short rests at the three reading marks. Position is a

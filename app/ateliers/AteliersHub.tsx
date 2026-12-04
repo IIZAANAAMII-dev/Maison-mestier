@@ -255,6 +255,20 @@ export default function AteliersHub() {
       </div>
     </section>
 
+    <section className="hub-compagnons" data-hour="jour" aria-labelledby="hub-compagnons-title">
+      <div className="salle-grid hub-compagnons__grid">
+        <h2 className="t-index" id="hub-compagnons-title">Autour du projet.</h2>
+        <nav aria-label="Autres savoir-faire de la Maison">
+          <ul role="list">
+            <li><TextLink href={atelierPath("identite")} kind="go">Identité visuelle</TextLink></li>
+            <li><TextLink href={atelierPath("contenu")} kind="go">Photo et film</TextLink></li>
+            <li><TextLink href={atelierPath("visibilite")} kind="go">Visibilité</TextLink></li>
+            <li><TextLink href={atelierPath("intendance")} kind="go">Intendance</TextLink></li>
+          </ul>
+        </nav>
+      </div>
+    </section>
+
     <section className="hub-parcours" data-hour="jour" aria-labelledby="hub-parcours-title">
       <div className="salle-grid hub-parcours__grid">
         <div className="hub-parcours__intro">

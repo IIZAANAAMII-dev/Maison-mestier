@@ -6,7 +6,7 @@ import { atelierPath, path } from "../../lib/maison";
 import { atelierPlate } from "../../lib/pavillon";
 import { useMotion } from "../../lib/motion";
 import { homePlanY, homeReelMedia, subscribeHomeReel, usesHomeReel, type HomeReelFrame } from "../../lib/motion/homeReel";
-import { PLAN_STOPS, PLAN_TURNS, clampPlan, planCursor, planFrame, planReveals, planSheets, printPose, printPresence, ramp, type PlanRect } from "./monde/plan-cadrage";
+import { PLAN_STOPS, PLAN_TURNS, clampPlan, planCursor, planCorner, planFrame, planReveals, planSheets, printPose, printPresence, ramp, type PlanRect } from "./monde/plan-cadrage";
 import "./essentiels.css";
 
 const notes = [
@@ -116,6 +116,7 @@ export default function Essentiels() {
             img.style.opacity = `calc(${(sheet.alpha * print).toFixed(3)} * var(--relais-hologramme, 1))`;
             img.style.zIndex = String(Math.round(12 * (1 - sheet.shade)));
             img.style.width = sheet.w + "px"; img.style.height = sheet.h + "px";
+            img.style.borderRadius = planCorner(sheet.w, sheet.h, width < 768) + "px";
             img.style.transform = `translate3d(${sheet.x.toFixed(2)}px,${sheet.y.toFixed(2)}px,0) perspective(${Math.round(sheet.w * 1.25)}px) rotateX(${sheet.tilt.toFixed(4)}rad)`;
             img.style.filter = sheet.shade > .004 ? `grayscale(${sheet.shade.toFixed(3)}) brightness(${(1 - .54 * sheet.shade).toFixed(3)})` : "none";
           });
@@ -139,6 +140,7 @@ export default function Essentiels() {
           el.style.transform = `translate3d(${(x - host.left).toFixed(2)}px,${(y - host.top).toFixed(2)}px,0)`;
           el.style.width = w.toFixed(2) + "px"; el.style.height = h.toFixed(2) + "px";
           el.style.setProperty("--relais-t", t.toFixed(4));
+          el.style.setProperty("--relais-rayon", planCorner(next.w,next.h,width < 768) + "px");
           el.style.opacity = (1 - (1 - ramp(0, .66, reveals[3])) * (1 - t)).toFixed(4);
           el.style.setProperty("--relais-edge", clampPlan((studyEntry - .68) / .32).toFixed(3));
         }

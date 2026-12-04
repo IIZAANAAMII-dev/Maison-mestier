@@ -1,7 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { homeReelMedia, mountHomeReel } from "../../lib/motion/homeReel";
-import HologrammeRelais from "./HologrammeRelais";
 import "./home-reel.css";
 
 const mobileCardFragment = `(() => {
@@ -53,6 +52,6 @@ export default function HomeReel({ children }: { children: ReactNode }) {
   }, []);
   return <div className="home-reel" ref={root} suppressHydrationWarning>
     <script dangerouslySetInnerHTML={{ __html: mobileCardFragment }}/>
-    <div className="home-reel-stage">{children}<HologrammeRelais/></div>
+    <div className="home-reel-stage">{children}</div>
   </div>;
 }

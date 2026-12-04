@@ -406,7 +406,7 @@
 /* The last print from the essentials rail travels to this card. */
 .etudes-relais {
   position: absolute; left: 0; top: 0; z-index: 3; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;
-  border-radius: calc(var(--r-l) * var(--k) * var(--relais-t, 0));
+  border-radius: calc(var(--relais-rayon, 20px) * (1 - var(--relais-t, 0)) + var(--r-l) * var(--k) * var(--relais-t, 0));
 }
 @supports (corner-shape: superellipse(1.8)) { .etudes-relais { corner-shape: superellipse(1.8); } }
 .etudes[data-relais] .etudes-relais { visibility: visible; }

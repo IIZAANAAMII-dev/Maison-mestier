@@ -82,10 +82,10 @@
 }
 
 
-/* A transparent overlay only during the last photographic handoff. */
+/* The points leave the sticky stage with the receiving chapter. */
 .reel-hologramme { display: none; }
-.home-reel[data-reel] .reel-hologramme {
-  display: block; position: absolute; z-index: 20; inset: 0 auto auto 0;
+.trace-home:has(.home-reel[data-reel]) .reel-hologramme {
+  display: block; position: fixed; z-index: 20; inset: 0 auto auto 0;
   visibility: hidden; pointer-events: none; max-width: none;
 }
 .etudes-relais picture { opacity: var(--relais-hologramme, 1); }

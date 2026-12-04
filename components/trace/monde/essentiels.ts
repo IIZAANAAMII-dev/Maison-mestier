@@ -1,5 +1,5 @@
 import type * as Three from "three";
-import { measurePlanPlate, planPose, planSheets, printPresence, rememberPlanCard, type FramePlan, type PlanRect } from "./plan-cadrage";
+import { measurePlanPlate, planCorner, planPose, planSheets, printPresence, rememberPlanCard, type FramePlan, type PlanRect } from "./plan-cadrage";
 
 /** Poses the three photographic prints and registers the outgoing hologram
  * in the existing gallery camera without starting another renderer. */
@@ -12,7 +12,7 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
     const uniforms = {
       uPhoto: { value: null as Three.Texture | null }, uTile: { value: new T.Vector4(0,0,1,1) },
       uSize: { value: new T.Vector2(1,1) }, uBow: { value: 0 }, uGrey: { value: 1 },
-      uAlpha: { value: 0 }, uSeam: { value: i === 0 ? 1 : 0 }, uTilt: { value: 0 },
+      uAlpha: { value: 0 }, uCorner: { value: 20 }, uSeam: { value: i === 0 ? 1 : 0 }, uTilt: { value: 0 },
     };
     const material = new T.ShaderMaterial({
       uniforms, side:T.DoubleSide, transparent:true, depthWrite:false, toneMapped:false,
@@ -42,7 +42,7 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
         uniform sampler2D uPhoto;
         uniform vec4 uTile;
         uniform vec2 uSize;
-        uniform float uGrey, uAlpha, uSeam;
+        uniform float uGrey, uAlpha, uSeam, uCorner;
         varying vec2 vPrint;
         varying float vLight;
         void main() {
@@ -52,7 +52,11 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
           rgb = mix(rgb, vec3(grey) * .43, uGrey) * (1. + vLight);
           float rule = (1. - smoothstep(.5, 1.4, vPrint.y * uSize.y)) * uSeam;
           rgb = mix(rgb, vec3(.72,.18,.15), rule);
-          gl_FragColor = vec4(rgb, uAlpha);
+          vec2 q = abs((vPrint - .5) * uSize) - (.5 * uSize - vec2(uCorner));
+          float edge = length(max(q,0.)) + min(max(q.x,q.y),0.) - uCorner;
+          float corners = 1. - smoothstep(-.7,.45,edge);
+          if(corners < .004) discard;
+          gl_FragColor = vec4(rgb, uAlpha * corners);
         }`,
     });
     const object = new T.Mesh(sheetGeometry,material);
@@ -100,6 +104,7 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
           uniforms.uSize.value.set(s.w,s.h); uniforms.uBow.value=s.bow;
           uniforms.uGrey.value=s.shade; uniforms.uAlpha.value=s.alpha*fade;
           uniforms.uTilt.value=s.tilt;
+          uniforms.uCorner.value=planCorner(s.w,s.h,width < 768);
           uniforms.uSeam.value=i === 0 ? 1 - Math.min(1, frame.exit * 1.4) : 0;
           const cx=(2*s.x+s.w)/width-1, cy=1-(2*s.y+s.h)/height, f=s.w*1.05;
           projection.set(2/width,0,-cx/f,cx, 0,2/height,-cy/f,cy, 0,0,-.1/f,-.43, 0,0,-1/f,1);
