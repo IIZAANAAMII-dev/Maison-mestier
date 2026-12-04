@@ -1,380 +1,58 @@
-/* « Trois études »: the night gallery (owner: études · direction §4.4, §9.4, §9.17, §9.19, finesse/etudes.md).
-   The section is a night sheet (.sheet-rise: --r-xl top corners, static e-sheet) that paints var(--stage), so its
-   end can turn to porcelain with the numérique (T03). Tokens only: every gap is a step of the spacing scale or one
-   of its roles (app/globals.css, §9.19). Every geometry that moves is written by Gallery.tsx (clip-path inset,
-   transforms, opacity, the canvases of the points); nothing here animates layout, filter or box-shadow.
-   The scene arms with data-scene (JS, motion allowed): without it (no script, reduced motion) the portique is a
-   card, then the grid follows in flow. */
+/* « Études de création » on the home (Gallery.tsx): the section that hosts « La salle » (theatre/theatre.css).
+   A night sheet (.sheet-rise: --r-xl top corners) painting var(--stage), so its end can turn to porcelain with the
+   numérique (stageLight). Nothing here animates layout, filter or box-shadow. */
 
 .etudes {
-  --etudes-gap: var(--gap-media);           /* the title and the work under it (a block and an image): 32 → 48 */
-  /* The pinned stage (§9.19): the header’s safe area and 12 % of the height stay free above the first line, 12 %
-     under the last, and never less than 24 px from the cinema bars that frame the entrance (§9.18: each bar up to
-     11 % of the height, components/trace/passages/cinema.css). */
-  --etudes-top: max(var(--pin-air), calc(var(--head-safe) + var(--s-6)), calc(11svh + var(--clear)));
-  --etudes-foot: max(var(--pin-air), calc(11svh + var(--clear) + var(--s-1)));   /* + the last line’s descenders */
-  --etudes-title: clamp(44px, 6vw, 88px);   /* .t-statement */
-  --etudes-lead: clamp(19px, 1.6vw, 23px);  /* .t-lead */
-  /* the opening’s height: the title, or the chapeau’s lines (1.32 each) hung from the title’s baseline */
-  --etudes-lines: 3;
-  --etudes-head: max(var(--etudes-title), (var(--etudes-lines) * 1.32 - .36) * var(--etudes-lead) + .25 * var(--etudes-title));
-  --cartel-rule: rgb(243 238 230 / .14);
   position: relative;
-  /* the stage colour as a flat layer (a gradient of one colour), so tools that only parse rgb() still see an
-     opaque ground while --stage is an oklch() mix */
+  /* the stage colour as a flat layer, so tools that only parse rgb() still see an opaque ground */
   background: linear-gradient(var(--stage, var(--night)), var(--stage, var(--night))), var(--night);
   color: var(--on-dark);
 }
-@supports (corner-shape: superellipse(1.8)) { .etudes, .etudes-light { corner-shape: superellipse(1.8); } }
+@supports (corner-shape: superellipse(1.8)) { .etudes { corner-shape: superellipse(1.8); } }
 
-/* « L’entrée de la nuit », driven (Gallery.tsx, the hook: window « mm:nuit »): the cinematographer’s passage owns
-   the edge, so the sheet drops its own (flat top, no cast shadow, no overlap) and may slide under its neighbour by
-   --nuit-recouvre, its pinned stage holding still that long. */
-.etudes[data-nuit="pilote"] { margin-top: calc(-1 * var(--nuit-recouvre, 0px)); border-radius: 0; }
-.etudes[data-nuit="pilote"]::before { content: none; }
-.etudes[data-nuit="pilote"] .etudes-light { border-radius: 0; }
+/* In flow (no script, reduced motion, short windows) the room is a sequence of still prints under its title. */
+.etudes .th:not([data-scene]) { padding-top: var(--section); }
 
-/* ── The room’s lamp: one warm wall-washer from the upper left (≤ 6 % lift on night, §2.1), on a layer clipped to
-   the sheet and held in screen space by Gallery.tsx (one transform); it warms up with the entrance. Static with
-   reduced motion. ──────────────────────────────────────────────────────────────────────────────────────────── */
-.etudes-light {
-  position: absolute; inset: 0; z-index: 0; overflow: clip; pointer-events: none;
-  border-radius: inherit;
-}
-.etudes-light__lamp {
-  position: absolute; left: 0; right: 0; top: 0; height: 100svh; display: block;
-  background: radial-gradient(80% 70% at calc(12% + var(--light-x, 0) * 6%) calc(-8% + var(--light-y, 0) * 4%), rgb(255 228 200 / .068), transparent 62%);
-  will-change: transform;
-}
-.etudes-open { position: relative; z-index: 1; }
-.etudes-track { z-index: 2; }
-
-/* ── The opening in flow: phones only (the stage draws it on larger screens). ── */
-.etudes-open { padding: var(--section) var(--margin) var(--s-8); }
-.etudes-open__title { color: var(--on-dark); }
-.etudes-open__lead { margin-top: var(--gap-title); color: var(--on-dark-2); max-width: 30em; }
-@media (min-width: 768px) { .etudes-open { display: none; } }
-
-/* ── The track and its sticky stage ─────────────────────────────────────────────────────────────────── */
-.etudes-track { position: relative; }
-.etudes[data-scene] .etudes-track { height: calc(300svh + var(--nuit-recouvre, 0px)); }
-
-.etudes-stage {
-  position: relative; z-index: 2;
-  display: flex; flex-direction: column;
-  max-width: calc(var(--content) + 2 * var(--margin)); margin-inline: auto;
-  padding: var(--etudes-top) var(--margin) var(--etudes-foot);
-  pointer-events: none;
-}
-.etudes[data-scene] .etudes-stage { position: sticky; top: 0; height: 100svh; max-width: none; }
-
-.etudes-head {
-  position: relative;
-  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); align-items: end;
-  will-change: transform, opacity;
-}
-.etudes-head__title { grid-column: 1 / 8; color: var(--on-dark); white-space: nowrap; }
-/* The chapeau on the right column’s one edge (column 8: the sketch, the cartel and L’entracte’s card share it), its
-   last baseline on the title’s (boxes are bottom-aligned: lift the lead by the difference of the two descents
-   inside their line boxes, ≈ .25 × the statement size − .36 × the lead size). */
-.etudes-head__lead {
-  grid-column: 8 / 13; color: var(--on-dark-2); max-width: 30em;
-  margin-bottom: calc(.25 * var(--etudes-title) - .36 * var(--etudes-lead));
-}
-@media (max-width: 1023px) {
-  .etudes-head__title { grid-column: 1 / 5; }
-  .etudes-head__lead { grid-column: 5 / 9; }
-}
-
-.etudes-slot {
-  position: relative;
-  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); align-items: end;
-  margin-top: var(--etudes-gap);
-}
-
-/* ── Cards (all three): a link that holds the media (and its pre-blurred twin) ───────────────────── */
-.etude-card { position: relative; display: block; color: inherit; text-decoration: none; pointer-events: auto; outline: none; }
-.etude-card .media { --r: var(--r-l); background: var(--night-raised); }
-/* The on-dark rim (§2.3 on dark, design §5.2): a dark photograph keeps its edge on the graphite. Static. */
-.etude-card .media::after {
-  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), inset 0 0 0 1px rgb(255 255 255 / .05);
-}
-@supports (corner-shape: superellipse(1.8)) { .etude-card .media::after, .etude-card__flou { corner-shape: superellipse(1.8); } }
-.etude-card:focus-visible .media { outline: 2px solid var(--focus); outline-offset: 3px; }
-.etude-card .media { transition: transform var(--t-press) linear; }
-.etude-card:active .media { transform: scale(.985); }   /* pressed: the frame gives a little, never the layout */
-/* « Les points deviennent matière » (§9.17): the canvas of a photograph’s survey (globals .mm-releve: over the
-   frame, clipped to its corners, never printed, never with reduced motion). It keeps the rim above it, so the frame
-   reads as a frame while it still holds points. */
-.etude-card .media > .etude-points { z-index: 1; border-radius: 0; }   /* the frame clips it (continuous corners) */
-
-/* The twin: a 96 px pre-blurred copy of the picture over it, transparent until a sibling is chosen. It is only
-   painted (and fetched) where hover exists. */
-.etude-card__flou {
-  position: absolute; inset: 0; z-index: 1; display: block; overflow: clip; pointer-events: none;
-  border-radius: calc(var(--r-l) * var(--k)); opacity: 0;
-}
-.etude-card__flou-img { position: absolute; inset: -4% 0; display: block; background: center / cover no-repeat; }
-.etude-card--portique .etude-card__flou-img { inset: 0; transform: scale(1.12); }
-
-/* ── Cartels: one left edge, a hairline, the count, the name, the discipline, the materials. Four lines that
-   breathe (§9.19): the hairline 24 above, then 16 between the lines. ───────────────────────────────────── */
-.etude-cartel { min-width: 0; color: var(--on-dark); }
-.etude-cartel::before {
-  content: ""; display: block; width: min(100%, 220px); height: 1px; margin-bottom: var(--s-5);
-  background: var(--cartel-rule);
-  transition: background-color .45s var(--ease-ui), width .55s var(--ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .etudes:has(.etude-card--portique:hover) .etude-cartel--portique::before,
-  .etudes:has(.etude-card--entracte:hover) .etude-cartel--entracte::before,
-  .etudes:has(.etude-card--empreinte:hover) .etude-cartel--empreinte::before {
-    background: var(--maison-signal);
-    width: min(100%, 260px);
-  }
-}
-.etude-cartel__count { color: var(--on-dark-2); transition: color .35s var(--ease-ui); }
-.etude-cartel__name { margin-top: var(--s-4); color: var(--on-dark); transition: transform .45s var(--ease-out); }
-.etude-cartel__disc { margin-top: var(--s-4); color: var(--on-dark-2); line-height: 1.3; }
-.etude-cartel__matter { margin-top: var(--s-4); color: var(--on-dark-2); }
-@media (hover: hover) and (pointer: fine) {
-  .etudes:has(.etude-card--portique:hover) .etude-cartel--portique .etude-cartel__count,
-  .etudes:has(.etude-card--entracte:hover) .etude-cartel--entracte .etude-cartel__count,
-  .etudes:has(.etude-card--empreinte:hover) .etude-cartel--empreinte .etude-cartel__count { color: var(--maison-signal); }
-  .etudes:has(.etude-card--portique:hover) .etude-cartel--portique .etude-cartel__name,
-  .etudes:has(.etude-card--entracte:hover) .etude-cartel--entracte .etude-cartel__name,
-  .etudes:has(.etude-card--empreinte:hover) .etude-cartel--empreinte .etude-cartel__name { transform: translateX(4px); }
-}
-/* The last baseline on the work’s bottom edge (the label hangs at the lower edge of the work). */
-.etude-cartel > :last-child { text-box: trim-end cap alphabetic; }
-
-/* Hover and focus « mettre au point »: the chosen work stays sharp and settles 3 % closer; the others go out of
-   focus (the twin) and step back to .45 with their cartels. 60 ms of intent; .6 s in, .45 s out. */
-.etudes:has(.etude-card:focus-visible) :is(.etude-card, .etude-cartel, .etudes-croquis) { transition: opacity var(--t-hover) var(--ease-ui); }
-.etudes:has(.etude-card--portique:focus-visible) :is(.etude-card:not(.etude-card--portique), .etude-cartel:not(.etude-cartel--portique), .etudes-croquis:not(.etudes-croquis--portique)),
-.etudes:has(.etude-card--entracte:focus-visible) :is(.etude-card:not(.etude-card--entracte), .etude-cartel:not(.etude-cartel--entracte), .etudes-croquis:not(.etudes-croquis--entracte)),
-.etudes:has(.etude-card--empreinte:focus-visible) :is(.etude-card:not(.etude-card--empreinte), .etude-cartel:not(.etude-cartel--empreinte), .etudes-croquis:not(.etudes-croquis--empreinte)) { opacity: .45; }
-@media (hover: hover) and (pointer: fine) {
-  .etude-card, .etude-cartel, .etudes-croquis { transition: opacity var(--t-hover) var(--ease-ui); }
-  .etudes:has(.etude-card--portique:hover) :is(.etude-card:not(.etude-card--portique), .etude-cartel:not(.etude-cartel--portique), .etudes-croquis:not(.etudes-croquis--portique)),
-  .etudes:has(.etude-card--entracte:hover) :is(.etude-card:not(.etude-card--entracte), .etude-cartel:not(.etude-cartel--entracte), .etudes-croquis:not(.etudes-croquis--entracte)),
-  .etudes:has(.etude-card--empreinte:hover) :is(.etude-card:not(.etude-card--empreinte), .etude-cartel:not(.etude-cartel--empreinte), .etudes-croquis:not(.etudes-croquis--empreinte)) {
-    opacity: .45; transition-delay: 60ms;
-  }
-  .etude-card__flou-img { background-image: var(--flou); }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .etude-card__flou { transition: opacity .45s var(--ease-ui); }
-  .etudes:has(.etude-card:is(:hover, :focus-visible)) .etude-card:not(:hover, :focus-visible) .etude-card__flou {
-    opacity: 1; transition: opacity .6s var(--ease-ui) 60ms;
-  }
-}
-
-/* Le portique: columns 1–7, 4:3, as large as the stage allows between the opening and the 12 % of air under it,
-   and never closer than 64 px to the right column (an image and its neighbours, §9.19); its cartel on column 8, its
-   last line on the card’s lower edge. */
-.etudes {
-  --portique-w: max(min(100%, 320px), min(100% - (var(--gap-cols-media) - var(--gutter)),
-    (100svh - var(--etudes-top) - var(--etudes-head) - var(--etudes-gap) - var(--etudes-foot)) * 4 / 3));
-}
-@media (max-width: 1239px) { .etudes { --etudes-lines: 4; } }   /* the chapeau takes a fourth line on five narrow columns */
-/* Short screens: the opening sits right under the header’s safe area, so the photograph keeps its size. */
-@media (min-width: 768px) and (max-height: 800px) {
-  .etudes { --etudes-top: max(var(--pin-air), var(--head-safe), calc(11svh + var(--clear))); }
-}
-.etude-card--portique { grid-column: 1 / 8; width: var(--portique-w); }
-.etude-card--portique .media { aspect-ratio: 4 / 3; }
-.etude-cartel--portique { grid-column: 8 / 13; grid-row: 2; will-change: opacity; }
-/* The slot in two rows: the card spans both, the cartel is the lower one (its own height), and the sketch takes
-   what is left above it. */
-.etudes-slot { grid-template-rows: minmax(0, 1fr) auto; }
-.etude-card--portique { grid-row: 1 / 3; }
-/* The resting card shows the picture at the window’s counter-zoom (1.12), so the swap on the landing frame is
-   invisible; hover settles it a further 3 %. */
-.etudes .etude-card--portique .media .mmg-media__img { transform: scale(1.12); }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .etudes .etude-card--portique:is(:hover, :focus-visible) .media .mmg-media__img { transform: scale(1.1536); }
-}
-.etudes-stage[data-open] .etude-card--portique .media { visibility: hidden; }
-
-/* ── The room: the same picture behind a clip-path window (one clipped layer, one transform) ────── */
-.etudes-window {
-  position: absolute; inset: 0; z-index: 3; overflow: hidden;
-  visibility: hidden; pointer-events: none;
-  clip-path: inset(50%); background: var(--night-raised);
-}
-.etudes-stage[data-open] .etudes-window { visibility: visible; pointer-events: auto; cursor: pointer; will-change: clip-path; }
-.etudes-window picture { display: contents; }
-.etudes-window__img {
-  position: absolute; left: 0; top: 0; max-width: none; width: 100%; height: auto;
-  transform-origin: 0 0; will-change: transform;
-}
-/* Scrim (bottom left, the calm zone of the copy): night 0 → 55 % over the lower 46 %, deepened under the copy
-   itself so the small lines keep ≥ 4.5 : 1 over the textured stone (§7.1.4). One source, never centred. */
-.etudes-window__scrim {
-  position: absolute; inset: 0; opacity: 0; pointer-events: none;
-  background:
-    radial-gradient(72% 64% at 0% 100%, color-mix(in srgb, var(--night) 70%, transparent), transparent 100%),
-    linear-gradient(to top, color-mix(in srgb, var(--night) 55%, transparent), color-mix(in srgb, var(--night) 34%, transparent) 30%, transparent 52%);
-}
-
-/* The hold copy, outside the clipped layer: resolves once the room has landed. 12 % of the height stays free under
-   its last line (§9.19); the same block as the study page’s cover, so the route is a cut on the same picture. */
-.etudes-hold {
-  position: absolute; z-index: 4; left: var(--margin); right: var(--margin); bottom: var(--pin-air);
-  display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-7);
-  visibility: hidden; color: var(--on-dark);
-}
-.etudes-hold[data-on] { visibility: visible; }
-.etudes-hold__copy { min-width: 0; }
-.etudes-hold__count { color: var(--on-dark); }
-.etudes-hold__title { margin-top: var(--s-4); color: var(--on-dark); }
-.etudes-hold__matter { margin-top: var(--s-5); color: var(--on-dark); }
-.etudes-mask { display: block; overflow: clip; overflow-clip-margin: 0; padding-bottom: .1em; margin-bottom: -.1em; }
-.etudes-mask > span { display: block; will-change: transform; }
-.etudes-hold__pill { pointer-events: auto; flex: none; }
-
-/* ── « Les croquis » (direction §9.11, placement E1–E3): each work’s sketch drawn in ivory in the graphite beside
-   it, never on a photograph or a line of copy, inside a 48 px quiet zone (§9.19). Hairlines only, no filter;
-   reduced motion: finished, in place. ── */
-.etudes-croquis { position: relative; min-width: 0; pointer-events: none; }
-.etudes-croquis .dessin { margin: 0; }
-/* « Un dessin à la fois »: the sketches of the works away from the reading line rest (Gallery.tsx). */
-.etudes-croquis__cadre { transition: opacity .45s var(--ease-ui); }
-.etudes-croquis[data-repos] > .etudes-croquis__cadre { opacity: 0; transition-duration: .32s; }
-/* E1, on column 8 (the chapeau’s left edge), from the card’s top edge down to 48 px above the cartel: as large as
-   that room allows in 4:3, top-aligned. Leaves and returns with the cartel (Gallery.tsx). */
-.etudes-croquis--portique { grid-column: 8 / 13; grid-row: 1; align-self: stretch; will-change: opacity; }
-.etudes-croquis--portique .etudes-croquis__cadre { position: absolute; inset: 0 0 var(--gap-media) 0; container-type: size; }
-.etudes-croquis--portique .dessin { width: min(100cqw, 100cqh * 4 / 3); }
-
-/* ── The Z grid (after the portique docks): each work is one row of the grid (a subgrid) and its own depth
-   scene; the quote opens L’entracte’s row, right under Le portique. What shares a column shares a plane (P0), so
-   every gap below is the same at any scroll position. ───────────────────────────────────────────────────── */
-.etudes-grid {
+/* The honest line, after the room, on the prints' left edge; it leaves with the night (Gallery.tsx). */
+.etudes-honest {
   position: relative; z-index: 1;
-  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
-  max-width: calc(var(--content) + 2 * var(--margin)); margin-inline: auto;
-  padding: var(--s-8) var(--margin) var(--section);
+  max-width: calc(var(--content) + 2 * var(--margin)); margin: 0 auto;
+  padding: var(--s-9) var(--margin) var(--section);
 }
-/* L’entracte: the quote, then the elevation (as large as the row allows, 64 px under the quote’s source and 48 px
-   above the cartel), then the cartel, beside the card. */
-.etudes-work {
-  position: relative; grid-column: 1 / -1;
-  display: grid; grid-template-columns: subgrid;
-  grid-template-rows: auto minmax(calc(var(--s-8) + 168px + var(--gap-media)), 1fr) auto;
-}
-.etudes-plane { position: relative; }
-.etudes-quote { grid-column: 2 / 8; grid-row: 1; align-self: start; margin: 0; }
-.etudes-quote blockquote { margin: 0; color: var(--on-dark); max-width: 14em; }
-.etudes-quote__source { margin-top: var(--s-5); color: var(--on-dark-2); }
-.etudes-plane--entracte { grid-column: 8 / 13; grid-row: 1 / 4; margin-top: var(--s-7); }
-.etudes-plane--entracte .media { aspect-ratio: 4 / 5; }
-.etude-cartel--entracte { grid-column: 5 / 8; grid-row: 3; align-self: end; }
-/* E2: L’entracte’s elevation on columns 2–5, on the quote’s left edge. */
-.etudes-croquis--entracte { grid-column: 2 / 6; grid-row: 2; align-self: stretch; }
-.etudes-croquis--entracte .etudes-croquis__cadre { position: absolute; inset: var(--s-8) 0 var(--gap-media) 0; container-type: size; }
-.etudes-croquis--entracte .dessin { width: min(100cqw, 100cqh * 4 / 3); }
-/* L’empreinte, a chapter further down (one work per screen, §9.19): the −0.5 plane’s lead is inside the gap. */
-.etudes-work--empreinte { margin-top: var(--section); grid-template-rows: minmax(0, 1fr) auto; }
-.etudes-plane--empreinte { grid-column: 6 / 12; grid-row: 1 / 3; }
-.etudes-plane--empreinte .media { aspect-ratio: 4 / 3; }
-.etude-cartel--empreinte { grid-column: 2 / 5; grid-row: 2; align-self: end; }
-/* E3: the M’s construction on columns 2–4, top-aligned with the card and a column clear of it, 48 px above the
-   cartel under it. */
-.etudes-croquis--empreinte { grid-column: 2 / 5; grid-row: 1; align-self: stretch; }
-.etudes-croquis--empreinte .etudes-croquis__cadre { position: absolute; inset: 0 0 var(--gap-media) 0; container-type: size; }
-.etudes-croquis--empreinte .dessin { width: min(100cqw, 100cqh * 640 / 470); }
-/* The honest line under L’empreinte’s cartel, on the same left edge, clear of the card’s columns (its flight
-   leaves up and to the right, never over the line). */
-.etudes-honest { grid-column: 2 / 6; margin-top: var(--s-9); color: var(--on-dark-2); max-width: 30em; }
+.etudes-honest p { margin: 0; max-width: 30em; color: var(--on-dark-2); }
+.etudes .th:not([data-scene]) + .etudes-honest { padding-top: var(--section); }
 .etudes-boundary { height: 0; }
 
-@media (max-width: 1023px) {
-  /* Tablets: the 8-column gallery is full; the sketches beside the cards rest, the M sits under its card. Held
-     upright, the stage is taller than its opening and its card: they sit in its middle, not under an empty half. */
-  .etudes-stage { justify-content: center; }
-  .etudes-croquis--portique, .etudes-croquis--entracte { display: none; }
-  .etudes-work { grid-template-rows: auto 1fr auto; }
-  .etudes-work--empreinte { grid-template-rows: minmax(0, 1fr) auto auto; }
-  .etudes-croquis--empreinte { grid-column: 3 / 9; grid-row: 3; margin-top: var(--gap-media); }
-  .etudes-croquis--empreinte .etudes-croquis__cadre { position: static; container-type: normal; }
-  .etudes-croquis--empreinte .dessin { width: 100%; }
-  .etude-card--portique { grid-column: 1 / 6; }
-  .etude-cartel--portique { grid-column: 6 / 9; }
-  .etudes-quote { grid-column: 1 / 6; }
-  .etudes-plane--entracte { grid-column: 5 / 9; }
-  .etude-cartel--entracte { grid-column: 1 / 4; }
-  .etudes-plane--empreinte { grid-column: 3 / 9; }
-  .etude-cartel--empreinte { grid-column: 1 / 3; }
-  .etudes-honest { grid-column: 1 / 6; }
+/* The last print's line leaves as the print flies to the boutique screen. */
+.etudes[data-flying] .th-item:last-child .th-cap { opacity: 0 !important; transition: opacity .25s var(--ease-in); }
+
+/* The plan's hairline edge lands on the first frame with the relay, then goes with the first move. */
+.etudes [data-relais-cible]::after {
+  content: ""; position: absolute; inset: 0 0 auto; height: 1.5px; z-index: 5; pointer-events: none;
+  background: linear-gradient(90deg, var(--maison-signal) 0 12px, var(--on-dark) 12px);
+  opacity: 0;
 }
+.etudes .th[data-at="0"] [data-relais-cible]::after { opacity: var(--etudes-edge, 0); }
 
-/* ── Phones: two floors, one column; each cartel under its work as its caption (no hairline, no count) ───── */
-@media (max-width: 767px) {
-  .etudes {
-    --etudes-gap: 0px;
-    --etudes-top: var(--head-safe);
-    --etudes-foot: var(--s-7);
-    /* the card and its caption (three lines, 16 px apart) fit the stage between the header’s safe area and the foot */
-    --etudes-caption: 124px;
-    --portique-w: max(min(100%, 240px), min(100%, (100svh - var(--etudes-top) - var(--etudes-foot) - var(--etudes-caption)) * 4 / 5));
-  }
-  .etudes[data-scene] .etudes-track { height: calc(270svh + var(--nuit-recouvre, 0px)); }
-  .etudes-stage { justify-content: center; }
-  .etudes-head { display: none; }
-  .etudes-slot { display: block; margin: 0; }
-  .etude-card--portique { margin-inline: auto; }
-  .etude-card--portique .media { aspect-ratio: 4 / 5; }
-  .etudes:not([data-scene]) { --portique-w: 100%; }
-  .etude-cartel--portique { width: var(--portique-w); margin-inline: auto; }
-  /* the copy over the room, then its action 32 px under it, in the thumb zone and 12 % clear of the bottom edge */
-  .etudes-hold {
-    flex-direction: column; align-items: flex-start; gap: var(--gap-action);
-    bottom: max(var(--pin-air), calc(var(--s-7) + var(--safe-b)));
-  }
-  .etudes-hold__title { font-size: 52px; }
-
-  .etude-cartel { margin-top: var(--gap-caption); }
-  .etude-cartel::before, .etude-cartel__count { display: none; }
-  .etude-cartel__name { margin-top: 0; }
-  .etude-cartel > :last-child { text-box: none; }
-
-  .etudes-grid { display: flex; flex-direction: column; padding-top: var(--s-9); }
-  .etudes-work { display: flex; flex-direction: column; }
-  .etudes-work > * { align-self: stretch; }
-  .etudes-quote { padding: 0 0 var(--s-9); }
-  .etudes-plane--entracte { margin-top: 0; }
-  .etudes-work--empreinte { margin-top: var(--section); }
-  .etudes-croquis--empreinte { margin-top: var(--s-8); }
-  .etudes-honest { margin-top: var(--s-8); }
+/* ── The relay: the last print of « Nos essentiels » travels to the first frame of the room ─────────── */
+.etudes-relais {
+  position: absolute; left: 0; top: 0; z-index: 400; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;
+  border-radius: calc(var(--r-l) * var(--k) * var(--relais-t, 0));
 }
-
-/* Reduced transparency: the glass pill becomes solid (globals handles .pill--glass); nothing else is glass. */
-
-/* ── « L'horizon » (direction §9.23): three wall-washers switch on one after the other as the night is revealed, each
-   a warm pool falling from above onto what it lights (≤ 6 % lift on night); placed by Gallery.tsx, behind the works,
-   gone while the room is open. ── */
-.etudes-pools { position: absolute; inset: 0; z-index: 0; overflow: clip; pointer-events: none; }
-.etudes-pools span {
-  position: absolute; display: block; opacity: 0;
-  background: radial-gradient(50% 72% at 50% 0%, rgb(255 230 204 / .065), rgb(255 226 196 / .024) 56%, transparent 82%);
-  transition: opacity .45s var(--ease-in);
+@supports (corner-shape: superellipse(1.8)) { .etudes-relais { corner-shape: superellipse(1.8); } }
+.etudes[data-relais] .etudes-relais { visibility: visible; }
+.etudes-relais picture { display: block; width: 100%; height: 100%; }
+/* the frame shows its photograph at 1.12 (Theatre.tsx ZOOM): the relay lands at the same zoom */
+.etudes-relais img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(calc(1 + .12 * var(--relais-t, 0))); }
+.etudes-relais::after {
+  content: ""; position: absolute; inset: 0 0 auto; height: 1.5px;
+  background: linear-gradient(90deg, var(--maison-signal) 0 12px, var(--on-dark) 12px);
+  opacity: var(--relais-edge, 0);
 }
-.etudes-pools[data-on] span { opacity: 1; transition: opacity .6s var(--ease-out); }
-.etudes-pools[data-on] span:nth-child(2) { transition-delay: .12s; }
-.etudes-pools[data-on] span:nth-child(3) { transition-delay: .24s; }
-.etudes-stage[data-open] .etudes-pools span { opacity: 0; transition: opacity .3s var(--ease-in); transition-delay: 0s; }
-@media (prefers-reduced-motion: reduce) { .etudes-pools { display: none; } }
-/* No copy under the cinema bars (Gallery.tsx): a guarded line waits, hidden, while a bar covers it or is within 24 px */
-.etudes [data-garde] { transition: opacity .6s var(--ease-out); }
-.etudes [data-garde][data-sous-barre] { opacity: 0 !important; transition: opacity .16s var(--ease-in); }
+.etudes[data-relais] [data-relais-cible] { visibility: hidden; }
 
-/* « L’empreinte devient écran » (Gallery.tsx, direction §9.23): the night becomes the white table by light, not by a
-   wipe. A daylight from a tall window upper left comes up over the night and spreads (screen-blended, so it lifts
-   the dark like light and never greys the copy), before the ground itself turns; it leaves once the table is white.
-   Above the page, under the bars, the flight and the header. */
+/* ── « L’empreinte devient écran »: the night becomes the white table by light, not by a wipe. A daylight from
+   a tall window upper left comes up over the night (screen-blended), before the ground itself turns. ───── */
 .etudes-jour {
   position: fixed; inset: -12% -8% -8% -12%; z-index: 29; pointer-events: none; visibility: hidden; opacity: 0;
   mix-blend-mode: screen; transform-origin: 10% 0%; will-change: opacity, transform;
@@ -389,41 +67,6 @@
 
 @media (max-width: 767px) {
   .etudes { background: var(--night); }
-  .etudes .etudes-honest, .etudes .etudes-croquis--empreinte, .etudes .etude-cartel--empreinte {
-    opacity: 1 !important; visibility: visible !important;
-  }
   .etudes-jour { display: none; }
-}
-
-/* The projected front edge of the slab lands on this actual print. */
-.trace-home .etude-card--portique::after {
-  content: ""; position: absolute; inset: 0 0 auto; height: 1.5px; z-index: 3;
-  background: linear-gradient(90deg, var(--maison-signal) 0 12px, var(--on-dark) 12px);
-  opacity: var(--etudes-edge, 0); pointer-events: none;
-}
-.trace-home .etudes-stage[data-open] .etude-card--portique::after { visibility: hidden; }
-
-/* The last print from the essentials rail travels to this card. */
-.etudes-relais {
-  position: absolute; left: 0; top: 0; z-index: 3; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;
-  border-radius: calc(var(--r-l) * var(--k) * var(--relais-t, 0));
-}
-@supports (corner-shape: superellipse(1.8)) { .etudes-relais { corner-shape: superellipse(1.8); } }
-.etudes[data-relais] .etudes-relais { visibility: visible; }
-.etudes-relais picture { display: block; width: 100%; height: 100%; }
-.etudes-relais img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(calc(1 + .12 * var(--relais-t, 0))); }
-.etudes-relais::after {
-  content: ""; position: absolute; inset: 0 0 auto; height: 1.5px;
-  background: linear-gradient(90deg, var(--maison-signal) 0 12px, var(--on-dark) 12px);
-  opacity: var(--relais-edge, 0);
-}
-.etudes[data-relais] .etude-card--portique .media,
-.etudes[data-relais] .etude-card--portique::after { visibility: hidden; }
-
-@media (max-width: 767px) {
-  .trace-home .etudes-open { padding-bottom: 0; }
-  .trace-home .etudes[data-scene] .etudes-track {
-    margin-top: calc(var(--gap-media) - var(--etudes-card-inset, var(--head-safe)));
-  }
-  .trace-home .etudes:not([data-scene]) .etudes-stage { padding-top: var(--gap-media); }
+  .etudes .etudes-honest { opacity: 1 !important; }
 }

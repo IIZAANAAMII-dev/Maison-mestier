@@ -41,7 +41,8 @@ export default function Essentiels() {
     const etudes = document.querySelector<HTMLElement>("#etudes");
     const relais = etudes?.querySelector<HTMLElement>(".etudes-relais") ?? null;
     const relaisImg = relais?.querySelector<HTMLImageElement>("img") ?? null;
-    const target = etudes?.querySelector<HTMLElement>(".etude-card--portique .media") ?? null;
+    // The first print of « La salle » (theatre/Theatre.tsx): the photograph lands on its own frame there.
+    const target = etudes?.querySelector<HTMLElement>("[data-relais-cible]") ?? null;
     const entries = Array.from(scope.querySelectorAll<HTMLElement>(".ne-step"));
     const photos = Array.from(scope.querySelectorAll<HTMLImageElement>(".ne-flat-photo"));
     mm.add(homeReelMedia, () => {
