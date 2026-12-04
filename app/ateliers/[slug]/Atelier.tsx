@@ -5,6 +5,7 @@ import { Annotation, Media } from "../../../components/graphics";
 import { Pill, TextLink, UiIcon } from "../../../components/global/ui";
 import WorkshopChapters from "../../../components/pavillon/WorkshopChapters";
 import Epreuve from "./Epreuve";
+import "./editions.css";
 import DigitalShowcase from "../../../components/pavillon/DigitalShowcase";
 import { DESSINS_ATELIERS, type Pilote } from "../../../components/dessins";
 import { Crumbs } from "../../_salles/Salle";
@@ -69,6 +70,20 @@ const proofLinks: Partial<Record<string, [string, string]>> = {
   ephemere: ["#epreuve-titre", "Suivre le parcours en showroom"],
   evenement: ["#epreuve-titre", "Lire le conducteur de régie"],
 };
+
+// « Quatre matières » (4 déc. 2026) : chaque offre arrive dans sa propre matière, prise dans la charte. `dark` marque
+// les deux couvertures sombres (Encre pour Digital, Nuit & Laiton pour Lancements) : l’en-tête y lit la nuit, puis
+// retrouve le jour dès « Ce que nous faisons ». Les styles sont dans editions.css.
+const atelierEditions: Partial<Record<string, { key: string; number: string; title: string; dark?: boolean }>> = {
+  "stands-salons": { key: "stand", number: "01", title: "Plan d’implantation" },
+  digital: { key: "digital", number: "02", title: "Laboratoire d’écrans", dark: true },
+  ephemere: { key: "lieux", number: "03", title: "Le passage du seuil" },
+  evenement: { key: "launch", number: "04", title: "Avant le top départ", dark: true },
+};
+
+function EditionIndex({ edition }: { edition?: { number: string; title: string } }) {
+  return edition ? <p className="ws-edition-index" aria-hidden="true"><b>{edition.number}</b><span className="t-caption">{edition.title}</span></p> : null;
+}
 
 function pointsOnEntry(frame: HTMLElement, img: HTMLImageElement) {
   let reveal: PointsReveal | null = null, done = false, live = true;
@@ -146,6 +161,8 @@ export default function Atelier({ slug }: { slug: string }) {
   const item = atelierView(slug) as AtelierView;
   const next = atelierView(nextOf(slug)) as AtelierView;
   const shared = "atelier-" + slug;
+  const edition = atelierEditions[slug];
+  const nextEdition = atelierEditions[next.slug];
   const nextHref = path("/ateliers/" + next.slug + "/");
   const brief = path("/projet/?atelier=" + slug);
   const guide = contexteMetier(slug)?.guide;
@@ -183,18 +200,22 @@ export default function Atelier({ slug }: { slug: string }) {
       const go = () => { if (played || cancelled) return; played = true; window.clearTimeout(safety); tl?.play(0); };
       const start = () => {
         if (cancelled) return;
+        const covered = html.hasAttribute("data-curtain") || html.hasAttribute("data-vt");
         tl = gsap.timeline({ paused: true });
         if (settle && !flown) tl.fromTo(settle, { scale: 1.04 }, { scale: 1, duration: 1.2, ease: EASE.out, clearProps: "transform" }, 0);
-        if (soft.length) tl.fromTo(soft, { y: 8, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: EASE.out, stagger: 0.06, clearProps: "transform,opacity" }, 0);
-        if (title) {
+        if (soft.length) tl.fromTo(soft, { y: 6, opacity: covered ? 0 : .82 }, { y: 0, opacity: 1, duration: .55, ease: EASE.out, stagger: .045, clearProps: "transform,opacity" }, 0);
+        if (title && covered) {
           const split = splitText(title);
-          const delays = lineDelays(split, mobile ? 0.07 : 0.08);
-          // 150 %: Newsreader’s accents overhang a line-height of 1 (the hubs use the same)
-          tl.fromTo(split.inners, { yPercent: 150 }, { yPercent: 0, duration: mobile ? 1 : 1.1, ease: EASE.out, stagger: (i: number) => delays(i) }, 0.15);
+          const delays = lineDelays(split, mobile ? 0.055 : 0.065);
+          // Leave space for Newsreader’s accents to clear the line mask.
+          tl.fromTo(split.inners, { yPercent: 150 }, { yPercent: 0, duration: mobile ? .72 : .85, ease: EASE.out, stagger: (i: number) => delays(i) }, .05);
+        } else if (title) {
+          // A direct visit has no curtain to hide behind: keep the offer
+          // readable from first paint, even if scripts or fonts arrive late.
+          tl.fromTo(title, { y: 5 }, { y: 0, duration: .58, ease: EASE.out, clearProps: "transform" }, 0);
         }
-        if (lead.length) tl.fromTo(lead, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: EASE.out, stagger: 0.12, clearProps: "transform,opacity" }, 0.5);
+        if (lead.length) tl.fromTo(lead, { y: 6, opacity: covered ? 0 : .88 }, { y: 0, opacity: 1, duration: .55, ease: EASE.out, stagger: .06, clearProps: "transform,opacity" }, covered ? .22 : .03);
         tl.progress(0);
-        const covered = html.hasAttribute("data-curtain") || html.hasAttribute("data-vt");
         if (covered) { window.addEventListener("mm:curtain-lift", go, { once: true }); safety = window.setTimeout(go, 2600); }
         else safety = window.setTimeout(go, 40);
       };
@@ -533,13 +554,30 @@ export default function Atelier({ slug }: { slug: string }) {
     </ul>
   </div>;
 
+  const overview = (className: string, entree?: boolean) =>
+  <nav className={className + " gaufrage-papier"} aria-label="Repères de l’atelier" data-entree={entree ? "more" : undefined}>
+    <a href="#atelier-etapes" className="ws-overview__cell">
+      <span className="t-caption ws-overview__k">Étapes</span>
+      <strong className="t-ui ws-overview__v">{String(item.steps.length).padStart(2, "0")}</strong>
+    </a>
+    {item.receive.length > 0 && <a href="#atelier-recevez" className="ws-overview__cell">
+      <span className="t-caption ws-overview__k">Livrables</span>
+      <strong className="t-ui ws-overview__v">{String(item.receive.length).padStart(2, "0")}</strong>
+    </a>}
+    {item.faq.length > 0 && <a href="#atelier-faq" className="ws-overview__cell">
+      <span className="t-caption ws-overview__k">Questions</span>
+      <strong className="t-ui ws-overview__v">{String(item.faq.length).padStart(2, "0")}</strong>
+    </a>}
+  </nav>;
+
   return <main ref={root} id="contenu" className="ws" tabIndex={-1} data-atelier={slug}>
     {/* 1–4 · The room: the window stays beside the cover, the lit paragraph, the steps, what you receive and the questions. */}
-    <div className="ws-room" data-hour="jour">
-      <div className="ws-grid">
-        <header className="ws-cover ws-frame__copy">
+    <div className="ws-room" data-hour="jour" data-room={edition?.key}>
+      <div className="ws-grid" data-workshop-edition={edition?.key}>
+        <header className="ws-cover ws-frame__copy" data-hour={edition?.dark ? "nuit" : undefined}>
           <div data-entree="soft"><Crumbs items={crumbs(item.name)} className="ws-crumbs" /></div>
           <div className="ws-cover__text">
+            {edition && <div data-entree="soft"><EditionIndex edition={edition}/></div>}
             <p className="t-caption ws-family" data-entree="soft">{item.family}</p>
             <h1 className="t-statement ws-cover__title" id="atelier-titre" data-shared-title={shared}>{item.h1}</h1>
             <p className="t-lead ws-cover__headline" data-entree="lead">{item.headline}</p>
@@ -552,20 +590,7 @@ export default function Atelier({ slug }: { slug: string }) {
             {/* « Par exemple » : trois situations d’usage pour se reconnaître, marquées du signe de l’atelier (une cote,
                 un curseur, un seuil, un top de régie : app/interieur.css). Des cas de figure, jamais des réalisations. */}
             {usages("ws-usages", true)}
-            <nav className="ws-overview gaufrage-papier" aria-label="Repères de l’atelier" data-entree="more">
-              <a href="#atelier-etapes" className="ws-overview__cell">
-                <span className="t-caption ws-overview__k">Étapes</span>
-                <strong className="t-ui ws-overview__v">{String(item.steps.length).padStart(2, "0")}</strong>
-              </a>
-              {item.receive.length > 0 && <a href="#atelier-recevez" className="ws-overview__cell">
-                <span className="t-caption ws-overview__k">Livrables</span>
-                <strong className="t-ui ws-overview__v">{String(item.receive.length).padStart(2, "0")}</strong>
-              </a>}
-              {item.faq.length > 0 && <a href="#atelier-faq" className="ws-overview__cell">
-                <span className="t-caption ws-overview__k">Questions</span>
-                <strong className="t-ui ws-overview__v">{String(item.faq.length).padStart(2, "0")}</strong>
-              </a>}
-            </nav>
+            {overview("ws-overview", true)}
           </div>
         </header>
 
@@ -576,10 +601,11 @@ export default function Atelier({ slug }: { slug: string }) {
           </div>
         </div>
 
-        <section className="ws-faire" aria-labelledby="atelier-faire">
+        <section className="ws-faire" aria-labelledby="atelier-faire" data-hour={edition?.dark ? "jour" : undefined}>
           <h2 className="t-index ws-h2" id="atelier-faire">Ce que nous faisons</h2>
           <p className="t-lead ws-faire__text">{item.intro}</p>
           {/* phones: the situations follow the window, so the photograph keeps the first screen */}
+          {edition && overview("ws-overview ws-overview--suite")}
           {usages("ws-usages ws-usages--suite")}
         </section>
 
@@ -614,7 +640,10 @@ export default function Atelier({ slug }: { slug: string }) {
     </div>
 
     {/* The digital atelier: after the drawing, the live prototypes are its matter (§9.14). */}
-    {slug === "digital" ? <div className="ws-grid ws-prototypes"><DigitalShowcase /></div> : <Epreuve slug={slug}/>}
+    {slug === "digital" ? <div className="ws-grid ws-prototypes ws-lab">
+      <p className="ws-lab__index t-caption"><span aria-hidden="true">⌑</span> Laboratoire d’écrans <span>Trois prototypes de la Maison</span></p>
+      <DigitalShowcase />
+    </div> : <Epreuve slug={slug}/>}
 
     {/* 5 · The one action, in the atelier’s red room (§9.17). */}
     <section className="ws-action" aria-labelledby="atelier-action" data-hour={item.laque ? "laque" : "jour"}>
@@ -643,9 +672,9 @@ export default function Atelier({ slug }: { slug: string }) {
     </section>
 
     {/* 6 · The door: the next atelier lands in the same frame. */}
-    <nav className="ws-door" data-hour="jour" aria-label="Atelier suivant" data-door={nextHref} data-next={next.slug}>
+    <nav className="ws-door" data-hour={nextEdition?.dark ? "nuit" : "jour"} data-door-edition={nextEdition?.key} aria-label="Atelier suivant" data-door={nextHref} data-next={next.slug}>
       <div className="ws-door__track">
-        <div className="ws-door__stage ws-grid">
+        <div className="ws-door__stage ws-grid" data-workshop-edition={nextEdition?.key}>
           <div className="ws-frame__copy ws-door__copy">
             <div className="ws-door__top">
               <p className="t-caption ws-door__label">Atelier suivant</p>
@@ -655,6 +684,7 @@ export default function Atelier({ slug }: { slug: string }) {
               </div>
             </div>
             <div className="ws-cover__text">
+              <EditionIndex edition={nextEdition}/>
               <p className="t-caption ws-family">{next.family}</p>
               <p className="t-statement ws-cover__title">{next.name}</p>
               <p className="t-lead ws-cover__headline">{next.headline}</p>

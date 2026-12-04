@@ -1,5 +1,5 @@
 import type * as Three from "three";
-import { measurePlanPlate, planPose, planSheets, ramp, rememberPlanCard, type FramePlan, type PlanRect } from "./plan-cadrage";
+import { measurePlanPlate, planPose, planSheets, printPresence, rememberPlanCard, type FramePlan, type PlanRect } from "./plan-cadrage";
 
 /** Poses the three photographic prints and registers the outgoing hologram
  * in the existing gallery camera without starting another renderer. */
@@ -69,6 +69,7 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
   const projection = new T.Matrix4(), parentInverse = new T.Matrix4();
   const plate = document.querySelector<HTMLElement>("#essentiels .ne-map");
   const stage = document.querySelector<HTMLElement>(".home-reel-stage");
+  const folio = plate?.closest("#essentiels");
 
   const registration = new T.Matrix4();
   stack.visible = false;
@@ -88,7 +89,8 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
       const pose = planPose(frame, width, height, rect, card);
       // The study's own photograph covers the frame before it leaves with it:
       // the prints are no longer drawn once that travel has begun.
-      stack.visible = frame.exit > 0 && frame.studyEntry < .04;
+      const print = printPresence(frame.studyEntry, !!folio && !folio.hasAttribute("data-ne-cold"));
+      stack.visible = frame.exit > 0 && print > .002;
       if (stack.visible) {
         parent.updateWorldMatrix(true, false); parentInverse.copy(parent.matrixWorld).invert();
         registration.copy(parentInverse).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
@@ -96,7 +98,7 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
       if (stack.visible) {
         const poses = planSheets(frame.plan,width,height,frame.exit,card);
         leaves.forEach(({object,uniforms},i) => {
-          const s=poses[i], fade = 1 - ramp(.005,.035,frame.studyEntry);
+          const s=poses[i], fade = print;
           object.visible=!!uniforms.uPhoto.value && s.alpha*fade>.002;
           if (!object.visible) return;
           uniforms.uSize.value.set(s.w,s.h); uniforms.uBow.value=s.bow;

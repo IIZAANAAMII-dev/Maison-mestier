@@ -2,11 +2,7 @@
 // Pure strings, server side only: Impression.tsx pastes them into the closed <dialog id="trait-intro"> as opaque
 // markup (React never hydrates inside), and impression-start.js drives them before the first paint.
 //
-// Layers, back to front: the night field (with the M-shaped hole of the window) · the far dust · the survey points of
-// the M · the weight of the ink (a canvas: one variable-width stroke) · the ink (pen, lacquer letter, rim) · the near
-// dust · the rest of the logo (the rule and « aison / estier », beside the M as on the logo) · the two cinema bars
-// (the skip above; the hairline and the counter below). Nothing else: no words in the bars, no sentence (1 Dec).
-// the logo (graphics/paths.ts LOGO_*): the brush M the pen writes, and the rule and « aison / estier » beside it
+// Layers back to front: illuminated Maison lacquer, original vector brush and lockup, then the progress line.
 import {
   LOGO_AISON, LOGO_ESTIER, LOGO_M_BOX as M_BOX, LOGO_M_PATH as M_PATH, LOGO_M_TRAIT as M_TRAIT,
   LOGO_M_TRAIT_WIDTH as M_TRAIT_WIDTH, LOGO_M_WIDE as M_WIDE, LOGO_RULE, LOGO_SCRIPT_BOX,
@@ -42,12 +38,20 @@ function sampleLine(d: string, n: number) {
   return { line: out, len: Math.round(len) };
 }
 
-/** Geometry and addresses handed to the inline director (replaces __GEOM__ in impression-start.js). */
+/** Sampled geometry for the after-scroll red M in dernier-trait.ts, not for the intro. */
 export const GEOM = JSON.stringify({
   box: M_BOX, wide: M_WIDE, trait: M_TRAIT_WIDTH, swell: M_TRAIT_WIDTH * 1.15,
   // the whole lockup's horizontal extent (the M's left edge → the script's right edge) and the script's box
   lock: { x0: M_BOX.x, x1: LOGO_SCRIPT_BOX.x + LOGO_SCRIPT_BOX.w }, script: LOGO_SCRIPT_BOX, rule: LOGO_RULE,
   ...sampleLine(M_TRAIT, LINE_SAMPLES),
+  core: path("/releve/releve-core.bin"),
+});
+
+/** Geometry and addresses handed to the inline director (replaces __GEOM__ in impression-start.js). */
+export const INTRO_GEOM = JSON.stringify({
+  box: M_BOX, swell: M_TRAIT_WIDTH * 1.15,
+  // the whole lockup's horizontal extent (the M's left edge → the script's right edge) and the script's box
+  lock: { x0: M_BOX.x, x1: LOGO_SCRIPT_BOX.x + LOGO_SCRIPT_BOX.w }, script: LOGO_SCRIPT_BOX, rule: LOGO_RULE,
   core: path("/releve/releve-core.bin"),
 });
 
@@ -59,34 +63,22 @@ const LAQUE = `<linearGradient id="trait-laque" gradientUnits="userSpaceOnUse" x
 
 const box = `viewBox="0 0 1440 900" preserveAspectRatio="none"`;
 
-/** The stage: field, dust, points, ink. aria-hidden by its wrapper. */
+/** Scan the lacquer with the same vector mark; no canvas setup is needed on the critical path. */
 export const SCENE =
   `<svg class="trait-scene trait-scene--field" ${box} focusable="false">`
   + `<defs>`
-  + `<radialGradient id="trait-light" cx="16%" cy="0%" r="120%" gradientUnits="objectBoundingBox">`
+  + `<radialGradient id="trait-light" cx="18%" cy="3%" r="120%" gradientUnits="objectBoundingBox">`
   + `<stop offset="0" class="trait-light-0"/><stop offset=".62" class="trait-light-1"/><stop offset="1" class="trait-light-2"/></radialGradient>`
   + `<radialGradient id="trait-leak" gradientUnits="userSpaceOnUse" cx="720" cy="450" r="400">`
-  + `<stop offset="0" class="trait-leak-0"/><stop offset="1" class="trait-leak-1"/></radialGradient>`
-  + `<mask id="trait-window" maskUnits="userSpaceOnUse" x="-10" y="-10" width="40000" height="40000">`
-  + `<rect x="-10" y="-10" width="40000" height="40000" fill="#fff"/>`
-  + `<path class="trait-hole" d="${M_PATH}" fill="#fff"/></mask>`
-  + `</defs>`
-  + `<g class="trait-ground" mask="url(#trait-window)"><rect class="trait-field" width="100%" height="100%" fill="url(#trait-light)"/>`
-  + `<rect class="trait-leak" width="100%" height="100%" fill="url(#trait-leak)"/></g>`
-  + `</svg>`
-  + `<canvas class="trait-dust trait-dust--far"></canvas>`
-  + `<canvas class="trait-points"></canvas>`
-  // the weight of the ink behind the nib: one stroke whose width follows the age of the line (drawn by the script,
-  // clipped by the outline, in the lacquer read from the gradient below)
-  + `<canvas class="trait-encre"></canvas>`
+  + `<stop offset="0" class="trait-leak-0"/><stop offset="1" class="trait-leak-1"/></radialGradient></defs>`
+  + `<rect width="100%" height="100%" fill="url(#trait-light)"/><rect class="trait-leak" width="100%" height="100%" fill="url(#trait-leak)"/></svg>`
+  + `<div class="trait-gloss"></div>`
   + `<svg class="trait-scene trait-scene--ink" ${box} focusable="false">`
   + `<defs>${LAQUE}<clipPath id="trait-outline"><path d="${M_PATH}"/></clipPath></defs>`
   + `<g class="trait-ink">`
   + `<path class="trait-pen" d="${M_TRAIT}" pathLength="1" clip-path="url(#trait-outline)" stroke="url(#trait-laque)"/>`
   + `<path class="trait-fill" d="${M_PATH}" fill="url(#trait-laque)"/>`
-  + `<path class="trait-rim" d="${M_PATH}"/>`
-  + `</g></svg>`
-  + `<canvas class="trait-dust trait-dust--near"></canvas>`;
+  + `</g></svg>`;
 
 /** The rest of the logo and the bars (no words but the skip). aria-hidden by its wrapper. The rule draws down, then
  *  « aison » and « estier » are revealed left to right by a soft wipe (a mask per line, moved by the script). */

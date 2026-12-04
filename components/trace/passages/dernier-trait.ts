@@ -21,7 +21,7 @@ import { ACTES, cinema } from "./cinema";
 /** The passage's length, in svh of scroll, added at the end of the numérique's pin (Offre.tsx reads it). */
 export const TRAIT_SVH = { desk: 54, phone: 48 } as const;
 /** The passage, u 0 → 1: the pen writes (write), the ink soaks the frame (flood), the clip lets go (done). */
-const T = { write: [0.01, 0.48], ink: 0.10, flood: [0.52, 0.92], done: 0.925, bars: [0, 0.14, 0.8, 0.96], arrive: 0.66 } as const;
+const T = { write: [0.01, 0.44], ink: 0.09, flood: [0.56, 0.92], done: 0.925, bars: [0, 0.14, 0.8, 0.96], arrive: 0.66 } as const;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const span = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
@@ -106,8 +106,20 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
 
   let u = -1, clipOn = "", arrived = false;
   const setClip = (v: string) => { if (v === clipOn) return; clipOn = v; room.style.clipPath = v; room.style.setProperty("-webkit-clip-path", v); };
-  const render = (v: number) => {
+  const render = (v: number, refreshed = false) => {
+    // At the clamped ends the finished room can still be translated
+    // while it lands, but an unchanged animation pose needs no SVG writes.
+    if (!refreshed && v === u && v < T.done) return;
     u = v;
+    // The dry impression appears with the flood; the same beat draws the
+    // real rule under the heading, not a second overlay or scroll stop.
+    if (v > 0 && v < T.done) {
+      room.style.setProperty("--trait-seam", smooth(span(v, 0.74, T.done)).toFixed(3));
+      room.style.setProperty("--trait-relief", smooth(span(v, 0.59, 0.85)).toFixed(3));
+    } else {
+      room.style.removeProperty("--trait-seam");
+      room.style.removeProperty("--trait-relief");
+    }
     // the room under the table: hidden before, held at the top while the pen writes, released at the end
     const natural = naturalTop();
     const writing = v > 0 && v < T.done;
@@ -144,7 +156,7 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
   const at = () => clamp01(1 - naturalTop() / L);
   const st = ScrollTrigger.create({
     trigger: table, start: "top bottom", end: "bottom top", invalidateOnRefresh: true,
-    onRefresh: () => { overlap = table.offsetTop + table.offsetHeight - room.offsetTop; measure(); render(at()); },
+    onRefresh: () => { overlap = table.offsetTop + table.offsetHeight - room.offsetTop; measure(); render(at(), true); },
     onUpdate: () => render(at()),
     onLeave: () => render(at()), onLeaveBack: () => render(at()),
   });
@@ -166,6 +178,7 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
       cinema("projet", null);
       room.style.removeProperty("clip-path"); room.style.removeProperty("-webkit-clip-path"); room.style.removeProperty("transform");
       room.removeAttribute("data-trait-writing"); room.style.removeProperty("--trait-copy");
+      room.style.removeProperty("--trait-seam"); room.style.removeProperty("--trait-relief");
       table.removeAttribute("data-trait-paper");
       svg.remove();
     },

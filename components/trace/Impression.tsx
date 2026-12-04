@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import BootScript from "../global/BootScript";
-import { CARD, GEOM, SCENE } from "./seuil/generique";
+import { CARD, INTRO_GEOM, SCENE } from "./seuil/generique";
 import "./impression.css";
 
 // The original Maison lockup, written in white on the lacquer ground.
@@ -18,7 +18,7 @@ const start = readFileSync(join(process.cwd(), "components/trace/impression-star
   .replace(/\s+\/\/ .*$/gm, "")
   .replace(/^\s+/gm, "")
   .replace(/\n{2,}/g, "\n")
-  .replace("__GEOM__", GEOM);
+  .replace("__GEOM__", INTRO_GEOM);
 
 export default function Impression() {
   return <>

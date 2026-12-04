@@ -1,27 +1,38 @@
-/* « Le générique » (owner: the loader team · direction §9.21 B « Decision »). The film's title sequence on the
-   Maison lacquer, inside the cinema bars of §9.18. impression-start.js writes transforms, opacities, the pen's dash
-   and three small canvases; this file sets the materials and the composition. Nothing here animates a layout
-   property. Everything is painted at the first frame (the script runs before it): no flash of the hero. */
-
+/* A signed lacquer plate: reflected light reads across its surface, then the illuminated
+   lower edge lifts to reveal the live stand. The clock moves only composited layers and SVG paint. */
 .trait-intro {
   /* the bars of the film (passages/cinema.css): about 2.2 : 1 on desktop, each bar 9 to 11 % of the height */
   --cine-h: clamp(9svh, calc((100svh - 100vw / 2.2) / 2), 11svh);
-  --cine-ink: #0B0B0C;
   --cine-fg: rgb(237 230 216 / .6);
-  --air: clamp(44px, 6.4svh, 60px);
   position: fixed; inset: 0; z-index: var(--z-intro);
   width: 100%; height: 100%; max-width: none; max-height: none;
   margin: 0; padding: 0; border: 0; overflow: hidden;
   background: var(--maison); color: var(--on-red);
   -webkit-user-select: none; user-select: none; contain: layout style;
   will-change: transform;
-  box-shadow: 0 36px 90px rgb(0 0 0 / .45);
+  box-shadow: 0 18px 42px rgb(23 4 2 / .32);
 }
 .trait-intro:not([open]) { display: none; }
 .trait-intro::backdrop { background: transparent; }
 .trait-intro:focus { outline: none; }
-/* the window is cut: the dialog's own ground clears (the field carries the night, with its M-shaped hole) */
-.trait-intro[data-window] { background: transparent; }
+/* Its thickness remains a line, not a second divider competing with the stand behind it. */
+.trait-intro::after {
+  content: ""; position: absolute; z-index: 1; pointer-events: none; inset: auto 0 0; height: 7px;
+  opacity: var(--trait-edge, .09);
+  background: linear-gradient(180deg, transparent, rgb(255 209 171 / .28) 54%, rgb(33 7 4 / .26) 72%, rgb(255 230 195 / .68) 100%);
+}
+.trait-gloss {
+  position: absolute; pointer-events: none; inset: -10% -30%;
+  transform: translate3d(var(--trait-sweep, -18%), 0, 0);
+  opacity: var(--trait-gloss, .12);
+  background: linear-gradient(114deg, transparent 37%, rgb(255 212 171 / .20) 50%, rgb(255 236 210 / .06) 57%, transparent 68%);
+}
+.trait-stage::after {
+  content: ""; position: absolute; pointer-events: none; inset: 0;
+  background: repeating-linear-gradient(141deg, transparent 0 5px, rgb(41 11 8 / .065) 6px, transparent 7px);
+  opacity: .38;
+}
+
 
 .trait-stage, .trait-card { position: absolute; inset: 0; pointer-events: none; }
 .trait-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
@@ -35,18 +46,15 @@
 .trait-leak-0 { stop-color: var(--maison-lit); stop-opacity: .62; }
 .trait-leak-1 { stop-color: var(--maison-lit); stop-opacity: 0; }
 
-/* Both the original pen and its fill use the same white ink. */
-.trait-laque-0, .trait-laque-1, .trait-laque-2, .trait-laque-3 { stop-color: white; }
+/* The brush and fill use one enamel gradient so there is no seam where the M finishes. */
+.trait-laque-0 { stop-color: #fffaf5; }
+.trait-laque-1 { stop-color: #fffdf9; }
+.trait-laque-2 { stop-color: #fff; }
+.trait-laque-3 { stop-color: #f0dfd4; }
 
-/* the ink: the pen (2 px on screen while it writes), the solid letter, the 1.25 px rim of the window */
+/* Original brush path, clipped to the exact original silhouette. */
 .trait-pen { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.2; stroke-dashoffset: 1; opacity: 0; }
 .trait-fill { opacity: 0; }
-.trait-rim { fill: none; stroke: white; stroke-width: 1.25px; vector-effect: non-scaling-stroke; opacity: 0; }
-
-/* the points of light, the weight of the ink and the two planes of dust (canvases placed by the script, translations
-   only) */
-/* (the points and the ink are placed once per size: only the dust moves every frame, so only the dust is promoted) */
-.trait-points, .trait-encre, .trait-dust { display: none; }
 
 /* ── The rest of the logo, beside the M as on the logo (placed and revealed by the script, at the M's scale): the
    fine rule and « aison » / « estier » in the logo's script, in the ivory of the night. No other type on screen. */
@@ -79,7 +87,7 @@
 /* ── « Passer l’introduction »: in the top bar where the header capsule will be (desktop), above the bottom bar in
    the thumb zone (phones). Its opacity is the dialog's --trait-skip (React hydrates the button, never its style). */
 .trait-skip {
-  position: absolute; right: var(--margin); top: calc(var(--cine-h) / 2 - 18px); height: 36px; padding: 0 16px; margin: 0;
+  position: absolute; z-index: 2; right: var(--margin); top: calc(var(--cine-h) / 2 - 18px); height: 36px; padding: 0 16px; margin: 0;
   border: 0; border-radius: 999px; cursor: pointer; font: 500 14px/1 var(--font-sans); letter-spacing: -.01em; white-space: nowrap;
   color: rgb(237 230 216 / .86); background: rgb(243 238 230 / .09);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), inset 0 0 0 1px rgb(255 255 255 / .05);
@@ -88,7 +96,8 @@
 }
 .trait-intro[data-skip-hidden] .trait-skip { visibility: hidden; }
 .trait-skip::before { content: ""; position: absolute; inset: -4px 0; border-radius: inherit; } /* ≥ 44 px target */
-.trait-skip:focus-visible { outline: 2px solid var(--on-dark); outline-offset: 3px; }
+.trait-intro .trait-skip:focus { outline: none; }
+.trait-intro[data-trait-keyboard] .trait-skip:focus { outline: 2px solid var(--on-dark); outline-offset: 3px; }
 .trait-skip:active { transform: scale(.97); }
 @media (hover: hover) and (min-width: 768px) { .trait-skip:hover { background: rgb(243 238 230 / .15); color: var(--on-dark); } }
 
@@ -97,9 +106,10 @@
 @media (max-width: 767px), (max-aspect-ratio: 4/5) {
   .trait-intro {
     --cine-h: max(5svh, 32px);
-    --air: clamp(32px, 5.4svh, 44px);
+    /* Remove the decorative microtexture on phones; the vector light carries the finish. */
     --pad-b: max(20px, calc(env(safe-area-inset-bottom) + 8px));
   }
+  .trait-stage::after { display: none; }
   .trait-credit { font-size: 10px; }
   .trait-fin { gap: 10px; }
   .trait-progress { width: clamp(40px, 13vw, 64px); }
@@ -112,7 +122,7 @@
 }
 /* a phone on its side: no bars (§9.18): the logo and a quiet skip only */
 @media (max-height: 500px) and (orientation: landscape) {
-  .trait-intro { --cine-h: 0px; --air: 24px; }
+  .trait-intro { --cine-h: 0px; }
   .trait-credit { display: none; }
   .trait-skip {
     top: max(12px, env(safe-area-inset-top)); bottom: auto; right: max(var(--margin), env(safe-area-inset-right));
@@ -127,7 +137,10 @@
 }
 
 /* The original hand-off beneath the lifting sheet. */
-html[data-intro="playing"] .seuil-zoom { transform: translate3d(0, 26svh, 0) scale(1.12); }
+html[data-intro="playing"] .seuil-zoom { transform: translate3d(0, 11.7svh, 0) scale(1.045); }
+@media (max-width: 767px), (max-aspect-ratio: 4/5) {
+  html[data-intro="playing"] .seuil-zoom { transform: translate3d(0, 4.5svh, 0) scale(1.045); }
+}
 html[data-intro]:not([data-intro-reveal]) .seuil-h1 .ln > span { transform: translateY(135%); }
 html[data-intro]:not([data-intro-reveal]) .seuil-in { opacity: 0; transform: translateY(16px); }
 html[data-intro-reveal] .seuil-h1 .ln > span {

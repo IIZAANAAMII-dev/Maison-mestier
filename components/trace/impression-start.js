@@ -3,14 +3,8 @@
 // owns the clock (its own rAF: GSAP arrives with hydration, too late for a first frame), and hands over:
 //   html[data-intro] = playing → aperture (the door opens) → done, html[data-intro-reveal] (masthead and hero
 //   copy rise, see sequence.css), events mm:intro-aperture { duration } and mm:intro-done { skipped } (once).
-// One real number drives the screen: p, the share of the first screen that has loaded (the two preloaded faces and
-// the two first plates of the hero, decoded, in the orientation actually used). The pen, the hairline and the
-// counter show the same p, followed by a hand that cannot write faster than a hand writes and never stops moving.
-// Minimal (1 Dec, client: « keep Maison Mestier, remove Écouter, Donner forme, Faire vivre »): the logo itself is the
-// only type. The pen writes the logo's brush M; beside it the rule draws down and « aison » / « estier » are revealed
-// as on the logo; the bars carry only the skip and a discreet hairline with its counter. The ink spreads behind the nib as it writes (a hairline at the pen's head,
-// the full weight of the letter behind it); when p reaches 1 the spreading catches up with the head along the writing
-// direction, the letter is full, becomes a hole onto the live hero and opens; the bars leave with it. Past 5.3 s the door opens with whatever has loaded (open by about 6 s).
+// A single clock writes the original vector lockup, holds the signed lacquer plate and lifts it to the live hero.
+// The progress counter reflects decoded first plates and fonts; the entrance cannot block on a slow request.
 // QA: ?intro=revoir replays; &trait=1.45 freezes the frame at t = 1.45 s (a cached visit, deterministic).
 (() => {
   const d = document, w = window, html = d.documentElement;
@@ -42,27 +36,23 @@
   try { w.sessionStorage.setItem(KEY, "1"); } catch { /* ignore */ }
 
   const G = __GEOM__;
-  const BOX = G.box, WIDE = G.wide;
+  const BOX = G.box;
   const CX = BOX.x + BOX.w / 2, CY = BOX.y + BOX.h / 2;
   // the lockup (the M, the rule, the script) is what is centred, not the M alone
   const LOCK_W = G.lock.x1 - G.lock.x0, LOCK_C = (G.lock.x0 + G.lock.x1) / 2, SB = G.script, RL = G.rule;
 
   // ── The score (seconds). Before completion the clock is the wall clock and the real progress; after it (tC)
   // everything is counted from it (u = t − tC), so a slow connection only stretches the writing, never the ending.
-  const PEN_START = 0.05;        // snappy Awwwards start
-  const PEN_SPEED = 1.65;        // clean, confident stroke pace
-  const MIN_SHOW = 0.42;         // brief editorial hold on the full lockup
-  const SWELL = [0, 0.22];       // smooth settle into solid lacquer
-  const INK = 0.5;               // unused by clean curtain mode
-  const CLEAR = [0.22, 0.34];    // brief glow peak before curtain lift
-  const BREATH = 1.0;            // the finished letter breathes once, under a rising light, before the sheet lifts
-  const OPEN = [0.26 + BREATH, 1.02 + BREATH];     // architectural curtain glides cleanly upward
-  const BARS = [0.26 + BREATH, 0.86 + BREATH];
-  const REVEAL = 0.72 + BREATH;  // masthead, line, actions, cue rise as curtain clears
-  const END = 1.05 + BREATH;     // interactive
-  const CAP = 4.2;               // wall clock cap
-  const SKIP_RATE = 5;           // instant skip
-  const SKIP_HOLD = 0.5;
+  const PEN_START = 0.06;
+  const PEN_SPEED = 1.18;
+  const MIN_SHOW = 0.42;
+  const OPEN = [1.02, 2.11];    // readable still plateau, then a short acceleration and a long hand-off
+  const BARS = [1.01, 1.58];
+  const REVEAL = 1.49;         // title emerges as the opening reaches its physical line
+  const END = 2.17;
+  const CAP = 4.2;
+  const SKIP_RATE = 6;
+  const SKIP_HOLD = 0.14;
   const WIPE = 0.55;             // crisp lockup script reveal
 
   // ── What is loaded, and what each piece weighs in p (all of it blocks the door, until CAP)
@@ -84,26 +74,20 @@
     };
   }
   const mmOut = bezier(.16, 1, .3, 1), mmInOut = bezier(.76, 0, .24, 1), mmUi = bezier(.28, .11, .32, 1);
+  const bezierLift = bezier(.62, .02, .27, 1);
   const clamp = x => (x < 0 ? 0 : x > 1 ? 1 : x);
   const span = (t, a, b) => clamp((t - a) / (b - a));
-  const mix = (a, b, k) => a + (b - a) * k;
   const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
-  const bell = x => Math.exp(-x * x);
-  const seeded = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-
   // ── Elements (the hero is parsed after this script: looked up lazily)
   const $ = s => dialog.querySelector(s);
   const fieldSvg = $(".trait-scene--field"), inkSvg = $(".trait-scene--ink"), signSvg = $(".trait-scene--sign");
-  const ground = $(".trait-ground"), hole = $(".trait-hole"), ink = $(".trait-ink"), leak = $(".trait-leak"), leakGrad = d.getElementById("trait-leak");
-  const pen = $(".trait-pen"), fill = $(".trait-fill"), rim = $(".trait-rim");
-  const canvas = $(".trait-points"), dustFar = $(".trait-dust--far"), dustNear = $(".trait-dust--near");
+  const ink = $(".trait-ink"), leak = $(".trait-leak"), leakGrad = d.getElementById("trait-leak");
+  const lamp = d.getElementById("trait-light");
+  const pen = $(".trait-pen"), fill = $(".trait-fill");
   const sign = $(".trait-sign"), rule = $(".trait-rule"), wipeA = $("rect.trait-wipe-a"), wipeB = $("rect.trait-wipe-b");
   const barHaut = $(".trait-bar--haut"), barBas = $(".trait-bar--bas"), hair = $(".trait-progress i");
   const count = $(".trait-count"), zero = $(".trait-zero"), num = $(".trait-num");
   const skipBtn = $(".trait-skip"), status = $("[role=status]");
-  const M_PATH = fill.getAttribute("d");
-  const encre = $(".trait-encre");
-  const LINE_LEN = G.len;        // the pen's line in the letter's units (≈ 6 160), sampled on the server (G.line)
   let zoomEl = null;
   const zoom = () => zoomEl || (zoomEl = d.getElementById("seuil-zoom"));
   // every write goes through a cache: a value that has not changed is not written again
@@ -119,27 +103,14 @@
     else el.style[key] = value;
   }
 
-  // ── Geometry. The lockup centred in the picture: desktop 56 % of its height (≤ 62 % of the width), phones 82 % of
-  // the width. The M grows about its widest stroke until the screen is inside the ink, never inside a counter.
-  let W = 0, H = 0, phone = false, s0 = 1, mcx = 0, mcy = 0, wx = 0, wy = 0, Z = 40, DROP = 0, barH = 0;
-  let pw = 0, ph = 0, pdpr = 1, ctx = null, ictx = null, laque = null, inkDrawn = -1;
-  let OUTLINE = null;
-  // the glow of the wave: a buffer five times smaller than the points' canvas, drawn back enlarged (a soft light that
-  // comes from the points themselves, capped at 12 %)
-  const GK = 0.2, GLOW = 0.1, glow = d.createElement("canvas"), gctx = glow.getContext("2d");
-  const glowDot = (() => {
-    const c = d.createElement("canvas"); c.width = c.height = 12;
-    const x = c.getContext("2d"), gr = x.createRadialGradient(6, 6, 0, 6, 6, 6);
-    gr.addColorStop(0, "rgb(250 234 222 / .3)"); gr.addColorStop(0.4, "rgb(250 234 222 / .12)"); gr.addColorStop(1, "rgb(250 234 222 / 0)");
-    x.fillStyle = gr; x.fillRect(0, 0, 12, 12);
-    return c;
-  })();
+  // The geometry and optical center are shared by the brush, wordmark and edge of the lacquer sheet.
+  let W = 0, H = 0, phone = false, s0 = 1, mcx = 0, mcy = 0, DROP = 0;
   function measure() {
     W = w.innerWidth; H = w.innerHeight;
     phone = w.matchMedia("(max-width: 767px), (max-aspect-ratio: 4/5)").matches;
     const side = w.matchMedia("(max-height: 500px) and (orientation: landscape)").matches;
     DROP = (phone ? 0.1 : 0.26) * H;      // how much lower the hero sits under the letter (the stand's crown shows through)
-    barH = barHaut.offsetHeight;
+    const barH = barHaut.offsetHeight;
     const picture = H - 2 * barH;
     let mh;
     const fit = k => (W * k * BOX.h) / LOCK_W;     // the M's height for a lockup k of the width wide
@@ -155,253 +126,10 @@
     }
     s0 = mh / BOX.h;
     mcx = W / 2 + (CX - LOCK_C) * s0;
-    wx = mcx + (WIDE.x - CX) * s0;
-    wy = mcy + (WIDE.y - CY) * s0;
-    const far = Math.max(Math.hypot(wx, wy), Math.hypot(W - wx, wy), Math.hypot(wx, H - wy), Math.hypot(W - wx, H - wy));
-    Z = (far + 6) / (WIDE.r * s0 * 0.96);
     for (const svg of [fieldSvg, inkSvg, signSvg]) svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     leakGrad.setAttribute("cx", mcx.toFixed(1)); leakGrad.setAttribute("cy", mcy.toFixed(1));
     leakGrad.setAttribute("r", Math.max(BOX.w * s0 * 1.1, Math.min(W, H) * 0.5).toFixed(1));
-    // the points' canvas: a box around the M (the cloud it gathers from), device pixels capped at 2 × and at
-    // 1.6 Mpx on phones (3.2 Mpx on desktops)
-    pw = Math.ceil(Math.min(W, BOX.w * s0 * 2.2)); ph = Math.ceil(Math.min(H - 2 * barH, mh * (phone ? 2.1 : 1.9)));
-    pdpr = Math.min(w.devicePixelRatio || 1, 2, Math.sqrt((phone ? 1.6e6 : 3.2e6) / (pw * ph)));
-    canvas.width = Math.round(pw * pdpr); canvas.height = Math.round(ph * pdpr);
-    canvas.style.width = pw + "px"; canvas.style.height = ph + "px";
-    canvas.style.transform = `translate3d(${(mcx - pw / 2).toFixed(1)}px, ${(mcy - ph / 2).toFixed(1)}px, 0)`;
-    ctx = canvas.getContext("2d");
-    // the ink's canvas: the same box (the M sits in its middle), the same device pixels
-    encre.width = canvas.width; encre.height = canvas.height;
-    encre.style.width = canvas.style.width; encre.style.height = canvas.style.height; encre.style.transform = canvas.style.transform;
-    ictx = encre.getContext("2d");
-    laque = ictx.createLinearGradient(BOX.x, BOX.y, BOX.x + BOX.w, BOX.y + BOX.h);
-    for (const stop of d.querySelectorAll("#trait-laque stop")) laque.addColorStop(Number(stop.getAttribute("offset")), getComputedStyle(stop).stopColor);
-    inkDrawn = -1;
-    glow.width = Math.ceil(pw * GK); glow.height = Math.ceil(ph * GK);
-    survey();
-    paintDust();
   }
-
-  // ── The dust: two still planes of fine points over the whole picture, drawn once, moved by transform only
-  // (depth by planes). They are there from the first frame: the screen is never bare.
-  function paintDust() {
-    const draw = (cv, n, rMin, rMax, aMin, aMax, seed, gather) => {
-      const cw = W + 96, ch = H + 96;
-      cv.width = cw; cv.height = ch; // device pixel ratio 1: these planes are out of focus by design
-      const c = cv.getContext("2d"), rnd = seeded(seed);
-      for (let i = 0; i < n; i++) {
-        // some gather toward the middle of the frame, where the subject stands; the rest is the air
-        const mid = rnd() < gather, g1 = rnd() + rnd() + rnd() - 1.5, g2 = rnd() + rnd() + rnd() - 1.5;
-        const x = mid ? 48 + mcx + g1 * W * 0.42 : rnd() * cw, y = mid ? 48 + mcy + g2 * (H - 2 * barH) * 0.46 : rnd() * ch;
-        const r = mix(rMin, rMax, rnd()), a = mix(aMin, aMax, rnd());
-        // thinner where the M stands: the subject has its own points
-        const dx = (x - 48 - mcx) / (BOX.w * s0 * 0.8), dy = (y - 48 - mcy) / (BOX.h * s0 * 0.8);
-        if (dx * dx + dy * dy < 1 && rnd() < 0.7) continue;
-        c.fillStyle = `rgb(237 230 216 / ${a.toFixed(3)})`;
-        c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
-      }
-    };
-    draw(dustFar, Math.round(W * H / (phone ? 1100 : 1500)), 0.45, 0.95, 0.06, 0.3, 7919, 0.55);
-    draw(dustNear, Math.round(W * H / (phone ? 16000 : 22000)), 1.3, 2.3, 0.04, 0.12, 104729, 0);
-  }
-
-  // ── « Écouter »: the letter as its survey. A jittered grid inside the outline; each point knows where it settles
-  // (in the M's units), where it comes from (a cloud around the letter), the pen's progress at its nearest point of
-  // the line and how far it is from it.
-  let P = null, LINE = null;
-  function survey() {
-    const N = phone ? 560 : 980;
-    const rw = 300, k = rw / BOX.w, rh = Math.ceil(BOX.h * k);
-    const cv = d.createElement("canvas"); cv.width = rw; cv.height = rh;
-    const c = cv.getContext("2d", { willReadFrequently: true });
-    c.setTransform(k, 0, 0, k, -BOX.x * k, -BOX.y * k);
-    c.fill(new Path2D(M_PATH));
-    const data = c.getImageData(0, 0, rw, rh).data;
-    const inside = (x, y) => x >= 0 && y >= 0 && x < rw && y < rh && data[((y | 0) * rw + (x | 0)) * 4 + 3] > 127;
-    let area = 0;
-    for (let i = 3; i < data.length; i += 4) if (data[i] > 127) area++;
-    const pitch = Math.sqrt(area / N);
-    // the pen's line, sampled once (the nib rides it too)
-    const SN = G.line.length / 2, lx = new Float32Array(SN), ly = new Float32Array(SN);
-    for (let i = 0; i < SN; i++) { lx[i] = G.line[2 * i]; ly[i] = G.line[2 * i + 1]; }
-    LINE = { SN, lx, ly };
-    if (!OUTLINE) OUTLINE = new Path2D(M_PATH);
-    const rnd = seeded(20261201);
-    const tx = [], ty = [], ox = [], oy = [], ps = [], pd = [], nx = [], ny = [], delay = [], size = [], alpha = [], warm = [], phase = [];
-    for (let gy = pitch / 2; gy < rh; gy += pitch) for (let gx = pitch / 2; gx < rw; gx += pitch) {
-      const x = gx + (rnd() - 0.5) * pitch * 0.92, y = gy + (rnd() - 0.5) * pitch * 0.92;
-      const r1 = rnd(), r2 = rnd(), r3 = rnd(), r4 = rnd(), r5 = rnd(), r6 = rnd();
-      if (!inside(x, y)) continue;
-      const edge = !(inside(x - 2.2, y) && inside(x + 2.2, y) && inside(x, y - 2.2) && inside(x, y + 2.2));
-      const ux = x / k + BOX.x, uy = y / k + BOX.y;
-      let best = 1e12, bi = 0;
-      for (let i = 0; i < SN; i += 2) { const dx = lx[i] - ux, dy = ly[i] - uy, q = dx * dx + dy * dy; if (q < best) { best = q; bi = i; } }
-      tx.push(ux); ty.push(uy); nx.push(lx[bi]); ny.push(ly[bi]);
-      ps.push(bi / (SN - 1)); pd.push(Math.min(1, Math.sqrt(best) / (G.trait / 2)));
-      // where it comes from: a wide cloud around its place, a little more from the left (the side the light is on)
-      const ang = r1 * 6.2832, rad = BOX.w * (0.1 + 0.52 * Math.pow(r2, 0.75));
-      ox.push(Math.cos(ang) * rad - BOX.w * 0.12 * r3); oy.push(Math.sin(ang) * rad * 0.72);
-      // it settles in the order of the writing hand: left first, along the slant of the letter
-      const order = clamp(((ux - BOX.x) / BOX.w) * 0.8 + ((BOX.y + BOX.h - uy) / BOX.h) * 0.2);
-      delay.push(0.4 * (0.78 * order + 0.22 * r4));
-      size.push((edge ? 1.05 : 0.78) * (0.85 + 0.4 * r5));
-      alpha.push(edge ? 0.78 + 0.2 * r6 : 0.36 + 0.26 * r6);
-      warm.push(r3 < 0.14 ? 1 : 0); phase.push(r4 * 6.2832);
-    }
-    const f = a => Float32Array.from(a);
-    P = { n: tx.length, tx: f(tx), ty: f(ty), ox: f(ox), oy: f(oy), nx: f(nx), ny: f(ny), ps: f(ps), pd: f(pd), delay: f(delay), size: f(size), alpha: f(alpha), warm: Uint8Array.from(warm), phase: f(phase) };
-    // buckets: ivory and red × 5 levels of alpha, one path each per frame; the eleventh is the fringe of the front
-    P.bx = []; P.bn = new Int32Array(11);
-    for (let i = 0; i < 11; i++) P.bx.push(new Float32Array(P.n * 3));
-  }
-  const LEVELS = [0.2, 0.38, 0.56, 0.78, 1];
-  const IVORY = "237 230 216", HOT = "248 243 236", SIGNAL = "224 103 90", COOL = "166 167 173";
-  let interlace = null;
-
-  // the points of light: gathering (b1: the wall clock), condensing toward the pen's line and taking its red (penP),
-  // drawn into the ink as it spreads past them and covered by it (inkNow: the ink's clock), gone with the window
-  function paintPoints(wall, penP, full, inkNow, gone, waiting) {
-    const g = ctx;
-    g.setTransform(pdpr, 0, 0, pdpr, 0, 0);
-    g.clearRect(0, 0, pw, ph);
-    if (gone >= 1 || !P) return;
-    const ccx = pw / 2, ccy = ph / 2, n = P.n;
-    P.bn.fill(0);
-    // the wave that lives in the points: a slanted front crossing the letter, left to right, again and again (faster
-    // while a piece is awaited: the house is listening). A wavefront, never a bar: the front is crisp, the tail long.
-    const WAVE0 = 0.55, PERIOD = waiting ? 1.15 : 1.4, WDUR = 1.0;
-    const wq = ((wall - WAVE0) % PERIOD + PERIOD) % PERIOD / WDUR;
-    const wavePos = wall < WAVE0 || wq > 1 || full ? -9 : -0.22 + 1.8 * wq;
-    const writing = penP > 0 && penP < 1;
-    gctx.setTransform(1, 0, 0, 1, 0, 0); gctx.globalCompositeOperation = "source-over"; gctx.globalAlpha = 1;
-    gctx.clearRect(0, 0, glow.width, glow.height); gctx.globalCompositeOperation = "lighter";
-    let lit = 0;
-    for (let i = 0; i < n; i++) {
-      const a = clamp((wall - P.delay[i]) / 0.56);
-      const e = mmOut(a);
-      const curl = Math.sin(e * 3.1416) * 0.32;
-      let ux = P.tx[i] + (P.ox[i] - P.oy[i] * curl) * (1 - e);
-      let uy = P.ty[i] + (P.oy[i] + P.ox[i] * curl) * (1 - e);
-      // « Donner forme »: as the pen passes, the points near it condense toward the line and take the ink
-      const c = penP <= 0 ? 0 : smooth((penP - P.ps[i] + 0.015) / 0.11);
-      // the weight of the ink where this point is (0 → 1, the same law as the layers): it draws the point into the
-      // swelling stroke, lights it as it goes under, then covers it
-      const wt = c > 0 ? smooth((inkNow - writtenAt(P.ps[i])) / INK) : 0;
-      const pull = c * (0.46 + 0.4 * wt);
-      if (c > 0) { ux += (P.nx[i] - ux) * pull; uy += (P.ny[i] - uy) * pull; }
-      const x = ccx + (ux - CX) * s0, y = ccy + (uy - CY) * s0;
-      if (x < 2 || y < 2 || x > pw - 2 || y > ph - 2) continue;
-      const nxn = (P.tx[i] - BOX.x) / BOX.w + ((P.ty[i] - CY) / BOX.h) * -0.22;
-      const wu = nxn - wavePos, tail = wu > 0 ? 0 : bell(wu / 0.42);
-      let hot = (wu > 0 ? bell(wu / 0.07) : tail * tail) * e * (1 - c * 0.6);
-      if (writing) hot = Math.max(hot, bell((penP - P.ps[i]) / 0.06));
-      if (a < 1) hot = Math.max(hot, bell((a - 0.86) / 0.12) * 0.7);   // the moment a point settles
-      if (wt > 0) hot = Math.max(hot, bell((wt - 0.4) / 0.3) * 0.75);   // condensing into the ink: a last flare
-      const edgeFade = smooth(Math.min(x, pw - x, y, ph - y) / 44);
-      const cover = smooth((wt * 1.12 - P.pd[i] * (1 - pull) * 0.9) / 0.14);
-      let al = Math.min(1, P.alpha[i] * (1.5 - 0.5 * e)) * (1 - 0.3 * c) * (0.9 + 0.1 * Math.sin(wall * 2.3 + P.phase[i]));
-      al = Math.min(1, al * (1 + 0.6 * hot) + 0.28 * hot) * edgeFade * (1 - cover) * (1 - gone);
-      if (al < 0.04) continue;
-      const r = P.size[i] * (phone ? 0.92 : 1) * (1 + 0.3 * hot) * (1.22 - 0.22 * e);
-      // the ink reaches the points nearest the line first; a few warm points flash red in the wave
-      const red = (c > 0.55 && P.pd[i] < 0.62) || (P.warm[i] && hot > 0.25) ? 1 : 0;
-      const lvl = al < 0.29 ? 0 : al < 0.47 ? 1 : al < 0.67 ? 2 : al < 0.89 ? 3 : 4;
-      const b = red * 5 + lvl, bx = P.bx[b], j = P.bn[b]++ * 3;
-      bx[j] = x; bx[j + 1] = y; bx[j + 2] = r;
-      const vis = edgeFade * (1 - cover) * (1 - gone);
-      if (hot > 0.42 && vis > 0.05) { gctx.globalAlpha = Math.min(1, (hot - 0.3) * 1.4 * vis); gctx.drawImage(glowDot, x * GK - 3.5, y * GK - 3.5, 7, 7); lit++; }
-      if (hot > 0.5) { const fx = P.bx[10], q = P.bn[10]++ * 3; fx[q] = x; fx[q + 1] = y; fx[q + 2] = r; }
-    }
-    if (lit) {
-      g.globalAlpha = GLOW; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-      g.drawImage(glow, 0, 0, glow.width / GK, glow.height / GK);
-      g.globalAlpha = 1;
-    }
-    const disc = (b, style) => {
-      const m = P.bn[b]; if (!m) return;
-      const bx = P.bx[b];
-      g.fillStyle = style; g.beginPath();
-      for (let i = 0, j = 0; i < m; i++, j += 3) { g.moveTo(bx[j] + bx[j + 2], bx[j + 1]); g.arc(bx[j], bx[j + 1], bx[j + 2], 0, 6.2832); }
-      g.fill();
-    };
-    // the holographic finish, on the points only: under the brightest points of the front, a hint of chromatic
-    // offset (less than 1 px): the signal red to the left, a cool grey to the right
-    if (P.bn[10]) {
-      g.translate(-0.85, 0); disc(10, `rgb(${SIGNAL} / .5)`);
-      g.translate(1.7, 0); disc(10, `rgb(${COOL} / .4)`);
-      g.translate(-0.85, 0);
-    }
-    for (let l = 0; l < 5; l++) disc(l, `rgb(${l > 3 ? HOT : IVORY} / ${LEVELS[l]})`);
-    for (let l = 0; l < 5; l++) disc(5 + l, `rgb(${SIGNAL} / ${Math.min(1, LEVELS[l] + 0.1)})`);
-    // the nib: a wet point of light at the head of the line (it breathes while a piece is awaited)
-    if (writing && LINE && gone <= 0) {
-      const f = penP * (LINE.SN - 1), k = Math.min(LINE.SN - 2, f | 0), q = f - k;
-      const x = ccx + (mix(LINE.lx[k], LINE.lx[k + 1], q) - CX) * s0, y = ccy + (mix(LINE.ly[k], LINE.ly[k + 1], q) - CY) * s0;
-      const breath = waiting ? 1 + 0.22 * Math.sin(wall * 5.2) : 1, out = full ? 0 : 1;
-      g.fillStyle = `rgb(${SIGNAL})`;
-      g.globalAlpha = 0.16 * out; g.beginPath(); g.arc(x, y, (phone ? 8 : 10) * breath, 0, 6.2832); g.fill();
-      g.fillStyle = `rgb(${HOT})`;
-      g.globalAlpha = 0.95 * out; g.beginPath(); g.arc(x, y, (phone ? 1.8 : 2.2) * breath, 0, 6.2832); g.fill();
-      g.globalAlpha = 1;
-    }
-    // the holographic finish, on the points only: a 2 px interlace at ≤ 4 % (cut out of the points' own light)
-    if (!interlace) {
-      const t2 = d.createElement("canvas"); t2.width = 2; t2.height = 4;
-      const tc = t2.getContext("2d"); tc.fillStyle = "rgb(0 0 0 / .16)"; tc.fillRect(0, 2, 2, 2);
-      interlace = g.createPattern(t2, "repeat");
-    }
-    g.globalCompositeOperation = "destination-out";
-    g.fillStyle = interlace; g.fillRect(0, 0, pw, ph);
-    g.globalCompositeOperation = "source-over";
-  }
-
-  // ── The weight of the ink: one stroke along the pen's line, its width at each sample the age of the ink there
-  // (a hairline at the nib, the full weight INK s behind it). Drawn as runs of round-capped segments: a run keeps one
-  // width while it varies by less than .35 device px, so the edge is a continuous ramp (no layers, no scallops) and the
-  // full-weight part of the letter is a single stroke. Clipped by the outline, filled with the lacquer of the letter.
-  // Returns the share of the letter's ink laid (0 → 1: the red light on the night follows it).
-  const inkW = new Float32Array(1024);
-  function paintInk(q, inkNow, thin) {
-    const g = ictx;
-    if (!g || !LINE) return 0;
-    const key = q * 1e4 + inkNow;              // nothing moved: nothing to draw
-    if (key === inkDrawn) return paintInk.area;
-    inkDrawn = key;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, encre.width, encre.height);
-    if (q <= 0) return (paintInk.area = 0);
-    const { SN, lx, ly } = LINE, full = G.swell, head = q * (SN - 1), n = Math.min(SN - 1, Math.ceil(head));
-    let sum = 0;
-    for (let i = 0; i <= n; i++) {
-      const sq = Math.min(i, head) / (SN - 1);
-      const age = (inkNow - writtenAt(sq)) / INK;
-      // never wider than 0.7 × the length written (at the very start a round cap would show as a drop)
-      inkW[i] = Math.min(thin + (full - thin) * smooth(age), thin + q * LINE_LEN * 0.7);
-      sum += inkW[i];
-    }
-    const k = pdpr * s0;
-    g.setTransform(k, 0, 0, k, pdpr * (pw / 2 - CX * s0), pdpr * (ph / 2 - CY * s0));
-    g.save();
-    g.clip(OUTLINE);
-    g.strokeStyle = laque; g.lineCap = "round"; g.lineJoin = "round";
-    const tol = 0.35 / k;
-    let runW = -1;
-    const at = i => (i < head ? i : head);     // the last point is the nib itself
-    const px = i => { const f = at(i), j = Math.min(SN - 2, f | 0), r = f - j; return mix(lx[j], lx[j + 1], r); };
-    const py = i => { const f = at(i), j = Math.min(SN - 2, f | 0), r = f - j; return mix(ly[j], ly[j + 1], r); };
-    for (let i = 0; i < n; i++) {
-      const wSeg = (inkW[i] + inkW[i + 1]) / 2;
-      if (runW < 0 || Math.abs(wSeg - runW) > tol) {
-        if (runW >= 0) g.stroke();
-        runW = wSeg; g.lineWidth = wSeg; g.beginPath(); g.moveTo(px(i), py(i));
-      }
-      g.lineTo(px(i + 1), py(i + 1));
-    }
-    if (runW >= 0) g.stroke();
-    g.restore();
-    return (paintInk.area = clamp(sum / ((SN - 1) * full)));
-  }
-  paintInk.area = 0;
 
   // ── State
   const listeners = new AbortController();
@@ -413,16 +141,6 @@
   let Tr = null, noTitle = false, skipped = false, focusMain = false;
   let raf = 0, last = 0, aperture = false, revealed = false, closed = false, announced = false;
   const startedAt = performance.now();
-  // the pen's history (score time, share of the line): when each part of the letter was written, so the ink can
-  // spread behind the nib by its age (it only ever grows: monotonic in time at every point of the line)
-  const hT = [0], hQ = [0];
-  function writtenAt(q) {        // when the pen passed q (Infinity: not yet)
-    let lo = 0, hi = hQ.length - 1;
-    if (q > hQ[hi]) return Infinity;
-    if (q <= 0) return 0;
-    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (hQ[m] < q) lo = m; else hi = m; }
-    return mix(hT[lo], hT[hi], (q - hQ[lo]) / (hQ[hi] - hQ[lo] || 1));
-  }
   let px = 0, py = 0, tpx = 0, tpy = 0;     // pointer drift (fine pointers only), eased
 
   function arrive(key) {
@@ -462,10 +180,10 @@
     pq = skipped ? Math.min(1, Math.max(p, pq + 12 * dt)) : p;
     const read = forced || T0 === null || tw >= Math.max(T0 + MIN_SHOW, (T1 === null ? 0 : T1) + 0.6);
     if (tS === null && pq >= 0.9995 && (skipped || (ready && read))) { pq = 1; tS = tw; }
-    if (pq > hQ[hQ.length - 1]) { hT.push(tw); hQ.push(pq); }
     const go = ready || (skipped && now - skipAt >= SKIP_HOLD);
     if (tC === null && tS !== null && go && (p >= 0.9995 || skipped)) {
-      tC = Math.max(tS, tw - SWELL[1]); if (tX === null) tX = tw;
+      tC = skipped ? Math.min(tw, tS - OPEN[0] * .83) : tS;
+      if (tX === null) tX = tw;
     }
     if (tC !== null) p = Math.min(1, p + Math.max(vel, 1.5) * dt * rate);
     // the pointer drift eases toward its target (≈ .06 per frame at 60 fps)
@@ -476,16 +194,25 @@
   function paint() {
     const u = tC === null ? -1 : tw - tC;          // the curtain's clock
     const x = tX === null ? -1 : tw - tX;          // since skip was requested
-    const open = mmInOut(span(u, OPEN[0], OPEN[1]));
+    const raw = span(u, OPEN[0], OPEN[1]);
+    const open = bezierLift(raw);
 
-    // Architectural Awwwards curtain: keep the lockup centered (no keyhole M zoom), lift the entire sheet cleanly upward.
-    const liftY = -102 * open;
+    // One continuous physical movement: the lacquer edge picks up the light as it leaves
+    // and the live stand is already moving underneath. A small lift of the white enamel inside
+    // this plate gives depth before the larger motion, not a second title animation.
+    const liftY = -101 * open;
     put(dialog, "transform", `translate3d(0, ${liftY.toFixed(3)}%, 0)`);
-    // « Le M respire » : once written, the lockup swells by 1.8 % and settles, once, while the light behind it rises;
-    // the sheet lifts on the way out of the breath. One sine arch from the end of the writing to the lift.
-    const breath = tS === null ? 0 : Math.pow(Math.sin(Math.PI * clamp((tw - tS) / (OPEN[0] + 0.2))), 2);
-    const sB = s0 * (1 + 0.018 * breath);
-    const tr = `translate(${(mcx - CX * sB - px * 1.4).toFixed(2)} ${(mcy - CY * sB - py * 1.4 - open * 28).toFixed(2)}) scale(${sB.toFixed(5)})`;
+    const hold = tS === null ? 0 : span(tw - tS, 0, OPEN[0]);
+    const breath = Math.sin(Math.PI * hold) ** 2;
+    const edgeLight = smooth(span(u, .55, OPEN[0] + .22)) * (1 - smooth(span(raw, .73, 1)));
+    put(dialog, "--trait-edge", (.09 + .65 * edgeLight).toFixed(3));
+    put(dialog, "--trait-gloss", (.12 + .48 * breath * (1 - open)).toFixed(3));
+    put(dialog, "--trait-sweep", `${(-18 + 34 * smooth(pq) + 10 * hold + px * 5).toFixed(2)}%`);
+    put(lamp, "@cx", `${(18 + 6 * smooth(pq) + px * 3.6).toFixed(2)}%`);
+    put(lamp, "@cy", `${(3 + 7 * breath + py * 3).toFixed(2)}%`);
+    const sB = s0 * (1 + 0.012 * breath - .015 * open);
+    const sx = mcx - CX * sB + px * 2.4, sy = mcy - CY * sB + py * 2.4 - open * 17;
+    const tr = `translate(${sx.toFixed(2)} ${sy.toFixed(2)}) scale(${sB.toFixed(5)})`;
     put(ink, "@transform", tr);
 
     // « Le M se dessine » : the brush itself writes the white letter. The pen carries the full weight of the stroke
@@ -498,21 +225,13 @@
     put(pen, "strokeWidth", brush.toFixed(2));
     put(pen, "opacity", pq > 0.002 ? "1" : "0");
     put(fill, "opacity", fillAlpha.toFixed(3));
-    put(encre, "visibility", "hidden");
-    put(canvas, "visibility", "hidden");
-    put(hole, "@fill", "#fff");
-    put(ground, "opacity", "1");
-    put(rim, "opacity", "0");
-    put(leak, "opacity", (smooth(pq) * (0.5 + 0.5 * breath)).toFixed(3));
-    put(dustFar, "opacity", "0");
-    put(dustNear, "opacity", "0");
+    put(leak, "opacity", (smooth(pq) * (0.32 + 0.55 * breath)).toFixed(3));
 
     // The rest of the logo beside the M, gliding subtly upward with the M as the curtain lifts
     const hide = Tr === null;
     put(signSvg, "visibility", hide ? "hidden" : "visible");
     if (!hide) {
-      const sx = mcx - CX * sB - px * 1.4, sy = mcy - CY * sB - py * 1.4 - open * 28;
-      put(sign, "@transform", `translate(${sx.toFixed(2)} ${sy.toFixed(2)}) scale(${sB.toFixed(5)})`);
+      put(sign, "@transform", tr);
       put(sign, "opacity", "1");
       put(rule, "@height", (RL.h * mmOut(span(tw, Tr, Tr + 0.48))).toFixed(1));
       const travel = SB.w * 1.3 + 30;
@@ -539,8 +258,8 @@
     // Subtle cinematic hero settle (1.06 → 1) as the curtain lifts
     const z = zoom();
     if (z) {
-      const settle = mmOut(span(u, OPEN[0], OPEN[1])), rise = mmInOut(span(u, OPEN[0], OPEN[0] + 0.65));
-      put(z, "transform", `translate3d(0, ${(DROP * 0.55 * (1 - rise)).toFixed(2)}px, 0) scale(${(1.06 - 0.06 * settle).toFixed(5)})`);
+      const settle = mmOut(raw);
+      put(z, "transform", `translate3d(0, ${(DROP * 0.45 * (1 - settle)).toFixed(2)}px, 0) scale(${(1.045 - 0.045 * settle).toFixed(5)})`);
     }
     // hand-over (the same contract as before: html[data-intro], mm:intro-aperture, html[data-intro-reveal])
     if (!aperture && u >= OPEN[0]) {
@@ -566,8 +285,6 @@
     html.setAttribute("data-intro", "done");
     try { dialog.close(); } catch { /* already closed */ }
     dialog.setAttribute("data-done", "");
-    // free the canvases' memory (the dialog stays in the document, closed)
-    for (const cv of [canvas, encre, dustFar, dustNear, glow]) { cv.width = 0; cv.height = 0; }
     if (replay) {
       // the router may restore the address it hydrated with: clean it again once the page has loaded
       const clean = () => {
@@ -605,7 +322,7 @@
     if (focus) focusMain = true;
     if (skipped) return;
     skipped = true; rate = SKIP_RATE; skipAt = now;
-    if (tX === null) tX = tw;                      // the skip control leaves at once; the rest plays × 5
+    if (tX === null) tX = tw;                      // the skip control leaves at once; the rest plays at the skip rate
     html.style.setProperty("--intro-rate", String(SKIP_RATE));
   }
 
@@ -673,7 +390,7 @@
   load();
   paint();
 
-  // Any input plays the rest at × 5; « Passer l’introduction » does the same and moves focus to the content.
+  // Scroll or a deliberate input plays a shortened exit; « Passer l’introduction » does the same and moves focus to the content.
   // Scrolling is held while it plays (the hero must stay at p = 0 under the window).
   const block = event => { if (event.cancelable) event.preventDefault(); skip(false); };
   on(w, "wheel", block, { passive: false });
@@ -681,17 +398,26 @@
   on(w, "touchstart", event => { if (!skipBtn.contains(event.target)) skip(false); }, { passive: true });
   on(w, "pointerdown", event => { if (!skipBtn.contains(event.target)) skip(false); }, { passive: true });
   on(w, "keydown", event => {
-    if (event.key === "Tab") return;
-    if ([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) event.preventDefault();
-    skip(event.key === "Enter" || event.key === " " ? d.activeElement === skipBtn : false);
+    if (event.key === "Tab") {
+      event.preventDefault();
+      dialog.setAttribute("data-trait-keyboard", "");
+      skipBtn.focus({ preventScroll: true });
+      return;
+    }
+    if (event.key === "Escape") { event.preventDefault(); skip(true); return; }
+    if (![" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    if (event.key === " " && d.activeElement === skipBtn) return; // the button's native click will do it
+    event.preventDefault();
+    skip(false);
   });
   on(w, "scroll", () => { if (!closed && w.scrollY) w.scrollTo(0, 0); }, { passive: true });
   on(skipBtn, "click", () => skip(true));
   on(reduce, "change", () => { if (reduce.matches) { skipped = true; finish(); } });
   on(w, "resize", () => { measure(); paint(); }, { passive: true });
-  // depth by planes: a fine pointer drifts the dust and the words by a few px (translations only; none on touch)
+  // A fine pointer nudges the light and lockup; the score stays exactly the same on touch.
   if (w.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    on(w, "pointermove", event => { tpx = (event.clientX / W - 0.5) * 2; tpy = (event.clientY / H - 0.5) * 2; }, { passive: true });
+    on(w, "pointermove", event => { tpx = clamp(event.clientX / W) * 2 - 1; tpy = clamp(event.clientY / H) * 2 - 1; }, { passive: true });
+    on(d, "pointerleave", () => { tpx = tpy = 0; }, { passive: true });
   }
 
   last = performance.now();

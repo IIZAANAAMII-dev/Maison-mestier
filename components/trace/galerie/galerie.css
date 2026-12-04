@@ -591,3 +591,22 @@
 /* A stationary pointer can still have the retired WebGL label in flight
    until the global pointer layer observes an input event. */
 html:has(.gx[data-gx="folio"] .gx-stage:hover) .mm-cursor-label { opacity: 0; }
+
+/* The final image is a hinge, not the end of the tour. This is a true anchor,
+   separate from the drag gesture, and remains available in the static strip. */
+.gx-chapitre {
+  display: inline-flex; align-items: center; gap: .45em; min-height: 44px;
+  color: var(--on-red); text-underline-offset: .26em; text-decoration-thickness: 1px;
+  white-space: nowrap;
+}
+.gx-chapitre:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.gx-chapitre span { display: inline-block; }
+.gx-room-go:has(.gx-chapitre), .gx-folio-actions {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  column-gap: clamp(8px, 2vw, 22px);
+}
+@media (min-width: 768px) { .gx-room-go:has(.gx-chapitre) { justify-content: start; } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .gx-chapitre span { transition: transform .24s var(--ease-out); }
+  .gx-chapitre:hover span { transform: translateY(3px); }
+}

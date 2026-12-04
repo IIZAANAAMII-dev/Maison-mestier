@@ -1,66 +1,72 @@
 .epreuve {
-  width: min(calc(100% - 2 * var(--margin)), 1200px);
-  margin: 0 auto clamp(3.5rem, 8vw, 8rem);
-  color: var(--ink);
+  width:min(calc(100% - 2 * var(--margin)),1200px);
+  margin:0 auto clamp(3.5rem,8vw,8rem); color:var(--ink);
+  --epreuve-gap:clamp(1.7rem,5vw,5.25rem);
 }
-.epreuve header { margin-bottom: clamp(1.6rem, 4vw, 3.5rem); }
-.epreuve h2 { max-width: 22ch; font: 400 clamp(2.35rem, 5.3vw, 5.3rem)/1 var(--font-serif); letter-spacing: -.035em; margin: .2em 0 0; text-wrap: balance; }
-.epreuve h3 { font: 400 clamp(1.55rem, 2.6vw, 2.8rem)/1.05 var(--font-serif); margin: 0 0 .35em; }
-.epreuve p { margin: 0; }
-.epreuve td, .epreuve li p, .epreuve figcaption p { line-height: 1.5; }
-.epreuve-vues, .epreuve-parcours { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); }
-.epreuve-vues figure { margin: 0; }
-.epreuve-vues img { display: block; width: 100%; height: auto; background: var(--paper); }
-.epreuve-vues figcaption { padding-top: 1rem; }
-.epreuve-parcours { list-style: none; padding: 0; gap: 0; }
-.epreuve-parcours li { position: relative; border-top: 1px solid var(--line-strong); padding: 2.8rem 1.3rem 0 0; }
-.epreuve-parcours li::before { content: ""; position: absolute; left: 0; top: -5px; width: 9px; height: 9px; border: 2px solid var(--maison); background: var(--porcelain); border-radius: 50%; }
-.epreuve-parcours span { display: block; margin-top: .7em; font-style: italic; }
-.epreuve--regie table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
-.epreuve--regie :is(td, th) { padding: 1em .75em 1em 0; vertical-align: top; border-bottom: 1px solid var(--line); }
-.epreuve--regie thead th { border-block: 1px solid var(--line-strong); font-weight: 500; }
-.epreuve--regie tbody th { width: 25%; font: 400 clamp(1.25rem, 2vw, 1.95rem)/1.15 var(--font-serif); }
-.epreuve--regie td:nth-child(2) { width: 23%; }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .epreuve-parcours li::before { animation: epreuve-point linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
-    @keyframes epreuve-point { to { background: var(--maison); } }
+.epreuve h2 { max-width:19ch; font:400 clamp(2.35rem,5.3vw,5.3rem)/1 var(--font-serif); letter-spacing:-.042em; margin:.2em 0 0; text-wrap:balance; scroll-margin-top:calc(var(--head-safe) + 1rem); }
+.epreuve h3 { font:400 clamp(1.5rem,2.7vw,2.8rem)/1.07 var(--font-serif); margin:0; text-wrap:balance; }
+.epreuve p { margin:0; }
+.epreuve :is(figure,ol) { margin:0; }
+.epreuve header > p { letter-spacing:.08em; text-transform:uppercase; }
+.epreuve figure > picture, .epreuve-vues__plate picture { display:block; }
+.epreuve img { display:block; width:100%; height:auto; background:var(--paper); }
+.epreuve :is(figcaption,li) p:not(.t-caption) { line-height:1.55; margin-top:.65em; max-width:35ch; }
+
+/* Stands: each large sheet gives way to another view of the same volume. */
+.epreuve--stand { padding-top:clamp(1.5rem,3vw,3rem); border-top:1px solid var(--line-strong); }
+.epreuve--stand header { margin-bottom:var(--epreuve-gap); }
+.epreuve-vues { display:grid; gap:clamp(2rem,7vw,6.1rem); }
+.epreuve-vues figure { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,3fr); gap:var(--epreuve-gap); align-items:center; }
+.epreuve-vues figure:nth-child(2) { grid-template-columns:minmax(0,3fr) minmax(0,7fr); }
+.epreuve-vues figure:nth-child(2) .epreuve-vues__plate { grid-column:2; grid-row:1; }
+.epreuve-vues figure:nth-child(2) figcaption { grid-column:1; grid-row:1; }
+.epreuve-vues__plate { position:relative; isolation:isolate; border:1px solid var(--line-strong); }
+.epreuve-vues__plate::after { content:""; position:absolute; inset:.5rem; pointer-events:none; border:1px solid #fff9eb73; }
+.epreuve-key { display:flex; align-items:center; gap:1em; margin-bottom:.75rem!important; color:var(--maison); }
+.epreuve-key b { font-size:1.55em; font-weight:400; font-variant-numeric:tabular-nums; }
+
+/* Lieux: a quiet side-by-side walk in the space, with the photograph at the threshold. */
+.epreuve--lieux { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:var(--epreuve-gap); align-items:start; }
+.epreuve--lieux h2 { max-width:13ch; }
+.epreuve-parcours { padding:0; margin-top:clamp(2.2rem,5vw,5rem)!important; list-style:none; }
+.epreuve-parcours li { position:relative; margin-left:1rem; padding:0 0 clamp(1.8rem,5vw,4.5rem) 2rem; border-inline-start:1px solid #8e2a2355; }
+.epreuve-parcours li:last-child { padding-bottom:0; border-color:transparent; }
+.epreuve-parcours__point { position:absolute; top:.2em; left:0; display:grid; place-items:center; width:2.05rem; aspect-ratio:1; transform:translateX(-50%); background:var(--porcelain); color:var(--maison); border:1px solid #8e2a2377; font-variant-numeric:tabular-nums; }
+.epreuve-lieux__photo { position:sticky; top:calc(var(--head-safe) + 1.2rem); margin-top:clamp(2rem,6vw,5.5rem)!important; }
+.epreuve-lieux__photo img { aspect-ratio: 1 / 1; object-fit:cover; object-position:46% center; }
+.epreuve-lieux__photo figcaption { padding:1rem 0 0 1rem; border-inline-start:1px solid #8e2a2355; }
+.epreuve-lieux__photo figcaption > span { color:var(--maison); }
+
+/* Lancements: a night-lit cue list, not the Salon’s paper plates. */
+.epreuve--regie { background:#231818; color:#f8eee3; padding:clamp(1.15rem,4vw,4rem); }
+.epreuve--regie h2,.epreuve--regie h3 { color:inherit; }
+.epreuve--regie header > p { color:#e7ad89; }
+.epreuve-regie__score { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.23fr); align-items:start; gap:var(--epreuve-gap); margin-top:var(--epreuve-gap); }
+.epreuve-regie__photo { position:sticky; top:calc(var(--head-safe) + 1.2rem); }
+.epreuve-regie__photo img { aspect-ratio:4 / 5; object-fit:cover; object-position:55% center; background:#392121; }
+.epreuve-regie__photo figcaption { color:#e7cbbb; margin-top:.65rem; }
+.epreuve-regie__cues { padding:0; list-style:none; }
+.epreuve-regie__cues li { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:0 clamp(.85rem,3vw,2.2rem); border-top:1px solid #efd6c44a; padding:1rem 0 1.6rem; }
+.epreuve-regie__cues li:last-child { border-bottom:1px solid #efd6c44a; }
+.epreuve-regie__cue { color:#e7ad89; margin-top:.35em; font-variant-numeric:tabular-nums; }
+.epreuve-regie__who { color:#e7ad89; margin-top:.55em!important; letter-spacing:.07em; text-transform:uppercase; }
+
+@supports (animation-timeline:view()) {
+  @media (prefers-reduced-motion:no-preference) {
+    .epreuve-vues__plate img { animation:epreuve-sheet linear both; animation-timeline:view(); animation-range:entry 0% cover 42%; }
+    .epreuve-parcours__point { animation:epreuve-trace linear both; animation-timeline:view(); animation-range:entry 10% cover 40%; }
+    .epreuve-regie__cues li { animation:epreuve-cue linear both; animation-timeline:view(); animation-range:entry 0% cover 35%; }
+    @keyframes epreuve-sheet { from { clip-path:inset(5% 0 0); } to { clip-path:inset(0); } }
+    @keyframes epreuve-trace { to { background:var(--maison); color:#fff6e3; } }
+    @keyframes epreuve-cue { from { border-top-color:#efd6c44a; } to { border-top-color:#e7ad89; } }
   }
-}
-@media (max-width: 700px) {
-  .epreuve-vues, .epreuve-parcours { grid-template-columns: 1fr; gap: 1.6rem; }
-  .epreuve-parcours { gap: 0; }
-  .epreuve-parcours li { padding: 0 0 1.65rem 1.45rem; border: 0; border-left: 1px solid var(--line-strong); }
-  .epreuve-parcours li:last-child { border-color: transparent; padding-bottom: 0; }
-  .epreuve-parcours li::before { top: .5rem; left: -5px; }
-  .epreuve--regie :is(td,th) { padding: .8rem .45rem .8rem 0; overflow-wrap: break-word; }
-  .epreuve--regie :is(td, thead th) { font-size: .94rem; }
-  .epreuve--regie tbody th { width: 26%; font-size: 1.23rem; }
-  .epreuve--regie td:nth-child(2) { width: 23%; }
 }
 
-@media (max-width: 359px) {
-  .epreuve--regie table, .epreuve--regie tbody { display: block; }
-  .epreuve--regie thead {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
-  .epreuve--regie tbody tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, .75fr);
-    gap: .55rem 1rem;
-    padding-block: 1rem;
-    border-top: 1px solid var(--line-strong);
-  }
-  .epreuve--regie tbody th, .epreuve--regie tbody td {
-    width: auto;
-    padding: 0;
-    border: 0;
-  }
-  .epreuve--regie tbody td:nth-child(2) { width: auto; }
-  .epreuve--regie tbody td:nth-child(2)::before { content: "Relais " / ""; display: block; color: var(--text-2); font-size: .8rem; }
-  .epreuve--regie tbody td:last-child { grid-column: 1 / -1; }
+@media (max-width:767px) {
+  .epreuve-vues figure,.epreuve-vues figure:nth-child(2),.epreuve--lieux,.epreuve-regie__score { grid-template-columns:minmax(0,1fr); gap:1.2rem; }
+  .epreuve-vues figure:nth-child(2) .epreuve-vues__plate,.epreuve-vues figure:nth-child(2) figcaption { grid-column:auto; grid-row:auto; }
+  .epreuve-lieux__photo,.epreuve-regie__photo { position:static; margin-top:0!important; }
+  .epreuve-lieux__photo img,.epreuve-regie__photo img { aspect-ratio:3 / 2; }
+  .epreuve--lieux .epreuve-parcours { margin-top:2rem!important; }
+  .epreuve-regie__cues h3 { text-wrap:pretty; }
 }

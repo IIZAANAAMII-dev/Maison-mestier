@@ -65,7 +65,9 @@ export const atelierPlate: Record<string, AtelierPlate> = {
 
 /** « Huit ateliers » in their three families (direction §4.3, §8 A-3). Not a sequence: no numbers. */
 export const atelierFamilies: { name: string; slugs: string[] }[] = [
-  { name: "Les lieux", slugs: ["stands-salons", "evenement", "ephemere", "intendance"] },
+  // « Le terrain » (cahier Trello du 1er déc. 2026 : stands, lancements, lieux). L’ancien nom « Les lieux » se
+  // confondait avec l’atelier Lieux sur les couvertures Salons et Lancements.
+  { name: "Le terrain", slugs: ["stands-salons", "evenement", "ephemere", "intendance"] },
   { name: "L’image", slugs: ["identite", "contenu"] },
   { name: "Le numérique", slugs: ["digital", "visibilite"] },
 ];

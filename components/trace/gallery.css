@@ -429,6 +429,30 @@
 .etudes[data-relais] .etude-card--portique .media,
 .etudes[data-relais] .etude-card--portique::after { visibility: hidden; }
 
+/* ── « La lettrine » (4 déc. 2026). La grande initiale du chapitre suivant passe la tête au-dessus de la feuille de
+   nuit avant que le décor bascule, puis redescend se ranger en filigrane derrière l’ouverture. Un seul glyphe au
+   trait, décoratif, sans script : la position suit le défilement natif (animation-timeline: view()). Elle ne vit
+   que pendant le passage : éteinte dès que le haut de la feuille touche le haut de l’écran (le chapitre posé reste
+   net), absente sans ce support, en mouvement réduit et en couleurs forcées. ── */
+.etudes-lettrine {
+  display: none; position: absolute; z-index: 0; right: max(var(--margin), 4vw); top: 0;
+  font: 300 clamp(11rem, 31vw, 30rem)/.74 var(--font-serif); letter-spacing: -.04em;
+  color: transparent; -webkit-text-stroke: 1px rgb(243 238 230 / .56);
+  pointer-events: none; -webkit-user-select: none; user-select: none;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .trace-home .etudes-lettrine {
+      display: block; animation: etudes-lettrine linear both; animation-timeline: view(); animation-range: entry 0% exit 0%;
+    }
+  }
+}
+@keyframes etudes-lettrine {
+  0% { transform: translate3d(0, -76%, 0); opacity: .95; }
+  60% { transform: translate3d(0, -34%, 0); opacity: .55; }
+  100% { transform: translate3d(0, -4%, 0); opacity: 0; }
+}
+
 @media (max-width: 767px) {
   .trace-home .etudes-open { padding-bottom: 0; }
   .trace-home .etudes[data-scene] .etudes-track {

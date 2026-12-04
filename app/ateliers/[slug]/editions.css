@@ -1,0 +1,191 @@
+/* Each opening has its own composition; the photograph remains the link's true landing frame. */
+[data-workshop-edition] { --edition-line: rgb(142 42 35 / .30); }
+.ws-edition-index {
+  display:flex; align-items:baseline; gap:.9rem; margin-bottom:clamp(.85rem,2vw,2.2rem);
+  border-top:1px solid var(--edition-line); padding-top:.65rem; color:var(--maison);
+  font-variant-numeric:tabular-nums;
+}
+.ws-edition-index b { font:400 clamp(1.55rem,3.6vw,3.15rem)/.82 var(--font-serif); }
+.ws-edition-index span { letter-spacing:.10em; text-transform:uppercase; }
+[data-workshop-edition] .ws-cover__title { margin-top:clamp(.5rem,1vw,1.15rem); }
+[data-workshop-edition] .ws-window::after {
+  content:""; position:absolute; z-index:4; inset:.65rem; pointer-events:none; border:1px solid #fff9ea8c;
+}
+[data-workshop-edition] .ws-window__cap { position:relative; padding-top:.55rem; border-top:1px solid var(--edition-line); }
+[data-workshop-edition="stand"] .ws-window {
+  --r:0px; outline:1px solid var(--edition-line); outline-offset:6px;
+}
+[data-workshop-edition="stand"] .ws-window::after {
+  border:0;
+  background:linear-gradient(#fff6e3,#fff6e3) 50% 0 / 1px 9px no-repeat,
+             linear-gradient(#fff6e3,#fff6e3) 50% 100% / 1px 9px no-repeat,
+             linear-gradient(#fff6e3,#fff6e3) 0 50% / 9px 1px no-repeat,
+             linear-gradient(#fff6e3,#fff6e3) 100% 50% / 9px 1px no-repeat;
+}
+[data-workshop-edition="stand"] .ws-edition-index { background:repeating-linear-gradient(90deg,transparent 0 15px,var(--edition-line) 15px 16px) top left / 100% 3px no-repeat; }
+[data-workshop-edition="digital"] { --edition-line:rgb(41 48 53 / .28); }
+[data-workshop-edition="digital"] .ws-window { --r:5px; background:#232428; box-shadow:0 18px 40px -24px #15181f70; }
+[data-workshop-edition="digital"] .ws-window::after { inset:0; border:2px solid #25282b; border-top-width:10px; }
+[data-workshop-edition="digital"] .ws-edition-index { font-family:var(--font-mono,monospace); background:linear-gradient(90deg,#30363a 2.8rem,transparent 2.8rem) left bottom / 100% 1px no-repeat; padding-bottom:.65rem; }
+[data-workshop-edition="lieux"] .ws-window { --r:0px; box-shadow:0 24px 70px -32px #58433375; }
+[data-workshop-edition="lieux"] .ws-window::after { inset:0; border:0; border-inline:clamp(5px,.7vw,10px) solid #fbf5eacc; }
+[data-workshop-edition="lieux"] .ws-edition-index { border-top:0; border-inline-start:1px solid var(--maison); padding:0 0 0 .75rem; }
+[data-workshop-edition="launch"] { --edition-line:rgb(65 21 21 / .38); }
+[data-workshop-edition="launch"] .ws-window { --r:0px; outline:1px solid #3a1414; outline-offset:5px; box-shadow:0 30px 60px -21px #3a141482; }
+[data-workshop-edition="launch"] .ws-window::after { inset:auto 0 0; height:11%; border:0; background:linear-gradient(0deg,#2c10187f,transparent); }
+[data-workshop-edition="launch"] .ws-edition-index { justify-content:space-between; padding-right:.25rem; border-bottom:1px solid var(--edition-line); padding-bottom:.7rem; }
+[data-workshop-edition="launch"] .ws-edition-index b { order:2; }
+
+@media (min-width:1024px) {
+  /* Reverse the digital spread and keep its reading column next to the sticky screen. */
+  [data-workshop-edition="digital"] > :is(.ws-frame__copy,.ws-faire,.ws-steps,.ws-pair) { grid-column:8 / -1; }
+  [data-workshop-edition="digital"] > :is(.ws-aside,.ws-door__aside) { grid-column:1 / span 6; }
+  [data-workshop-edition="digital"] :is(.ws-sticky,.ws-door__link) { margin-inline:0 auto; max-width:100%; }
+  [data-workshop-edition="lieux"] > :is(.ws-frame__copy,.ws-faire,.ws-steps,.ws-pair) { grid-column:2 / span 4; }
+  [data-workshop-edition="lieux"] > :is(.ws-aside,.ws-door__aside) { grid-column:7 / span 5; }
+  [data-workshop-edition="lieux"] :is(.ws-sticky,.ws-door__link) { width:100%; }
+  [data-workshop-edition="launch"] .ws-cover__text { border-inline-start:1px solid var(--edition-line); padding-inline-start:1.25rem; }
+  [data-workshop-edition="launch"] .ws-window__cap { text-align:right; }
+}
+@media (max-width:767px) {
+  [data-workshop-edition] .ws-cover__text { margin-top:clamp(1.4rem,5vw,2.8rem); }
+  [data-workshop-edition] .ws-cover__title { font-size:clamp(2.42rem,10.1vw,4.5rem); }
+  [data-workshop-edition] .ws-cover__headline { margin-top:.7rem; }
+  [data-workshop-edition] .ws-cover__actions { margin-top:.8rem; row-gap:.6rem; }
+  [data-workshop-edition] > :is(.ws-aside,.ws-door__aside) { padding-top:clamp(.85rem,3.5vw,1.6rem); }
+  [data-workshop-edition="lieux"] :is(.ws-sticky,.ws-door__link) { width:93%; margin-inline:auto 0; }
+  [data-workshop-edition="lieux"] .ws-cover__title { font-size:clamp(2.17rem,9.6vw,4.2rem); }
+  [data-workshop-edition="launch"] .ws-window__cap { text-align:right; }
+}
+@media (forced-colors:active) { [data-workshop-edition] .ws-window::after { display:none; } }
+
+.ws-lab__index {
+  grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:.3em .8em;
+  margin:0; padding:.85em 0; color:var(--maison); border-block:1px solid var(--line-strong);
+}
+.ws-lab__index span:first-child { font-size:1.55em; }
+.ws-lab__index span:last-child { margin-inline-start:auto; color:var(--text-2); }
+@media (max-width:380px) { .ws-lab__index span:last-child { margin-inline-start:0; } }
+@media (min-width:768px) {
+  .ws-edition-index { margin-top:.7rem; }
+  [data-workshop-edition="lieux"] .ws-cover__title {
+    font-size:clamp(2.65rem,4.4vw,4.4rem); line-height:1.04; text-wrap:pretty;
+  }
+}
+.ws-overview--suite { display:none; }
+@media (max-width:767px) {
+  /* Let the picture start in the first screen. The three utility links
+     move into the flow just after its caption, not out of the experience. */
+  [data-workshop-edition] .ws-cover .ws-overview { display:none; }
+  [data-workshop-edition] .ws-faire { padding-top:clamp(2rem,7vw,3rem); }
+  [data-workshop-edition] .ws-overview--suite {
+    display:inline-grid; grid-auto-columns:minmax(0,1fr); max-width:100%;
+  }
+  [data-workshop-edition] .ws-overview--suite .ws-overview__cell { padding-inline:clamp(.65rem,3vw,1rem); }
+}
+
+/* ══ Quatre matières (passe du 4 décembre 2026) ═══════════════════════════════════════════════════════
+   Chaque atelier arrive dans sa propre matière, prise dans la charte, pour que les quatre couvertures ne se
+   ressemblent plus : 01 Salons, le calque du plan (Vergé quadrillé) · 02 Digital, l’écran (Encre #1C2333) ·
+   03 Lieux, le seuil (une arche) · 04 Lancements, la tenue du soir (Nuit #141A17 et Laiton #B08D57).
+   La porte « Atelier suivant » porte déjà la matière de la page qu’elle ouvre : le décor bascule avant le clic.
+   Les bandes sombres sont l’ombre portée de la couverture elle-même (aucun débordement horizontal possible). */
+[data-workshop-edition="digital"], [data-door-edition="digital"] {
+  --edition-ground:#1C2333; --edition-fg:#F3F0EA; --edition-fg-2:rgb(243 240 234 / .74);
+  --edition-accent:#E88E82; --edition-line:rgb(243 240 234 / .22);
+}
+[data-workshop-edition="launch"], [data-door-edition="launch"] {
+  --edition-ground:#141A17; --edition-fg:#EDE6D8; --edition-fg-2:rgb(237 230 216 / .74);
+  --edition-accent:#B08D57; --edition-line:rgb(176 141 87 / .46);
+}
+/* la couverture sombre : le titre garde toujours une encre lisible (--ink suit le fond) */
+:is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover,
+.ws-door:is([data-door-edition="digital"],[data-door-edition="launch"]) {
+  --ink:var(--edition-fg); --text-2:var(--edition-fg-2);
+  --line:var(--edition-line); --line-strong:var(--edition-line); --line-hover:var(--edition-fg-2);
+  color:var(--edition-fg);
+}
+.ws-door:is([data-door-edition="digital"],[data-door-edition="launch"]) { background:var(--edition-ground); }
+/* La bande est le ::before de la couverture, d’un bord à l’autre de l’écran : l’en-tête sonde l’élément placé sous
+   lui (HeaderClient, elementsFromPoint) et lit donc la nuit sur toute la largeur, pas seulement au-dessus du texte.
+   La salle coupe ce qui dépasse (overflow-x: clip ne crée pas de conteneur de défilement : la fenêtre reste sticky). */
+.ws-room:is([data-room="digital"],[data-room="launch"]) { overflow-x:clip; }
+:is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover { position:relative; isolation:isolate; }
+:is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover::before {
+  content:""; position:absolute; z-index:-1; inset:0 -100vw;
+  background:var(--edition-ground); border-bottom:1px solid var(--edition-accent);
+}
+:is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover :is(.ws-edition-index,.ws-overview__v) { color:var(--edition-accent); }
+:is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover .ws-overview {
+  background:rgb(243 240 234 / .05); box-shadow:inset 0 0 0 1px var(--edition-line);
+}
+:is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover .ws-overview__cell:hover { background:rgb(243 240 234 / .09); }
+:is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover .ws-usages__list li::before { color:var(--edition-accent); }
+.ws-door:is([data-door-edition="digital"],[data-door-edition="launch"]) .ws-edition-index { color:var(--edition-accent); }
+/* la légende se pose dans l’image : elle reste lisible quand la fenêtre quitte la bande pour le papier */
+:is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-aside .ws-win { position:relative; }
+:is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-aside .ws-window__cap {
+  position:absolute; z-index:5; left:.8rem; bottom:.75rem; margin:0; min-height:0; padding:.3rem .62rem;
+  border:0; border-radius:6px; background:rgb(14 14 16 / .6); color:#F3EEE6;
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+}
+:is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-faire { padding-top:var(--section); }
+
+/* 02 · Digital : l’écran allumé sur l’encre */
+[data-workshop-edition="digital"] > .ws-cover .ws-edition-index,
+[data-door-edition="digital"] .ws-edition-index { background:linear-gradient(90deg,var(--edition-accent) 2.8rem,var(--edition-line) 2.8rem) left bottom / 100% 1px no-repeat; }
+:is([data-workshop-edition="digital"] > .ws-aside, [data-door-edition="digital"]) .ws-window {
+  background:#0d1018; outline:1px solid rgb(243 240 234 / .16); outline-offset:0;
+  box-shadow:0 34px 90px -34px rgb(0 0 0 / .78), 0 0 80px -34px rgb(126 148 214 / .26);
+}
+:is([data-workshop-edition="digital"] > .ws-aside, [data-door-edition="digital"]) .ws-window::after { border-color:#0d1018; }
+
+/* 04 · Lancements : nuit et laiton, le cadre de scène */
+:is([data-workshop-edition="launch"] > .ws-aside, [data-door-edition="launch"]) .ws-window {
+  outline:1px solid rgb(176 141 87 / .78); outline-offset:6px; box-shadow:0 34px 80px -30px rgb(0 0 0 / .82);
+}
+.ws .epreuve--regie { background:#141A17; color:#EDE6D8; }
+.ws .epreuve--regie header > p, .ws .epreuve-regie__cue, .ws .epreuve-regie__who { color:#B08D57; }
+.ws .epreuve-regie__photo figcaption { color:rgb(237 230 216 / .74); }
+.ws .epreuve-regie__photo img { background:#1d2420; outline:1px solid rgb(176 141 87 / .55); outline-offset:5px; }
+.ws .epreuve-regie__cues li, .ws .epreuve-regie__cues li:last-child { border-color:rgb(176 141 87 / .34); }
+
+/* 03 · Lieux : le seuil. La fenêtre devient une arche ; elle redevient une feuille droite pour le dessin coté. */
+[data-workshop-edition="lieux"] .ws-window {
+  border-radius:50% 50% 0 0 / 46% 46% 0 0; corner-shape:round;
+  transition:border-radius .7s var(--ease-out);
+}
+[data-workshop-edition="lieux"] .ws-window:has(.ws-trait[data-on]) { border-radius:0; }
+[data-workshop-edition="lieux"] .ws-window::after {
+  inset:9px 9px 0; border:1px solid #fff9eaa8; border-bottom:0; border-radius:inherit;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .ws-room [data-workshop-edition="lieux"] > .ws-aside .ws-window { animation:ws-arche 1.15s var(--ease-out) .12s backwards; }
+}
+@keyframes ws-arche { from { border-radius:0; } }
+
+/* 01 · Salons : le calque. Un quadrillage de plan s’efface vers le bas du premier écran. */
+.ws-room[data-room="stand"] { position:relative; isolation:isolate; }
+.ws-room[data-room="stand"]::before {
+  content:""; position:absolute; z-index:-1; inset:0 0 auto; height:min(100svh,100%); pointer-events:none;
+  background:
+    linear-gradient(rgb(142 42 35 / .07) 1px, transparent 1px) 0 0 / 100% 56px,
+    linear-gradient(90deg, rgb(142 42 35 / .07) 1px, transparent 1px) 0 0 / 56px 100%;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 42%,transparent 96%);
+          mask-image:linear-gradient(180deg,#000 0,#000 42%,transparent 96%);
+}
+
+@media (max-width:767px) {
+  /* téléphones : la bande sombre porte le titre et la photographie, puis rend la page au papier */
+  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover { display:flow-root; }
+  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover::before { border-bottom:0; }
+  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-aside {
+    position:relative; isolation:isolate; padding-bottom:clamp(1.7rem,7vw,2.6rem);
+    /* l’ombre de la fenêtre s’arrête au bord de la bande : elle ne salit pas le papier qui suit */
+    overflow-y:clip;
+  }
+  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-aside::before {
+    content:""; position:absolute; z-index:-1; inset:0 -100vw;
+    background:var(--edition-ground); border-bottom:1px solid var(--edition-accent);
+  }
+}

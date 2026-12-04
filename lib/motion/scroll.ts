@@ -63,6 +63,19 @@ let lerp = LERP_WHEEL;
 let lastWheel = 0;
 let fineStream = 0;
 
+type WheelLanding = (event: WheelEvent, movement: {
+  from: number; projected: number; direction: 1 | -1; input: number;
+}) => number | undefined;
+let wheelLanding: WheelLanding | null = null;
+let wheelRun: { from: number; projected: number; direction: 1 | -1; input: number } | null = null;
+
+/** A home reel may choose a reading pose for the current wheel run. The same
+ * ticker drives the full distance, including settling into that pose. */
+export function registerWheelLanding(resolver: WheelLanding) {
+  wheelLanding = resolver;
+  return () => { if (wheelLanding === resolver) { wheelLanding = null; wheelRun = null; } };
+}
+
 const maxScroll = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 const clamp = (v: number) => Math.min(maxScroll(), Math.max(0, v));
 const write = (y: number) => {
@@ -122,12 +135,12 @@ function scrollableParent(node: EventTarget | null, dy: number): boolean {
 }
 
 function onWheel(event: WheelEvent) {
-  if (!enabled || event.ctrlKey || event.defaultPrevented) return;
+  if (!enabled || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented || !event.cancelable) return;
   if (locked) return; // the page is locked (menu / dialog): let the browser decide
   let dy = event.deltaY;
   if (event.deltaMode === 1) dy *= 16;
   else if (event.deltaMode === 2) dy *= window.innerHeight;
-  if (Math.abs(event.deltaX) > Math.abs(dy)) return; // horizontal galleries stay native
+  if (!dy || Math.abs(event.deltaX) >= Math.abs(dy)) return; // horizontal galleries stay native
   if (scrollableParent(event.target, dy)) return;
   event.preventDefault();
   // Trackpad heuristic: a dense stream of small pixel deltas.
@@ -135,12 +148,27 @@ function onWheel(event: WheelEvent) {
   const dense = now - lastWheel < 45 && event.deltaMode === 0 && Math.abs(dy) < 60;
   fineStream = dense ? Math.min(fineStream + 1, 6) : Math.max(fineStream - 2, 0);
   lerp = fineStream >= 3 ? LERP_PAD : LERP_WHEEL;
+  const way = dy > 0 ? 1 : -1;
+  if (!wheelRun || wheelRun.direction !== way || now - lastWheel > 260) {
+    // Drop any unfinished forward target on reversal. The next frame is
+    // driven from the visible position, not from stale momentum.
+    current = target = window.scrollY;
+    wheelRun = { from: current, projected: current, direction: way, input: 0 };
+    claimScroll("wheel");
+  } else if (!wheeling) {
+    current = target = window.scrollY;
+  }
   lastWheel = now;
   tween?.kill();
   tween = null;
-  if (!wheeling) current = target = window.scrollY;
-  target = clamp(target + dy);
-  wheeling = true;
+  wheelRun.projected = clamp(wheelRun.projected + dy);
+  wheelRun.input += Math.abs(dy);
+  const pose = event.isTrusted ? wheelLanding?.(event, wheelRun) : undefined;
+  const destination = clamp(pose ?? wheelRun.projected);
+  // A tail of same-direction trackpad events cannot pull the interpolator
+  // back from a pose already selected earlier in the run.
+  target = way === 1 ? Math.max(target, destination) : Math.min(target, destination);
+  wheeling = Math.abs(target - current) > 0.01;
 }
 
 function onNativeScroll() {
@@ -148,6 +176,7 @@ function onNativeScroll() {
   // Keyboard, scrollbar, touch, find-in-page, a script… resync silently.
   if (!tween) {
     wheeling = false;
+    wheelRun = null;
     current = target = window.scrollY;
   }
 }
@@ -162,6 +191,7 @@ export function initSmoothScroll() {
     enabled = motion.matches && fine.matches;
     document.documentElement.toggleAttribute("data-smooth", enabled);
     wheeling = false;
+    wheelRun = null;
     current = target = lastY = window.scrollY;
   };
   configure();
@@ -172,14 +202,21 @@ export function initSmoothScroll() {
   // A key that scrolls (Tab to a control below, arrows, Page, Space, Home, End): the native scroll wins on that
   // frame; the smoother never eases against it, so a focused control is never left off-screen.
   window.addEventListener("keydown", event => {
-    if (!wheeling && !tween) return;
+    if (!wheeling && !tween && !wheelRun) return;
     if (!/^(Tab|ArrowUp|ArrowDown|PageUp|PageDown|Home|End| |Spacebar)$/.test(event.key)) return;
     tween?.kill();
     tween = null;
     wheeling = false;
+    wheelRun = null;
     current = target = window.scrollY;
   }, { capture: true });
-  window.addEventListener("resize", () => { target = clamp(target); }, { passive: true });
+  window.addEventListener("resize", () => { wheelRun = null; target = clamp(target); }, { passive: true });
+  window.addEventListener("touchstart", () => { wheelRun = null; wheeling = false; }, { passive: true });
+  onScrollClaim(owner => {
+    if (owner === "wheel") return;
+    wheelRun = null;
+    wheeling = false;
+  });
   gsap.ticker.add(tick);
 }
 
@@ -281,6 +318,7 @@ export function scrollToTarget(to: Element | string | number, options: ScrollToO
   tween?.kill();
   tween = null;
   wheeling = false;
+  wheelRun = null;
   if (!options.immediate) claimScroll("anchor");
   const reduce = !window.matchMedia(MQ.motion).matches;
   const distance = Math.abs(destination - window.scrollY);
@@ -336,6 +374,7 @@ export function lockScroll() {
   tween?.kill();
   tween = null;
   wheeling = false;
+  wheelRun = null;
   if (typeof document !== "undefined" && locked === 1) {
     // A classic (space-taking) scrollbar keeps its gutter while locked, so the page never jumps sideways.
     const html = document.documentElement;

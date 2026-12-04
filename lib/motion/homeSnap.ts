@@ -1,5 +1,5 @@
 import { gsap } from "./gsap";
-import { claimScroll, onScrollClaim, scrollToTarget } from "./scroll";
+import { claimScroll, isSmoothScrolling, onScrollClaim, registerWheelLanding, scrollToTarget } from "./scroll";
 
 export type HomeStop = { at: number; key: string; kind?: "carousel" };
 type Intent = { source: "wheel" | "touch"; from: number; sign: -1 | 1; input: number; time: number };
@@ -99,7 +99,18 @@ export function mountHomeSnap(reel: HTMLElement, stopsNow: () => HomeStop[], hei
     window.clearTimeout(timer);
     timer = window.setTimeout(settle, intent.source === "touch" ? 175 : 145);
   }
+  const offWheel = registerWheelLanding((e, move) => {
+    const viewport = height();
+    if (!viewport || !canSnap() || !inRange(move.from, move.direction) || !inRange(move.projected, move.direction)
+        || (e.target instanceof Element && e.target.closest(READING_CONTROLS))) return;
+    return nextStop(stopsNow(), move.projected, {
+      source: "wheel", from: move.from, sign: move.direction, input: move.input, time: performance.now(),
+    }, viewport)?.at;
+  });
   window.addEventListener("wheel", e => {
+    // The desktop wheel controller resolves its pose before it starts moving.
+    // The passive snap remains only for wheel input the smoother does not own.
+    if (isSmoothScrolling()) { if (e.isTrusted) stopInput(); return; }
     if (!e.isTrusted || e.ctrlKey || e.metaKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) {
       if (e.isTrusted) stopInput();
       return;
@@ -145,5 +156,5 @@ export function mountHomeSnap(reel: HTMLElement, stopsNow: () => HomeStop[], hei
   }
   // Another controller takes the page (a carousel travel, an anchor glide): this glide and its intent stop.
   const offClaim = onScrollClaim(owner => { if (owner !== "home-snap") stopInput(); });
-  return () => { abort.abort(); offClaim(); stopInput(); };
+  return () => { abort.abort(); offClaim(); offWheel(); stopInput(); };
 }

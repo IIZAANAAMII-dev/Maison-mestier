@@ -78,6 +78,10 @@ The full list (passage, technique, scroll length, eases, reduced motion) is kept
    in the frame (`.etudes-relais`, a child of `#etudes` that may sit above its section), which then holds on screen
    while the carnet leaves and the night sheet rises, and lands on the exact box of the study's card (`Gallery.tsx`
    markup, `gallery.css`). The former slit of the bars (« L'horizon ») is not part of this passage.
+   « La lettrine » (4 Dec. 2026, `.etudes-lettrine` in `Gallery.tsx` / `gallery.css`; its passage has not been seen
+   in a browser, only its resting state): the outlined initial « É » of the next chapter rises above the night
+   sheet before the sheet itself, then sinks back and is gone when the sheet's top reaches the top of the screen.
+   CSS only (`animation-timeline: view()`), absent without that support, with reduced motion or forced colours.
 7. The night → « Du papier à l’écran », « L'empreinte devient écran »: the print flies into the screen, halftone →
    subpixels → picture, while a daylight comes up over the night.
 8. « Du papier à l’écran » → the red room, « Le dernier trait »: the brush M writes the room into being and soaks

@@ -1,6 +1,12 @@
 import { STAND_VUES } from "../../dessins/geometrie-stand";
 
 export type FramePlan = { exit: number; plan: number; studyEntry: number };
+
+/** Keep the last reading print visible during a cold handoff; let the physical
+ * movement of the two sections, not a timer, provide the graceful substitute. */
+export function printPresence(studyEntry: number, hasRelay: boolean) {
+  return hasRelay ? 1 - ramp(.012, .075, studyEntry) : 1 - ramp(.42, .78, studyEntry);
+}
 export type PlanRect = { x: number; y: number; w: number; h: number };
 export const clampPlan = (n: number) => Math.max(0, Math.min(1, n));
 export const ramp = (a: number, b: number, v: number) => {
@@ -51,9 +57,9 @@ export function planReveals(progress: number) {
  * settles here, and nothing moves it again until the study takes it away. */
 export function planFrame(width: number, height: number, exit = 1, card = latestCard): PlanRect {
   const phone = width < 768;
-  // Alone in its frame, the print can be a little larger than in the former strip: it stays clear of the heading
-  // (left margin, above) and of the notes' column (from 74 % of the width).
-  const restW = Math.min(width * (phone ? .76 : .40), height * (phone ? .39 : .70));
+  // The receiving plate is an off-centre folio, not a second gallery. The same
+  // geometry drives DOM and WebGL so its cut marks stay aligned on either path.
+  const restW = Math.min(width * (phone ? .85 : .61), height * (phone ? .58 : .87));
   const sourceW = Math.min(width * (phone ? .76 : .43), height * .59);
   const source = card && card.w > 4 ? card : {
     x: (width - sourceW) / 2, y: height * .51 - sourceW / 3,
@@ -62,9 +68,9 @@ export function planFrame(width: number, height: number, exit = 1, card = latest
   // Settled before the first reading mark (exit ≈ .86 on desktop, .93 on phones).
   const settle = ramp(.31, .84, exit);
   const w = lerp(source.w, restW, settle);
-  const h = lerp(source.h, restW / 1.5, settle);
-  const centerX = lerp(source.x + source.w / 2, width / 2, settle);
-  const centerY = lerp(source.y + source.h / 2, height * (phone ? .414 : .535), settle);
+  const h = lerp(source.h, restW / (phone ? 1.56 : 1.68), settle);
+  const centerX = lerp(source.x + source.w / 2, width * (phone ? .51 : .644), settle);
+  const centerY = lerp(source.y + source.h / 2, height * (phone ? .43 : .567), settle);
   return { x: centerX - w / 2, y: centerY - h / 2, w, h };
 }
 

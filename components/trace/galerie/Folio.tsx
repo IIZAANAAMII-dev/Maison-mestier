@@ -27,7 +27,10 @@ export function Folio({ order }: { order: string[] }) {
           <div className="gx-folio-copy">
             <h3 className="t-title">{card.name}</h3>
             <p className="t-body">{card.delivery}</p>
-            <a className="gx-folio-go t-ui" href={atelierPath(slug)} aria-label={"Ouvrir l’atelier " + card.name}>Ouvrir l’atelier <span aria-hidden="true">↗</span></a>
+            <div className="gx-folio-actions">
+              <a className="gx-folio-go t-ui" href={atelierPath(slug)} aria-label={"Ouvrir l’atelier " + card.name}>Ouvrir l’atelier <span aria-hidden="true">↗</span></a>
+              {index === order.length - 1 && <a className="gx-chapitre t-ui" href="#essentiels" aria-label="Chapitre suivant : Nos essentiels">Nos essentiels <span aria-hidden="true">↓</span></a>}
+            </div>
           </div>
         </li>;
       })}

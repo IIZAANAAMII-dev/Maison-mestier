@@ -6,18 +6,18 @@ import { atelierPath, path } from "../../lib/maison";
 import { atelierPlate } from "../../lib/pavillon";
 import { useMotion } from "../../lib/motion";
 import { homePlanY, homeReelMedia, subscribeHomeReel, usesHomeReel, type HomeReelFrame } from "../../lib/motion/homeReel";
-import { PLAN_STOPS, PLAN_TURNS, clampPlan, planFrame, planReveals, planSheets, ramp, type PlanRect } from "./monde/plan-cadrage";
+import { PLAN_STOPS, PLAN_TURNS, clampPlan, planFrame, planReveals, planSheets, printPresence, ramp, type PlanRect } from "./monde/plan-cadrage";
 import "./essentiels.css";
 
 const notes = [
   { photo: "visibilite", title: "Partir de l’intention",
-    detail: "Que cherche la personne qui vous découvre ? On le note avant de dessiner le premier écran ou l’entrée du stand : ce qu’elle doit voir, puis le chemin qu’elle peut suivre.",
+    detail: "Que cherche la personne qui vous découvre ? On le note avant de dessiner le premier écran ou l’entrée du stand : ce qu’elle doit voir, puis le chemin qu’elle peut suivre.",
     offers: [{ name: "Salons", slug: "stands-salons" }, { name: "Digital", slug: "digital" }] },
   { photo: "digital", title: "Montrer le produit",
     detail: "Sur le stand, on choisit le détail qui se lit de loin. Sur le site, on le montre de près, avec les vues et les informations utiles pour choisir.",
     offers: [{ name: "Digital", slug: "digital" }] },
   { photo: "evenement", title: "Préparer l’ouverture",
-    detail: "Qui accueille les invités ? Qui lance la présentation ? La feuille de régie donne à chacun son horaire, son emplacement et son rôle.",
+    detail: "Qui accueille les invités ? Qui lance la présentation ? La feuille de régie donne à chacun son horaire, son emplacement et son rôle.",
     offers: [{ name: "Lancements", slug: "evenement" }] },
 ];
 
@@ -58,18 +58,34 @@ export default function Essentiels() {
     mm.add(homeReelMedia, () => {
       if (!usesHomeReel(scope)) return;
       let last: HomeReelFrame | null = null;
-      let current = -1, drawn = "", relayed = false;
+      let current = -1, drawn = "", relayed = false, missedRelay = false;
       let width = stage.clientWidth, height = stage.clientHeight;
-      const set = (name: string, value: number) => scope.style.setProperty(name, value.toFixed(4));
+      const marks = new Map<string, string>();
+      const set = (name: string, value: number) => {
+        const next = value.toFixed(4);
+        if (marks.get(name) === next) return;
+        marks.set(name, next);
+        scope.style.setProperty(name, next);
+      };
       function clear() {
         scope.removeAttribute("data-ne-flat");
         if (relayed) { relayed = false; etudes?.removeAttribute("data-relais"); }
+        missedRelay = false;
+        scope.removeAttribute("data-ne-cold");
       }
       function paint(frame: HomeReelFrame) {
         last = frame;
         if (frame.exit <= 0 || frame.phase === "after" || !width || !height) { clear(); return; }
         const { exit, plan, studyEntry, stageTop } = frame;
         const fallback = !scope.hasAttribute("data-plan-world");
+        // Request the plate as soon as the carousel opens onto the folio. If
+        // the visitor overtakes a cold load, never flash it in mid-flight.
+        if (relaisImg?.loading === "lazy") relaisImg.loading = "eager";
+        if (studyEntry === 0) missedRelay = false;
+        else if (studyEntry > .18 && !(relaisImg?.naturalWidth)) missedRelay = true;
+        const relayReady = !!relaisImg?.naturalWidth && !missedRelay;
+        scope.toggleAttribute("data-ne-cold", !relayReady);
+        const print = printPresence(studyEntry, relayReady);
         // Without the shared world, the flat rotonde hands over its own card.
         // Once the frame has settled its source no longer matters: no layout read.
         let source: PlanRect | undefined;
@@ -85,6 +101,7 @@ export default function Essentiels() {
         if (index !== current) {
           current = index;
           scope.dataset.neStep = String(index + 1);
+          scope.style.setProperty("--ne-progress", String(index + 1));
           entries.forEach((el, i) => el.toggleAttribute("data-current", i === index));
           legendText.textContent = atelierPlate[notes[index].photo].caption;
         }
@@ -104,17 +121,17 @@ export default function Essentiels() {
         set("--ne-read", reading);
         set("--ne-leave", leave);
         set("--ne-frame", ramp(.14, .62, exit));
-        scope.style.setProperty("--ne-progress", String(index + 1));
         scope.toggleAttribute("data-ne-reading", reading > .75);
 
         if (fallback) {
           const sheets = planSheets(plan, width, height, exit, source);
           let ready = false;
           sheets.forEach((sheet, i) => {
-            const img = photos[i], visible = sheet.alpha > 0 && !!img.naturalWidth && studyEntry < .04;
+            const img = photos[i], visible = sheet.alpha > 0 && !!img.naturalWidth && print > .002;
             img.toggleAttribute("data-visible", visible);
             if (i === 0) ready = !!img.naturalWidth;
             if (!visible) return;
+            img.style.opacity = print.toFixed(3);
             img.style.width = sheet.w + "px"; img.style.height = sheet.h + "px";
             img.style.transform = `translate3d(${sheet.x}px,${sheet.y}px,0)`;
             img.style.clipPath = sheet.reveal < 1 ? `inset(0 0 ${((1 - sheet.reveal) * 100).toFixed(2)}% 0)` : "none";
@@ -143,7 +160,7 @@ export default function Essentiels() {
           legend.style.maxWidth = (x1 - x0) + "px";
         }
         // The frame goes with its print: its lines do not stay behind as an empty box.
-        const lift = 1 - ramp(.03, .14, studyEntry);
+        const lift = relayReady ? 1 - ramp(.03, .14, studyEntry) : print;
         set("--ne-lift", lift);
         hem.style.opacity = (ramp(.02, .14, exit) * lift).toFixed(3);
         register.style.opacity = (ramp(.62, .84, exit) * lift).toFixed(3);
@@ -160,9 +177,7 @@ export default function Essentiels() {
         // The relay. The study's own photograph is developed in the frame,
         // then travels with it to the exact box of its card: the picture
         // holds on screen while the carnet leaves and the night sheet rises.
-        // (its picture is asked for one note ahead; without it the study keeps its own card and nothing is relayed)
-        if (relaisImg && plan > PLAN_STOPS[1] && relaisImg.loading !== "eager") relaisImg.loading = "eager";
-        const relay = !!relais && !!etudes && !!relaisImg?.naturalWidth && (reveals[3] > 0 || studyEntry > 0) && studyEntry < .999;
+        const relay = !!relais && !!etudes && relayReady && (reveals[3] > 0 || studyEntry > 0) && studyEntry < .999;
         if (relay) {
           const host = etudes!.getBoundingClientRect();
           let x = rect.x, y = rect.y + stageTop, w = rect.w, h = rect.h, t = 0;
@@ -212,6 +227,10 @@ export default function Essentiels() {
   return <section ref={root} id="essentiels" className="ne on-dark" data-section="essentiels"
     data-hour="nuit" data-chrome-ground="" data-ground="nuit" aria-labelledby="ne-title">
     <div className="reel-room">
+      <div className="ne-archive" aria-hidden="true">
+        <span className="ne-archive__rule" />
+        <span className="ne-archive__stamp t-caption">Carnet d’atelier <span>03 gestes · 01 étude</span></span>
+      </div>
       <div className="ne-stage-art" aria-hidden="true">
         <div className="ne-map"><svg className="ne-source" viewBox="0 0 703 489" focusable="false"/></div>
         {notes.map(note => <img className="ne-flat-photo" key={note.photo} alt="" width="600" height="400"
@@ -225,7 +244,7 @@ export default function Essentiels() {
       </div>
       <div className="ne-spread">
         <header className="ne-letter">
-          <p className="ne-kicker t-caption">Maison Mestier · Le carnet</p>
+          <p className="ne-kicker t-caption"><span aria-hidden="true">02</span> Le carnet de la Maison</p>
           <h2 id="ne-title" className="t-statement"><span className="ne-w ne-w--a">Nos</span>{" "}<span className="ne-w ne-w--b">essentiels<span className="ne-dot">.</span></span></h2>
         </header>
         <ol className="ne-notes" aria-labelledby="ne-title">

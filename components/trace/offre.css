@@ -74,6 +74,9 @@
 
 /* Tablets and phones: the copy above the pin; the devices centred; the segmented control in the thumb zone */
 @media (max-width: 1023px) {
+  /* le texte est ici en flux sous sa marge de chapitre : un saut vers #offre-web pose le haut de la section au bord
+     de l’écran, sinon la ligne de fil passait sous l’en-tête (constaté à 390 px, 4 déc. 2026) */
+  .numerique-anchor { top: 0; }
   .numerique-scene { height: auto; }
   .numerique-copy-wrap { position: relative; height: auto; display: block; padding-top: var(--section); }
   .numerique-copy { padding-top: 0; }
@@ -142,7 +145,7 @@
   .numerique .numerique-seg button { min-height: 44px; }
   .numerique-mobile-preview { display: block; margin-block: 16px; width: 100%; }
   .numerique-mobile-preview .ds-devices { padding: 0; }
-  .numerique-mobile-preview .ds-devices__browser { width: 100%; }
+  .numerique-mobile-preview .ds-devices__browser { width: 100%; margin-inline: 0; }
   .numerique-mobile-preview .ds-devices__phone { display: none; }
   .numerique-copy > *, .numerique-copy .mm-wi { opacity: 1 !important; visibility: visible !important; transform: none !important; }
 }

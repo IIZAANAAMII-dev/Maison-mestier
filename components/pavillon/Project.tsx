@@ -46,6 +46,7 @@ import type { Pilote } from "../dessins/anime";
 import { GesteEcouter } from "../dessins/GesteEcouter";
 import { GesteDonnerForme } from "../dessins/GesteDonnerForme";
 import { GesteFaireVivre } from "../dessins/GesteFaireVivre";
+import { LOGO_M_BOX, LOGO_M_PATH } from "../graphics/paths";
 import { dernierTrait } from "../trace/passages/dernier-trait";
 import "./correspondance.css";
 
@@ -875,18 +876,27 @@ export default function Project({ home = false }: { home?: boolean }) {
     <span id="contact" className="projet-anchor" aria-hidden="true"/>
     {/* the lacquer’s light (§9.17, §9.9): one pool that crosses the room with the scroll and breathes at rest */}
     <span className="projet-lumiere" aria-hidden="true"><span className="projet-lumiere__vue"><b><i/></b></span></span>
+    {home && <div className="projet-matrice" aria-hidden="true">
+      <svg viewBox={`${LOGO_M_BOX.x} ${LOGO_M_BOX.y} ${LOGO_M_BOX.w} ${LOGO_M_BOX.h}`}>
+        <path className="projet-matrice__ombre" d={LOGO_M_PATH}/>
+        <path className="projet-matrice__relief" d={LOGO_M_PATH}/>
+      </svg>
+    </div>}
     <div className="wrap grid projet-grid">
       <div className="projet-head">
         {/* the thread of the home’s story (§9.9, line 9), small, always just above the title */}
-        {!home && <p className="t-caption projet-thread">La suite commence par une idée.</p>}
+        <p className="t-caption projet-thread">{home ? "Correspondance · Maison Mestier" : "La suite commence par une idée."}</p>
         <h2 id="projet-title" className="t-statement projet-title">
           {home ? <span className="projet-invitation">Parlons projet</span> : <>Quel est votre projet{NNBSP}?</>}
         </h2>
-        <p className="t-body projet-lead">Trois questions pour commencer. Ensuite, un premier appel de vingt minutes.</p>
+        <p className="t-body projet-lead">Un lieu, une date ou une idée. Trois questions pour écrire à la Maison.</p>
       </div>
       {/* « La lettre » : une feuille de papier sur la laque. Les trois questions tiennent sur la feuille ; l’action
           reste sous le pouce (barre collante) tant que la feuille est à l’écran. Rien n’est envoyé d’ici. */}
       <form className="projet-form projet-lettre on-light sq" onSubmit={prepare} noValidate aria-labelledby="projet-title">
+        {home && <div className="projet-lettre__en-tete" aria-hidden="true">
+          <span>Maison Mestier</span><span>Note de projet</span>
+        </div>}
         {steps}
         <details className="projet-recap">
           <summary>Voir le récapitulatif</summary>

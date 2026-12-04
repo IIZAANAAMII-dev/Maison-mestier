@@ -745,3 +745,44 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
 }
 @media (forced-colors: active) { .projet .projet-lettre { border: 1px solid CanvasText; } }
 @media print { .projet .projet-lettre .projet-send { position: static; } }
+
+/* The pen leaves a blind impression in the lacquer. This is part of the
+   section, beneath the real title and form, not a second transition layer. */
+.trace-home .projet { isolation: isolate; }
+.trace-home .projet-grid { position: relative; z-index: 1; }
+.projet-matrice {
+  position: absolute; z-index: 0; inset: 0 0 auto; height: min(100svh, 60rem);
+  pointer-events: none; overflow: clip; opacity: var(--trait-relief, 1);
+}
+.projet-matrice svg {
+  position: absolute; width: clamp(16rem, 55vw, 61rem); height: auto;
+  inset: clamp(2rem, 6svh, 5rem) 2.5% auto auto; overflow: visible;
+}
+.projet-matrice__ombre { fill: rgb(40 6 4 / .28); transform: translate(3px, 7px); }
+.projet-matrice__relief { fill: rgb(138 42 35 / .30); stroke: rgb(255 224 202 / .15); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.trace-home .projet-invitation::after {
+  background: linear-gradient(90deg, var(--on-red) 0%, rgb(255 224 202 / .54) 74%, transparent 100%);
+  transform-origin: left center; transform: scaleX(var(--trait-seam, 1));
+}
+.trace-home .projet-lettre {
+  --r: 2px; border-radius: var(--r);
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, var(--paper));
+}
+.projet-lettre__en-tete {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem;
+  margin-inline: var(--s-6); padding: 1.15rem 0 .85rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--maison) 58%, var(--paper));
+  font: 600 .65rem/1.35 var(--font-sans, sans-serif); letter-spacing: .14em;
+  text-transform: uppercase; color: var(--maison);
+}
+.projet .projet-lettre > .projet-lettre__en-tete + .brief-step { border-top: 0; }
+@media (max-width: 767px) {
+  .trace-home .projet { padding-top: max(var(--s-9), calc(var(--head-safe) + var(--s-4))); }
+  .projet-matrice { height: min(68svh, 28rem); }
+  .projet-matrice svg { width: min(76vw, 27rem); inset: 2.25rem 3% auto auto; }
+  .projet-matrice__relief { stroke-width: 1.25; }
+  .projet-lettre__en-tete { margin-inline: 20px; }
+  .trace-home .projet .projet-lettre { margin-top: var(--s-5); }
+  .trace-home .projet .projet-lettre .projet-send__pill { min-height: 48px; }
+}
+@media (forced-colors: active), print { .projet-matrice { display: none; } }

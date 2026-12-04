@@ -425,7 +425,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       down = null;
       dragging = false;
       hover = press = tap = -1;
-      ptr = stagePtr = null;
+      clearPointer();
       dragPar = 0;
       scope.removeAttribute("data-gx-drag");
       stage.removeAttribute("data-cursor-label");
@@ -543,14 +543,9 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     function frame() {
       if (mode !== "monde") return;
       const st = state();
+      if (pointerDirty || pointerSample) samplePointer(st);
       // On phones the opening card travels first; its introduction stays in place.
       if (shared && reel) {
-        // Scrolling can retire the link while the mouse rests on its photograph.
-        if (st.x >= .04 && hover >= 0) {
-          hover = -1; ptr = null;
-          stage.removeAttribute("data-cursor-label");
-          stage.removeAttribute("data-pointing");
-        }
         const canSeeRoom = drawing() && scope.hasAttribute("data-gx-camera");
         const introduction = clamp01((reel.transfer - .26) / .28) *
           (canSeeRoom ? 1 - clamp01((st.e - .22) / .32) : 1);
@@ -596,6 +591,9 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       const canReplaceDoor = !shared || (reel?.transfer === 1 && scope.hasAttribute("data-gx-camera"));
       const away = drawing() && canReplaceDoor && st.e > 0.004;
       doorEl.toggleAttribute("data-away", away);
+      drawFrame(st);
+    }
+    function drawFrame(st: ReturnType<typeof state>) {
       if (gl && glReady && inRange && (shared || window.scrollY >= trackTop - 2)) {
         gl.draw({ u: st.u, entry: st.e, exit: st.x, out: st.out, plan: shared ? reel?.plan : undefined, studyEntry: shared ? reel?.studyEntry : undefined, door, box, hover, ptr, stagePtr, drag: dragPar, press, tap, grab: dragging, gone, open: opening, active: st.active, copy: copyBox, name: nameBox });
       }
@@ -673,34 +671,85 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     let vx = 0, lastX = 0, lastT = 0;
     const localXY = (e: PointerEvent) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const pxPerAtelier = () => (phoneMQ.matches ? 0.55 : 0.3) * W;
+    // A mouse can report several positions per display frame. Store only
+    // the latest one; the scroll render consumes it too, if it runs first.
+    // The WebGL camera/relief already damp their targets with delta time.
+    let pointerSample: { clientX: number; clientY: number; overControl: boolean } | null = null;
+    let pointerRAF = 0, pointerDirty = false;
+    function cancelPointerFrame() {
+      if (pointerRAF) cancelAnimationFrame(pointerRAF);
+      pointerRAF = 0;
+      pointerDirty = false;
+    }
+    function clearPointer() {
+      cancelPointerFrame();
+      pointerSample = null;
+      hover = -1;
+      ptr = stagePtr = null;
+      stage.removeAttribute("data-cursor-label");
+      stage.removeAttribute("data-pointing");
+    }
+    function samplePointer(st: ReturnType<typeof state>) {
+      cancelPointerFrame();
+      const p = pointerSample;
+      if (!p || !drawing() || !inRange || !fine.matches || dragging || down || st.e < .9 || st.x >= (shared ? .04 : .1)) {
+        if (hover >= 0 || ptr || stagePtr) {
+          hover = -1;
+          ptr = stagePtr = null;
+          stage.removeAttribute("data-cursor-label");
+          stage.removeAttribute("data-pointing");
+        }
+        return;
+      }
+      const r = stage.getBoundingClientRect();
+      const x = p.clientX - r.left, y = p.clientY - r.top;
+      if (x < 0 || x > r.width || y < 0 || y > r.height) { clearPointer(); return; }
+      // Hover targets are deliberate and undamped; only the way the
+      // image responds to the pointer is eased. Down/click still repick.
+      hover = gl!.pick(x, y);
+      stage.toggleAttribute("data-pointing", hover >= 0 && !p.overControl);
+      const label = hover < 0 || Math.abs(flowL) > .1
+        ? "" : hover % N === st.active ? "Ouvrir" : atelierPlate[ORDER[hover % N]].name;
+      if (label) {
+        if (stage.getAttribute("data-cursor-label") !== label) stage.setAttribute("data-cursor-label", label);
+      } else if (stage.hasAttribute("data-cursor-label")) stage.removeAttribute("data-cursor-label");
+      const norm = (v: number, min: number, size: number) => clamp01((v - min) / Math.max(1, size)) * 2 - 1;
+      stagePtr = [norm(x, 0, W), -norm(y, 0, stageH)];
+      const rc = hover >= 0 ? gl!.cardRect(hover) : null;
+      ptr = rc && rc.w > 1 ? [norm(x, rc.x, rc.w), -norm(y, rc.y, rc.h)] : null;
+    }
+    function queuePointerFrame() {
+      pointerDirty = true;
+      if (!pointerRAF) pointerRAF = requestAnimationFrame(() => {
+        pointerRAF = 0;
+        if (!pointerDirty || dead) return;
+        const st = state();
+        samplePointer(st);
+        // Only update the scene's inputs; leave section typography, links
+        // and chapter attributes to the scroll score.
+        drawFrame(st);
+      });
+    }
     on(stage, "pointermove", e => {
       const ev = e as PointerEvent;
-      if (!drawing() || dragging || ev.pointerType !== "mouse" || !fine.matches) return;
-      const [x, y] = localXY(ev);
-      const id = gl!.pick(x, y);
-      const st = state();
-      const h = st.e >= 0.9 && st.x < (shared ? .04 : .1) ? id : -1;
-      stage.toggleAttribute("data-pointing", h >= 0 && !(ev.target as Element).closest("a, button"));
-      // contextual Awwwards cursor label: atelier name on flanking cards, « Ouvrir » on active card
-      const label = Math.abs(flowL) <= 0.1
-        ? (h >= 0 ? (h % N !== st.active ? atelierPlate[ORDER[h % N]].name : "Ouvrir") : "")
-        : "";
-      if (label) stage.setAttribute("data-cursor-label", label); else stage.removeAttribute("data-cursor-label");
-      const sp: [number, number] = [Math.max(-1, Math.min(1, (x / Math.max(1, W)) * 2 - 1)), Math.max(-1, Math.min(1, 1 - (y / Math.max(1, stageH)) * 2))];
-      let p: [number, number] | null = null;
-      if (h >= 0) {
-        const rc = gl!.cardRect(h);
-        if (rc && rc.w > 1) p = [Math.max(-1, Math.min(1, ((x - rc.x) / rc.w) * 2 - 1)), Math.max(-1, Math.min(1, 1 - ((y - rc.y) / rc.h) * 2))];
-      }
-      const spMoved = !stagePtr || Math.abs(sp[0] - stagePtr[0]) + Math.abs(sp[1] - stagePtr[1]) > 0.012;
-      const changed = h !== hover || spMoved || (p && (!ptr || Math.abs(p[0] - ptr[0]) + Math.abs(p[1] - ptr[1]) > 0.01));
-      hover = h; ptr = p; stagePtr = sp;
-      if (changed) frame();
-    });
+      if (!drawing() || !inRange || down || dragging || ev.pointerType !== "mouse" || !fine.matches) return;
+      pointerSample = {
+        clientX: ev.clientX, clientY: ev.clientY,
+        overControl: ev.target instanceof Element && !!ev.target.closest("a, button"),
+      };
+      queuePointerFrame();
+    }, { passive: true });
     on(stage, "pointerleave", () => {
-      stage.removeAttribute("data-cursor-label");
-      if (hover !== -1 || stagePtr) { hover = -1; ptr = null; stagePtr = null; stage.removeAttribute("data-pointing"); frame(); }
+      if (!pointerSample && hover < 0 && !stagePtr) return;
+      clearPointer();
+      if (drawing() && inRange) queuePointerFrame();
+    }, { passive: true });
+    on(fine, "change", () => {
+      if (fine.matches) return;
+      clearPointer();
+      if (drawing() && inRange) queuePointerFrame();
     });
+    cleanups.push(clearPointer);
     on(stage, "pointerdown", e => {
       const ev = e as PointerEvent;
       if (!drawing() || ev.button !== 0 || !ev.isPrimary || down) return;
@@ -863,7 +912,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       trigger: track, start: "top top+=2", end: "bottom top",
       onToggle: self => {
         inRange = self.isActive;
-        if (inRange) { stageHd?.activate(); frame(); } else { stageHd?.deactivate(); hover = -1; ptr = null; }
+        if (inRange) { stageHd?.activate(); frame(); } else { stageHd?.deactivate(); clearPointer(); }
       },
     });
     inRange = range?.isActive ?? false;
@@ -880,7 +929,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
         const wants = next.active && next.transfer >= .65 && next.phase !== "after";
         if (wants !== inRange) {
           inRange = wants;
-          if (wants) stageHd?.activate(); else stageHd?.deactivate();
+          if (wants) stageHd?.activate(); else { stageHd?.deactivate(); clearPointer(); }
         }
         if (moved) onScrollFrame(); else frame();
       };
@@ -999,7 +1048,7 @@ export default function Galerie() {
               return <div key={slug} className="gx-room" data-i={i} role="group" aria-labelledby={"gx-nom-" + slug} aria-hidden="true">
                 <p className="t-caption gx-room-fam"><span>{FAMILY[slug]}</span><span className="gx-room-n"><span aria-hidden="true"> · </span><span>{i + 1}&nbsp;sur&nbsp;{N}</span></span></p>
                 <p className="t-lead gx-room-line">{a.delivery}</p>
-                <p className="gx-room-go"><Pill href={atelierPath(slug)} variant="on-red" icon="fleche" magnetic aria-label={"Ouvrir l’atelier " + a.name}>Ouvrir l’atelier</Pill></p>
+                <p className="gx-room-go"><Pill href={atelierPath(slug)} variant="on-red" icon="fleche" magnetic aria-label={"Ouvrir l’atelier " + a.name}>Ouvrir l’atelier</Pill>{i === N - 1 && <a className="gx-chapitre t-ui" href="#essentiels" aria-label="Chapitre suivant : Nos essentiels">Nos essentiels <span aria-hidden="true">↓</span></a>}</p>
               </div>;
             })}
           </div>
@@ -1045,7 +1094,7 @@ export default function Galerie() {
           </li>;
         })}
       </ul>
-      <div className="gx-strip-foot lacquer">{index(true)}</div>
+      <div className="gx-strip-foot lacquer">{index(true)}<a className="gx-chapitre t-ui" href="#essentiels" aria-label="Chapitre suivant : Nos essentiels">Nos essentiels <span aria-hidden="true">↓</span></a></div>
     </div>
     </div>
   </section>;
