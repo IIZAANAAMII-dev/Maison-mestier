@@ -136,15 +136,36 @@
 [data-door-edition="digital"] .ws-edition-index { background:linear-gradient(90deg,var(--edition-accent) 2.8rem,var(--edition-line) 2.8rem) left bottom / 100% 1px no-repeat; }
 :is([data-workshop-edition="digital"] > .ws-aside, [data-door-edition="digital"]) .ws-window {
   background:#0d1018; outline:1px solid rgb(243 240 234 / .16); outline-offset:0;
-  box-shadow:0 34px 90px -34px rgb(0 0 0 / .78), 0 0 80px -34px rgb(126 148 214 / .26);
+  /* the window stays (sticky) while the page goes from ink to paper: a shadow that reads on both, never a dark plate */
+  box-shadow:0 30px 64px -36px rgb(13 16 24 / .5), 0 0 80px -34px rgb(126 148 214 / .22);
 }
 :is([data-workshop-edition="digital"] > .ws-aside, [data-door-edition="digital"]) .ws-window::after { border-color:#0d1018; }
 
 /* 04 · Lancements : nuit et laiton, le cadre de scène */
 :is([data-workshop-edition="launch"] > .ws-aside, [data-door-edition="launch"]) .ws-window {
-  outline:1px solid rgb(176 141 87 / .78); outline-offset:6px; box-shadow:0 34px 80px -30px rgb(0 0 0 / .82);
+  outline:1px solid rgb(176 141 87 / .78); outline-offset:6px;
+  /* sticky from the night into the paper (≥ 768 px): the shadow of a print, not a black plate under it on paper */
+  box-shadow:0 30px 64px -36px rgb(20 26 23 / .5);
 }
-.ws .epreuve--regie { background:#141A17; color:#EDE6D8; }
+/* Le conducteur suit la FAQ sans le grand blanc d’avant (une distance de chapitre de 160 px + la marge de la carte) :
+   la nuit arrive à --s-8 / --s-9, avec un peu de lumière de rampe en haut de la séquence. */
+.ws-room:has(+ .ws-recits[data-recit="evenement"]) { padding-bottom:var(--s-9); }
+.ws .epreuve--regie { background:radial-gradient(120% 34% at 50% 0, rgb(176 141 87 / .1), transparent 74%), #141A17; color:#EDE6D8; }
+/* « La poursuite » : le projecteur de régie se pose sur le top en cours de lecture (data-recit-actif, Epreuve.tsx) et
+   le quitte quand on remonte. Opacité seulement ; rien en mouvement réduit (la liste reste entière et lisible). */
+.ws-recits[data-recit="evenement"] .epreuve-regie__cues li { position:relative; isolation:isolate; }
+.ws-recits[data-recit="evenement"] .epreuve-regie__cues li::before {
+  content:""; position:absolute; z-index:-1; inset:0 -1.2rem; pointer-events:none;
+  background:radial-gradient(60% 88% at 12% 34%, rgb(176 141 87 / .18), transparent 72%);
+  opacity:var(--recit-active,0); transition:opacity .7s var(--ease-out);
+}
+@media (prefers-reduced-motion:reduce) { .ws-recits[data-recit="evenement"] .epreuve-regie__cues li::before { display:none; } }
+@media (max-width:767px) {
+  /* téléphones : une séquence de nuit d’un bord à l’autre, pas une carte posée après un vide */
+  .ws-room:has(+ .ws-recits[data-recit="evenement"]) { padding-bottom:var(--s-8); }
+  .ws .epreuve--regie { width:100%; padding:var(--s-8) var(--margin) var(--s-9); margin-bottom:var(--s-8); }
+  .ws-recits[data-recit="evenement"] .epreuve-regie__cues li::before { inset:0 calc(-1 * var(--margin)); }
+}
 .ws .epreuve--regie header > p, .ws .epreuve-regie__cue, .ws .epreuve-regie__who { color:#B08D57; }
 .ws .epreuve-regie__photo figcaption { color:rgb(237 230 216 / .74); }
 .ws .epreuve-regie__photo img { background:#1d2420; outline:1px solid rgb(176 141 87 / .55); outline-offset:5px; }
@@ -176,17 +197,26 @@
 }
 
 @media (max-width:767px) {
-  /* téléphones : la bande sombre porte le titre et la photographie, puis rend la page au papier */
-  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover { display:flow-root; }
-  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover::before { border-bottom:0; }
-  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-aside {
-    position:relative; isolation:isolate; padding-bottom:clamp(1.7rem,7vw,2.6rem);
-    /* l’ombre de la fenêtre s’arrête au bord de la bande : elle ne salit pas le papier qui suit */
-    overflow-y:clip;
+  /* Téléphones : la nuit porte le titre et la photographie ; la photographie pose son bord bas sur le filet d’accent
+     et le papier reprend juste dessous. Retour iPhone du 4 déc. 2026 : la bande de la fenêtre était un ::before
+     débordant (inset 0 -100vw) rogné par overflow-y: clip ; sur iPhone elle se réduisait à la largeur de la photo et
+     laissait une plaque sombre sous l’image, à cheval sur la jonction nuit/papier. Ici, plus de pseudo-élément ni de
+     rognage : la couverture et la fenêtre peignent leur propre fond d’un bord à l’autre (marges négatives = la marge
+     de la grille). Le cadre de scène passe dans l’image et l’ombre portée disparaît : rien ne franchit la jonction. */
+  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > :is(.ws-cover,.ws-aside) {
+    margin-inline:calc(-1 * var(--margin)); padding-inline:var(--margin);
+    background:var(--edition-ground);
   }
-  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-aside::before {
-    content:""; position:absolute; z-index:-1; inset:0 -100vw;
-    background:var(--edition-ground); border-bottom:1px solid var(--edition-accent);
+  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover { display:flow-root; }
+  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-cover::before { content:none; }
+  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-aside {
+    padding-bottom:0; border-bottom:1px solid var(--edition-accent);
+  }
+  :is([data-workshop-edition="digital"],[data-workshop-edition="launch"]) > .ws-aside .ws-window { box-shadow:none; outline:0; }
+  /* le cadre de scène en laiton, à l’intérieur de l’image (au-dessus des vues, sous la légende) */
+  [data-workshop-edition="launch"] > .ws-aside .ws-window::before {
+    content:""; position:absolute; z-index:4; inset:9px; pointer-events:none;
+    border:1px solid rgb(176 141 87 / .62);
   }
 }
 

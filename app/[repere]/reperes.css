@@ -1,5 +1,5 @@
 .repere {
-  padding-block: calc(var(--head) + var(--s-8)) var(--s-9);
+  padding-block: calc(var(--head) + var(--head-inset) + var(--s-8)) var(--s-9);
   color: var(--ink);
 }
 .repere-entete, .repere-duo, .repere-bloc, .repere-suite {

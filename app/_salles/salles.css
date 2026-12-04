@@ -28,7 +28,7 @@ main.salle--nuit { --fg: var(--on-dark); background: var(--night); color: var(--
 .salle-crumbs__link:focus-visible { outline-offset: 4px; border-radius: 4px; }
 
 /* ── L’entrée ─────────────────────────────────────────────────────────────────────────────────── */
-.salle-entree { padding-top: calc(var(--head) + 40px); }
+.salle-entree { padding-top: calc(var(--head) + var(--head-inset) + 40px); }
 .salle-entree__title { margin-top: 40px; color: var(--fg); }
 .salle-entree__lead { margin-top: 28px; max-width: 27em; color: var(--text-2); }
 .salle-entree__title[tabindex="-1"]:focus { outline: none; }
@@ -63,7 +63,7 @@ main.salle--nuit { --fg: var(--on-dark); background: var(--night); color: var(--
   .salle-porte__card { grid-column: 4 / -1; }
 }
 @media (max-width: 767px) {
-  .salle-entree { padding-top: calc(var(--head) + 28px); }
+  .salle-entree { padding-top: calc(var(--head) + var(--head-inset) + 28px); }
   .salle-entree__title { margin-top: 28px; }
   .salle-entree__lead { margin-top: var(--gap-title); }
   .salle-action__lead, .salle-action__note { grid-column: 1 / -1; }

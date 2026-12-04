@@ -20,7 +20,7 @@
   /* the window: 6 of 12 (or 4 of 8) columns, ≤ 640 px (the 1 280 px sources at DPR 2), 3:2, vertically centred */
   --win-w: min(640px, calc((100vw - 2 * var(--margin) - var(--gutter)) / 2));
   --win-h: calc(var(--win-w) * 2 / 3);
-  --win-top: max(calc(var(--head) + 24px), calc(50svh - var(--win-w) / 3));
+  --win-top: max(calc(var(--head) + var(--head-inset) + 24px), calc(50svh - var(--win-w) / 3));
   /* the first line of a stage (the cover, the door): under the header’s safe area, ≥ 12 % of the height */
   --ws-top: max(calc(var(--head-safe) + var(--s-4)), var(--pin-air));
   /* the red room is inset from the page’s edges on large screens (a room, not a band); its copy stays on the grid */

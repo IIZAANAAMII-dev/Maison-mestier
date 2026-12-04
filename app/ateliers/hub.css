@@ -1,6 +1,6 @@
 /* The four doors share one viewing window on desktop. */
 .hub {
-  --hub-top: calc(var(--head) + 40px + 20px + 40px + .02 * clamp(44px, 6vw, 88px));
+  --hub-top: calc(var(--head) + var(--head-inset) + 40px + 20px + 40px + .02 * clamp(44px, 6vw, 88px));
   position: relative;
 }
 .hub-grid { grid-template-rows: auto 1fr; }

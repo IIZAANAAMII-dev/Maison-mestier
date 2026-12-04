@@ -116,7 +116,11 @@
   --section: var(--s-11);              /* vertical padding of a calm (non-pinned) section: 96 on phones → 160 */
   --measure: 34em;                     /* 55–70 characters of body text */
   --head: 72px;                        /* header height; content that must not collide starts at --head-safe */
-  --head-safe: calc(var(--head) + var(--clear)); /* the header's safe area (§9.19): copy never enters it */
+  /* viewport-fit=cover: when the page runs under the status bar (iPhone, Safari edge to edge), the fixed header adds
+     the inset to its own height (header-motion.css). Every clearance under it adds the same inset, or the logo lands
+     on the first line of a page (Lancements, 4 déc. 2026). 0 everywhere else. */
+  --head-inset: env(safe-area-inset-top, 0px);
+  --head-safe: calc(var(--head) + var(--clear) + var(--head-inset)); /* the header's safe area (§9.19): copy never enters it */
   --safe-b: env(safe-area-inset-bottom, 0px);
 
   /* ── Layers (§2.5) ── */
@@ -252,6 +256,9 @@ html[data-scroll-locked] { overflow: hidden; }
 html[data-scroll-locked="gutter"] { scrollbar-gutter: stable; }
 /* A home section root reached by its hash lands on its own top edge (lib/motion scrollToTarget does the same). */
 main [data-section] { scroll-margin-top: calc(-1 * var(--head-safe)); }
+/* The home keeps the clearance its approved scenes were composed with (they place themselves under the header with
+   max(var(--head), env(safe-area-inset-top)) where they need it): the inset applies to the interior pages. */
+:root:has(> body > main.trace-home) { --head-safe: calc(var(--head) + var(--clear)); }
 body {
   margin: 0;
   min-height: 100svh;
