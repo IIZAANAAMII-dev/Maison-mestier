@@ -12,15 +12,13 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
     const uniforms = {
       uPhoto: { value: null as Three.Texture | null }, uTile: { value: new T.Vector4(0,0,1,1) },
       uSize: { value: new T.Vector2(1,1) }, uBow: { value: 0 }, uGrey: { value: 1 },
-      uAlpha: { value: 0 }, uSeam: { value: i === 0 ? 1 : .55 },
-      // The developed fraction from the top edge, and the light of the pass.
-      uReveal: { value: 1 }, uPass: { value: 0 },
+      uAlpha: { value: 0 }, uSeam: { value: i === 0 ? 1 : 0 }, uTilt: { value: 0 },
     };
     const material = new T.ShaderMaterial({
       uniforms, side:T.DoubleSide, transparent:true, depthWrite:false, toneMapped:false,
       vertexShader: `
         uniform vec2 uSize;
-        uniform float uBow;
+        uniform float uBow, uTilt;
         varying vec2 vPrint;
         varying float vLight;
         void main() {
@@ -29,6 +27,8 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
           float surface = patchHeight;
           float z = uBow * surface;
           vec3 p = vec3(position.xy * uSize, z);
+          p.z += p.y * sin(uTilt);
+          p.y *= cos(uTilt);
           p.x *= 1. + .26 * (uBow / uSize.x) * envelope.y * envelope.y;
           p.y += .04 * z;
           // The derivative also vanishes at the edges. Light changes on the
@@ -42,19 +42,14 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
         uniform sampler2D uPhoto;
         uniform vec4 uTile;
         uniform vec2 uSize;
-        uniform float uGrey, uAlpha, uSeam, uReveal, uPass;
+        uniform float uGrey, uAlpha, uSeam;
         varying vec2 vPrint;
         varying float vLight;
         void main() {
-          // The print exists above the line of light only (px from the cut).
-          float cut = (vPrint.y - (1. - uReveal)) * uSize.y;
-          if (cut < 0.) discard;
           vec2 uv = clamp(vPrint, vec2(.002), vec2(.998));
           vec3 rgb = texture2D(uPhoto, uTile.xy + uv * uTile.zw).rgb;
           float grey = dot(rgb, vec3(.2126,.7152,.0722));
-          rgb = mix(rgb, vec3(grey) * .53, uGrey) * (1. + vLight);
-          // The freshly developed band is still warm from the pass.
-          rgb += vec3(1., .86, .74) * .34 * uPass * (1. - smoothstep(0., .16 * uSize.y, cut));
+          rgb = mix(rgb, vec3(grey) * .43, uGrey) * (1. + vLight);
           float rule = (1. - smoothstep(.5, 1.4, vPrint.y * uSize.y)) * uSeam;
           rgb = mix(rgb, vec3(.72,.18,.15), rule);
           gl_FragColor = vec4(rgb, uAlpha);
@@ -89,26 +84,28 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
       const pose = planPose(frame, width, height, rect, card);
       // The study's own photograph covers the frame before it leaves with it:
       // the prints are no longer drawn once that travel has begun.
-      const print = printPresence(frame.studyEntry, !!folio && !folio.hasAttribute("data-ne-cold"));
+      const relayReady = !!folio && !folio.hasAttribute("data-ne-cold");
+      const print = printPresence(frame.studyEntry, relayReady);
       stack.visible = frame.exit > 0 && print > .002;
       if (stack.visible) {
         parent.updateWorldMatrix(true, false); parentInverse.copy(parent.matrixWorld).invert();
         registration.copy(parentInverse).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
       }
       if (stack.visible) {
-        const poses = planSheets(frame.plan,width,height,frame.exit,card);
+        const poses = planSheets(frame.plan,width,height,frame.exit,card,relayReady);
         leaves.forEach(({object,uniforms},i) => {
           const s=poses[i], fade = print;
           object.visible=!!uniforms.uPhoto.value && s.alpha*fade>.002;
           if (!object.visible) return;
           uniforms.uSize.value.set(s.w,s.h); uniforms.uBow.value=s.bow;
           uniforms.uGrey.value=s.shade; uniforms.uAlpha.value=s.alpha*fade;
-          uniforms.uReveal.value=s.reveal; uniforms.uPass.value=Math.sin(Math.PI*s.reveal);
+          uniforms.uTilt.value=s.tilt;
+          uniforms.uSeam.value=i === 0 ? 1 - Math.min(1, frame.exit * 1.4) : 0;
           const cx=(2*s.x+s.w)/width-1, cy=1-(2*s.y+s.h)/height, f=s.w*1.05;
           projection.set(2/width,0,-cx/f,cx, 0,2/height,-cy/f,cy, 0,0,-.1/f,-.43, 0,0,-1/f,1);
           object.matrix.copy(registration).multiply(projection); object.matrixWorldNeedsUpdate=true;
-          // The same frame for the three: the later print is developed over the earlier one.
-          object.renderOrder = 33 + i;
+          // The plane nearest the lens is drawn above the glancing prints.
+          object.renderOrder = 33 + Math.round(10 * (1 - s.shade));
         });
       }
       return pose.axo;

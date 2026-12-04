@@ -403,24 +403,15 @@
 }
 .trace-home .etudes-stage[data-open] .etude-card--portique::after { visibility: hidden; }
 
-/* ── The relay from « Nos essentiels » (Essentiels.tsx writes the box, --relais-t 0 → 1 along the travel,
-   --relais-reveal the developed fraction from the top, --relais-pass the line of light, --relais-edge the card's own
-   top rule). It starts over the frame of the carnet, above this section, and lands on the card's media: the same
-   photograph, the same crop (cover, the card's 1.12 overscan) and the same corners. The real media is hidden while
-   the relay carries its picture, so one print is on screen at a time. ── */
+/* The last print from the essentials rail travels to this card. */
 .etudes-relais {
   position: absolute; left: 0; top: 0; z-index: 3; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;
   border-radius: calc(var(--r-l) * var(--k) * var(--relais-t, 0));
 }
 @supports (corner-shape: superellipse(1.8)) { .etudes-relais { corner-shape: superellipse(1.8); } }
 .etudes[data-relais] .etudes-relais { visibility: visible; }
-.etudes-relais picture { display: block; width: 100%; height: 100%; clip-path: inset(0 0 calc((1 - var(--relais-reveal, 1)) * 100%) 0); }
+.etudes-relais picture { display: block; width: 100%; height: 100%; }
 .etudes-relais img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(calc(1 + .12 * var(--relais-t, 0))); }
-.etudes-relais i {
-  position: absolute; left: 0; right: 0; top: calc(var(--relais-reveal, 1) * 100%); height: 2px; margin-top: -1px;
-  background: #fff1e2; opacity: var(--relais-pass, 0);
-  box-shadow: 0 0 6px 1px rgb(242 145 124 / .9), 0 0 22px 4px rgb(242 145 124 / .42);
-}
 .etudes-relais::after {
   content: ""; position: absolute; inset: 0 0 auto; height: 1.5px;
   background: linear-gradient(90deg, var(--maison-signal) 0 12px, var(--on-dark) 12px);
@@ -428,30 +419,6 @@
 }
 .etudes[data-relais] .etude-card--portique .media,
 .etudes[data-relais] .etude-card--portique::after { visibility: hidden; }
-
-/* ── « La lettrine » (4 déc. 2026). La grande initiale du chapitre suivant passe la tête au-dessus de la feuille de
-   nuit avant que le décor bascule, puis redescend se ranger en filigrane derrière l’ouverture. Un seul glyphe au
-   trait, décoratif, sans script : la position suit le défilement natif (animation-timeline: view()). Elle ne vit
-   que pendant le passage : éteinte dès que le haut de la feuille touche le haut de l’écran (le chapitre posé reste
-   net), absente sans ce support, en mouvement réduit et en couleurs forcées. ── */
-.etudes-lettrine {
-  display: none; position: absolute; z-index: 0; right: max(var(--margin), 4vw); top: 0;
-  font: 300 clamp(11rem, 31vw, 30rem)/.74 var(--font-serif); letter-spacing: -.04em;
-  color: transparent; -webkit-text-stroke: 1px rgb(243 238 230 / .56);
-  pointer-events: none; -webkit-user-select: none; user-select: none;
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-    .trace-home .etudes-lettrine {
-      display: block; animation: etudes-lettrine linear both; animation-timeline: view(); animation-range: entry 0% exit 0%;
-    }
-  }
-}
-@keyframes etudes-lettrine {
-  0% { transform: translate3d(0, -76%, 0); opacity: .95; }
-  60% { transform: translate3d(0, -34%, 0); opacity: .55; }
-  100% { transform: translate3d(0, -4%, 0); opacity: 0; }
-}
 
 @media (max-width: 767px) {
   .trace-home .etudes-open { padding-bottom: 0; }

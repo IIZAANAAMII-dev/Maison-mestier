@@ -920,9 +920,7 @@ export default function Gallery() {
       </picture>
       <i />
     </div>
-    {/* « La lettrine » (4 déc. 2026) : la grande initiale du chapitre déborde au-dessus de la feuille de nuit avant
-        que le décor bascule, puis se range en filigrane. Décorative, portée par le défilement natif (gallery.css). */}
-    <span className="etudes-lettrine" aria-hidden="true">É</span>
+
 
     {/* The opening: in flow on phones (the one h2), in the stage on larger screens (one of the two is display:
         none, so readers meet one heading at every width). */}

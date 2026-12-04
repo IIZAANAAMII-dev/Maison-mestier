@@ -36,64 +36,58 @@ export function planAttention(p: number) {
   return [1 - second, second - third, third];
 }
 
-export type PlanSheet = PlanRect & { weight: number; shade: number; bow: number; alpha: number; reveal: number };
+export type PlanSheet = PlanRect & { shade: number; bow: number; alpha: number; tilt: number };
 
-/** The score of « Nos essentiels » in plan progress. Three reading marks (the
- * stops of the reel) rest on plateaus; a line of light passes between them and
- * develops the next print inside the same frame. The last pass develops the
- * first study, which then leaves with that frame. */
+// One optical axis, with short rests at the three reading marks. Position is a
+// function of the scroll, not a velocity accumulator: reverse and flings resolve
+// to precisely the same scene on resize, back and touch.
 export const PLAN_STOPS = [.22, .52, .83] as const;
-const PLAN_PASSES = [[.30, .44], [.60, .75], [.915, .995]] as const;
-/** The middle of each pass: the note changes where the line is half way. */
+const PLAN_PASSES = [[.28, .46], [.58, .77], [.88, .997]] as const;
 export const PLAN_TURNS = PLAN_PASSES.map(([a, b]) => (a + b) / 2);
-
-/** How much of each picture the light has developed, from its top edge:
- * [first print, second, third, the study's own photograph]. */
 export function planReveals(progress: number) {
   return [1, ...PLAN_PASSES.map(([a, b]) => ramp(a, b, progress))];
 }
-
-/** One frame. The last card of the ring keeps its four corners while it
- * settles here, and nothing moves it again until the study takes it away. */
-export function planFrame(width: number, height: number, exit = 1, card = latestCard): PlanRect {
-  const phone = width < 768;
-  // The receiving plate is an off-centre folio, not a second gallery. The same
-  // geometry drives DOM and WebGL so its cut marks stay aligned on either path.
-  const restW = Math.min(width * (phone ? .85 : .61), height * (phone ? .58 : .87));
-  const sourceW = Math.min(width * (phone ? .76 : .43), height * .59);
-  const source = card && card.w > 4 ? card : {
-    x: (width - sourceW) / 2, y: height * .51 - sourceW / 3,
-    w: sourceW, h: sourceW / 1.5,
-  };
-  // Settled before the first reading mark (exit ≈ .86 on desktop, .93 on phones).
-  const settle = ramp(.31, .84, exit);
-  const w = lerp(source.w, restW, settle);
-  const h = lerp(source.h, restW / (phone ? 1.56 : 1.68), settle);
-  const centerX = lerp(source.x + source.w / 2, width * (phone ? .51 : .644), settle);
-  const centerY = lerp(source.y + source.h / 2, height * (phone ? .43 : .567), settle);
-  return { x: centerX - w / 2, y: centerY - h / 2, w, h };
+export function planCursor(progress: number, withStudy = true) {
+  const [, a, b, c] = planReveals(progress);
+  return a + b + (withStudy ? c : 0);
 }
 
-/** The three prints share that frame. A print is cut at the line of light:
- * `reveal` is the developed fraction from its top edge; the print under it
- * loses its colour as the light leaves it. */
-export function planSheets(progress: number, width: number, height: number, exit = 1, card = latestCard): PlanSheet[] {
+/** The exit's last photograph provides the initial rectangle; camera motion
+ * starts there instead of showing a new image or introducing another pin. */
+export function planFrame(width: number, height: number, exit = 1, card = latestCard): PlanRect {
+  const phone = width < 768;
+  const restW = Math.min(width * (phone ? .74 : .43), height * (phone ? .47 : .74));
+  const sourceW = Math.min(width * (phone ? .76 : .43), height * .59);
+  const source = card && card.w > 4 ? card : {
+    x: (width - sourceW) / 2, y: height * .51 - sourceW / 3, w: sourceW, h: sourceW / 1.5,
+  };
+  const settle = ramp(.21, .83, exit);
+  const w = lerp(source.w, restW, settle), h = lerp(source.h, restW / 1.52, settle);
+  const cx = lerp(source.x + source.w / 2, width * (phone ? .50 : .59), settle);
+  const cy = lerp(source.y + source.h / 2, height * (phone ? .405 : .50), settle);
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+
+export function printPose(frame: PlanRect, offset: number, exit: number, phone: boolean): PlanSheet {
+  const distance = Math.abs(offset);
+  const forward = 1 - ramp(0, .87, distance);
+  const rail = ramp(.20, .79, exit);
+  const scale = lerp(.62, 1, forward), w = frame.w * scale, h = frame.h * scale;
+  const cx = frame.x + frame.w / 2;
+  const cy = frame.y + frame.h / 2 + offset * frame.h * (phone ? .97 : 1.06);
+  return {
+    x: cx - w * .5, y: cy - h * .5, w, h,
+    shade: (1 - forward) * .79,
+    // Bow, like a sheet briefly taking the lens's shape. Neighbours stay flat.
+    bow: w * (phone ? .074 : .105) * forward * rail,
+    tilt: Math.sign(offset) * ramp(.04, .85, distance) * .33 * rail,
+    alpha: (1 - ramp(1.11, 1.72, distance)) * (offset > .01 ? lerp(rail, 1, forward) : 1),
+  };
+}
+export function planSheets(progress: number, width: number, height: number, exit = 1, card = latestCard, withStudy = true): PlanSheet[] {
   const frame = planFrame(width, height, exit, card);
-  const reveals = planReveals(progress);
-  // The paper lifts a little under the passing light, then lies flat again
-  // (the GPU prints only; the flat prints ignore it).
-  const pass = Math.max(Math.sin(Math.PI * reveals[1]), Math.sin(Math.PI * reveals[2]));
-  // (3 % keeps the cut within the thickness of the DOM line of light that follows it)
-  const bow = frame.w * .03 * pass * ramp(.84, .95, exit);
-  return [0, 1, 2].map(i => {
-    const reveal = reveals[i], next = reveals[i + 1];
-    return {
-      ...frame, reveal, bow,
-      weight: clampPlan(reveal - (i < 2 ? next : 0)),
-      shade: .9 * next,
-      alpha: reveal > .001 && (i === 2 || next < .999) ? 1 : 0,
-    };
-  });
+  const cursor = planCursor(progress, withStudy);
+  return [0, 1, 2].map((i) => printPose(frame, i - cursor, exit, width < 768));
 }
 
 /** Match the shader: the corners preserve a printed rectangle while the
