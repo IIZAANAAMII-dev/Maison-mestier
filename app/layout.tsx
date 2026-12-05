@@ -4,7 +4,7 @@ import { carnetAteliers } from "../lib/maison";
 import { layoutMetadata } from "../lib/seo";
 import JsonLd from "../components/seo/JsonLd";
 import Header from "../components/pavillon/Header";
-import { ProjectDesk } from "../components/pavillon/Project";
+import ProjectDesk from "../components/pavillon/ProjectDesk";
 import Footer from "../components/pavillon/Footer";
 import ScrollReveals from "../components/pavillon/ScrollReveals";
 import SmoothScroll from "../components/global/SmoothScroll";
