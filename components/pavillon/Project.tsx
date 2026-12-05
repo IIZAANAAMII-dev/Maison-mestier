@@ -911,25 +911,42 @@ export default function Project({ home = false }: { home?: boolean }) {
         <p className="t-body projet-lead">Un lieu, une date ou une idée. Trois questions pour écrire à la Maison.</p>
         {/* « L’invitation signée »: the M the pen has just written across the table, now small, in the cachet of
             the one invitation of the room. It writes itself again on hover and keyboard focus. */}
-        {/* Touch (reprise iPhone, 4 Dec): one tap, one clear sequence, no hover and no jump. The seal sinks under
-            the finger (:active), the page glides natively to the note (no hash, so Back leaves the page as before),
-            the same cachet stamps the note's heading and the note takes the focus without scrolling again. A second
-            tap replays only the stamp. Reduced motion: no glide, no stamp, the focus alone. */}
+        {/* Touch (reprise iPhone, 4–5 Dec): one tap, one clear sequence, no hover and no jump. The seal sinks under
+            the finger (:active) and, a finger having no hover, the tap writes its M again (data-plume); only once the
+            pen has lifted (620 ms, correspondance.css) does the page glide natively to the note (no hash, so Back
+            leaves the page as before), the same cachet stamps the note's heading and the note takes the focus without
+            scrolling again. A tap while the pen writes or the page glides changes nothing. Mouse and keyboard: their
+            hover or focus has already written the M, nothing waits. Reduced motion: no pen, no glide, no stamp, the
+            focus at once. */}
         {home && <a className="projet-lettre-ouvrir" href="#projet-lettre" data-transition="none" onClick={event => {
           const letter = document.getElementById("projet-lettre");
           if (!letter || event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();
+          const pill = event.currentTarget;
+          if (pill.hasAttribute("data-plume")) return;
           const reduce = prefersReducedMotion();
-          const margin = parseFloat(getComputedStyle(letter).scrollMarginTop) || 0;
-          const top = letter.getBoundingClientRect().top;
-          if (top < margin - 4 || top > innerHeight * .45) letter.scrollIntoView({ behavior: reduce ? "instant" : "smooth", block: "start" });
-          if (!reduce) {
-            letter.removeAttribute("data-scelle");
-            void letter.offsetWidth;
-            letter.setAttribute("data-scelle", "");
-            window.setTimeout(() => letter.removeAttribute("data-scelle"), 1200);
-          }
-          letter.focus({ preventScroll: true });
+          const go = () => {
+            if (!letter.isConnected) return;
+            // measured when the page moves, not at the tap: a finger may have scrolled while the pen wrote
+            const margin = parseFloat(getComputedStyle(letter).scrollMarginTop) || 0;
+            const top = letter.getBoundingClientRect().top;
+            if (top < margin - 4 || top > innerHeight * .45) letter.scrollIntoView({ behavior: reduce ? "instant" : "smooth", block: "start" });
+            if (!reduce) {
+              letter.removeAttribute("data-scelle");
+              void letter.offsetWidth;
+              letter.setAttribute("data-scelle", "");
+              window.setTimeout(() => letter.removeAttribute("data-scelle"), 1200);
+            }
+            letter.focus({ preventScroll: true });
+          };
+          // the hover rewrite's own condition (graphics.css): a mouse on a fine, hovering screen has already written it
+          const pointer = (event.nativeEvent as PointerEvent).pointerType;
+          const hovered = (!pointer || pointer === "mouse") && matchMedia("(hover: hover) and (pointer: fine)").matches;
+          if (reduce || event.detail === 0 || hovered) { go(); return; }
+          pill.setAttribute("data-plume", "");
+          window.setTimeout(go, 620);
+          // kept past the hover's .9 s pen, so a sticky hover (hybrid screens) never restarts it mid-glide
+          window.setTimeout(() => pill.removeAttribute("data-plume"), 1000);
         }}>
           <span className="projet-lettre-ouvrir__sceau" aria-hidden="true"><Monogram state="trait" drawOnHover/></span>
           <span className="projet-lettre-ouvrir__label">Écrire à la Maison</span>

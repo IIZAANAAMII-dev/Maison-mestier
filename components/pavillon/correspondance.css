@@ -845,6 +845,15 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
   .projet-lettre-ouvrir:hover .projet-lettre-ouvrir__fleche svg { transform: translateX(2px); }
   .projet-lettre-ouvrir:hover .projet-lettre-ouvrir__sceau { rotate: -8deg; }
 }
+/* (reprise iPhone, 5 Dec) A finger has no hover: the tap writes the seal's M again (data-plume, Project.tsx) with the
+   house pen of graphics.css, a little quicker than the hover's .9 s and without its slow start, so the stroke begins
+   under the finger. The glide to the note waits 620 ms for it: change the two together. More specific than the hover
+   and focus rewrites (0,6,0 against 0,5,0), so a touch on a hybrid screen keeps this timing. Paint only. */
+@media (prefers-reduced-motion: no-preference) {
+  .projet-lettre-ouvrir[data-plume] .projet-lettre-ouvrir__sceau .mmg-m[data-draw-hover] .mmg-m__pen {
+    animation: mmg-pen .62s var(--ease-ui) both;
+  }
+}
 
 /* The note's own cachet: the same M as the pill's seal, small, at the head of the letter. The pill's tap stamps it
    (data-scelle, Project.tsx): it comes down from a little above the paper and settles, once. */
