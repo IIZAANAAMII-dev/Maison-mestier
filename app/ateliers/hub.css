@@ -98,7 +98,7 @@
   .hub-delivery { grid-row: 5; }
   .hub-go { display: flex; grid-row: 2; opacity: 1; transform: none; color: var(--maison); }
   .hub-thumb {
-    --r: 0px;
+    --r: var(--r-m);
     display: block; grid-column: 1/-1; grid-row: 3; width: 100%; aspect-ratio: 3/2;
     margin-block: 4px; overflow: hidden; background: var(--ivory);
   }
