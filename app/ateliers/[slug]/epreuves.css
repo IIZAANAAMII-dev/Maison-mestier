@@ -39,7 +39,8 @@
 .epreuve-vues__plate { position:relative; isolation:isolate; border:1px solid var(--line-strong); }
 .epreuve-vues__plate::after { content:""; position:absolute; inset:.5rem; pointer-events:none; border:1px solid #fff9eb73; }
 .epreuve-key { display:flex; align-items:center; gap:1em; margin-bottom:.75rem!important; color:var(--maison); }
-.epreuve-key b { font-size:1.55em; font-weight:400; font-variant-numeric:tabular-nums; }
+/* no number before the view's name (6 Dec. 2026: « il faut pas mettre ça sur le texte »): a Cachet hairline instead */
+.epreuve-key::before { content:""; flex:none; width:1.75em; height:1px; background:currentColor; }
 
 /* Lieux: a quiet side-by-side walk in the space, with the photograph at the threshold. */
 .epreuve--lieux { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:var(--epreuve-gap); align-items:start; }

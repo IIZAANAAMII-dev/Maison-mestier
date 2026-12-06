@@ -61,7 +61,7 @@ function Stand() {
     <div className="epreuve-vues">{plans.map(({ view, tag, title, alt, text }, i) => <figure key={view} data-recit-beat>
       <div className="epreuve-vues__plate" data-recit-frame><picture><source type="image/avif" srcSet={pic("salons", "-" + view + "-m", "avif") + " 1050w, " + pic("salons", "-" + view, "avif") + " 1600w"} sizes="(min-width: 768px) 57vw, 92vw"/>
         <img src={pic("salons", "-" + view + "-m")} alt={alt} width="1600" height="1067" loading="lazy" decoding="async"/></picture><Repere i={i} /></div>
-      <figcaption><p className="t-caption epreuve-key"><b aria-hidden="true">0{i + 1}</b>{tag}</p><h3>{title}</h3><p>{text}</p></figcaption>
+      <figcaption><p className="t-caption epreuve-key">{tag}</p><h3>{title}</h3><p>{text}</p></figcaption>
     </figure>)}</div>
   </section>;
 }

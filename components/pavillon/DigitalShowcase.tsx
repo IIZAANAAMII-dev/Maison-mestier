@@ -11,9 +11,13 @@
 //   StoreScreen, WebsiteScreen, ApplicationScreen   one page each; `compact` = the phone layout
 //   BrowserFrame, PhoneFrame           the quiet frames (children = screens, stacked)
 //   default DigitalShowcase            the atelier page block `#prototypes` (§4.13)
+//
+// `live` (the atelier page only): the screens carry the few parts a hand needs to act out the journey (a quantity,
+// a cart count, a toast, the hand itself; prototypes-vivants.ts plays them). Without it, the still prototype.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { path } from "../../lib/maison";
 import { Segmented } from "../global/ui";
+import { clearPrototypes, playPrototype } from "./prototypes-vivants";
 import "./digital-showcase.css";
 
 export const examples = {
@@ -44,6 +48,8 @@ type ScreenProps = {
   compact?: boolean;
   /** The screen is the one shown (others stay stacked under it, hidden). */
   on?: boolean;
+  /** The atelier page's frames: the parts the hand acts on (prototypes-vivants.ts). */
+  live?: boolean;
 };
 
 /** A picture with an AVIF source and a WebP fallback (the page images are small: lazy, async). */
@@ -54,13 +60,38 @@ function Pic({ base, alt = "", width, height, className, dock, avif = true }: { 
   </picture>;
 }
 
-/** A screen: a fixed bar (and a fixed sidebar for the application) over a page that scrolls under them. */
-function Screen({ kind, compact, on, bar, aside, children }: { kind: Mode; compact?: boolean; on?: boolean; bar?: ReactNode; aside?: ReactNode; children: ReactNode }) {
+/** A screen: a fixed bar (and a fixed sidebar for the application) over a page that scrolls under them. Live, a
+ *  last layer above both holds the toast and the hand. */
+function Screen({ kind, compact, on, live, bar, aside, toast, children }: { kind: Mode; compact?: boolean; on?: boolean; live?: boolean; bar?: ReactNode; aside?: ReactNode; toast?: ReactNode; children: ReactNode }) {
   return <div className={"ds-screen ds-screen--" + kind + (compact ? " ds-screen--compact" : "")} data-nosnippet="" data-screen={kind} data-on={on ? "" : undefined}>
     <div className="ds-page"><div className="ds-page__inner">{children}</div></div>
     {aside && <div className="ds-fixed ds-fixed--aside"><div className="ds-page__inner">{aside}</div></div>}
     {bar && <div className="ds-fixed ds-fixed--bar"><div className="ds-page__inner">{bar}</div></div>}
+    {live && <div className="ds-fixed ds-fixed--over"><div className="ds-page__inner">{toast}<Hand compact={compact}/></div></div>}
   </div>;
+}
+
+/** The visitor's hand in a live prototype: a pointer in the browser, a fingertip on the phone. */
+function Hand({ compact }: { compact?: boolean }) {
+  return <span className="ds-ghost" data-kind={compact ? "tap" : "pointer"}>
+    <span className="ds-ghost__y">
+      {compact ? <i className="ds-ghost__dot"/> : <svg viewBox="0 0 16 22" width="16" height="22" focusable="false"><path d="M1 1v17l4.4-4.1 3 6.5 2.8-1.2-2.9-6.4 5.9-.2z"/></svg>}
+      <i className="ds-ghost__ring"/>
+    </span>
+  </span>;
+}
+
+/** What the screen says back once the hand has acted: the data the journey must keep (« La donnée qui traverse »). */
+function Toast({ title, detail }: { title: string; detail: string }) {
+  return <div className="ds-toast">
+    <svg viewBox="0 0 20 20" width="20" height="20" focusable="false"><circle cx="10" cy="10" r="10"/><path d="M6 10.4l2.6 2.6L14.2 7.4"/></svg>
+    <span><b>{title}</b><small>{detail}</small></span>
+  </div>;
+}
+
+/** Two states of one label in one cell (the cell keeps the wider): the second rises in when its token is set. */
+function Swap({ a, b, className }: { a: ReactNode; b: ReactNode; className?: string }) {
+  return <span className={"ds-swap" + (className ? " " + className : "")}><span>{a}</span><span>{b}</span></span>;
 }
 
 /* ── Boutique: Éditions Mestier, papeterie d’atelier ─────────────────────────────────────────────────── */
@@ -69,14 +100,15 @@ function Screen({ kind, compact, on, bar, aside, children }: { kind: Mode; compa
  * The product image is the landing target of L’empreinte’s flight (`[data-dock-target="ecran-produit"]`,
  * direction §4.5): pass `dock` on the one screen that receives it (the browser on desktop, the phone on phones).
  */
-export function StoreScreen({ compact = false, on, dock = false }: ScreenProps & { dock?: boolean }) {
+export function StoreScreen({ compact = false, on, live, dock = false }: ScreenProps & { dock?: boolean }) {
   const product = <Pic className="ds-store__product" base="/images/v4/empreinte-carte" width={1600} height={1200} avif
     dock={dock ? "ecran-produit" : undefined}/>;
   const bar = <div className="ds-bar">
     <b className="ds-wordmark">Éditions Mestier</b>
-    <span className="ds-nav">{compact ? <span>Panier</span> : <><span>Collections</span><span>L’atelier</span><span>Panier</span></>}</span>
+    <span className="ds-nav">{compact ? null : <><span>Collections</span><span>L’atelier</span></>}<span>Panier{live && <b className="ds-badge">2</b>}</span></span>
   </div>;
-  return <Screen kind="store" compact={compact} on={on} bar={bar}>
+  return <Screen kind="store" compact={compact} on={on} live={live} bar={bar}
+    toast={live && <Toast title="Ajouté au panier" detail="Coffret de correspondance · Cachet · 2"/>}>
     <div className="ds-bar-space" aria-hidden="true"/>
     <div className="ds-store__hero">
       <div className="ds-store__media">{product}</div>
@@ -84,9 +116,12 @@ export function StoreScreen({ compact = false, on, dock = false }: ScreenProps &
         <small>Papeterie d’atelier</small>
         <strong className="ds-serif">Le coffret de correspondance</strong>
         <p>Cartes gaufrées et enveloppes assorties.</p>
-        <span className="ds-store__label">Choisir la finition</span>
+        {live ? <Swap className="ds-store__label" a="Choisir la finition" b={"Finition\u202f: Cachet"}/> : <span className="ds-store__label">Choisir la finition</span>}
         <span className="ds-store__swatches"><i/><i/><i/></span>
-        <b className="ds-cta">Ajouter au panier</b>
+        {live ? <span className="ds-store__buy">
+          <span className="ds-qty"><i>−</i><Swap className="ds-qty__n" a="1" b="2"/><i>+</i></span>
+          <b className="ds-cta"><Swap a="Ajouter au panier" b={<>Ajouté<svg viewBox="0 0 16 16" width="16" height="16" focusable="false"><path d="M3.5 8.4l2.9 2.9 6.1-6.1"/></svg></>}/></b>
+        </span> : <b className="ds-cta">Ajouter au panier</b>}
       </div>
     </div>
     <div className="ds-section">
@@ -104,12 +139,13 @@ export function StoreScreen({ compact = false, on, dock = false }: ScreenProps &
 
 /* ── Site vitrine ────────────────────────────────────────────────────────────────────────────────────── */
 
-export function WebsiteScreen({ compact = false, on }: ScreenProps) {
+export function WebsiteScreen({ compact = false, on, live }: ScreenProps) {
   const bar = <div className="ds-bar">
     <img className="ds-signature" src={path("/charte/signature-encre.svg")} alt="" width={124} height={15} loading="lazy"/>
     <span className="ds-nav">{compact ? <span>Menu</span> : <><span>Expertises</span><span>Réalisations</span><span>Contact</span></>}</span>
   </div>;
-  return <Screen kind="site" compact={compact} on={on} bar={bar}>
+  return <Screen kind="site" compact={compact} on={on} live={live} bar={bar}
+    toast={live && <Toast title="Demande de rendez-vous" detail={"Atelier\u202f: Salons"}/>}>
     <div className="ds-bar-space" aria-hidden="true"/>
     <div className="ds-site__hero">
       <div className="ds-site__copy">
@@ -149,13 +185,14 @@ const team = [
   { role: "Équipe de montage", meta: "Sur place, jour J" },
 ];
 
-export function ApplicationScreen({ compact = false, on }: ScreenProps) {
+export function ApplicationScreen({ compact = false, on, live }: ScreenProps) {
   const aside = compact ? undefined : <div className="ds-app__side">
     <img src={path("/charte/monogramme-ivoire.svg")} alt="" width={32} height={28} loading="lazy"/>
     <span data-current="">Vue d’ensemble</span><span>Planning</span><span>Documents</span>
   </div>;
   const bar = compact ? <div className="ds-bar"><b className="ds-wordmark">Espace exposant</b><span className="ds-nav"><span>Compte</span></span></div> : undefined;
-  return <Screen kind="app" compact={compact} on={on} aside={aside} bar={bar}>
+  return <Screen kind="app" compact={compact} on={on} live={live} aside={aside} bar={bar}
+    toast={live && <Toast title="Version validée" detail="Dossier exposant"/>}>
     <div className="ds-app__main">
       {compact && <div className="ds-bar-space" aria-hidden="true"/>}
       <div className="ds-app__head">
@@ -163,14 +200,14 @@ export function ApplicationScreen({ compact = false, on }: ScreenProps) {
         <strong className="ds-serif">{compact ? "Planning" : "Votre prochain salon"}</strong>
       </div>
       {!compact && <div className="ds-app__summary">
-        <div><small>Échéances</small><b>03</b></div>
+        <div><small>Échéances</small><b>{live ? <Swap a="03" b="02"/> : "03"}</b></div>
         <div><small>Documents</small><b>08</b></div>
         <div><small>Intervenants</small><b>04</b></div>
       </div>}
       <div className="ds-app__list">
-        {milestones.map(item => <div key={item.day}>
+        {milestones.map((item, i) => <div key={item.day}>
           <b>{item.day}</b><span>{item.title}<small>{item.meta}</small></span>
-          <em data-status={item.status === "Validé" ? "done" : undefined}>{item.status}</em>
+          <em data-status={item.status === "Validé" ? "done" : undefined}>{live && i === 1 ? <Swap a={item.status} b="Validé"/> : item.status}</em>
         </div>)}
       </div>
       <strong className="ds-serif ds-h">Documents</strong>
@@ -206,8 +243,10 @@ export function PhoneFrame({ children, className }: { children: ReactNode; class
  * Both frames with the three prototypes stacked. `mode` names the prototype in the browser bar; `screen` is the
  * page shown at first paint (the home then swaps them itself); `only` renders a single prototype (the stills).
  */
-export function Devices({ mode, screen, only, dock, planes, className }: {
+export function Devices({ mode, screen, only, dock, planes, live, className }: {
   mode: Mode; screen?: Mode; only?: Mode; dock?: "browser" | "phone" | null;
+  /** The atelier page: the prototypes act out their journey (prototypes-vivants.ts). */
+  live?: boolean;
   /** Depth planes for the depth engine (lib/motion depth.ts): [browser, phone], e.g. [-1, 1.5]. */
   planes?: [number, number];
   className?: string;
@@ -217,16 +256,16 @@ export function Devices({ mode, screen, only, dock, planes, className }: {
   return <div className={"ds-devices" + (className ? " " + className : "")}>
     <div className="ds-devices__browser" data-plane="browser" data-depth={planes?.[0]}>
       <BrowserFrame label={examples[mode].label}>
-        {has("store") && <StoreScreen on={shown === "store"} dock={dock === "browser"}/>}
-        {has("site") && <WebsiteScreen on={shown === "site"}/>}
-        {has("app") && <ApplicationScreen on={shown === "app"}/>}
+        {has("store") && <StoreScreen on={shown === "store"} live={live} dock={dock === "browser"}/>}
+        {has("site") && <WebsiteScreen on={shown === "site"} live={live}/>}
+        {has("app") && <ApplicationScreen on={shown === "app"} live={live}/>}
       </BrowserFrame>
     </div>
     <div className="ds-devices__phone" data-plane="phone" data-depth={planes?.[1]}>
       <PhoneFrame>
-        {has("store") && <StoreScreen compact on={shown === "store"} dock={dock === "phone"}/>}
-        {has("site") && <WebsiteScreen compact on={shown === "site"}/>}
-        {has("app") && <ApplicationScreen compact on={shown === "app"}/>}
+        {has("store") && <StoreScreen compact on={shown === "store"} live={live} dock={dock === "phone"}/>}
+        {has("site") && <WebsiteScreen compact on={shown === "site"} live={live}/>}
+        {has("app") && <ApplicationScreen compact on={shown === "app"} live={live}/>}
       </PhoneFrame>
     </div>
   </div>;
@@ -319,6 +358,40 @@ export default function DigitalShowcase() {
     return () => io.disconnect();
   }, []);
 
+  // « Les prototypes vivants » (prototypes-vivants.ts): while the frames are in view, the chosen prototype acts out
+  // the first post of its journey, three times at most, then stays in its last state. Started again for each
+  // prototype and on each return to view; stopped off screen, in a hidden tab and under a real pointer (a fine
+  // pointer peeks instead, below); never with reduced motion (the still prototype).
+  useEffect(() => {
+    const stage = root.current?.querySelector<HTMLElement>(".ds-showcase__stage");
+    if (!stage || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    let run: AbortController | null = null;
+    let seen = false, over = false, resume = 0;
+    const stop = () => { run?.abort(); run = null; clearPrototypes(stage); };
+    const start = () => {
+      if (run || !seen || over || document.hidden) return;
+      run = new AbortController();
+      playPrototype(stage, mode, run.signal).catch(() => {});
+    };
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) start(); else stop(); }, { threshold: 0.45 });
+    io.observe(stage);
+    const frames = Array.from(stage.querySelectorAll<HTMLElement>(".ds-browser, .ds-phone"));
+    const enter = () => { if (!fine.matches) return; over = true; window.clearTimeout(resume); stop(); };
+    const leave = () => { if (!over) return; over = false; window.clearTimeout(resume); resume = window.setTimeout(start, 900); };
+    const shown = () => { if (document.hidden) stop(); else start(); };
+    frames.forEach(f => { f.addEventListener("pointerenter", enter); f.addEventListener("pointerleave", leave); });
+    document.addEventListener("visibilitychange", shown);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(resume);
+      frames.forEach(f => { f.removeEventListener("pointerenter", enter); f.removeEventListener("pointerleave", leave); });
+      document.removeEventListener("visibilitychange", shown);
+      stop();
+    };
+  }, [mode]);
+
   // Hovering a device scrolls its page a little (24 px, .6 s mm-out): CSS reads data-peek.
   useEffect(() => {
     const el = root.current;
@@ -340,7 +413,7 @@ export default function DigitalShowcase() {
     </div>
     {/* (data-holo: the pointer's light crosses the glass, pointeur.ts; fine pointers only, never in reduced motion) */}
     <div className="ds-showcase__stage" aria-hidden="true" data-holo="">
-      <Devices mode={mode} className="ds-devices--page"/>
+      <Devices mode={mode} className="ds-devices--page" live/>
     </div>
     <div className="ds-showcase__details">
       <div className="ds-showcase__copy" aria-live="polite" aria-atomic="true">
