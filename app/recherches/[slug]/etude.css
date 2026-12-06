@@ -287,9 +287,17 @@
 @media (prefers-reduced-motion: reduce) {
   .etude-releve > * { transition: none; }
 }
+/* On a phone the plate holds over the text, on the page's own paper (jury, 6 Dec. 2026, night: the plate sliced the
+   line passing under it). Below it, a fog of that paper: the text fades out before it slides under the plate (a
+   shadow, as the plate clips its own content to its corners). Above it, once it holds, a band of the same paper,
+   sticky with it and running on under the plate's rounded corners: no half line shows between the plate and the top
+   of the screen, nor in a corner. */
 @media (max-width: 767px) {
-  .etude-recit[data-recit] .etude-recit__stage::before {
-    content: ""; position: absolute; inset: auto 0 100%; height: 15px; pointer-events: none;
-    background: linear-gradient(transparent, var(--porcelain) 64%);
+  .etude-recit[data-recit] .etude-recit__body::before {
+    content: ""; display: block; position: sticky; z-index: 1; top: 0; height: calc(var(--head-safe) + 40px);
+    margin-bottom: calc(-1 * (var(--head-safe) + 40px)); background: var(--porcelain); pointer-events: none;
+  }
+  .etude-recit[data-recit] .etude-recit__stage {
+    box-shadow: 0 14px 34px rgb(34 23 19 / 12%), 0 18px 16px 14px var(--porcelain);
   }
 }
