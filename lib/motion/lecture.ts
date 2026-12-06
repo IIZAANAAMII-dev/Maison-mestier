@@ -12,6 +12,7 @@
 import { gsap } from "./gsap";
 import { EASE } from "./tokens";
 import { splitText } from "./split";
+import { getScroll } from "./scroll";
 
 export type Lecture = {
   /** Every line still under its mask rises now (keyboard focus inside, the end of the page, a safety net). */
@@ -76,16 +77,24 @@ export function armLecture(el: HTMLElement, o: LectureOptions): Lecture {
     }
     const now = performance.now() / 1000;
     const view = window.innerHeight;
+    // The reader's pace (6 Dec. 2026, night: in the jury's reading test, a quick flick queued the lines 75 ms apart
+    // until they fell behind the screen, words still under their masks at its top). At a reading pace the gesture is
+    // whole; a brisk scroll plays it shorter and closer together; a fling sets the lines down at once. No line waits
+    // more than a breath in the queue, and one already in the upper half of the screen does not wait at all.
+    const pace = Math.abs(getScroll().velocity);
+    const fling = pace > 1100, brisk = pace > 450;
+    const d = brisk ? 0.5 : dur, gap = brisk ? 0.035 : lineGap, wgap = brisk ? 0.008 : wordGap, lag = brisk ? 0.15 : 0.45;
     o.run(() => {
       for (const line of byLine.values()) {
-        // a line already gone above the screen is simply there: no time spent on it
+        // a line already gone above the screen, or met in a fling, is simply there: no time spent on it
         const r = (line[0].parentElement as HTMLElement).getBoundingClientRect();
-        if (r.bottom < 0 || r.top > view * 1.5) { gsap.set(line, { yPercent: 0, y: 0 }); continue; }
-        const delay = Math.max(0, nextAt - now);
-        nextAt = now + delay + lineGap;
+        if (fling || r.bottom < 0 || r.top > view * 1.5) { gsap.set(line, { yPercent: 0, y: 0 }); continue; }
+        const late = r.top < view * 0.55;
+        const delay = late ? 0 : Math.min(lag, Math.max(0, nextAt - now));
+        nextAt = now + delay + gap;
         running++;
         gsap.fromTo(line, { yPercent: LECTURE_TRAVEL, y: 0 }, {
-          yPercent: 0, y: 0, duration: dur, ease: EASE.out, delay, stagger: wordGap,
+          yPercent: 0, y: 0, duration: late ? Math.min(d, 0.45) : d, ease: EASE.out, delay, stagger: wgap,
           onComplete: () => { running--; finish(); },
           onInterrupt: () => { running--; },
         });
