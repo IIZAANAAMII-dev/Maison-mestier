@@ -7,7 +7,6 @@ import WorkshopChapters from "../../../components/pavillon/WorkshopChapters";
 import Epreuve from "./Epreuve";
 import "./editions.css";
 import DigitalShowcase from "../../../components/pavillon/DigitalShowcase";
-import SitesKyliann from "../../../components/pavillon/SitesKyliann";
 import { DESSINS_ATELIERS, type Pilote } from "../../../components/dessins";
 import { Crumbs } from "../../_salles/Salle";
 import { path } from "../../../lib/maison";
@@ -693,9 +692,6 @@ export default function Atelier({ slug }: { slug: string }) {
       <p className="ws-lab__index t-caption"><span aria-hidden="true">⌑</span> Laboratoire d’écrans <span>Trois prototypes de la Maison</span></p>
       <DigitalShowcase />
     </div> : undefined}</Epreuve>
-    {/* Sites that Kyliann, the Maison's developer, designed and built (6 Dec. 2026): outside the proof, so its score
-        keeps the prototypes' length. */}
-    {slug === "digital" && <SitesKyliann />}
 
     {/* 5 · The one action, in the atelier’s red room (§9.17). */}
     <section className="ws-action" aria-labelledby="atelier-action" data-hour={item.laque ? "laque" : "jour"}>

@@ -3,8 +3,8 @@
 /* ════════════════════════════════════════════════════════════════════
    /la-maison/ « La Maison » (owner: page-maison · direction §9.3 P1, §9.7–§9.10).
    The copy is the Trello card « Page · La Maison » (1 December 2026), word for word: only the French typography is
-   set (’, U+202F before : ; ! ? and inside « »); the card’s italic notes stay off the page (no portrait until the
-   real photos exist). Two lines come from the card « Accueil »: where the Maison is based, and the four ateliers in
+   set (’, U+202F before : ; ! ? and inside « »); the card’s italic notes stay off the page (a portrait only from a
+   real photo). Two lines come from the card « Accueil »: where the Maison is based, and the four ateliers in
    one line each. The site speaks of the Maison, never of one person (client’s feedback, 6 December 2026): the
    founder’s first-person section is now the Maison’s history, told with the card’s facts only, in the « on ».
      1 L’entrée       the stand in daylight, in its room (planes P−2 fond, P−1 sujet, a lacquer sheen tied to
@@ -83,19 +83,23 @@ const EQUIPE: { id: string; nom: string; textes: string[] }[] = [
     ],
   },
   {
-    id: "developpeur", nom: "Kyliann Le Garrec, développeur web, mobile et 3D",
+    // (6 Dec. 2026, late evening, the user's request) no name, no face, no past and no client of his: nothing on the
+    // site may let anyone recognise him. What he does, in his own words, stays.
+    id: "developpeur", nom: "Notre développeur web, mobile et 3D",
     textes: [
-      "Kyliann est arrivé au code par l’UX, avec une licence dans ce domaine. Il a travaillé en agence, puis en freelance, et a repris ses études pour un master alors que son niveau ne l’y obligeait pas.",
       // his own words (6 Dec. 2026): what he does, set in the page's voice
       "Il conçoit et développe des sites et des applications mobiles, du design à la mise en ligne. Il maîtrise les CMS, pour que vous modifiiez votre site vous-même, et sait aussi tout développer sur mesure. Sa spécialité, ce sont les animations 3D : elles donnent du mouvement et de la vie à un site, pour qu’il ne reste pas une page figée. Il s’occupe aussi du référencement et de la conversion : qu’on vous trouve sur Google, puis qu’une visite devienne une demande.",
-      "Il aime les projets que les outils standards ne savent pas traiter. Pour un client, il a relié un site marchand à un logiciel d’achat et à une gestion des stocks développés en interne, sans aucun connecteur existant. Pour un autre, il a transformé un site vieillissant en plusieurs micro-sites, un par métier.",
     ],
   },
 ];
 
-/** Each person's portrait (ambiance/Portrait.tsx): a real photograph where one exists, otherwise their initials. */
+/** Each person's portrait (ambiance/Portrait.tsx): a real photograph where one exists, otherwise their initials (the
+ *  developer: neither, the screen of points). The history carries the founder's photograph (sent by the user on
+ *  6 Dec. 2026, late evening): it is her story, in her « je », signed above. */
 const INITIALES: Record<string, readonly [string, string] | undefined> = { lea: ["L", "N"] };
-const PHOTOS: Record<string, string | undefined> = { developpeur: path("/images/equipe/kyliann-le-garrec") };
+const PHOTOS: Record<string, string | undefined> = { histoire: path("/images/equipe/fondatrice") };
+/** Photographs taken against a light wall (personnes.css: the sheet takes the wall's tone, the M is pressed into it). */
+const CLAIRES = new Set(["histoire"]);
 
 /**
  * The history's sheet: the same sheet as the members' portraits (moved by ambiance/personnes.ts), with no initials,
@@ -112,7 +116,7 @@ function FeuilleMaison() {
 /** « Nos partenaires », in the card’s order and its bold: partners, never members of the Maison. */
 const PARTENAIRES: { id: string; texte: ReactNode }[] = [
   { id: "standiste", texte: <><strong>Un standiste.</strong> Il s’occupe de l’aménagement complet des stands et nous accompagne sur chaque salon. Sa société a sa propre menuiserie, en région parisienne{NNBSP}: les meubles dessinés par Léa y sont fabriqués, et on peut aller les voir avant leur départ.</> },
-  { id: "galeriste", texte: <><strong>Morgane Goulot</strong>, galeriste et fondatrice de <a className="link" href="https://tglgallery.com" rel="noopener">TGL gallery</a>. Elle choisit des œuvres d’art contemporain en lien avec votre marque et les installe pour vos soirées, vos showrooms et vos pop-up. Sa dernière exposition s’est tenue à l’Hôtel &amp; Spa du Castellet, cinq-étoiles Relais &amp; Châteaux dans le Var.</> },
+  { id: "galeriste", texte: <><strong>Morgane Goulot</strong>, galeriste et fondatrice de <a className="link" href="https://tglgallery.com" rel="noopener">TGL gallery</a>. Elle choisit des œuvres d’art contemporaines en lien avec votre marque et les installe pour vos soirées, vos showrooms et vos pop-up. Sa dernière exposition s’est tenue à l’Hôtel &amp; Spa du Castellet, cinq-étoiles Relais &amp; Châteaux dans le Var.</> },
   { id: "photographe", texte: <><strong>Un photographe</strong>, sur vos salons et vos soirées, et pour vos photos de marque.</> },
   { id: "impression", texte: <><strong>Un atelier d’impression</strong>, où sont fabriqués les supports{NNBSP}: cartons d’invitation, plaquettes, coffrets, signalétique.</> },
   { id: "broderie", texte: <><strong>Un atelier de broderie</strong>, pour les tenues d’équipe et les pièces de lancement.</> },
@@ -370,8 +374,8 @@ export default function Maison() {
     </section>
 
     {/* 2 · Ceux qui la font: where the Maison is based (card « Accueil »), then the Maison’s history and the card’s
-        two other members. Each heading holds beside its text on desktop while it is read (maison.css). No photograph:
-        the card asks for real ones (a build-up, Léa at work), and none is invented. */}
+        two other members. Each heading holds beside its text on desktop while it is read (maison.css). Real
+        photographs only (the founder's, 6 Dec. 2026); none is invented. */}
     <section className="lm-qui" data-hour="jour" data-depth-scene="">
       <div className="salle-grid lm-qui__grid">
         <figure className="lm-qui__figure">
@@ -384,7 +388,7 @@ export default function Maison() {
         <div className="lm-equipe">
           {EQUIPE.map(({ id, nom, textes }) => <div key={id} className="lm-personne">
             <div className="lm-personne__tete">
-              {id === "histoire" ? <FeuilleMaison /> : <Portrait initiales={INITIALES[id]} photo={PHOTOS[id]} />}
+              {id === "histoire" && !PHOTOS[id] ? <FeuilleMaison /> : <Portrait initiales={INITIALES[id]} photo={PHOTOS[id]} clair={CLAIRES.has(id)} />}
               <h2 className="t-index lm-personne__nom" id={"maison-" + id}>{nom}</h2>
             </div>
             <div className="lm-personne__texte">

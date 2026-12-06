@@ -135,7 +135,7 @@ function Luxe() {
     <div className="repere-texte">
       <p>On vient des salons de la tech et de la santé, où l’on présente des produits extrêmement onéreux. Les exigences sont les mêmes que dans la mode et le luxe, à commencer par les détails.</p>
       {/* Morgane Goulot: agreement to name her and TGL gallery (card « À confirmer »); her references stay hers */}
-      <p className="luxe-galerie">Pour vos soirées et vos lieux, Morgane Goulot, galeriste et fondatrice de <a className="link" href="https://tglgallery.com" rel="noopener">TGL gallery</a>, choisit des œuvres d’art contemporain en lien avec votre marque. Sa dernière exposition s’est tenue à l’Hôtel &amp; Spa du Castellet, un cinq-étoiles Relais &amp; Châteaux du Var.</p>
+      <p className="luxe-galerie">Pour vos soirées et vos lieux, Morgane Goulot, galeriste et fondatrice de <a className="link" href="https://tglgallery.com" rel="noopener">TGL gallery</a>, choisit des œuvres d’art contemporaines en lien avec votre marque. Sa dernière exposition s’est tenue à l’Hôtel &amp; Spa du Castellet, un cinq-étoiles Relais &amp; Châteaux du Var.</p>
       <SelonVotreProjet />
     </div>
   </>;
