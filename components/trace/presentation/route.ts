@@ -12,7 +12,7 @@ import { LOGO_M_BOX, LOGO_M_PATH, LOGO_M_TRAIT } from "../../graphics/paths";
  *      the founder's card (the card lies on it) and comes out as the sheet's bookmark down the margin;
  *  02  round each atelier's picture it takes the shape of the trade: the stand's portique (its legs set in the page),
  *      a screen and its cable, an arched doorway, the ribbon stretched across for an opening;
- *  03  it ties the two stories: under the first card, a loop between them, under the second;
+ *  03  it passes under the story's card, with a half twist (two stories: under the first, a loop, under the second);
  *  04  it signs the M: the monogram's own pen line (LOGO_M_TRAIT), the band as wide as the drawn stroke.
  * `mark` is the reading line (sheet y) at which the head passes each point: the ribbon unrolls as the page is read.
  */
@@ -96,7 +96,7 @@ export function measureLayout(root: HTMLElement, vh: number): Layout | null {
     return fig ? { fig, forme: (el.dataset.forme || "portique") as Forme, left: fig.x + fig.w / 2 < w / 2 || (mode !== "desktop" && i % 2 === 1) } : null;
   }).filter(Boolean) as Layout["scenes"];
   const stories = qa("[data-pr-histoire]").map(el => rectIn(el, root)).filter(Boolean) as Rect[];
-  if (!quote || !deux || !m || chapters.length < 4 || scenes.length < 4 || stories.length < 2) return null;
+  if (!quote || !deux || !m || chapters.length < 4 || scenes.length < 4 || stories.length < 1) return null;
   return { w, h, vh, mode, rib, left, right, quote, deux, chapters, scenes, stories, m };
 }
 
@@ -259,8 +259,29 @@ function sceneKeys(sc: Layout["scenes"][number], L: Layout, index: number): Key[
 }
 
 function storyKeys(L: Layout): Key[] {
-  const W = L.rib, [a, b] = L.stories;
+  const W = L.rib, a = L.stories[0], b = L.stories[1];
   const z = W * .12;
+  if (!b) {
+    // one story (6 Dec. 2026): it comes up beside the card, runs under it turning over once, and dives out the other side
+    if (L.mode === "desktop") {
+      const y = a.y + a.h * .62;
+      return [
+        ...emerge(a.x - W * 1.4, y + W * .6, 1, -.4, W),
+        { x: a.x + a.w * .2, y, z, tw: 0, w: 1, open: 0 },
+        { x: a.x + a.w * .5, y: y - W * .35, z, tw: Math.PI * .5, w: 1, open: 0 },
+        { x: a.x + a.w * .8, y, z, tw: Math.PI, w: 1, open: 0 },
+        ...dive(a.x + a.w + W * 1.4, y + W * .6, 1, .4, W, Math.PI),
+      ];
+    }
+    const x = a.x + a.w * .8;
+    return [
+      ...emerge(x, a.y - W * 1.3, 0, 1, W),
+      { x, y: a.y + a.h * .3, z, tw: 0, w: 1, open: 0 },
+      { x: x - W * .35, y: a.y + a.h * .55, z, tw: Math.PI * .5, w: 1, open: 0 },
+      { x, y: a.y + a.h * .8, z, tw: Math.PI, w: 1, open: 0 },
+      ...dive(x, a.y + a.h + W * 1.3, 0, 1, W, Math.PI),
+    ];
+  }
   if (L.mode === "desktop" && b.x > a.x + a.w) {
     // side by side: under the first card, a loop in the gap, under the second
     const y = a.y + a.h * .62, gx = (a.x + a.w + b.x) / 2, R = Math.min(W * 1.1, (b.x - a.x - a.w) * .3);
@@ -368,10 +389,10 @@ function routeKeys(L: Layout): { keys: Key[]; mFrom: number } {
     keys.push(...sk);
   });
 
-  // 03 · the two stories
+  // 03 · the stories
   {
     const sk = storyKeys(L);
-    const [a, b] = L.stories;
+    const a = L.stories[0], b = L.stories[L.stories.length - 1];
     sk[0].m = a.y - vh * .3;
     sk[sk.length - 1].m = (L.mode === "desktop" ? a.y + a.h * .7 : b.y + b.h * .5);
     const prev = keys[keys.length - 1];
@@ -497,7 +518,7 @@ export function buildRoute(L: Layout): Route {
     d = Infinity;
     for (let i = N - 1; i >= 0; i--) { d = R.z[i] >= 0 ? 0 : d + step; R.veil[i] = R.z[i] >= 0 ? 1 : Math.exp(-Math.min(fwd[i], d) / (W * 1.1)); }
   }
-  // paper cards (the founder's words, the two stories): their paper stands above any length of band near them
+  // paper cards (the founder's words, the stories): their paper stands above any length of band near them
   const cz = W * .62;
   R.cards = [{ ...L.quote, z: cz, r: 3 }, ...L.stories.map(s => ({ ...s, z: cz, r: 3 }))];
   return R;

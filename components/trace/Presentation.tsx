@@ -2,7 +2,7 @@ import { LOGO_M_PATH, LOGO_M_VIEWBOX } from "../graphics/paths";
 import { atelierPath, path } from "../../lib/maison";
 import { offres } from "../../lib/offres";
 import PresentationMotion from "./PresentationMotion";
-import { DessinConsole, DessinStock } from "./presentation/Dessins";
+import { DessinConsole } from "./presentation/Dessins";
 import "./presentation.css";
 
 /*
@@ -104,7 +104,8 @@ export default function Presentation() {
         </p>
       </div>
 
-      {/* 03 · Sur le terrain : les deux histoires du Trello, côte à côte sur ordinateur, l'une sous l'autre sur téléphone */}
+      {/* 03 · Sur le terrain : l'histoire vraie du Trello. Celle du site marchand relié au logiciel de stock est retirée
+          (6 décembre 2026, soir, demande de l'utilisateur) : aucun projet de notre développeur ne doit le faire reconnaître. */}
       <div className="pr-chapitre pr-terrain" data-pr-chapitre="">
         <p className="t-caption pr-k"><span>Sur le terrain</span></p>
         <div className="pr-histoires">
@@ -113,12 +114,6 @@ export default function Presentation() {
             <p className="pr-histoire__texte">Sur Euronaval, une console est arrivée à la mauvaise taille le jour du montage.
               Notre standiste l’a reprise sur place en deux heures, et le stand a ouvert à l’heure.</p>
             <a className="link pr-histoire__lien t-ui" href={atelierPath("salons")}>Salons <span aria-hidden="true">→</span></a>
-          </article>
-          <article className="pr-histoire pr-carte" data-pr-carte="" data-pr-histoire="">
-            <div className="pr-dessin"><DessinStock/></div>
-            <p className="pr-histoire__texte">Pour un client, notre développeur a relié un site marchand au logiciel de stock que
-              l’entreprise avait développé elle-même, alors qu’aucun connecteur n’existait.</p>
-            <a className="link pr-histoire__lien t-ui" href={atelierPath("digital")}>Digital <span aria-hidden="true">→</span></a>
           </article>
         </div>
       </div>

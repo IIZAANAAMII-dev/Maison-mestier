@@ -92,18 +92,14 @@ const editions: Record<OfferSlug, Edition> = {
     intro: "On rentre dans votre produit tout en gardant un regard extérieur, presque sous forme d’audit, pour répondre à l’objectif que vous vous fixez avec votre site.",
     cta: "Envoyez-nous l’adresse de votre site, on vous dira ce qu’on y voit.",
     steps: [
-      ["Conçu en interne", "Le site est ensuite conçu en interne, par notre équipe. Quand votre activité ne rentre pas dans un outil standard, on construit ce qui manque. Pour un client, on a remplacé un site vieillissant, qui s’adressait à tout le monde, par plusieurs sites : un par métier."],
+      ["Conçu en interne", "Le site est ensuite conçu en interne, par notre équipe. Quand votre activité ne rentre pas dans un outil standard, on construit ce qui manque."],
       ["Boutiques et applications", "On réalise aussi les boutiques en ligne, les espaces réservés à vos distributeurs et les applications. C’est la même équipe que pour le site, avec un budget que vous validez à chaque étape."],
       ["Le référencement", "Si on ne vous trouve pas sur Google, c’est souvent que le site a été mal construit : certaines pages n’y apparaissent pas, le vocabulaire n’est pas celui que vos clients tapent dans la recherche, ou il manque les informations que Google et les IA lisent en coulisses (titres, descriptions, données structurées). On corrige, puis on suit chaque mois le nombre de demandes reçues et ce qu’elles vous ont coûté. Un référencement se juge sur plusieurs mois."],
       ["Avec l’IA", "Une IA peut faire un site en quelques minutes, et il ressemblera à tous les autres. Le vôtre doit dire ce que vous êtes seul à faire, avec vos mots et vos preuves. C’est aussi ce qui aide les assistants IA à vous citer quand on leur demande à qui s’adresser."],
     ],
     related: ["salons", "marque", "lieux"],
-    // (carte « Page 2 · Digital » : l’histoire du dossier, reformulée le 6 décembre 2026 avec l’utilisateur, sans nommer le client)
-    recit: {
-      lieu: "Une boutique en ligne",
-      titre: "Un site marchand relié au logiciel de stock du client.",
-      texte: "L’entreprise avait développé elle-même son logiciel d’achat et de gestion des stocks, et aucun connecteur n’existait pour le relier à un site marchand. Notre développeur l’a construit : le site affiche maintenant les vrais stocks.",
-    },
+    // (6 décembre 2026, soir, demande de l'utilisateur) l'histoire de la carte (le site marchand relié au logiciel de
+    // stock) et l'exemple des sites par métier sont retirés : aucun projet de notre développeur ne doit le faire reconnaître.
   },
   // Texte validé « Ouvrir ou rouvrir une boutique, un showroom, un hôtel » (carte « Page 3 · Lieux », 1er décembre
   // 2026), découpé comme Salons sans changer les mots, sauf « cela » à la place de « ça » dans l’argument et l’intro
