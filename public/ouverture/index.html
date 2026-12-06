@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#8E2A23">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Maison Mestier. Rendez-vous le 7 décembre 2026 à 8 h 30.">
+  <link rel="canonical" href="https://maisonmestier.fr/">
+  <link rel="icon" href="/ouverture/logo.svg?v=3" type="image/svg+xml">
+  <link rel="stylesheet" href="/ouverture/atelier.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap" media="print" onload="this.media='all'">
+  <script>
+    // The site hands each of its pages to this countdown until the hour (lib/ouverture.ts, in the site): the address
+    // asked for comes back to the bar while the countdown plays, and the hour opens it (countdown.js). Only an address
+    // of this site is kept; anything else opens the home.
+    (function () {
+      var v = "/";
+      try {
+        var q = new URLSearchParams(location.search).get("vers");
+        if (q) {
+          var u = new URL(q, location.origin);
+          if (u.origin === location.origin && !/^\/ouverture(\/|$)/.test(u.pathname)) v = u.pathname + u.search + u.hash;
+        }
+        history.replaceState(null, "", v);
+      } catch (e) {}
+      window.__vers = v;
+    })();
+  </script>
+  <script src="/ouverture/countdown.js" defer></script>
+  <title>Maison Mestier — 07.12.2026</title>
+</head>
+<body>
+  <main class="poster is-playing" id="poster">
+    <div class="paper-light" id="paper-light" aria-hidden="true"></div>
+    <div class="opening-light" aria-hidden="true"></div>
+
+    <h1 class="visually-hidden">Maison Mestier</h1>
+    <div class="signature-wrap" id="signature-wrap">
+      <button class="signature" id="signature" type="button" aria-label="Rejouer l’animation du monogramme Maison Mestier" disabled>
+        <svg viewBox="-8 -8 372 287" aria-hidden="true" focusable="false">
+          <defs>
+            <path id="monogram" d="M 0 262.08 C 0 258.3 2.1 254.94 5.46 249.06 C 49.56 175.14 122.64 80.22 173.88 28.14 C 184.38 17.64 192.36 9.66 198.66 5.88 C 202.86 3.36 207.48 4.2 212.94 3.78 C 220.5 3.36 228.06 2.94 231.42 6.3 C 233.94 8.4 232.26 11.76 230.58 14.7 C 202.86 65.52 173.04 114.66 147.42 164.22 C 144.9 169.26 142.8 173.04 146.16 174.72 C 149.1 176.4 152.04 173.04 154.14 170.52 C 203.7 116.76 270.06 49.14 308.7 12.18 C 317.94 4.62 322.98 0.42 328.02 0.42 C 332.22 0 336.42 2.52 343.98 3.78 C 350.28 5.04 355.32 3.78 357 7.14 C 357.84 9.24 354.9 12.6 352.38 15.96 C 307.02 76.86 258.72 140.28 227.22 198.24 C 223.02 205.8 221.76 209.16 225.96 210.84 C 233.94 212.94 252.84 197.82 275.1 175.14 C 278.46 171.78 280.98 170.52 282.66 174.72 C 283.5 176.82 283.92 181.44 284.34 184.38 C 285.18 189.42 280.14 195.3 276.78 198.66 C 260.82 215.46 233.52 238.14 219.24 241.08 C 209.16 243.6 199.5 240.24 194.88 231.84 C 191.94 226.38 193.2 220.08 196.14 213.78 C 219.24 163.8 260.82 107.52 292.32 63.84 C 295.68 59.64 294.42 56.7 290.64 56.7 C 288.54 57.12 286.02 59.22 283.92 61.74 C 237.72 110.04 173.04 178.92 123.06 228.9 C 117.18 235.2 110.46 236.04 105.42 232.68 C 100.38 230.16 96.6 226.38 99.12 219.66 C 116.76 173.46 150.36 111.72 177.66 66.78 C 181.02 61.74 180.6 57.96 176.82 57.96 C 173.88 57.54 170.94 60.9 168.42 63.84 C 120.96 118.86 54.6 203.7 26.04 265.86 C 23.52 270.9 21.84 273.84 18.9 273.42 C 16.38 273.42 11.34 271.74 6.72 270.06 C 2.52 268.38 0 265.44 0 262.08 Z"/>
+            <mask id="brush-reveal" maskUnits="userSpaceOnUse" x="-8" y="-8" width="372" height="287" style="mask-type:alpha">
+              <path class="brush" pathLength="1" d="M 13.86 262.5 C 49.14 194.88 129.36 86.94 192.78 22.26 C 203.7 11.34 219.24 7.56 220.5 10.92 C 222.18 16.38 218.4 22.26 215.04 27.72 C 182.28 81.06 144.9 144.48 112.98 216.72 C 109.62 224.7 112.14 224.7 119.28 218.4 C 179.34 160.02 256.2 85.26 317.52 21 C 329.7 8.4 339.78 5.46 344.4 9.66 C 345.66 12.6 341.46 19.74 336.42 25.62 C 290.64 81.06 239.4 151.62 210 212.52 C 202.02 228.9 211.68 229.32 219.66 225.96 C 243.6 216.3 268.8 192.36 277.2 182.7" fill="none" stroke="#EDE6D8" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect class="brush-settle" x="-8" y="-8" width="372" height="287" fill="#EDE6D8"/>
+            </mask>
+            <clipPath id="monogram-cut">
+              <use href="#monogram"/>
+            </clipPath>
+            <linearGradient id="raking-light">
+              <stop offset="0" stop-color="#F3F0EA" stop-opacity="0"/>
+              <stop offset=".48" stop-color="#F3F0EA" stop-opacity=".88"/>
+              <stop offset="1" stop-color="#F3F0EA" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <g mask="url(#brush-reveal)">
+            <use href="#monogram" class="monogram-fill"/>
+            <g clip-path="url(#monogram-cut)">
+              <rect class="monogram-light" y="-12" width="154" height="295" fill="url(#raking-light)"/>
+            </g>
+          </g>
+        </svg>
+      </button>
+    </div>
+
+    <section class="bottom" aria-label="Compte à rebours avant le 7 décembre 2026 à 8 h 30">
+      <div class="count" id="count" role="timer" aria-live="off" hidden>
+        <div class="unit"><span class="number" id="d">00</span><span class="label">Jours</span></div>
+        <div class="unit"><span class="number" id="h">00</span><span class="label">Heures</span></div>
+        <div class="unit"><span class="number" id="m">00</span><span class="label">Minutes</span></div>
+        <div class="unit"><span class="number" id="s">00</span><span class="label">Secondes</span></div>
+      </div>
+      <p class="done" id="done" hidden>L’heure est venue.</p>
+      <time class="date" id="date" datetime="2026-12-07T08:30:00+01:00">07 · 12 · 2026</time>
+    </section>
+  </main>
+</body>
+</html>

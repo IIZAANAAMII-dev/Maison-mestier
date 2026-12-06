@@ -1,0 +1,248 @@
+:root {
+  color-scheme: dark;
+  --cachet: #8E2A23;
+  --ivoire: #EDE6D8;
+  --verge: #F3F0EA;
+  --encre: #1C2333;
+  --mono: "IBM Plex Mono", "Courier New", monospace;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--cachet);
+  color: var(--ivoire);
+  font-family: var(--mono);
+}
+
+.poster {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: center;
+  min-height: max(320px, 100vh);
+  min-height: max(320px, 100svh);
+  padding: max(16px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right))
+    max(clamp(30px, 6vh, 66px), env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  overflow: hidden;
+  text-align: center;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    var(--cachet) 31%,
+    color-mix(in srgb, var(--cachet) 79%, var(--encre)) 100%
+  );
+}
+
+.poster::before,
+.poster::after,
+.paper-light,
+.opening-light {
+  position: absolute;
+  pointer-events: none;
+}
+
+.poster::before {
+  content: "";
+  z-index: -1;
+  inset: 0;
+  opacity: .25;
+  mix-blend-mode: soft-light;
+  background:
+    repeating-linear-gradient(93deg, #1C233316 0 1px, transparent 1px 5px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h192v192H0z' filter='url(%23n)' opacity='.78'/%3E%3C/svg%3E");
+}
+
+.poster::after {
+  content: "";
+  z-index: -1;
+  inset: 0;
+  opacity: 0;
+  background: color-mix(in srgb, var(--cachet) 32%, var(--encre));
+}
+
+.paper-light {
+  z-index: -3;
+  inset: -48px;
+  background: radial-gradient(ellipse at 44% 35%, #F3F0EA17, #F3F0EA05 38%, transparent 67%);
+}
+
+.opening-light {
+  z-index: -2;
+  inset: -10%;
+  opacity: 0;
+  background: linear-gradient(111deg, transparent 29%, #F3F0EA1A 46%, #F3F0EA0A 51%, transparent 66%);
+}
+
+.signature-wrap {
+  width: min(74vw, 500px, 61svh);
+}
+
+.signature {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.signature:disabled { cursor: default; }
+.signature:focus-visible { outline: 2px solid transparent; }
+.signature:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset-block-end: -14px;
+  inset-inline: 0;
+  width: 32px;
+  height: 2px;
+  margin-inline: auto;
+  background: var(--ivoire);
+}
+
+.signature svg { display: block; width: 100%; height: auto; }
+.monogram-fill { fill: var(--ivoire); }
+.brush { stroke-dasharray: 1; }
+.monogram-light { opacity: 0; }
+
+.bottom {
+  align-self: end;
+  display: grid;
+  justify-items: center;
+  gap: clamp(19px, 4.1vh, 38px);
+  width: min(100%, 460px);
+}
+
+.count {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+}
+
+.unit {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+}
+
+.number {
+  display: block;
+  min-width: 2ch;
+  color: var(--ivoire);
+  font-size: clamp(25px, 6.8vw, 44px);
+  line-height: 1;
+  letter-spacing: -.055em;
+  font-variant-numeric: tabular-nums;
+}
+
+.label, .date {
+  color: var(--verge);
+  font-size: clamp(9px, 2.25vw, 10px);
+  line-height: 1.5;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.date {
+  padding-inline-start: .34em;
+  letter-spacing: .34em;
+  white-space: nowrap;
+}
+
+.done {
+  margin: 0;
+  font: italic 400 clamp(22px, 5vw, 34px)/1.15 Georgia, serif;
+}
+
+/* The opening (7 Dec. 2026, 8:30, countdown.js: ouvrir): « L’heure est venue. » is read, then the poster lifts off
+   like a sheet onto the paper of the site, its lower corners rounding as it leaves, and the page asked for arrives. */
+.is-opening body { background: var(--verge); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .is-opening .poster {
+    box-shadow: 0 28px 64px rgb(28 35 51 / .3);
+    animation: lift-off 1s cubic-bezier(.65, 0, .35, 1) both;
+  }
+}
+
+@keyframes lift-off {
+  from { transform: none; border-radius: 0; }
+  to { transform: translate3d(0, -104%, 0); border-radius: 0 0 28px 28px; }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .is-playing::after { animation: expose-paper 1.18s ease-out both; }
+  .is-playing .opening-light { animation: rake-paper 1.85s cubic-bezier(.32, .12, .26, 1) .05s both; }
+  .is-playing .signature svg { animation: set-letter 1.55s var(--ease-out) .13s both; }
+  .is-playing .brush { animation: write-letter 1.12s cubic-bezier(.44, .06, .38, .98) .18s both; }
+  .is-playing .brush-settle { animation: settle-brush .3s ease-out 1.15s both; }
+  .is-playing .monogram-light { animation: rake-letter 1.04s ease-in-out .79s both; }
+  .is-playing .unit,
+  .is-playing .done { animation: rise .68s var(--ease-out) calc(1.1s + var(--step, 0s)) both; }
+  .is-playing .unit:nth-child(2) { --step: .07s; }
+  .is-playing .unit:nth-child(3) { --step: .14s; }
+  .is-playing .unit:nth-child(4) { --step: .21s; }
+  .is-playing .date { animation: rise .66s var(--ease-out) 1.38s both; }
+}
+
+@keyframes expose-paper {
+  from { opacity: .72; }
+  to { opacity: 0; }
+}
+
+@keyframes rake-paper {
+  from { opacity: 0; transform: translate3d(-47%, 0, 0); }
+  41% { opacity: 1; }
+  to { opacity: 0; transform: translate3d(42%, 0, 0); }
+}
+
+@keyframes set-letter {
+  from { transform: translateY(10px) scale(1.055); }
+  to { transform: none; }
+}
+
+@keyframes write-letter {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes settle-brush {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rake-letter {
+  from { opacity: 0; transform: translateX(-145px) skewX(-19deg); }
+  35%, 72% { opacity: 1; }
+  to { opacity: 0; transform: translateX(458px) skewX(-19deg); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); clip-path: inset(0 0 75%); }
+  to { opacity: 1; transform: none; clip-path: inset(0); }
+}
+
+@media (max-height: 450px) {
+  .poster { padding-block-end: max(19px, env(safe-area-inset-bottom)); }
+  .signature-wrap { width: min(48vw, 50svh); }
+  .bottom { gap: 10px; }
+  .unit { gap: 5px; }
+  .number { font-size: 25px; }
+}
