@@ -246,7 +246,7 @@ export default function AteliersHub() {
                   <picture>
                     <source media="(max-width: 767px)" srcSet={pic.webpM} />
                     <img src={pic.webp} alt="" width={pic.width} height={pic.height}
-                      loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" data-shared={"atelier-" + slug} />
+                      loading="eager" fetchPriority={i === 0 ? "high" : undefined} decoding="async" data-shared={"atelier-" + slug} />
                   </picture>
                 </div>;
               })}
