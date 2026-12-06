@@ -31,7 +31,16 @@ export function foldedFloor() {
   return new DOMMatrix([a, b, c, d, p[0] - 64 * a - 44 * c, p[1] - 64 * b - 44 * d]);
 }
 let latestCard: PlanRect | null = null;
-export function rememberPlanCard(card: PlanRect | null) { latestCard = card; }
+const cardWatchers = new Set<() => void>();
+// The chapter's first print waits for this card (Essentiels.tsx) and the world records it while it renders, after the
+// reel's listeners: told when it first comes (or goes), the print is painted on that very frame. Before (6 Dec), a jump
+// into the exit (a reload's bookmark, a fling, a keyboard jump) left the ring's card drawn by nobody until the next scroll.
+export function rememberPlanCard(card: PlanRect | null) {
+  const changed = !latestCard !== !card;
+  latestCard = card;
+  if (changed) cardWatchers.forEach(fn => fn());
+}
+export function watchPlanCard(fn: () => void) { cardWatchers.add(fn); return () => { cardWatchers.delete(fn); }; }
 /** The ring's last card as the world drew it on its last frame (null before the world has drawn the exit). */
 export function latestPlanCard() { return latestCard; }
 export function measurePlanPlate(el: Element, stage: DOMRect): PlanRect {

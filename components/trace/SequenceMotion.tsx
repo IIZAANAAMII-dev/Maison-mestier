@@ -798,15 +798,16 @@ function film(section: HTMLElement): () => void {
     const fine = mq.fine.matches && !floors;
     const dx = fine ? px : 0, dy = fine ? py : 0;
     const dr = (amp: number, l = 0) => `translate3d(${(-dx * amp).toFixed(2)}px, ${(-dy * amp * 0.75 + l).toFixed(2)}px, 0)`;
-    // (5 Dec, the hero's pointer parallax) While the hero holds, the planes answer the pointer in depth: the room least
-    // (inside its plate's 3 px cover margin), the title more, the stand most, and the lacquer's sheen slides with the
-    // pointer's light. Back to the film's faint drift while the hero copy leaves. A mouse only (`fine`, pointermove);
-    // no film under reduced motion; nothing on the scroll's frames (the pointer does not move then).
-    const hz = fine ? 1 - glide(span(p, 0, sv(30))) : 0;
+    // (6 Dec evening, « le parallaxe de l'art du bien fait, j'ai peur que ça perturbe ») The opening holds still: while
+    // « L'art du bien fait. » is read nothing answers the pointer, neither the room, the title, the stand nor the
+    // lacquer's sheen (the 5 Dec pointer parallax moved the stand 14 px and the title 7 px against each other). The film's
+    // faint drift (1–3 px) comes in as the hero copy leaves. A mouse only (`fine`, pointermove); no film under reduced
+    // motion; nothing on the scroll's frames (the pointer does not move then).
+    const still = fine ? 1 - glide(span(p, 0, sv(30))) : 0;
     // (6 Dec, « la faire vivre ») Through the three gestures the stand answers the pointer as well: the survey's points
     // by their own depth (releve: the near ones travel further), the plates with them; gone before the flight.
     const gz = fine ? win(p, [sv(140), sv(176), 0.80, 0.85]) : 0;
-    const ampS = 3 + 11 * hz + 6 * gz;
+    const ampS = 3 * (1 - still) + 6 * gz;
     const transfer = reelFrame?.transfer ?? 0;
     const pre = Math.min(p, shared ? .82 : .88);
     const world = worldOn();
@@ -867,7 +868,7 @@ function film(section: HTMLElement): () => void {
     plane.fond.style.transform = css(mf);
     plane.sujet.style.transform = css(ms);
     standScale = ms.s;
-    drift.fond.style.transform = dr(1 + 1.6 * hz + 1.2 * gz, lag[0]);
+    drift.fond.style.transform = dr((1 - still) + 1.2 * gz, lag[0]);
     drift.sujet.style.transform = shared && transfer > 0 ? "none" : dr(ampS, lag[2]);
     if (shared && transfer > 0) win_.style.clipPath = insetFromRect({ left: R.x, top: R.y, width: R.w, height: R.h }, glide(transfer) * radiusL(), W, H);
     else if (p > 0.88 && dockRect) win_.style.clipPath = insetFromRect({ left: R.x, top: R.y, width: R.w, height: R.h }, g * radiusL(), W, H);
@@ -879,14 +880,15 @@ function film(section: HTMLElement): () => void {
     const mastEnd = mobile ? sv(76) : SCORE.mast[1];
     const mt = glide(span(p, mastStart, mastEnd));
     plane.mast.style.transform = `translate3d(0, ${((mobile ? -44 : -120) * mt * half).toFixed(2)}px, 0)`;
-    drift.mast.style.transform = dr(2 + 5 * hz, lag[1]);
+    drift.mast.style.transform = dr(2 * (1 - still), lag[1]);
     op(plane.mast, 1 - span(p, mastStart + 0.006, mastEnd));
 
     // ── Handrail (P+2.5): disabled so no red shape sweeps across the hero on scroll
     if (plane.avant) op(plane.avant, 0);
 
     // ── The room: the red studio dims to the graphite night; the house fold raises the day from the floor
-    op(fond.rouge, 1 - (portraitFilm() ? span(pre, sv(29), sv(108)) : glide(span(pre, mobile ? sv(68) : SCORE.lightsDown[0], mobile ? sv(122) : SCORE.lightsDown[1]))));
+    const rouge = 1 - (portraitFilm() ? span(pre, sv(29), sv(108)) : glide(span(pre, mobile ? sv(68) : SCORE.lightsDown[0], mobile ? sv(122) : SCORE.lightsDown[1])));
+    op(fond.rouge, rouge);
     const r = has("jour-fond") ? glide(riseAt(pre)) : 0;
     const fold = foldAt(r);
     // (rehearsed half-way: any ellipse prepares the same programs)
@@ -1024,7 +1026,7 @@ function film(section: HTMLElement): () => void {
     if (sheen && sheenBand) {
       const so = 1 - span(p, sv(30), sv(46));
       op(sheen, has("laque") ? so : 0);
-      if (so > 0) sheenBand.style.transform = `translate3d(${(mix(-14, 16, span(p, 0, sv(46))) + dx * (0.8 + 4.2 * hz)).toFixed(2)}%, 0, 0)`;
+      if (so > 0) sheenBand.style.transform = `translate3d(${(mix(-14, 16, span(p, 0, sv(46))) + dx * 0.8 * (1 - still)).toFixed(2)}%, 0, 0)`;
     }
 
     // ── The survey (world): one render, in this frame, registered with the plates above
@@ -1032,7 +1034,9 @@ function film(section: HTMLElement): () => void {
     if (world && releve) {
       const input: ReleveInput = {
         p: pre, rect: projected, drift: [-dx * ampS, -dy * ampS * 0.75 + lag[2]], copyRight, topFade: cutY,
-        ptr: fine ? [((px + 1) / 2) * W, ((py + 1) / 2) * H, pk] : undefined, stir,
+        // (the survey's lens follows the pointer only once the opening is left: back at the top it would stay where
+        // the pointer last was, since tick() no longer follows it there)
+        ptr: fine ? [((px + 1) / 2) * W, ((py + 1) / 2) * H, pk * (1 - still)] : undefined, stir,
         fold: fold && r < 1 ? fold : r >= 1 ? { cx: W / 2, cy: H * 1.06, rx: 1e5, ry: 1e5, feather: FOLD_F } : null,
       };
       const out = releve.draw(input);
@@ -1140,11 +1144,17 @@ function film(section: HTMLElement): () => void {
     const headLit = lit(Math.min(W * 0.12, 160), 36) && lit(W - Math.min(W * 0.12, 160), 36);
     const ground = p >= 0.88 ? "jour" : p < sv(72) ? "laque" : headLit ? "jour" : "nuit";
     stage.dataset.ground = ground;
+    // the stage's foot (homeReel.ts solOf: the strip under the stage once a phone's toolbars fold away): the day
+    // rises through the fold from below, so the foot turns before the header line does; before it the red room fades
+    // over the night, and the foot says how much red is left (in twentieths), so the strip is never a flat night under
+    // a red still half there
+    const foot = p >= 0.88 || (p >= sv(72) && lit(W / 2, H - 2)) ? "jour"
+      : rouge >= .975 ? "laque" : rouge <= .025 ? "nuit" : "laque " + (Math.round(rouge * 20) / 20).toFixed(2);
+    if (stage.dataset.foot !== foot) stage.dataset.foot = foot;
     // the cursor's ground (curseur/pointeur.ts solOf): the room under the middle of the screen, not #seuil's « laque »
     const tone = p >= 0.88 ? "clair" : p < sv(72) ? "laque" : lit(W / 2, H / 2) ? "clair" : "sombre";
     if (stage.getAttribute("data-cursor-tone") !== tone) stage.setAttribute("data-cursor-tone", tone);
-    const want = active && p < 0.999 && !sheetAtHead ? ground : null;
-    if (want !== groundForced) { groundForced = want; headerGround("seuil", want as "jour" | "nuit" | "laque" | null); }
+    forceGround(sheetAtHead ? "jour" : active && p < 0.999 ? ground : null);
 
     // ── « Replier »: the plan of the stand draws itself on the page the window uncovers (never an empty screen), in
     // its pen order: its first strokes as the window's edge passes, its labels once the edge has gone (a mask line
@@ -1214,7 +1224,9 @@ function film(section: HTMLElement): () => void {
     // Its clock is per frame (dt), so it takes up again where it was, with no jump; what changed is drawn then.
     if (document.documentElement.hasAttribute("data-menu-open")) return;
     const dt = Math.min(dtMs, 64);
-    const fine = mq.fine.matches && !floors;
+    // (the opening holds still, render(): a pointer that moves over it redrew the whole film at every frame for nothing.
+    // It is followed again from the first scroll, where its share is still ≈ 0 and grows with the film's faint drift.)
+    const fine = mq.fine.matches && !floors && p > 1e-4;
     if (fine) {
       const kk = 1 - Math.pow(1 - 0.06, dt / 16.667);
       const nx = px + (tpx - px) * kk, ny = py + (tpy - py) * kk;
@@ -1269,7 +1281,16 @@ function film(section: HTMLElement): () => void {
       worldVisible = world;
       if (world) stageH?.activate(); else stageH?.deactivate();
     }
-    if (!onStage && groundForced) { groundForced = null; headerGround("seuil", null); }
+    if (!onStage) forceGround(sheetAtHead ? "jour" : null);
+  }
+  // The header's ground as the film knows it: « La Maison »'s own while the sheet covers the header line (paper from
+  // edge to edge, data-ground="jour"), the room's while the stand is on stage, none otherwise (the header looks for
+  // itself). Under the sheet the header's own look was one elementsFromPoint per scroll frame, ≈ 4 ms of a phone at
+  // CPU ×4 (profile of 6 Dec, late), for an answer known in advance.
+  function forceGround(want: "jour" | "nuit" | "laque" | null) {
+    if (want === groundForced) return;
+    groundForced = want;
+    headerGround("seuil", want);
   }
   const io = shared ? null : new IntersectionObserver(entries => {
     for (const e of entries) { activate(e.isIntersecting); dirty = true; }

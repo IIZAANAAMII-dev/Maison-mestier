@@ -64,8 +64,8 @@ export default function Presentation() {
         <div className="pr-deux">
           <p className="t-lead pr-texte" data-pr-rise="">On monte vos stands, on développe vos sites et vos applications, on
             ouvre vos lieux et on lance vos produits, pour des entreprises de la santé, de la défense, du hardware et du
-            software comme pour des marques de mode et d’art de vivre. On est basés dans le Var et dans les
-            Bouches-du-Rhône, et on travaille partout en France et à l’étranger.</p>
+            software comme pour des marques de mode et d’art de vivre. On est basés entre Provence et Côte d’Azur, et
+            on travaille partout en France et à l’étranger.</p>
           <p className="t-body pr-approche" data-pr-rise="">Avant de proposer quoi que ce soit, on rentre dans votre
             produit{N}: ce que vous vendez, à qui, et pourquoi on vous l’achète. On garde aussi un regard extérieur, presque
             sous forme d’audit, pour vous dire ce qui fonctionne et ce qui coince.</p>

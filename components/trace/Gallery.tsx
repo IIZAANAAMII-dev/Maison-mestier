@@ -1,11 +1,10 @@
 "use client";
 
-import { useRef } from "react";
-import { EASE, MQ, ScrollTrigger, emit, flight, gsap, lerpRect, onScroll, useMotion } from "../../lib/motion";
+import { useRef, type CSSProperties } from "react";
+import { EASE, MQ, ScrollTrigger, emit, flight, gsap, lerpRect, useMotion } from "../../lib/motion";
 import { homeReelMedia, readHomeReel, subscribeHomeReel, usesHomeReel } from "../../lib/motion/homeReel";
 import { printFlight, type PrintFlight } from "./passages/empreinte";
 import { ACTES } from "./passages/actes";
-import { mountOurlet } from "./actes/ourlet";
 import { echauffer } from "../../lib/motion/echauffe";
 import { volEcran, type VolEcran } from "./actes/vol-ecran";
 import { TextLink } from "../global/ui";
@@ -13,31 +12,30 @@ import { TIRAGES } from "./theatre/tirages";
 import "./gallery.css";
 
 /*
- * « Études de création » on the home: « Trois fenêtres » (6 Dec, late). Three windows cut in the night, one per
- * study, across the whole width. The study you look at opens and takes the stage, the two others recede: under the
- * pointer or a keyboard focus on large screens (the windows share the width, the photograph keeps its size and the
- * window only uncovers more of it); on phones and upright tablets the windows hang one under the other and the one at
- * the reading line comes up to full light. One gesture on entry: the photographs settle into their windows as the
- * sheet rises (scroll-driven, both directions). All of it is CSS (gallery.css): no script runs for the windows.
- *   In    the night sheet rises over « Nos essentiels » with its lacquered hem (« L'ourlet », actes/ourlet.ts): no
- *         photograph flies between the two rooms any more, the composition is whole as soon as it is on screen.
+ * « Études de création » on the home (6 Dec evening, after the Awwwards review: « Vasi »).
+ *   In    « La nuit tombe »: no sheet rises over « Nos essentiels » any more. The vergé of the chapter goes on into
+ *         this section and turns to night over a screen of scroll (.etudes-crepuscule, gallery.css): no edge, no
+ *         hem, no grey screen (at every moment the screen holds the paper above and the night below).
+ *   Plates « Planches »: one plate of night per study, full bleed, the photograph large and its caption beside it
+ *         (under it on phones). Each plate comes up over the one before and holds while it is read; the one beneath
+ *         recedes a little and dims under a veil, the next one's photograph settles and its name rises in its line.
+ *         All of it is CSS (sticky plates and scroll-driven animations, gallery.css): both directions replay it and
+ *         no script runs on the scroll. Keyboard: a link of a plate that is covered brings its plate back on top.
  *   Out   L'empreinte's photograph lifts out of its window into the boutique screen ([data-dock-target="ecran-produit"],
  *         Offre.tsx) while the white table rises over the night: its edge, rounded like every rising sheet (the
- *         lisière, gallery.css), climbs the screen with the scroll; the two grounds never mix (6 Dec, late: the old
- *         night → porcelain light crossed a muddy grey at mid-course). Phones: the photograph slips under that edge,
- *         to come out in the screen's picture (actes/vol-ecran.ts).
- * Reduced motion: equal windows, still; a focus or the pointer only dims the two others; no flight.
+ *         lisière, gallery.css), climbs the screen with the scroll; the two grounds never mix. Phones: the photograph
+ *         slips under that edge, to come out in the screen's picture (actes/vol-ecran.ts).
+ * Reduced motion and short screens: the plates in flow, one under the other, still; no flight.
  */
 
-const NNBSP = " ";   // (the narrow no-break space before « : », never a line break there)
-/* The photograph's drawn width (gallery.css): an open window's --ev-large on large screens (≈ 46 % of the width, the
-   3 % breath included; the content stops at 1728 px), the whole column on upright tablets. Phones take the portrait
-   masters. With the 1280 / 1920 variants (theatre/tirages.ts) a 1x screen decodes a quarter of the 2560 master. */
-const SIZES = "(min-width: 1920px) 900px, (min-width: 1024px) 47vw, 92vw";
+const NNBSP = " ";   // (the narrow no-break space before « : », never a line break there)
+/* The photograph's drawn width (gallery.css): on large screens the plate's wide column (≈ 56 % of the width; the
+   content stops at 1728 px), the whole column on upright tablets. Phones take the portrait masters. With the
+   1280 / 1920 variants (theatre/tirages.ts) a 1x screen decodes a quarter of the 2560 master. */
+const SIZES = "(min-width: 1920px) 1040px, (min-width: 1024px) 56vw, 92vw";
 const HONEST = `Des études de création${NNBSP}: elles montrent une manière de faire, pas un projet livré.`;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 /** Smoothstep on [0, 1]: every fade of this room eases in and out, none is a straight ramp. */
 const smooth01 = (t: number) => { const v = clamp01(t); return v * v * (3 - 2 * v); };
 const glide = (t: number) => (gsap.parseEase(EASE.glide) as (v: number) => number)(clamp01(t));
@@ -55,16 +53,14 @@ export default function Gallery() {
     const honest = scope.querySelector<HTMLElement>(".etudes-honest")!;
     // (the words' own box: the block's padding is night, the print may pass over it)
     const honestText = honest.querySelector<HTMLElement>("p") ?? honest;
-    // L'empreinte's own caption, under its window: the photograph leaving the window passes over it, so it steps aside
+    // L'empreinte's own caption, beside its photograph: the photograph leaving the plate passes over it, so it steps aside
     const lastCap = scope.querySelector<HTMLElement>(".ev-item:last-child .ev-legende");
     const last = scope.querySelector<HTMLElement>(".ev-item:last-child .ev-fenetre")!;
+    const liste = scope.querySelector<HTMLElement>(".ev-liste");
     const cleanups: (() => void)[] = [];
 
-    /* ── « L'ourlet »: the act, on the lacquered hem of the night sheet that rises over « Nos essentiels ». ── */
-    cleanups.push(mountOurlet(scope, reduce));
-
-    /* ── The three photographs are fetched and decoded a screen and a half before the sheet arrives: never on the
-       frame where a window first shows (2560 px masters, measured 6 Dec: up to 400 ms of raster on a cold pass). ── */
+    /* ── The three photographs are fetched and decoded a screen and a half before the plates arrive: never on the
+       frame where a plate first shows (2560 px masters, measured 6 Dec: up to 400 ms of raster on a cold pass). ── */
     let decoded = false;
     const near = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting || decoded) return;
@@ -79,10 +75,10 @@ export default function Gallery() {
     cleanups.push(() => near.disconnect());
 
     /* ── « L'échauffement » (lib/motion/echauffe.ts): each photograph, scaled in its window under the rounded clip (its
-       entry gesture), cost a cold GPU 70–160 ms as the windows arrived: two frozen frames, measured 6 Dec. The pictures
-       are fetched and decoded in one quiet moment long before, then a copy of the three windows (no captions, no
-       links) is drawn in another, the photographs scaled as on their entry. Reduced motion has no gesture: no bill. ── */
-    const liste = scope.querySelector<HTMLElement>(".ev-liste");
+       entry gesture), cost a cold GPU 70–160 ms the first time it was drawn: frozen frames as a plate came up. The
+       pictures are fetched and decoded in one quiet moment long before, then a copy of the three windows (no caption,
+       no link), at their own size and laid over one another, is drawn in another, the photographs scaled as on their
+       entry. Reduced motion has no gesture: no bill. ── */
     if (liste && !reduce) cleanups.push(echauffer({
       at: liste,
       prepare: () => Promise.all(Array.from(scope.querySelectorAll<HTMLImageElement>(".ev-img")).map(img => {
@@ -90,50 +86,39 @@ export default function Gallery() {
         return img.decode?.().catch(() => {});
       })),
       build: host => {
-        const r = liste.getBoundingClientRect();
-        if (r.top < window.innerHeight * 1.5 || !r.width) return false;
-        const ev = document.createElement("div");
-        ev.className = "ev";
-        ev.style.cssText = `position:absolute;left:${Math.round(r.left)}px;top:0;width:${Math.round(r.width)}px;max-width:none;margin:0;padding:0;`;
-        const copy = liste.cloneNode(true) as HTMLElement;
-        copy.querySelectorAll(".ev-legende, .ev-hit").forEach(n => n.remove());
-        copy.querySelectorAll("[data-shared]").forEach(n => n.removeAttribute("data-shared"));
-        copy.querySelectorAll<HTMLElement>(".ev-img").forEach((img, i) => {
-          img.style.animation = "none"; img.style.transform = "scale(1.04)"; img.style.willChange = "transform";
-          // (one of them receded, as under a hand: a photograph drawn at .34 is another program)
-          if (i === 1) img.style.opacity = ".34";
+        const windows = Array.from(scope.querySelectorAll<HTMLElement>(".ev-fenetre"));
+        const r = windows[0]?.getBoundingClientRect();
+        if (!r?.width || !r.height || liste.getBoundingClientRect().top < window.innerHeight * 1.5) return false;
+        windows.forEach(win => {
+          const copy = win.cloneNode(true) as HTMLElement;
+          copy.removeAttribute("data-shared");
+          copy.querySelectorAll(".ev-hit").forEach(n => n.remove());
+          copy.style.cssText = `position:absolute;left:${Math.round(r.left)}px;top:0;width:${Math.round(r.width)}px;height:${Math.round(r.height)}px;margin:0;view-timeline:none;`;
+          copy.querySelectorAll<HTMLElement>(".ev-img").forEach(img => {
+            img.style.animation = "none"; img.style.transform = "scale(1.04)"; img.style.willChange = "transform";
+          });
+          host.appendChild(copy);
         });
-        ev.appendChild(copy);
-        host.appendChild(ev);
       },
     }));
 
-    /* ── The hand, not the page (jury, 6 Dec): a window opens, and the two others recede, for a pointer that moves in the
-       list (.ev-liste[data-survol], gallery.css). A scroll that brought a window under a resting pointer opened it by
-       itself (with its shift of layout); a scroll now hands the windows back until the hand moves again. Focus keeps
-       its own way; touch has no hover. ── */
+    /* ── The keyboard among the plates: the plates beneath stay where they are, under the one on top, so a Tab (or a
+       Shift+Tab) onto the link of a covered plate would focus a word nobody sees, and the browser, which finds it in
+       view, would not scroll. The page goes to that plate's own place (on top, whole, before the next one comes). ── */
     if (liste) {
-      let hx = NaN, hy = NaN, survol = false;
-      const intent = (e: PointerEvent) => {
-        if (e.pointerType === "touch") return;
-        if (Number.isNaN(hx)) { hx = e.clientX; hy = e.clientY; return; }
-        if (survol || Math.abs(e.clientX - hx) + Math.abs(e.clientY - hy) < 3) return;
-        survol = true;
-        liste.setAttribute("data-survol", "");
+      const items = Array.from(liste.querySelectorAll<HTMLElement>(":scope > .ev-item"));
+      const onFocus = (e: FocusEvent) => {
+        const li = (e.target as Element | null)?.closest<HTMLElement>(".ev-item");
+        const k = li ? items.indexOf(li) : -1;
+        if (!li || k < 0 || getComputedStyle(li).position !== "sticky") return;
+        const step = liste.offsetHeight / items.length;
+        const at = Math.round(liste.getBoundingClientRect().top + window.scrollY + k * step);
+        const hold = Math.max(0, step - li.offsetHeight);
+        if (window.scrollY >= at - 2 && window.scrollY <= at + hold) return;
+        window.scrollTo({ top: at, behavior: "instant" });
       };
-      const calm = () => {
-        hx = hy = NaN;
-        if (!survol) return;
-        survol = false;
-        liste.removeAttribute("data-survol");
-      };
-      liste.addEventListener("pointermove", intent, { passive: true });
-      liste.addEventListener("pointerleave", calm);
-      const offScroll = onScroll(() => { if (survol || !Number.isNaN(hx)) calm(); });
-      cleanups.push(() => {
-        liste.removeEventListener("pointermove", intent); liste.removeEventListener("pointerleave", calm);
-        offScroll(); liste.removeAttribute("data-survol");
-      });
+      liste.addEventListener("focusin", onFocus);
+      cleanups.push(() => liste.removeEventListener("focusin", onFocus));
     }
 
     /* ── The two grounds stay whole (6 Dec, late): the night is the night to its last pixel, and the white table of
@@ -147,61 +132,15 @@ export default function Gallery() {
     cleanups.push(() => honest.style.removeProperty("opacity"));
     if (reduce) return () => cleanups.forEach(c => c());
 
-    /* ── A slight magnet (large screens, a mouse): the photograph of the open window leans toward the pointer (6 px
-       across, 4 px up and down, inside a 3 % breath of scale that keeps its edges covered) and comes back to rest when
-       the pointer leaves, or when the photograph starts its flight. Eased in time (τ 160 ms), one loop that runs only
-       while a photograph is still moving; the opening of the windows itself stays in CSS. ── */
-    const list = scope.querySelector<HTMLElement>(".ev-liste");
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 1024px)");
-    type Lean = { x: number; y: number; k: number; tx: number; ty: number; tk: number };
-    const leans = new Map<HTMLElement, Lean>();
-    let leaning: HTMLElement | null = null, leanRaf = 0, leanT = 0;
-    const leanTick = (now: number) => {
-      leanRaf = 0;
-      const f = 1 - Math.exp(-Math.min(64, now - (leanT || now - 16.7)) / 160);
-      leanT = now;
-      let moving = false;
-      leans.forEach((l, pic) => {
-        l.x += (l.tx - l.x) * f; l.y += (l.ty - l.y) * f; l.k += (l.tk - l.k) * f;
-        const still = Math.abs(l.tx - l.x) < .03 && Math.abs(l.ty - l.y) < .03 && Math.abs(l.tk - l.k) < .002;
-        if (still) { l.x = l.tx; l.y = l.ty; l.k = l.tk; } else moving = true;
-        if (still && !l.tk) { pic.style.removeProperty("transform"); leans.delete(pic); return; }
-        pic.style.transform = `translate3d(${l.x.toFixed(2)}px, ${l.y.toFixed(2)}px, 0) scale(${(1 + .03 * l.k).toFixed(4)})`;
-      });
-      if (moving) leanRaf = requestAnimationFrame(leanTick); else leanT = 0;
-    };
-    const leanTo = (pic: HTMLElement, tx: number, ty: number, tk: number) => {
-      const l = leans.get(pic) ?? { x: 0, y: 0, k: 0, tx: 0, ty: 0, tk: 0 };
-      l.tx = tx; l.ty = ty; l.tk = tk; leans.set(pic, l);
-      leanRaf ||= requestAnimationFrame(leanTick);
-    };
-    const rest = () => { if (leaning) leanTo(leaning, 0, 0, 0); leaning = null; };
-    const onLean = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || !fine.matches || scope.hasAttribute("data-flying")) return rest();
-      const win = (e.target as Element | null)?.closest<HTMLElement>(".ev-fenetre");
-      const pic = win?.querySelector<HTMLElement>("picture");
-      if (!win || !pic) return rest();
-      if (leaning && leaning !== pic) leanTo(leaning, 0, 0, 0);
-      leaning = pic;
-      const r = win.getBoundingClientRect();
-      leanTo(pic, clamp(((e.clientX - r.left) / r.width - .5) * 12, -6, 6), clamp(((e.clientY - r.top) / r.height - .5) * 8, -4, 4), 1);
-    };
-    list?.addEventListener("pointermove", onLean, { passive: true });
-    list?.addEventListener("pointerleave", rest);
-    cleanups.push(() => {
-      list?.removeEventListener("pointermove", onLean); list?.removeEventListener("pointerleave", rest);
-      cancelAnimationFrame(leanRaf);
-      leans.forEach((_, pic) => pic.style.removeProperty("transform")); leans.clear();
-    });
-
     /* ── « L’empreinte devient écran »: the last photograph of the room flies into the boutique screen; its surface
        turns print → screen on the way, only while it moves (passages/empreinte.ts; phones: actes/vol-ecran.ts; plain
-       without WebGL). (The daylight beam that came up over the night before the ground turned is gone with the
-       shared light: a white light screened over the night was another grey.) ───────────── */
+       without WebGL). ───────────── */
     let fl: ReturnType<typeof flight> | PrintFlight | VolEcran | null = null;
     let started = false, dead = false, nearing = false;
     // false once the print flight is known to be impossible here (no WebGL, the picture failed): the plain flight then
     let printable = true;
+    // true while the phones' flight is the one in hand: it passes under the white sheet, so the copy never steps aside
+    let under = false;
     let dock: HTMLElement | null = null;
     const phoneNow = () => window.matchMedia(MQ.mobile).matches;
     const target = () => Array.from(document.querySelectorAll<HTMLElement>('[data-dock-target="ecran-produit"]'))
@@ -220,7 +159,7 @@ export default function Gallery() {
       if (!ahead && !dead && printable && !phoneNow() && (nearing || force)) ahead = idleCall(prepare);
     };
     const release = () => {
-      fl?.kill(); fl = null; dock = null;
+      fl?.kill(); fl = null; dock = null; under = false;
       lastCap?.style.removeProperty("opacity");
       if (started) emit("mm:dock", { target: "ecran-produit", phase: "land" });
       started = false;
@@ -251,6 +190,7 @@ export default function Gallery() {
       // Phones: the photograph, seen on the night, slips under the white sheet and comes out as the screen's picture,
       // filling it from the top: no word is ever covered, it never thins into grains (actes/vol-ecran.ts).
       if (phoneNow() && numerique) fl = volEcran(last, t, () => numerique.getBoundingClientRect().top, { ease: glide, radius: [R, rS], onLand, onLeave });
+      under = !!fl;
       // without WebGL on larger screens the photograph flies plain, beside the copy column
       fl ??= flight(last, rect, { radius: [R, rS], onLand, onLeave });
     };
@@ -293,12 +233,12 @@ export default function Gallery() {
         // (it starts right on the caption's edge: only a true overlap counts)
         if (lastCap) capFly = 1 - smooth01((depth(r, lastCap.getBoundingClientRect()) - 2) / 22);
         if (!started) { started = true; emit("mm:dock", { target: "ecran-produit", phase: "start" }); }
-        emit("mm:dock", { target: "ecran-produit", phase: "fly", p, top: r.top, bottom: r.bottom, left: r.left, right: r.right });
+        // (the copy beside the screen steps aside from a photograph that would cross it, never from one under the sheet)
+        if (!under) emit("mm:dock", { target: "ecran-produit", phase: "fly", p, top: r.top, bottom: r.bottom, left: r.left, right: r.right });
       }
       // its caption steps aside only while the photograph crosses it, and is back as it passes
       if (lastCap) { const v = capFly >= .999 ? "" : capFly.toFixed(3); if (lastCap.style.opacity !== v) lastCap.style.opacity = v; }
       scope.toggleAttribute("data-flying", p > 0);
-      if (p > 0) rest();
       honestState();
     };
     const approach = new IntersectionObserver(([entry]) => {
@@ -347,40 +287,51 @@ export default function Gallery() {
     return () => cleanups.forEach(c => c());
   }, []);
 
-  return <section ref={root} id="etudes" className="etudes sheet-rise" data-section="etudes" data-hour="nuit"
+  return <section ref={root} id="etudes" className="etudes" data-section="etudes" data-hour="nuit"
     data-chrome-ground="" data-ground="nuit" aria-labelledby="etudes-titre">
-    {/* « L'ourlet »: the lacquered hem of the night sheet, the act written on it (passages/actes.ts); decorative. */}
-    <div className="etudes-ourlet" aria-hidden="true">
-      <p className="etudes-acte"><i>{ACTES.etudes.n}</i><b>·</b><span>{ACTES.etudes.title}</span></p>
+    {/* « La nuit tombe »: the vergé of « Nos essentiels » turns to night over a screen of scroll; decorative. Its
+        light half is a ground of its own, so the header keeps its ink while the paper is under it. */}
+    <div className="etudes-crepuscule" aria-hidden="true">
+      <div className="etudes-crepuscule__jour" data-chrome-ground="" data-ground="jour"/>
     </div>
 
-    {/* « Trois fenêtres »: one window per study; the photograph is a pointer alias of « Voir l'étude » (the one link
-        per study that keys and screen readers meet, described by the study's name). */}
     <div className="ev">
       <header className="ev-tete">
+        <p className="ev-acte" aria-hidden="true"><i>{ACTES.etudes.n}</i><b>·</b><span>{ACTES.etudes.title}</span></p>
         <h2 className="ev-titre t-statement" id="etudes-titre"><span className="ev-no" aria-hidden="true">03</span>Études de création</h2>
         <p className="ev-ligne t-lead">Des recherches de la Maison, avant tout projet de fabrication.</p>
       </header>
-      <ol className="ev-liste" role="list">
+      {/* « Planches »: one plate per study; the photograph is a pointer alias of « Voir l'étude » (the one link per
+          study that keys and screen readers meet, described by the study's name). */}
+      <ol className="ev-liste" role="list" style={{ "--ev-n": TIRAGES.length } as CSSProperties}>
         {TIRAGES.map((t, k) => {
           const id = "ev-" + t.slug;
-          return <li key={t.slug} className="ev-item">
-            <figure className="ev-fenetre" data-shared={"tirage-" + t.slug}>
-              <picture>
-                <source media="(max-width: 767px)" type="image/avif" srcSet={t.p.avif}/>
-                <source media="(max-width: 767px)" srcSet={t.p.webp}/>
-                <source type="image/avif" srcSet={t.scene.set.avif} sizes={SIZES}/>
-                <img className="ev-img" src={t.scene.webp} srcSet={t.scene.set.webp} sizes={SIZES} alt={t.alt} width={t.scene.w} height={t.scene.h}
-                  loading="lazy" decoding="async" draggable={false}/>
-              </picture>
-              <a className="ev-hit" href={t.href} tabIndex={-1} aria-hidden="true" data-cursor-label="Voir l’étude"/>
-            </figure>
-            <div className="ev-legende">
-              <p className="t-caption ev-compte">Étude de création, {k + 1} sur {TIRAGES.length}</p>
-              <h3 className="ev-nom t-index" id={id} data-shared-title={"tirage-" + t.slug}>{t.name}</h3>
-              <p className="t-caption ev-matiere">{t.discipline}<span aria-hidden="true"> · </span>{t.material}</p>
-              <p className="ev-phrase">{t.line}</p>
-              <p className="ev-go"><TextLink kind="go" href={t.href} aria-describedby={id} data-magnetic="0.16">Voir l’étude</TextLink></p>
+          // (each plate's grid area runs to the end of the list: it stays stuck under the ones that come after it)
+          return <li key={t.slug} className="ev-item" style={{ gridRow: `${k + 1} / -1` }}>
+            <div className="ev-planche">
+              <div className="ev-planche__in">
+                <figure className="ev-fenetre" data-shared={"tirage-" + t.slug}>
+                  <picture>
+                    <source media="(max-width: 767px)" type="image/avif" srcSet={t.p.avif}/>
+                    <source media="(max-width: 767px)" srcSet={t.p.webp}/>
+                    <source type="image/avif" srcSet={t.scene.set.avif} sizes={SIZES}/>
+                    <img className="ev-img" src={t.scene.webp} srcSet={t.scene.set.webp} sizes={SIZES} alt={t.alt} width={t.scene.w} height={t.scene.h}
+                      loading="lazy" decoding="async" draggable={false}/>
+                  </picture>
+                  <a className="ev-hit" href={t.href} tabIndex={-1} aria-hidden="true" data-cursor-label="Voir l’étude"/>
+                </figure>
+                <div className="ev-legende">
+                  <p className="t-caption ev-compte">Étude de création, {k + 1} sur {TIRAGES.length}</p>
+                  <div className="ev-texte">
+                    <h3 className="ev-nom t-lit" id={id} data-shared-title={"tirage-" + t.slug}><span className="ev-nom__ligne">{t.name}</span></h3>
+                    <p className="t-caption ev-matiere">{t.discipline}<span aria-hidden="true"> · </span>{t.material}</p>
+                    <p className="ev-phrase">{t.line}</p>
+                    <p className="ev-go"><TextLink kind="go" href={t.href} aria-describedby={id} data-magnetic="0.16">Voir l’étude</TextLink></p>
+                  </div>
+                </div>
+              </div>
+              {/* the night that falls on a plate as the next one comes over it (gallery.css) */}
+              <i className="ev-voile" aria-hidden="true"/>
             </div>
           </li>;
         })}

@@ -407,16 +407,18 @@ export async function mountRubanGL(host: HTMLElement, route: Route, opts: { phon
     };
     // frames along the laid band: t from the neighbours, b across (in the paper's plane, then twisted), n = t × b
     let pbx = 0, pby = 1;
-    let head = { x: wx[0], y: wy[0], z: wz[0], tx: 1, ty: 0, tz: 0, bx: 0, by: 1, bz: 0, nx: 0, ny: 0, nz: 1, hw: R.hw[0], o: R.open[0] };
+    // (one head, rewritten in place by each laid sample: a new object per sample and per frame fed the collector, and
+    // Math.hypot is several times slower than the square root it stands for; ribbon frame on a phone, 6 Dec)
+    const head = { x: wx[0], y: wy[0], z: wz[0], tx: 1, ty: 0, tz: 0, bx: 0, by: 1, bz: 0, nx: 0, ny: 0, nz: 1, hw: R.hw[0], o: R.open[0] };
     const last = Math.min(hi, N - 1);
     const Hs = Math.min(H, R.length);
     cut.value = Hs;
     for (let i = 0; i <= last; i++) {
       const a = Math.max(0, i - 1), b = Math.min(last, i + 1);
       let tx = wx[b] - wx[a], ty = wy[b] - wy[a], tz = wz[b] - wz[a];
-      const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      const tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; tx /= tl; ty /= tl; tz /= tl;
       let bx = -ty, by = tx;
-      const bl = Math.hypot(bx, by);
+      const bl = Math.sqrt(bx * bx + by * by);
       if (bl < 1e-4) { bx = pbx; by = pby; } else { bx /= bl; by /= bl; }
       pbx = bx; pby = by;
       // n0 = t × b0 (b0 has no z)
@@ -428,8 +430,9 @@ export async function mountRubanGL(host: HTMLElement, route: Route, opts: { phon
       put(i, wx[i], wy[i], wz[i], R.hw[i], Bx, By, Bz, Nx, Ny, Nz, inside ? 1 : 0);
       if (inside) {
         const j = Math.min(last, i + 1), f = j > i ? Math.min(1, (Hs - R.s[i]) / R.step) : 0;
-        head = { x: wx[i] + (wx[j] - wx[i]) * f, y: wy[i] + (wy[j] - wy[i]) * f, z: wz[i] + (wz[j] - wz[i]) * f,
-          tx, ty, tz, bx: Bx, by: By, bz: Bz, nx: Nx, ny: Ny, nz: Nz, hw: R.hw[i], o: R.open[i] };
+        head.x = wx[i] + (wx[j] - wx[i]) * f; head.y = wy[i] + (wy[j] - wy[i]) * f; head.z = wz[i] + (wz[j] - wz[i]) * f;
+        head.tx = tx; head.ty = ty; head.tz = tz; head.bx = Bx; head.by = By; head.bz = Bz;
+        head.nx = Nx; head.ny = Ny; head.nz = Nz; head.hw = R.hw[i]; head.o = R.open[i];
       }
     }
     // the rest of the band, rolled up at the head (its axis across the band, rolling over toward the reader)

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { installPointeur } from "./curseur/pointeur";
 import { onScroll } from "../../lib/motion/scroll";
+import { horsSelection } from "../../lib/motion/hors-selection";
 import "./pointer.css";
 import "./curseur/passages.css";
 
@@ -43,6 +44,7 @@ export default function PointerFX() {
     const wrap = prog.current;
     const bar = wrap?.querySelector<HTMLElement>("i");
     if (!wrap || !bar) return;
+    horsSelection([bar]); // (scaled on every scroll frame: lib/motion/hors-selection.ts)
     let max = 1, on = false, last = -1;
     const measure = () => { max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight); };
     const paint = (y: number) => {

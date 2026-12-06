@@ -1,5 +1,5 @@
 /*
- * « Le ruban » des actes IV–V de l'accueil (Essentiels.tsx, actes/ourlet.ts): the portique's lacquered band
+ * « Le ruban » de l'acte IV de l'accueil (Essentiels.tsx; the act V hem, actes/ourlet.ts, went with « La nuit tombe », 6 Dec): the portique's lacquered band
  * (components/trace/hero/stand-v4.ts: RIBBON, makeMaterials()), drawn in SVG with the light of its still drawing
  * (presentation/ruban-svg.ts: lit from the upper left, the coat's highlight, its champagne edges, a soft shadow on the
  * paper), but live: the caller gives its centreline, its width, its twist and its height above the paper at every

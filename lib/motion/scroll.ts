@@ -434,7 +434,11 @@ function flowTop(el: Element) {
 export function landingOf(el: Element, offset?: number) {
   const room = offset ?? (el.matches("[data-section]") ? 0 : headerOffset());
   const overlap = el.matches("#etudes[data-nuit=pilote]") ? Math.max(0, -parseFloat(getComputedStyle(el).marginTop) || 0) : 0;
-  return clamp(flowTop(el) + room + overlap);
+  // « Études de création » opens on its dusk (Gallery.tsx, « La nuit tombe »): it is reached on its head, in the night,
+  // the header's room above it
+  const head = el.matches("#etudes") ? el.querySelector<HTMLElement>(".ev-tete") : null;
+  const dusk = head ? Math.max(0, head.offsetTop - headerOffset()) : 0;
+  return clamp(flowTop(el) + room + overlap + dusk);
 }
 
 /**

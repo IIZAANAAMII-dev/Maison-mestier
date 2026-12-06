@@ -372,7 +372,7 @@ export default function Maison() {
           {/* a synthetic image: captioned « Mise en situation » as everywhere else (the mentions légales say what they are) */}
           <figcaption className="t-caption">Mise en situation · {atelierPlate.intendance.caption}</figcaption>
         </figure>
-        <p className="t-lead lm-lit lm-qui__lieu">On est basés dans le Var et dans les Bouches-du-Rhône, et on travaille partout en France et à l’étranger.</p>
+        <p className="t-lead lm-lit lm-qui__lieu">On est basés entre Provence et Côte d’Azur, et on travaille partout en France et à l’étranger.</p>
         <div className="lm-equipe">
           {EQUIPE.map(({ id, nom, textes }) => <div key={id} className="lm-personne">
             <div className="lm-personne__tete">

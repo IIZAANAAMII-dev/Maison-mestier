@@ -6,7 +6,7 @@ import { atelierPath, path } from "../../lib/maison";
 import { atelierPlate } from "../../lib/pavillon";
 import { useMotion } from "../../lib/motion";
 import { homePlanY, homeReelMedia, subscribeHomeReel, usesHomeReel, type HomeReelFrame } from "../../lib/motion/homeReel";
-import { PLAN_PRINTS, PLAN_STOPS, PLAN_TURNS, clampPlan, latestPlanCard, planCursor, planCorner, planFrame, planSheets, printPresence, ramp, type PlanRect } from "./monde/plan-cadrage";
+import { PLAN_PRINTS, PLAN_STOPS, PLAN_TURNS, clampPlan, latestPlanCard, planCursor, planCorner, planFrame, planSheets, printPresence, ramp, watchPlanCard, type PlanRect } from "./monde/plan-cadrage";
 import { ACTES } from "./passages/actes";
 import { bandFrame, mountRuban } from "./actes/ruban-laque";
 import "./essentiels.css";
@@ -249,11 +249,13 @@ export default function Essentiels() {
       const stop = subscribeHomeReel(paint);
       const size = new ResizeObserver(resize); size.observe(stage);
       const mode = new MutationObserver(repaint); mode.observe(scope, { attributes: true, attributeFilter: ["data-plan-world"] });
+      // (the world records the ring's card as it renders: the first print is painted as soon as it is known)
+      const offCard = watchPlanCard(repaint);
       photos.forEach(img => img.addEventListener("load", repaint));
       scope.addEventListener("focusin", focus);
       document.fonts?.ready.then(() => { if (scope.dataset.neReel !== undefined) resize(); });
       return () => {
-        stop(); size.disconnect(); mode.disconnect(); clear();
+        stop(); size.disconnect(); mode.disconnect(); offCard(); clear();
         band.dispose(); signet.dispose();
         photos.forEach(img => { img.removeEventListener("load", repaint); img.removeAttribute("data-visible"); });
         scope.removeEventListener("focusin", focus);

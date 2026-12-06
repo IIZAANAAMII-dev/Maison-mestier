@@ -82,6 +82,12 @@ const FILM_RESUME = 46 / 600;
  *  and nothing is read any more. It plays over `tail` px, not at the film's reading pace (client, 6 Dec: the way from
  *  « Faire vivre » to the ring « un peu trop longue »: 1.44 + .65 screens on a desk, now .55 + .45). */
 const TAIL_AT = 0.85;
+/** The first screen's rise under « La Maison », as a share of the sheet's own (mountHomeReel paint). */
+const HERO_RISE = 0.1;
+/** The foot of the stage under a phone's folded toolbars (mountHomeReel solOf): the ring's red band has reached it from
+ *  this share of the walk in, the vergé of « Nos essentiels » from this share of the way out (measured 6 Dec, 390 × 844:
+ *  .75 → .83 and .14 → .17; between the two, the act's lacquered ribbon crosses the foot). */
+const SOL_ENTRY = 0.79, SOL_EXIT = 0.15;
 
 export const homeReelMedia = "(prefers-reduced-motion: no-preference) and (min-height: 501px)";
 type Clock = Pick<HomeReelFrame, "hero" | "transfer" | "entry" | "ring" | "exit" | "plan" | "studyEntry" | "paper" | "contact">;
@@ -318,10 +324,58 @@ export function mountHomeReel(root: HTMLElement) {
      it as non-inherited (@property), so a write restyles only its own element. */
   let played: HTMLElement[] = [];
   let playedValue = "";
+  /* (6 Dec evening, the still opening) The first screen recedes under « La Maison »: while the sheet rises over it
+     (0 → height) the whole stage rises a tenth as fast, in one block (never planes against each other: the pointer
+     parallax was taken out for that), and holds until the sheet's rounded corners have passed the top. Under the cover
+     it is back at rest, unseen, so the film resumes on a stage in place and the film's measures (relative to this
+     stage, the dock read at the transfer) never see it. */
+  const heroStage = hero.querySelector<HTMLElement>(".seuil-stage");
+  let riseValue = "";
+  /* (6 Dec, « un gros blanc au scroll… sur téléphone ») A phone that folds its toolbars shows (lvh − svh) more screen
+     under the 100svh stage, and the stage clipped there: « La Maison »'s lines and pictures stopped on a bare band.
+     While the sheet runs through the stage's foot the stage stops clipping in height (home-reel.css, data-spill) and
+     the sheet goes on into that band; before it rises and once it has left, the stage clips again (the sheet waits
+     under the film, the rooms are parked lower). */
+  let spilling = false;
+  /* (6 Dec evening, « un gros blanc au scroll… sur téléphone ») The stage is 100svh, the small viewport: once a phone's
+     toolbars fold away on the way down (iOS Safari, Chrome Android) the screen is taller by their height, and the
+     strip under the stage showed <main>'s porcelain, a white band under the night of the film and the ring's red band.
+     That strip is the reel's own box: it takes the colour of the stage's foot at that moment (the hero's lacquer,
+     « La Maison », the film's night or day, the ring's red band, the vergé of « Nos essentiels »). Written only when it
+     changes; never seen where the screen is the stage's height (desktops, toolbars shown). */
+  const css = getComputedStyle(document.documentElement);
+  const tone = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+  const SOL = { laque: "#621F17", nuit: tone("--night", "#0E0E10"), jour: tone("--porcelain", "#F6F3ED"), bande: "#86312B", verge: "#F3F0EA" };
+  const rgbOf = (c: string) => {
+    const m = /^#([0-9a-f]{6})$/i.exec(c);
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  };
+  const LAQUE = rgbOf(SOL.laque), NUIT = rgbOf(SOL.nuit);
+  // the red room at its share over the night (alpha compositing, as the browser draws it)
+  const solMix = (red: number) => !LAQUE || !NUIT ? (red >= .5 ? SOL.laque : SOL.nuit)
+    : `rgb(${LAQUE.map((v, i) => Math.round(NUIT[i] + (v - NUIT[i]) * red)).join(", ")})`;
+  let solValue = "";
+  const solOf = (y: number, frame: HomeReelFrame) => {
+    if (!marks || frame.phase === "after") return "";
+    // « La Maison » over the stage's foot: it rises from it, covers the stage, then leaves upward
+    if (frame.sheetTop < marks.height - 1 && frame.sheetBottom > marks.height - 1) return SOL.jour;
+    if (frame.exit > SOL_EXIT) return SOL.verge;
+    if (frame.entry > SOL_ENTRY) return SOL.bande;
+    if (y < 1) return SOL.laque;
+    // the film's own foot (SequenceMotion render: the day rises through the fold from below; before it, the red room
+    // fades over the night and the foot says how much of it is left)
+    const foot = heroStage?.dataset.foot ?? "";
+    if (foot === "jour") return SOL.jour;
+    const red = foot === "laque" ? 1 : foot.startsWith("laque ") ? parseFloat(foot.slice(6)) || 0 : 0;
+    return red > 0 ? solMix(red) : SOL.nuit;
+  };
   function collectPlayed() {
     played = Array.from(stage.querySelectorAll<HTMLElement>(
       ":scope > #ateliers, :scope > #essentiels, .reel-room, #carrousel, .seuil-anchor, .seuil-hour, #presentation"));
-    horsSelection(played);
+    // (the reel and the first screen's stage are written too: the sol on its change, the stage's rise on the first screen)
+    horsSelection([...played, root, heroStage]);
     playedValue = "";
   }
   function paint() {
@@ -339,6 +393,12 @@ export function mountHomeReel(root: HTMLElement) {
       for (const el of played) el.style.setProperty("--reel-played", playedNow);
     }
     timeline.time(Math.max(0, Math.min(timeline.duration(), y)), true);
+    if (heroStage) {
+      const riseEnd = marks.height + Math.min(64, (marks.pre - marks.height) / 2);
+      const rise = marks.pre > 0 && y > 0 && y < riseEnd ? HERO_RISE * Math.min(y, marks.height) : 0;
+      const riseNow = rise >= .5 ? `translate3d(0, ${(-rise).toFixed(1)}px, 0)` : "";
+      if (riseNow !== riseValue) { riseValue = riseNow; heroStage.style.transform = riseNow; }
+    }
     const phase = y < marks.transferStart ? "hero" : y < marks.ringStart ? "arrival"
       : y <= marks.lastCard ? "ring" : y < marks.release + marks.height ? "plan" : "after";
     const { transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP } = clock;
@@ -360,10 +420,15 @@ export function mountHomeReel(root: HTMLElement) {
     root.toggleAttribute("data-reel-arrival", frame.transfer > 0);
     root.toggleAttribute("data-reel-exit", frame.exit > 0);
     root.toggleAttribute("data-reel-landed", frame.transfer >= 1);
+    const spill = marks.pre > 0 && frame.sheetTop < marks.height - .5 && frame.sheetBottom > marks.height + .5;
+    if (spill !== spilling) { spilling = spill; stage.toggleAttribute("data-spill", spill); }
     // The ring's rail (mountRingRail) owns a phone's vertical gesture from here: the folio stops panning the page
     // (home-reel.css). Same bounds as the rail's own test, written with every scroll the rail or the snap makes.
     root.toggleAttribute("data-ring-armed", y >= marks.ringStart - 6 && y <= marks.lastCard + 6);
     listeners.forEach(fn => fn(frame));
+    // (after the film has drawn this frame: its foot is this frame's)
+    const sol = solOf(y, frame);
+    if (sol !== solValue) { solValue = sol; root.style.backgroundColor = sol; }
   }
   function measure() {
     raf = 0;
@@ -737,6 +802,9 @@ export function mountHomeReel(root: HTMLElement) {
     cancelAnimationFrame(raf);
     timeline.kill();
     last = null; marks = null;
+    heroStage?.style.removeProperty("transform");
+    stage.removeAttribute("data-spill"); spilling = false;
+    root.style.removeProperty("background-color");
     hero.inert = false; ring.inert = false; plan.inert = false;
     for (const name of ["data-reel", "data-reel-phase", "data-reel-arrival", "data-reel-landed", "data-reel-exit", "data-ring-armed"]) root.removeAttribute(name);
     for (const name of ["run", "exit", "played", "hero-run", "ateliers", "essentiels", "ring"]) root.style.removeProperty("--reel-" + name);

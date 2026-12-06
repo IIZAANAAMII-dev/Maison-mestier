@@ -1,17 +1,228 @@
-/* « Études de création » on the home (Gallery.tsx): « Trois fenêtres », one window per study cut in the night, the
-   one you look at opens and takes the stage. A night sheet (.sheet-rise: --r-xl top corners), night to its last
-   pixel: the white table of the numérique rises over its foot (.etudes-lisiere), the two grounds never mix. The
-   windows are pure CSS: hover, focus and the scroll (scroll-driven animations) move only flex-grow on three items,
-   transforms and opacities. */
+/* « Études de création » on the home (Gallery.tsx), 6 Dec evening.
+   « La nuit tombe »: the vergé of « Nos essentiels » goes on into this section and turns to night over a screen of
+   scroll (.etudes-crepuscule): no sheet rising, no hem, no edge. « Planches »: one plate of night per study, full bleed;
+   each comes up over the one before and holds while it is read, the one beneath recedes a little and dims (sticky
+   plates, scroll-driven animations: both directions replay it, nothing runs on the main thread). After the plates,
+   night to its last pixel: the white table of the numérique rises over its foot (.etudes-lisiere), the two grounds
+   never mix. Reduced motion and short screens: the plates in flow, still. */
 
 .etudes {
-  position: relative;
+  --crepuscule: clamp(300px, 62svh, 700px);
+  --ev-plaque: #141417;                 /* a plate: a breath above the section's night, so its edge reads */
+  position: relative; z-index: var(--z-section);
   background: var(--night);
   color: var(--on-dark);
 }
-@supports (corner-shape: superellipse(1.8)) { .etudes { corner-shape: superellipse(1.8); } }
 
-/* The honest line, after the windows, on their left edge; it steps aside only while the print flies past it. */
+/* ── « La nuit tombe ». The paper of « Nos essentiels » (its ground and its vergé, essentiels.css) goes down to the
+   night through the house's inks: the paper first holds, then greys with a little warmth, passes through the Encre
+   and ends in the night. Opaque stops (never a veil over the content), eased like a smoothstep. ─────────────── */
+.etudes-crepuscule {
+  position: relative; height: var(--crepuscule);
+  background:
+    repeating-linear-gradient(90deg, rgb(21 24 31 / .022) 0 1px, transparent 1px 136px),
+    repeating-linear-gradient(0deg, rgb(21 24 31 / .013) 0 1px, transparent 1px 5px),
+    linear-gradient(180deg, #F3F0EA 0%, #F3F0EA 6%, #E8E3DA 15%, #CBC4B9 25%, #9E978F 35%, #6C6764 45%, #45434A 54%,
+      #2D2D35 62%, #1A1B22 76%, #0E0E10 90%);
+}
+@supports (background: linear-gradient(in oklab, red, blue)) {
+  .etudes-crepuscule {
+    background:
+      repeating-linear-gradient(90deg, rgb(21 24 31 / .022) 0 1px, transparent 1px 136px),
+      repeating-linear-gradient(0deg, rgb(21 24 31 / .013) 0 1px, transparent 1px 5px),
+      linear-gradient(180deg in oklab, #F3F0EA 0%, #F3F0EA 6%, #E8E3DA 15%, #CBC4B9 25%, #9E978F 35%, #6C6764 45%,
+        #45434A 54%, #2D2D35 62%, #1A1B22 76%, #0E0E10 90%);
+  }
+}
+/* the paper half: the header keeps its ink while it is under it (HeaderClient reads data-ground) */
+.etudes-crepuscule__jour { position: absolute; inset: 0 0 auto; height: 41%; }
+
+/* ── The chapter's head comes in with the night: it rides up into the dusk's last third, where the ground is already
+   dark enough for its light inks (the act's 13 px caption at 6 : 1 and more), so the dusk is never an empty screen. ── */
+.ev-tete {
+  position: relative; z-index: 1;
+  max-width: calc(var(--content) + 2 * var(--margin));
+  margin: calc(var(--crepuscule) * -.34) auto 0;
+  padding: 0 var(--margin) var(--s-10);
+}
+/* the act (passages/actes.ts), as the film's intertitles: its numeral in the serif's italic */
+.ev-acte {
+  display: flex; align-items: baseline; gap: .5em; margin: 0 0 var(--s-6);
+  color: var(--on-dark-2); white-space: nowrap;
+}
+.ev-acte i { font-family: var(--font-serif); font-style: italic; font-weight: 300; font-size: 24px; line-height: 1; color: #E09887; font-variant-numeric: lining-nums; }
+.ev-acte b { font-weight: 400; opacity: .6; }
+.ev-acte span { font-family: var(--font-sans); font-size: 13px; line-height: 1.3; font-weight: 500; letter-spacing: .01em; }
+.ev-titre { margin: 0; color: var(--on-dark); }
+/* the chapter's number, struck in the title's own italic: never a sans in a serif line */
+.ev-no {
+  display: inline-block; margin-right: .42em; transform: translateY(-.92em);
+  font-style: italic; font-size: .34em; letter-spacing: 0; font-variant-numeric: lining-nums; color: #E09887;
+}
+.ev-ligne { margin: var(--s-4) 0 0; max-width: 22em; color: var(--on-dark-2); }
+@media (min-width: 1024px) {
+  .ev-tete { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s-7); align-items: end; }
+  .ev-acte { grid-column: 1 / -1; }
+  .ev-titre { grid-column: 1 / 3; }
+  .ev-ligne { grid-column: 3; margin: 0 0 .3em; }
+}
+@media (max-width: 767px) {
+  .ev-tete { padding-bottom: var(--s-8); }
+  .ev-acte { margin-bottom: var(--s-5); }
+  .ev-acte i { font-size: 20px; }
+  .ev-acte span { font-size: 12px; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   « Planches ». In flow (the base: reduced motion, short screens, print): the plates one under the other, each a
+   rounded sheet of night with its photograph and its caption. On a screen that can hold a plate whole, with motion:
+   each plate is as tall as the screen and stays stuck at its top; its grid area runs to the end of the list
+   (Gallery.tsx), so it stays under the plates that come after it until the list ends, and they all leave together.
+   ════════════════════════════════════════════════════════════════════ */
+.ev-liste { list-style: none; margin: 0; padding: 0 var(--margin); }
+.ev-item { position: relative; }
+.ev-item + .ev-item { margin-top: var(--s-6); }
+.ev-planche {
+  position: relative; overflow: clip; isolation: isolate;
+  background: var(--ev-plaque);
+  border-radius: calc(var(--r-xl) * var(--k));
+  box-shadow: inset 0 1px 0 rgb(243 238 230 / .07);
+  transform-origin: 50% 0;
+}
+@supports (corner-shape: superellipse(1.8)) { .ev-planche { corner-shape: superellipse(1.8); } }
+.ev-planche__in {
+  position: relative; z-index: 1;
+  max-width: var(--content); margin: 0 auto;
+  padding: var(--s-7) var(--s-6);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6);
+}
+/* the night that falls on a plate as the next one comes over it (scroll-driven, below) */
+.ev-voile { position: absolute; inset: 0; z-index: 2; background: var(--night); opacity: 0; pointer-events: none; }
+
+.ev-fenetre {
+  position: relative; margin: 0; overflow: clip; isolation: isolate;
+  aspect-ratio: 4 / 5; border-radius: calc(var(--r-l) * var(--k));
+  background: #1C1C20;
+}
+@supports (corner-shape: superellipse(1.8)) { .ev-fenetre { corner-shape: superellipse(1.8); } }
+.ev-fenetre picture { position: absolute; inset: 0; display: block; }
+.ev-img {
+  position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover;
+  transition: scale .9s var(--ease-out);
+}
+.ev-hit { position: absolute; inset: 0; z-index: 1; border-radius: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* the hand on the photograph: it comes a little closer (a mouse), a press is felt and released at once */
+@media (hover: hover) and (pointer: fine) {
+  .ev-fenetre:hover .ev-img { scale: 1.025; }
+  .ev-fenetre:hover + .ev-legende .link-go__label::after { transform: scaleX(1); transform-origin: 0 50%; transition: transform var(--t-ui) var(--ease-out); }
+  .ev-fenetre:hover + .ev-legende .link-go__icon { transform: translateX(3px); }
+}
+.ev-fenetre:active .ev-img { scale: .985; transition-duration: .12s; }
+
+/* the caption, set on the night beside (under) its photograph */
+.ev-legende { position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-4); }
+/* (6 Dec) L'empreinte's caption steps aside while its photograph flies over it (Gallery.tsx, an inline opacity): a
+   Shift+Tab from « Du papier à l'écran » landed on its link in mid-flight, unseen. A caption holding the focus stays. */
+.ev-legende:focus-within { opacity: 1 !important; }
+.ev-compte { margin: 0; color: var(--on-dark-2); font-variant-numeric: tabular-nums; }
+.ev-nom { margin: 0; color: var(--on-dark); overflow: clip; padding-block: .1em; margin-block: -.1em; }
+.ev-nom__ligne { display: block; }
+.ev-matiere { margin: var(--s-3) 0 0; color: var(--on-dark-2); }
+.ev-phrase { margin: var(--s-5) 0 0; max-width: 32ch; font-size: 17px; line-height: 1.5; letter-spacing: -.006em; color: var(--on-dark); text-wrap: pretty; }
+.ev-go { margin: var(--s-4) 0 0; }
+.ev-go a { color: var(--on-dark); }
+.ev-go .link-go__icon { color: var(--maison-signal); }
+
+/* Upright tablets, in flow: a landscape photograph, the caption in two columns under it */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ev-fenetre { aspect-ratio: 3 / 2; }
+  .ev-legende { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-7); align-items: start; }
+  .ev-compte { grid-column: 1 / -1; }
+  .ev-texte { display: contents; }
+  .ev-nom, .ev-matiere { grid-column: 1; }
+  .ev-phrase, .ev-go { grid-column: 2; }
+  .ev-phrase { grid-row: 2 / 4; margin-top: 0; }
+}
+/* Large screens, in flow: the photograph in the wide column, the caption beside it */
+@media (min-width: 1024px) {
+  .ev-planche__in { grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); column-gap: var(--s-9); padding: var(--s-8); }
+  .ev-fenetre { aspect-ratio: 4 / 3; }
+  .ev-legende { padding-block: var(--s-2) var(--s-3); }
+}
+@media (max-width: 767px) {
+  .ev-liste { padding-inline: 0; }
+  .ev-planche { border-radius: calc(var(--r-xl) * var(--k)) calc(var(--r-xl) * var(--k)) 0 0; }
+  .ev-planche__in { padding: var(--s-6) var(--margin) var(--s-7); gap: var(--s-5); }
+  .ev-fenetre { border-radius: calc(var(--r-m) * var(--k)); }
+  .ev-item + .ev-item { margin-top: 0; }
+  .ev-phrase { margin-top: var(--s-4); }
+}
+
+/* ── The plates stacked: a screen tall, stuck at the top, each one's grid area running to the end of the list ── */
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  .ev-liste {
+    --ev-tenue: 28svh;                  /* the time a plate holds alone, whole, before the next one comes */
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(var(--ev-n, 3), calc(100svh + var(--ev-tenue)));
+    padding: 0;
+  }
+  .ev-item { grid-column: 1; align-self: start; position: sticky; top: 0; height: 100svh; }
+  .ev-item + .ev-item { margin-top: 0; }
+  .ev-planche {
+    height: 100%;
+    border-radius: calc(var(--r-xl) * var(--k)) calc(var(--r-xl) * var(--k)) 0 0;
+    /* its own edge over the plate beneath: a cast shadow above it, and a hairline of light on it */
+    box-shadow: var(--e-sheet), inset 0 1px 0 rgb(243 238 230 / .07);
+  }
+  .ev-planche__in { height: 100%; max-width: calc(var(--content) + 2 * var(--margin)); padding: var(--head-safe) var(--margin) var(--s-7); }
+  /* phones and upright tablets: the photograph takes what the caption leaves */
+  .ev-planche__in { display: flex; flex-direction: column; gap: var(--s-5); }
+  .ev-fenetre { flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
+  .ev-legende { flex: none; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) and (min-width: 1024px) {
+  .ev-planche__in {
+    display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+    column-gap: var(--s-9); padding-bottom: var(--s-8);
+  }
+  .ev-fenetre { height: 100%; }
+}
+
+/* One gesture per plate, tied to the scroll (both directions replay it): as a plate comes up, its photograph settles
+   in its window and its name rises in its line; as the next one comes over it, it recedes a little and dims. Without
+   support, the plates simply stack. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  @supports (animation-timeline: view()) {
+    .ev-item { view-timeline: --ev-plaque block; }
+    .ev-img { animation: ev-pose linear both; animation-timeline: --ev-plaque; animation-range: entry 0% entry 100%; }
+    .ev-nom__ligne { animation: ev-titre linear both; animation-timeline: --ev-plaque; animation-range: entry 52% entry 100%; }
+  }
+  @supports (animation-timeline: view()) and (timeline-scope: --ev) {
+    .ev-liste { timeline-scope: --ev-2, --ev-3; }
+    .ev-item:nth-child(2) { view-timeline: --ev-plaque block, --ev-2 block; }
+    .ev-item:nth-child(3) { view-timeline: --ev-plaque block, --ev-3 block; }
+    .ev-item:nth-child(1) .ev-planche { animation: ev-recul linear both; animation-timeline: --ev-2; animation-range: entry 0% entry 100%; }
+    .ev-item:nth-child(1) .ev-voile { animation: ev-ombre linear both; animation-timeline: --ev-2; animation-range: entry 0% entry 100%; }
+    .ev-item:nth-child(2) .ev-planche { animation: ev-recul linear both; animation-timeline: --ev-3; animation-range: entry 0% entry 100%; }
+    .ev-item:nth-child(2) .ev-voile { animation: ev-ombre linear both; animation-timeline: --ev-3; animation-range: entry 0% entry 100%; }
+  }
+}
+@keyframes ev-pose {
+  from { transform: scale(1.08); animation-timing-function: cubic-bezier(.22, .7, .28, 1); }
+  to { transform: none; }
+}
+@keyframes ev-titre {
+  from { transform: translate3d(0, 112%, 0); animation-timing-function: cubic-bezier(.2, .75, .25, 1); }
+  to { transform: none; }
+}
+@keyframes ev-recul { to { transform: scale(.955); } }
+@keyframes ev-ombre { to { opacity: .55; } }
+@media print {
+  .ev-img, .ev-nom__ligne, .ev-planche, .ev-voile { animation: none !important; }
+  .ev-item { position: relative !important; height: auto !important; }
+}
+
+/* The honest line, after the plates, on their left edge; it steps aside only while the print flies past it. */
 .etudes-honest {
   position: relative; z-index: 1;
   max-width: calc(var(--content) + 2 * var(--margin)); margin: 0 auto;
@@ -37,167 +248,6 @@
   /* (+ the white sheet's overlap: it rises over this padding, offre.css) */
   .etudes-honest { padding: var(--s-8) var(--margin) calc(var(--s-8) + var(--r-xl) * var(--k)); }
 }
-
-/* ── « L'ourlet » (actes/ourlet.ts): the lacquered hem along the sheet's top edge, the act written on it. The host
-   clips to the sheet's rounded corners, where the band turns edge-on as it passes round them. ─────────────── */
-.etudes-ourlet {
-  --ourlet-y: 34px;
-  position: absolute; inset: 0 0 auto; height: calc(2 * var(--ourlet-y)); z-index: 5; pointer-events: none;
-  overflow: hidden; border-radius: inherit;
-}
-@supports (corner-shape: superellipse(1.8)) { .etudes-ourlet { corner-shape: superellipse(1.8); } }
-.etudes-acte {
-  position: absolute; z-index: 1; left: max(var(--margin), 5.2vw); top: 0; height: calc(2 * var(--ourlet-y)); margin: 0;
-  display: flex; align-items: center; gap: .55em; white-space: nowrap; opacity: 0;
-  color: #F7ECDF; text-shadow: 0 1px 0 rgb(64 8 4 / .35);
-}
-.etudes-acte i { font-family: "MM Serif", var(--font-serif); font-style: italic; font-weight: 300; font-size: 25px; line-height: 1; font-variant-numeric: lining-nums; }
-.etudes-acte b { font-weight: 400; opacity: .72; }
-.etudes-acte span { font-family: var(--font-sans); font-size: 13.5px; line-height: 1.3; font-weight: 500; letter-spacing: .01em; }
-@media (max-width: 767px) {
-  .etudes-ourlet { --ourlet-y: 26px; }
-  .etudes-acte { left: var(--margin); }
-  .etudes-acte i { font-size: 20px; }
-  .etudes-acte span { font-size: 12px; }
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   « Trois fenêtres ». Large screens: three windows share the width; the one under the pointer or a keyboard focus
-   opens (.9 s, the house ease-out) while the two others narrow and dim. The photograph keeps the open window's width
-   whatever the window's own, so a window never rescales its picture: it only uncovers more of it. Phones and upright
-   tablets: the windows hang one under the other; the one at the reading line comes up to full light. Everywhere, one
-   gesture as the sheet rises: each photograph settles into its window (scroll-driven, so the reverse replays it).
-   The type sits on the night, never on a photograph (AA everywhere). Reduced motion: equal, still windows.
-   ════════════════════════════════════════════════════════════════════ */
-.ev {
-  --ev-gap: clamp(12px, 1.2vw, 24px);
-  --ev-h: clamp(340px, min(34vw, 62vh), 760px);     /* the windows' height on large screens */
-  --ev-grand: 2.2;                                    /* the open window's share of the width (the others: 1) */
-  /* (resolved where they are used, in the list's own width: 100cqw) the open window, and a narrowed one */
-  --ev-large: calc((100cqw - 3 * var(--ev-gap)) * var(--ev-grand) / (var(--ev-grand) + 2));
-  --ev-etroit: calc((100cqw - 3 * var(--ev-gap)) / (var(--ev-grand) + 2));
-  position: relative;
-  max-width: calc(var(--content) + 2 * var(--margin)); margin: 0 auto;
-  /* under the hem (2 × --ourlet-y) */
-  padding: calc(68px + var(--s-8)) var(--margin) 0;
-}
-.ev-tete { margin: 0 0 var(--s-8); }
-.ev-titre { margin: 0; color: var(--on-dark); }
-/* the chapter's number, struck in the title's own italic (as the hem's « V »): never a sans in a serif line */
-.ev-no {
-  display: inline-block; margin-right: .42em; transform: translateY(-.92em);
-  font-style: italic; font-size: .34em; letter-spacing: 0; font-variant-numeric: lining-nums; color: #E09887;
-}
-.ev-ligne { margin: var(--s-4) 0 0; max-width: 22em; color: var(--on-dark-2); }
-
-.ev-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s-9); }
-.ev-item { position: relative; min-width: 0; }
-.ev-fenetre {
-  position: relative; margin: 0; overflow: clip; isolation: isolate;
-  aspect-ratio: 4 / 5; border-radius: calc(var(--r-l) * var(--k));
-  background: #19191C;
-  view-timeline: --ev-vue block;
-}
-@supports (corner-shape: superellipse(1.8)) { .ev-fenetre { corner-shape: superellipse(1.8); } }
-/* (a box of its own: the pointer's slight magnet leans it, Gallery.tsx, while the photograph keeps its entry gesture) */
-.ev-fenetre picture { position: absolute; inset: 0; display: block; }
-.ev-img {
-  position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover;
-  transition: opacity .6s var(--ease-ui), scale .22s var(--ease-ui);
-}
-.ev-hit { position: absolute; inset: 0; z-index: 1; border-radius: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-/* a press is felt on the photograph itself (touch and mouse), released at once */
-.ev-fenetre:active .ev-img { scale: .985; }
-
-/* the caption, set on the night under its window */
-.ev-legende { position: relative; padding-top: var(--s-5); }
-/* (6 Dec) L'empreinte's caption steps aside while its photograph flies over it (Gallery.tsx, an inline opacity): a
-   Shift+Tab from « Du papier à l'écran » landed on its link in mid-flight, unseen. A caption holding the focus stays. */
-.ev-legende:focus-within { opacity: 1 !important; }
-.ev-compte { margin: 0; color: var(--on-dark-2); font-variant-numeric: tabular-nums; }
-.ev-nom { margin: var(--s-2) 0 0; color: var(--on-dark); transition: color .45s var(--ease-ui); }
-.ev-matiere { margin: var(--s-2) 0 0; color: var(--on-dark-2); }
-.ev-phrase { margin: var(--s-4) 0 0; max-width: 32ch; font-size: 17px; line-height: 1.5; letter-spacing: -.006em; color: var(--on-dark); text-wrap: pretty; }
-.ev-go { margin: var(--s-2) 0 0; }
-.ev-go a { color: var(--on-dark); }
-.ev-go .link-go__icon { color: var(--maison-signal); }
-
-/* Upright tablets: landscape windows, the caption in two columns beside each other */
-@media (min-width: 768px) and (max-width: 1023px) {
-  .ev-fenetre { aspect-ratio: 3 / 2; }
-  .ev-legende { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-7); align-items: start; }
-  .ev-legende > :nth-child(-n + 3) { grid-column: 1; }
-  .ev-legende > :nth-child(n + 4) { grid-column: 2; }
-  .ev-phrase { grid-row: 1 / 3; margin-top: 0; }
-}
-@media (max-width: 767px) {
-  .ev { padding-top: calc(52px + var(--s-7)); }
-  .ev-tete { margin-bottom: var(--s-7); }
-  .ev-fenetre { border-radius: calc(var(--r-m) * var(--k)); }
-  .ev-liste { row-gap: var(--s-8); }
-}
-
-/* Large screens: the three windows share the width (the header's third column starts where the third window does) */
-@media (min-width: 1024px) {
-  .ev-tete { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--ev-gap); align-items: end; }
-  .ev-titre { grid-column: 1 / 3; }
-  .ev-ligne { grid-column: 3; margin: 0 0 .3em; }
-  .ev-liste { display: flex; row-gap: 0; container-type: inline-size; margin-inline: calc(var(--ev-gap) / -2); }
-  /* (the gaps belong to the items: the pointer never falls between two windows) */
-  .ev-item { flex: 1 1 0; padding-inline: calc(var(--ev-gap) / 2); }
-  .ev-fenetre { aspect-ratio: auto; height: var(--ev-h); }
-  .ev-img { left: calc(50% - var(--ev-large) / 2); width: var(--ev-large); }
-  /* the caption keeps a narrowed window's width: its lines never re-wrap while the windows move */
-  .ev-legende { width: var(--ev-etroit); }
-}
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .ev-item { transition: flex-grow .9s var(--ease-out); }
-  .ev-item:has(:focus-visible) { flex-grow: var(--ev-grand); }
-}
-/* (only for a hand that moves in the list, [data-survol] from Gallery.tsx: a scroll that brings a window under a
-   resting pointer leaves the windows as they are) */
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .ev-liste[data-survol]:not(:has(:focus-visible)) .ev-item:hover { flex-grow: var(--ev-grand); }
-}
-/* the others recede: their photographs dim, their names go to the second ink (still 8 : 1 on the night) */
-@media (hover: hover) and (pointer: fine) {
-  .ev-liste[data-survol]:not(:has(:focus-visible)):has(.ev-item:hover) .ev-item:not(:hover) .ev-img { opacity: .34; }
-  .ev-liste[data-survol]:not(:has(:focus-visible)):has(.ev-item:hover) .ev-item:not(:hover) .ev-nom { color: var(--on-dark-2); }
-  /* the study under the pointer draws its « Voir l'étude » (the house's drawn underline, chevron nudged) */
-  .ev-liste[data-survol] .ev-item:hover .link-go__label::after { transform: scaleX(1); transform-origin: 0 50%; transition: transform var(--t-ui) var(--ease-out); }
-  .ev-liste[data-survol] .ev-item:hover .link-go__icon { transform: translateX(3px); }
-}
-.ev-liste:has(:focus-visible) .ev-item:not(:has(:focus-visible)) .ev-img { opacity: .34; }
-.ev-liste:has(:focus-visible) .ev-item:not(:has(:focus-visible)) .ev-nom { color: var(--on-dark-2); }
-
-/* One gesture as the sheet rises: each photograph settles into its window while the window comes into view; on
-   phones and upright tablets the window at the reading line also comes up to full light. Scroll-driven, so both
-   directions replay it; without support (or with reduced motion) the windows are simply still. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .ev-img { animation: ev-pose both; animation-timeline: --ev-vue; animation-range: entry 0% entry 100%; }
-  }
-}
-@media (prefers-reduced-motion: no-preference) and (max-width: 1023px) {
-  @supports (animation-timeline: view()) {
-    .ev-img {
-      animation: ev-pose both, ev-lecture both;
-      animation-timeline: --ev-vue, --ev-vue;
-      animation-range: entry 0% entry 100%, cover 0% cover 100%;
-    }
-  }
-}
-@keyframes ev-pose {
-  from { transform: scale(1.08); animation-timing-function: cubic-bezier(.22, .7, .28, 1); }
-  to { transform: none; }
-}
-@keyframes ev-lecture {
-  0% { opacity: .55; animation-timing-function: cubic-bezier(.33, 0, .2, 1); }
-  36% { opacity: 1; }
-  64% { opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .67, 1); }
-  100% { opacity: .55; }
-}
-@media print { .ev-img { animation: none !important; opacity: 1 !important; } }
 
 /* ── « L’empreinte devient écran »: the print flight's canvas (passages/empreinte.ts). Phones: the photograph slips
    under the white sheet's edge (offre.css, actes/vol-ecran.ts): seen only on the night and in the screen. ───── */

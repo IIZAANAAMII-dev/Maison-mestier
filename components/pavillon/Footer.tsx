@@ -858,7 +858,7 @@ export default function Footer() {
     </div>
     <div className="wrap colophon-base t-micro">
       {/* (Trello « Contenu de chaque page » : la marque de Nexora Strategy, les deux départements, la signature) */}
-      <p className="colophon-base__mark">© 2026 Maison Mestier, une marque de Nexora Strategy · Var · Bouches-du-Rhône · L’art du bien fait.</p>
+      <p className="colophon-base__mark">© 2026 Maison Mestier, une marque de Nexora Strategy · Provence · Côte d’Azur · L’art du bien fait.</p>
       <ul className="colophon-base__links">
         <li><a className="colophon-small" href={path("/?intro=revoir")}>Revoir l’introduction</a></li>
         <li><button type="button" className="colophon-small" data-consent-open="" aria-haspopup="dialog">Gérer les cookies</button></li>
