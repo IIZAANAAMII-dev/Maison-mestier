@@ -83,27 +83,31 @@ const editions: Record<OfferSlug, Edition> = {
   // client », et « outils standards » reprend le mot de la carte « Page · La Maison » à la place de « solutions »
   // (règles d’écriture). L’appel reprend la fin de la carte (« envoyez-nous l’adresse du vôtre, on vous dira ce
   // qu’on y voit »).
+  // 6 décembre 2026 (soir) : l’utilisateur, auteur de la carte, a demandé de corriger et préciser les étapes et le récit.
+  // Mêmes faits, aucune prestation, aucun chiffre ni client ajoutés ; le référencement nomme ce qui manque (titres,
+  // descriptions, données structurées) et l’étape IA ne vise plus le lecteur.
   digital: {
     label: "Digital", h1: "Création de sites, applications et référencement", image: "digital", alt: "Mise en situation du travail sur une interface numérique.",
     argument: "Quand on découvre le site d’un client, on voit souvent les mêmes choses : des erreurs dans le parcours des visiteurs, des mentions obligatoires absentes ou fausses, une direction artistique qui ne lui ressemble pas, une interface qui ne fonctionne pas.",
     intro: "On rentre dans votre produit tout en gardant un regard extérieur, presque sous forme d’audit, pour répondre à l’objectif que vous vous fixez avec votre site.",
     cta: "Envoyez-nous l’adresse de votre site, on vous dira ce qu’on y voit.",
     steps: [
-      ["Conçu en interne", "Le site est ensuite conçu en interne, par notre équipe. Tout ne rentre pas dans des outils standards. Pour un client, on a remplacé un site vieillissant qui s’adressait à tout le monde par plusieurs sites, un par métier."],
-      ["Boutiques et applications", "On fait aussi les boutiques en ligne, les espaces réservés aux distributeurs et les applications, avec la même équipe et un budget validé à chaque étape."],
-      ["Le référencement", "Si on ne vous trouve pas sur Google, c’est souvent que le site a été mal conçu et que certaines pages ne sont pas référencées, que le vocabulaire ne correspond pas à ce que vos clients cherchent, ou qu’il manque des champs et des données que Google et les IA ont besoin de lire. On corrige, puis on suit chaque mois le nombre de demandes reçues et ce qu’elles ont coûté."],
-      ["Avec l’IA", "Vous pouvez évidemment faire un site avec l’IA, si vous souhaitez qu’il ressemble à tout le monde."],
+      ["Conçu en interne", "Le site est ensuite conçu en interne, par notre équipe. Quand votre activité ne rentre pas dans un outil standard, on construit ce qui manque. Pour un client, on a remplacé un site vieillissant, qui s’adressait à tout le monde, par plusieurs sites : un par métier."],
+      ["Boutiques et applications", "On réalise aussi les boutiques en ligne, les espaces réservés à vos distributeurs et les applications. C’est la même équipe que pour le site, avec un budget que vous validez à chaque étape."],
+      ["Le référencement", "Si on ne vous trouve pas sur Google, c’est souvent que le site a été mal construit : certaines pages n’y apparaissent pas, le vocabulaire n’est pas celui que vos clients tapent dans la recherche, ou il manque les informations que Google et les IA lisent en coulisses (titres, descriptions, données structurées). On corrige, puis on suit chaque mois le nombre de demandes reçues et ce qu’elles vous ont coûté. Un référencement se juge sur plusieurs mois."],
+      ["Avec l’IA", "Une IA peut faire un site en quelques minutes, et il ressemblera à tous les autres. Le vôtre doit dire ce que vous êtes seul à faire, avec vos mots et vos preuves. C’est aussi ce qui aide les assistants IA à vous citer quand on leur demande à qui s’adresser."],
     ],
     related: ["salons", "marque", "lieux"],
-    // (carte « Page 2 · Digital » : l’histoire telle que le dossier la raconte, sans nommer le client)
+    // (carte « Page 2 · Digital » : l’histoire du dossier, reformulée le 6 décembre 2026 avec l’utilisateur, sans nommer le client)
     recit: {
       lieu: "Une boutique en ligne",
       titre: "Un site marchand relié au logiciel de stock du client.",
-      texte: "L’entreprise avait développé elle-même son logiciel d’achat et sa gestion des stocks, et aucun connecteur n’existait. Notre développeur l’a construit, et le site affiche maintenant les vrais stocks.",
+      texte: "L’entreprise avait développé elle-même son logiciel d’achat et de gestion des stocks, et aucun connecteur n’existait pour le relier à un site marchand. Notre développeur l’a construit : le site affiche maintenant les vrais stocks.",
     },
   },
   // Texte validé « Ouvrir ou rouvrir une boutique, un showroom, un hôtel » (carte « Page 3 · Lieux », 1er décembre
-  // 2026), découpé comme Salons sans changer les mots. Du paragraphe de l’architecte d’intérieur, seule la phrase de la
+  // 2026), découpé comme Salons sans changer les mots, sauf « cela » à la place de « ça » dans l’argument et l’intro
+  // (retour client du 6 décembre 2026, ces deux-là seulement). Du paragraphe de l’architecte d’intérieur, seule la phrase de la
   // 3D et du mobilier est en ligne (étape « Le lieu en 3D ») : elle ne dépend pas du recrutement (carte « À confirmer » :
   // la directrice artistique fait la 3D ; carte « Page · La Maison » : la menuiserie du standiste partenaire).
   // L’architecte (plans, suivi de chantier), les garanties des entreprises du bâtiment et la coordination du chantier
@@ -111,8 +115,8 @@ const editions: Record<OfferSlug, Edition> = {
   // cochée. La carte n’a ni citation ni histoire vraie, et le lien vers la vidéo sur Alix Earle n’est pas fourni.
   lieux: {
     label: "Lieux", h1: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel", image: "lieux", alt: "Mise en situation d’un espace d’accueil.",
-    argument: "Dans les lieux haut de gamme, ce qui rate le plus souvent, c’est le service, qui n’est pas à la hauteur des prétentions du lieu. Pour que ça fonctionne, l’équipe doit être intégrée au projet et impliquée dans la direction artistique qu’on veut donner au lieu. On l’associe dès les premiers choix, et on la forme avant l’ouverture.",
-    intro: "C’est pour ça qu’on aime mener un lieu de A à Z : on peut lui donner une âme, une vie, et mesurer dans le temps ce qu’il devient après l’ouverture.",
+    argument: "Dans les lieux haut de gamme, ce qui rate le plus souvent, c’est le service, qui n’est pas à la hauteur des prétentions du lieu. Pour que cela fonctionne, l’équipe doit être intégrée au projet et impliquée dans la direction artistique qu’on veut donner au lieu. On l’associe dès les premiers choix, et on la forme avant l’ouverture.",
+    intro: "C’est pour cela qu’on aime mener un lieu de A à Z : on peut lui donner une âme, une vie, et mesurer dans le temps ce qu’il devient après l’ouverture.",
     cta: "Dites-nous où vous voulez ouvrir, ou rouvrir, et quand.",
     steps: [
       ["Le lieu en 3D", "Notre équipe modélise le lieu en 3D avant les travaux et dessine le mobilier, que nos partenaires fabriquent en menuiserie."],
