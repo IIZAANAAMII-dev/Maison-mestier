@@ -1,103 +1,141 @@
-/* The paper, its print and its reading remain ordinary content without motion. */
+/* « Ce que nous promettons » (acte IV, Essentiels.tsx): Papier & Encre. The chapter is a sheet of vergé, ink copy,
+   prints laid on it; its one red thing is the portique's lacquered ribbon (actes/ruban-laque.ts), which brings the
+   act in and marks the note being read. Without the reel (no script, reduced motion, short windows) it is the same
+   paper in flow: the act on a still band of lacquer, the notes with their photographs. */
 .ne {
-  --ne-ground: #101013;
+  --ne-ground: #F3F0EA;
+  --ne-ink: var(--ink-brand, #1C2333);
+  /* vergé: the chain lines and the laid lines of the paper, barely there (as « La Maison », presentation.css) */
+  --ne-verge: repeating-linear-gradient(90deg, rgb(21 24 31 / .022) 0 1px, transparent 1px 136px),
+    repeating-linear-gradient(0deg, rgb(21 24 31 / .013) 0 1px, transparent 1px 5px);
   position: relative; isolation: isolate; z-index: var(--z-section);
-  background: var(--ne-ground); color: var(--on-dark);
+  background-color: var(--ne-ground); background-image: var(--ne-verge); color: var(--ne-ink);
 }
 .ne[data-recede] { position: relative !important; top: auto !important; transform: none !important; opacity: 1; clip-path: none !important; }
 .ne[data-recede]::after { content: none; }
-.ne-stage-art { display: none; }
-.ne-kicker { margin: 0 0 .45rem; color: var(--on-dark); }
-.ne-letter h2 .ne-dot { color: #e8796b; }
+.ne-stage-art, .ne-signet, .ne-index { display: none; }
+/* (On the reel the script writes each value on the element that reads it: clip-paths, opacities. Nothing per frame
+   on the section's root, whose inherited custom properties would restyle the whole chapter.) */
+
+/* The act on its band of lacquer: in flow, a still band across the top of the sheet (lit from above, its champagne
+   fillets); on the reel, only the words, riding the live band (Essentiels.tsx) */
+.ne-acte {
+  position: relative; z-index: 1; margin: 0; display: flex; align-items: center; gap: .62em;
+  min-height: clamp(64px, 8.4vw, 104px); padding: 0 var(--margin);
+  color: #F7ECDF; white-space: nowrap; text-shadow: 0 1px 0 rgb(64 8 4 / .32);
+  background: linear-gradient(180deg, #DCC394 0 1px, #6A0E07 1px, #971B0F 20%, #BE3523 42%, #DE6E52 50%, #B02817 58%, #87150B 80%, #5A0A05 calc(100% - 1px), #B99A6A calc(100% - 1px));
+  box-shadow: 0 12px 24px -14px rgb(40 22 14 / .5);
+}
+.ne-acte i { font-family: "MM Serif", var(--font-serif); font-style: italic; font-weight: 300; font-size: clamp(30px, 3.3vw, 46px); line-height: 1; font-variant-numeric: lining-nums; }
+.ne-acte b { font-weight: 400; opacity: .72; }
+.ne-acte span { font-family: var(--font-sans); font-size: clamp(13px, 1.1vw, 16px); line-height: 1.3; font-weight: 500; letter-spacing: .01em; }
+
+.ne-kicker { margin: 0 0 .45rem; color: var(--text-2); }
+.ne-kicker > span { margin-right: .55rem; color: var(--ne-ink); font-variant-numeric: tabular-nums; }
+.ne-letter h2 .ne-dot { color: var(--maison); }
 .ne-spread { width: min(calc(100% - 2 * var(--margin)), 1220px); margin-inline: auto; padding: var(--section) 0; }
 .ne-letter { margin: 0 0 clamp(30px, 5.5vw, 80px); }
 .ne-letter h2 { margin: 0; font-size: clamp(2.6rem, 6.7vw, 6.3rem); line-height: .96; }
 .ne-notes { list-style: none; padding: 0; margin: 0; display: grid; gap: clamp(34px, 7vw, 95px); }
 .ne-step { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.92fr); gap: clamp(28px, 6vw, 78px); align-items: center; }
-.ne-still { display: block; object-fit: cover; width: 100%; height: auto; aspect-ratio: 1.5; }
+.ne-still {
+  display: block; object-fit: cover; width: 100%; height: auto; aspect-ratio: 1.5;
+  border-radius: calc(var(--r-l) * var(--k)); box-shadow: 0 1px 1.5px rgb(28 35 51 / .14), 0 22px 40px -22px rgb(28 35 51 / .4);
+}
+@supports (corner-shape: superellipse(1.8)) { .ne-still { corner-shape: superellipse(1.8); } }
 .ne-reading { min-width: 0; }
-.ne-step h3 { margin: 0 0 .35em; font-family: var(--font-serif); font-weight: 400; font-size: clamp(2rem,3.45vw,3.5rem); line-height: 1.03; letter-spacing: -.024em; text-wrap: balance; }
-.ne-detail { max-width: 36ch; margin: 0; font-size: clamp(1rem,1.25vw,1.13rem); line-height: 1.45; color: var(--on-dark); }
+.ne-step h3 { margin: 0 0 .35em; font-family: var(--font-serif); font-weight: 400; font-size: clamp(2rem,3.45vw,3.5rem); line-height: 1.03; letter-spacing: -.024em; text-wrap: balance; color: var(--ne-ink); }
+.ne-detail { max-width: 36ch; margin: 0; font-size: clamp(1rem,1.25vw,1.13rem); line-height: 1.45; color: var(--ink); }
 .ne-offers { display: flex; align-items: center; flex-wrap: wrap; gap: 0 clamp(12px,1.2vw,20px); margin-top: .38rem; }
-.ne-offers a { min-height: 44px; color: var(--on-dark); }
-.ne-offers .link-go__icon { color: var(--maison-signal); }
+.ne-offers a { min-height: 44px; color: var(--ne-ink); }
+.ne-offers .link-go__icon { color: var(--maison); }
 .ne-folio-no { display: none; }
 @media (max-width: 767px) {
   .ne-step { grid-template-columns: minmax(0,1fr); gap: 18px; }
 }
 
-/* One unframed photographic column on the shared stage. The header has its own
-   plane; notes are never in the projected image or moved by it. */
-.ne { --ne-ground: #161214; --ne-ink: #f7ede2; --ne-accent: #d89083; }
+/* ── On the reel: one sticky page; the ribbon lays it (.ne-verge), the prints lie on it, the signet reads it ────── */
 .ne[data-ne-reel] { margin: 0 !important; background: transparent !important; }
 .ne[data-ne-reel] :is(.ne-stage-art,.ne-spread) {
   position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; margin: 0;
 }
 .ne[data-ne-reel] .ne-stage-art { display: block; overflow: clip; isolation: isolate; }
-.ne-stage-art::before {
-  content: ""; position: absolute; inset: 0; background: var(--ne-ground);
-  opacity: var(--ne-ground-in, 0);
+/* the vergé, laid under the rising band: below its centre line, the chapter; above it, still the ring */
+.ne[data-ne-reel] .ne-verge {
+  display: block; position: absolute; inset: 0;
+  background-color: var(--ne-ground); background-image: var(--ne-verge);
+  clip-path: inset(100% 0 0 0);
 }
-.ne[data-plan-world] .ne-stage-art::before { display: none; }
-/* « La chambre noire » (plates): the night grows from behind the print (Essentiels.tsx writes --ne-nuit). */
-.ne[data-ne-flat]:not([data-plan-world]) .ne-stage-art::before { opacity: 1; clip-path: var(--ne-nuit, inset(50%)); }
-.home-reel-stage:has(.ne[data-ne-flat]:not([data-plan-world])) .gx[data-gx-shared][data-gx="folio"] .gx-stage::before { background: var(--porcelain); }
-.home-reel-stage:has(.ne[data-ne-flat]:not([data-plan-world])) .gx[data-gx-shared][data-gx="folio"] .gx-folio::before { opacity: var(--gx-flat-floor, 0); }
+/* the copy comes out from under the band's lower edge */
+.ne[data-ne-reel] .ne-spread { clip-path: inset(100% 0 0 0); }
+.ne-ruban { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.ne[data-ne-reel] .ne-acte {
+  position: absolute; left: 0; top: 0; z-index: 4; min-height: 0; padding: 0; background: none; box-shadow: none;
+  visibility: hidden; pointer-events: none; transform-origin: 50% 50%; will-change: transform;
+}
 .ne-map { position: absolute; left: 24%; top: 20%; width: 52%; height: 59%; }
 .ne-source { display: block; width: 100%; height: 100%; }
+/* the prints on the paper: their own size is the resting print's, the script scales and lays them */
 .ne-flat-photo {
   position: absolute; top: 0; left: 0; max-width: none; object-fit: cover; visibility: hidden; pointer-events: none;
+  transform-origin: 50% 50%; will-change: transform;
+  box-shadow: 0 1px 1.5px rgb(28 35 51 / .16), 0 18px 34px -18px rgb(28 35 51 / .42);
 }
-.ne[data-ne-flat]:not([data-plan-world]) .ne-flat-photo[data-visible] { visibility: visible; }
-.home-reel-stage:has(.ne[data-ne-flat]) .gx[data-gx="folio"] .gx-folio-slide[data-subject] .gx-folio-media { visibility: hidden; }
+.ne[data-ne-tirages] .ne-flat-photo[data-visible] { visibility: visible; }
+.home-reel-stage:has(.ne[data-ne-tirages]) .gx[data-gx="folio"] .gx-folio-slide[data-subject] .gx-folio-media { visibility: hidden; }
 .gx[data-gx-shared][data-gx-phase="sortie"] .gx-noms {
   opacity: clamp(0, calc((.50 - var(--gx-exit, 0)) / .21), 1);
 }
 .ne[data-ne-reel] .ne-letter {
   position: absolute; z-index: 1; left: max(var(--margin), 5.2vw); right: auto; top: max(112px, 16%);
   margin: 0; color: var(--ne-ink); pointer-events: none;
-  opacity: calc(var(--ne-letter-in, 0) * var(--ne-leave, 1));
-  transform: translate3d(0,calc((1 - var(--ne-compose, 0)) * 42svh),0);
 }
 .ne[data-ne-reel] .ne-letter h2 { font-size: clamp(2.5rem, 5vw, 5.4rem); line-height: .96; letter-spacing: -.075em; }
 .ne[data-ne-reel] .ne-w { display: block; }
-.ne[data-ne-reel] .ne-kicker { color: var(--ne-accent); margin-bottom: .65rem; }
-.ne-kicker > span { margin-right: .55rem; font-variant-numeric: tabular-nums; }
+.ne[data-ne-reel] .ne-kicker { margin-bottom: .65rem; }
 .ne[data-ne-reel] .ne-notes {
   position: absolute; z-index: 2; left: max(var(--margin), 5.2vw); bottom: max(8%,1.5rem);
   transform: none; width: min(24vw,22rem); color: var(--ne-ink);
-  opacity: var(--ne-read, 0); display: grid; gap: 0; isolation: isolate;
+  opacity: 0; display: grid; gap: 0; isolation: isolate;
 }
 .ne[data-ne-reel] .ne-step { display: block; grid-area: 1/1; opacity: 0; pointer-events: none; align-self: start; }
 .ne[data-ne-reel] .ne-step[data-current] { opacity: 1; }
 .ne[data-ne-reel] .ne-still { display: none; }
 .ne[data-ne-reel] .ne-step h3 { font-size: clamp(1.34rem, 2.65vw, 3rem); }
-.ne[data-ne-reel] .ne-detail { color: var(--ne-ink); font-size: clamp(.94rem,1.15vw,1.1rem); }
-.ne[data-ne-reel] .ne-folio-no {
-  display: block; width: max-content; margin-bottom: .5rem; color: var(--ne-accent); letter-spacing: .13em;
+.ne[data-ne-reel] .ne-detail { font-size: clamp(.94rem,1.15vw,1.1rem); }
+/* the index of the three notes (it replaces the note's own « 0n / 03 »): the signet runs under it */
+.ne[data-ne-reel] .ne-signet { display: block; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.ne[data-ne-reel] .ne-index {
+  display: flex; position: absolute; z-index: 3; left: 0; top: 0; margin: 0; gap: clamp(26px, 2.4vw, 36px);
+  opacity: 0; color: var(--text-2, #63656B); letter-spacing: .13em; font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
+.ne-index span { transition: color .4s var(--ease-ui); }
+/* (13 px figures: the notes to come in the second ink, 5.1 : 1 on the vergé, never the third, 3.2 : 1, kept for 24 px
+   and above; the notes read a step darker, 8.5 : 1; the note on screen in ink, 13.8 : 1) */
+.ne-index span[data-read] { color: color-mix(in oklab, var(--text-2), var(--ne-ink)); }
+.ne-index span[data-on] { color: var(--ne-ink); }
 .home-reel[data-reel] .home-reel-stage #essentiels[data-ne-reel] .ne-step:not([data-current]) a,
 .home-reel[data-reel] .home-reel-stage #essentiels[data-ne-reel]:not([data-ne-reading]) .ne-step a { pointer-events: none; }
 @media (max-width: 767px) {
   .ne-map { inset: 12% 10% auto; width: 80%; height: 43%; }
+  .ne-acte { gap: .5em; }
+  .ne-acte i { font-size: 28px; }
+  .ne-acte span { font-size: 13px; }
   .ne[data-ne-reel] .ne-letter { left: var(--margin); top: max(72px, 11%); }
-  /* Finition (4 Dec): on a phone the letter no longer rises 42svh through the photograph. It settles in its own
-     place once the ring's name has gone (that name leaves over .29 → .50 of the exit): .49 → .71, a short 4svh. */
-  .ne[data-ne-reel] .ne-letter {
-    opacity: calc(clamp(0, (var(--ne-compose, 0) - .45) / .4, 1) * var(--ne-leave, 1));
-    transform: translate3d(0, calc((1 - var(--ne-compose, 0)) * 4svh), 0);
-  }
   .ne[data-ne-reel] .ne-letter h2 { font-size: clamp(2rem, 9.4vw, 3.8rem); }
   .ne[data-ne-reel] .ne-w { display: inline; }
   .ne[data-ne-reel] .ne-notes { width: auto; left: var(--margin); right: var(--margin); bottom: max(5%,env(safe-area-inset-bottom)); }
   .ne[data-ne-reel] .ne-notes::before {
-    content: ""; z-index: -1; position: absolute; inset: -33px calc(-1 * var(--margin)) -12svh; pointer-events: none;
-    background: linear-gradient(transparent, var(--ne-ground) 38px);
+    content: ""; z-index: -1; position: absolute; inset: -30px calc(-1 * var(--margin)) -12svh; pointer-events: none;
+    background: linear-gradient(rgb(243 240 234 / 0), var(--ne-ground) 30px);
   }
   .ne[data-ne-reel] .ne-step h3 { font-size: clamp(1.52rem,6.6vw,2.4rem); }
   .ne[data-ne-reel] .ne-offers { margin-top: 2px; gap: 0 15px; }
+  .ne[data-ne-reel] .ne-index { gap: 26px; }
 }
 @media (max-width: 767px) and (max-height: 665px) {
   .ne[data-ne-reel] .ne-notes { bottom: max(1.5%,env(safe-area-inset-bottom)); }
   .ne[data-ne-reel] .ne-detail { line-height: 1.32; }
 }
+@media print { .ne-ruban, .ne-signet { display: none !important; } }

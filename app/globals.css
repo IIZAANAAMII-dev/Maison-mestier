@@ -168,7 +168,7 @@
   --font-sans: var(--sans, "MM Sans", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif);
   --font-serif: var(--serif, "MM Serif", Georgia, "Times New Roman", serif);
 
-  /* ── Chrome tone (written by html[data-hour], below) ── */
+  /* ── Chrome tone (a constant: see « Grounds » below) ── */
   --chrome-fg: var(--ink);
 
   color-scheme: light;
@@ -201,9 +201,9 @@
 /* ════════════════════════════════════════════════════════════════════
    Grounds: html[data-hour] (lib/motion/light) → chrome tone and focus colour
    ════════════════════════════════════════════════════════════════════ */
-html[data-hour="jour"] { --chrome-fg: var(--ink); }
-html[data-hour="nuit"] { --chrome-fg: var(--on-dark); }
-html[data-hour="laque"] { --chrome-fg: var(--on-red); }
+/* (html[data-hour] is only read by descendant rules, which restyle the elements they name. It no longer writes
+   --chrome-fg on the root: nothing read it, and an inherited property changed on <html> restyled the whole page
+   at each change of hour, ≈ 2 200 elements and 40 to 75 ms, measured 6 Dec.) */
 /* Section roots re-scope their own tokens. */
 body [data-hour="nuit"], .on-dark {
   --focus: var(--on-dark);
@@ -270,18 +270,23 @@ body {
   font-weight: 400;
   overflow-x: clip;
 }
-main { position: relative; z-index: var(--z-section); display: block; background: var(--porcelain); }
+/* overflow-x: clip on main, not only on body: body’s overflow is handed to the viewport (html is visible), so body
+   itself clips nothing, and a decoration that slides past the right edge widens the phone’s layout viewport. */
+main { position: relative; z-index: var(--z-section); display: block; background: var(--porcelain); overflow-x: clip; }
 main:focus { outline: none; }
 /* « Lever » on every page whose own root does not already do it (the home's red room, the cahier, the 404):
    where the colophon is sticky, the page lifts off it with bottom corners --r-xl and a static cast shadow, so
-   porcelain never meets porcelain without an edge. The shadow lives below the page only (a clipped pseudo). */
+   porcelain never meets porcelain without an edge. The shadow lives below the page only (a clipped pseudo).
+   The two pages that end on the red room (the home, /projet/) are named by their class: the earlier
+   main:has(> .projet) made every text change inside the home restyle its whole subtree (≈ 1 900 elements,
+   15 to 57 ms each, measured 6 Dec while « La Maison » was read). */
 @media (min-width: 768px) and (min-height: 600px) {
-  body > main:not(.cahier, .perdu, :has(> .projet)) {
+  body > main:not(.cahier, .perdu, .trace-home, .salle--projet) {
     --lift-r: calc(var(--r-xl) * var(--k));
     border-radius: 0 0 var(--lift-r) var(--lift-r); isolation: isolate;
   }
-  body > main:not(.cahier, .perdu, :has(> .projet)) > :last-child { border-radius: 0 0 var(--lift-r) var(--lift-r); }
-  body > main:not(.cahier, .perdu, :has(> .projet))::after {
+  body > main:not(.cahier, .perdu, .trace-home, .salle--projet) > :last-child { border-radius: 0 0 var(--lift-r) var(--lift-r); }
+  body > main:not(.cahier, .perdu, .trace-home, .salle--projet)::after {
     content: ""; position: absolute; inset: auto 0 0; height: 100svh; z-index: -1; border-radius: inherit; pointer-events: none;
     box-shadow: 0 34px 80px -30px rgb(21 24 31 / .26), 0 8px 18px -10px rgb(21 24 31 / .10);
     clip-path: inset(calc(100% - var(--r-xl)) -120px -200px -120px);
@@ -289,7 +294,7 @@ main:focus { outline: none; }
     opacity: var(--lever-shadow, 1);
   }
   @supports (corner-shape: superellipse(1.8)) {
-    body > main:not(.cahier, .perdu, :has(> .projet)), body > main:not(.cahier, .perdu, :has(> .projet)) > :last-child { corner-shape: superellipse(1.8); }
+    body > main:not(.cahier, .perdu, .trace-home, .salle--projet), body > main:not(.cahier, .perdu, .trace-home, .salle--projet) > :last-child { corner-shape: superellipse(1.8); }
   }
 }
 a { color: inherit; text-decoration: none; }
@@ -702,10 +707,14 @@ sup { font-size: .62em; line-height: 0; vertical-align: .6em; }
 .media img { transition: transform 1s var(--ease-out); }
 @media (hover: hover) { :is(a, button, .media-card):hover > .media img, :is(a, button, .media-card):hover .media img { transform: scale(1.03); } }
 .media-card.is-hover .media img { transform: scale(1.03); }
-/* Siblings dim to 45 % while one card is hovered (add .dim-siblings to the list). */
+/* Siblings dim to 45 % while one card is hovered (add .dim-siblings to the list). The list itself takes no pointer,
+   so it is :hover only through a hovered card: the same as :has(> :hover), whose universal argument made every hover
+   change anywhere restyle the hovered element's parent's whole subtree (the home's <main>, ≈ 1 900 elements, while
+   the page scrolled under a still pointer; measured 6 Dec). */
 @media (hover: hover) {
-  .dim-siblings:has(> :hover) > :not(:hover) { opacity: .45; }
-  .dim-siblings > * { transition: opacity var(--t-hover) var(--ease-ui); }
+  .dim-siblings { pointer-events: none; }
+  .dim-siblings > * { pointer-events: auto; transition: opacity var(--t-hover) var(--ease-ui); }
+  .dim-siblings:hover > :not(:hover) { opacity: .45; }
 }
 
 /* Fact card (interior pages): paper, e0 rows. */
@@ -809,7 +818,7 @@ sup { font-size: .62em; line-height: 0; vertical-align: .6em; }
   @page { margin: 18mm 16mm; }
   html, body, main { background: #FFFFFF !important; color: #000000 !important; }
   body { font-size: 11pt; line-height: 1.5; }
-  .skip, body > header, body > footer, body > nav, main nav, dialog, [role="dialog"], .mm-toaster, .mm-cursor-label,
+  .skip, body > header, body > footer, body > nav, main nav, dialog, [role="dialog"], .mm-toaster,
   .mm-veil, .mm-flight, [data-print="none"], [data-chrome] { display: none !important; }
   [data-recede] { position: static !important; transform: none !important; clip-path: none !important; }
   * { box-shadow: none !important; text-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
@@ -918,19 +927,8 @@ html[data-cine] .mm-read-progress { opacity: 0; }
   }
 }
 
-/* Vernis sélectif au survol des CTAs principaux & relief gaufré sur les chips choisies */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .pill--red, .pill--on-red, .pill--ink { position: relative; overflow: hidden; }
-  .pill--red::after, .pill--on-red::after, .pill--ink::after {
-    content: ""; position: absolute; inset: -40% -20%; pointer-events: none;
-    background: linear-gradient(108deg, transparent 36%, rgb(255 255 255 / .24) 49%, transparent 62%);
-    transform: translate3d(-120%, 0, 0);
-    transition: transform .72s var(--ease-out);
-  }
-  .pill--red:hover::after, .pill--on-red:hover::after, .pill--ink:hover::after {
-    transform: translate3d(120%, 0, 0);
-  }
-}
+/* Relief gaufré sur les chips choisies (le survol des CTAs : une seule gestuelle, la montée d'encre,
+   components/global/ui/ui.css) */
 .chip[aria-pressed="true"] {
   box-shadow:
     inset calc(var(--light-x, -0.4) * -1px) calc(var(--light-y, -0.4) * -1px) 0 rgb(255 255 255 / .45),
@@ -938,43 +936,6 @@ html[data-cine] .mm-read-progress { opacity: 0; }
 }
 
 @media print {
-  .mm-read-progress, .mm-cursor-orb, body::after { display: none !important; }
+  .mm-read-progress, body::after { display: none !important; }
 }
 
-/* Anneau de curseur architectural contextuel par section (desktop pointeur fin uniquement) */
-.mm-cursor-orb { display: none; }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .mm-cursor-orb {
-    display: block; position: fixed; left: 0; top: 0; z-index: calc(var(--z-modal) + 1);
-    width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
-    pointer-events: none; will-change: transform, width, height, opacity;
-    border: 1px solid rgb(142 42 35 / .45);
-    background: rgb(224 103 90 / .08);
-    opacity: 0;
-    transition: width .35s var(--ease-out), height .35s var(--ease-out), margin .35s var(--ease-out),
-      border-color .3s var(--ease-ui), background-color .3s var(--ease-ui), opacity .3s var(--ease-ui);
-  }
-  .mm-cursor-orb[data-mode="idle"] { opacity: .55; }
-  .mm-cursor-orb[data-mode="action"] {
-    opacity: .92; width: 34px; height: 34px; margin: -17px 0 0 -17px;
-    border-color: var(--maison-signal); background: rgb(142 42 35 / .09);
-  }
-  .mm-cursor-orb[data-mode="drag"] {
-    opacity: .88; width: 44px; height: 44px; margin: -22px 0 0 -22px;
-    border-color: rgb(246 239 232 / .72); background: rgb(246 239 232 / .07);
-  }
-  .mm-cursor-orb[data-mode="view"] {
-    opacity: .92; width: 42px; height: 42px; margin: -21px 0 0 -21px;
-    border-color: rgb(246 239 232 / .8); background: radial-gradient(circle, rgb(224 103 90 / .16), transparent 70%);
-  }
-  .mm-cursor-orb[data-mode="inspect"] {
-    opacity: .85; width: 32px; height: 32px; margin: -16px 0 0 -16px;
-    border-color: rgb(142 42 35 / .65); background: rgb(142 42 35 / .06);
-  }
-  .mm-cursor-orb[data-mode="off"] { opacity: 0; }
-  .mm-cursor-label__pill { display: inline-flex; align-items: center; gap: 7px; }
-  .mm-cursor-label__pill::before {
-    content: ""; width: 5px; height: 5px; border-radius: 50%; flex: none;
-    background: var(--maison-signal); box-shadow: 0 0 8px rgb(224 103 90 / .75);
-  }
-}

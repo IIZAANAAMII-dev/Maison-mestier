@@ -1,311 +1,89 @@
+/* The four pages beside the ateliers (app/[repere]): the Marque, the two univers and the method, as their Trello cards
+   read (1 Dec. 2026): one visible title, continuous text. On desktop the text carries on in the column of the card's
+   first paragraph (beside the H1); what the card sets apart (the founder's quote) and each page's objects take the
+   other column. Phones: one column, in the card's order.
+   This file holds what the four share; each page's ambiance (its entrance, its rules, its objects, its motion) lives
+   in ambiances/<page>.css and ambiances/<page>.ts (owner: pages intérieures, 5 Dec. 2026). */
 .repere {
+  position: relative;
   padding-block: calc(var(--head) + var(--head-inset) + var(--s-8)) var(--s-9);
   color: var(--ink);
 }
-.repere-entete, .repere-duo, .repere-bloc, .repere-suite {
+.repere-cahier { position: relative; z-index: 1; --dossier-line: color-mix(in srgb, var(--maison), var(--paper) 48%); }
+.repere-entete, .repere-corps, .repere-suite {
   display: grid;
   grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
   gap: var(--s-7) var(--s-9);
   align-items: start;
 }
-.repere-entete {
-  align-items: end;
-  padding-bottom: var(--s-7);
-  border-bottom: 1px solid var(--line-strong);
-}
+.repere-entete { position: relative; align-items: end; padding-bottom: var(--s-7); }
 /* the way back sits above the frontispice, across both columns (it is not part of the two-column title) */
 .repere-crumbs { grid-column: 1 / -1; align-self: start; margin-bottom: calc(var(--s-4) - var(--s-7)); }
+.repere-frontispice { grid-column: 1; }
 .repere-entete h1 { max-width: 17ch; }
-.repere-entete p { max-width: 35ch; }
-.repere-section, .repere-bloc, .repere-suite { margin-top: var(--s-8); }
-.repere .repere-titre, .repere .repere-intertitre, .repere-formules dt {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  text-wrap: balance;
-}
-.repere-titre {
-  max-width: 26ch;
-  font-size: clamp(2rem, 3.8vw, 3.4rem);
-  line-height: 1.06;
-  letter-spacing: -.025em;
-}
-.repere-intertitre, .repere-formules dt { font-size: clamp(1.5rem, 2.2vw, 2.05rem); line-height: 1.12; }
+.repere-titre { position: relative; margin: 0; }
+.repere-titre__encre { display: block; }
+.repere-mot, .repere-mot__i { display: inline-block; }
+.repere-chapeau { grid-column: 2; margin: 0; max-width: 30em; }
 .repere-legende { margin-bottom: var(--s-3); color: var(--maison); }
-.repere-prose { display: grid; gap: var(--s-4); }
-.repere-prose p, .repere-formules dd { font-size: 1.0625rem; line-height: 1.58; text-wrap: pretty; }
-.repere-bloc, .repere-suite { padding-top: var(--s-7); border-top: 1px solid var(--line-strong); }
-.repere-duo .repere-prose { margin-top: var(--s-5); }
-.repere figure { margin: 0; }
-.repere figcaption { margin-top: var(--s-3); color: var(--text-2); }
+.repere-frontispice .repere-legende { letter-spacing: .16em; }
+.repere-signe { pointer-events: none; }
 
-.repere-supports, .repere-decisions, .repere-offres ul { list-style: none; padding: 0; margin: 0; }
-.repere-supports { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); margin-top: var(--s-6); }
-.repere-support h3 { margin-block: var(--s-5) var(--s-3); }
-.repere-epreuve {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1.65;
-  overflow: hidden;
-  color: var(--ink-brand);
-  background: var(--ivory);
+/* The two rules of the page (under the title, over the call): hairlines each ambiance draws its own way. */
+.repere-entete::after, .repere-suite::before {
+  content: ""; position: absolute; left: 0; right: 0; height: 1px; background: var(--line-strong);
+  transform-origin: 0 50%; pointer-events: none;
 }
-.repere-surface {
-  display: grid;
-  align-content: center;
-  padding: 6%;
-  width: 67%;
-  min-height: 56%;
-  background: var(--paper);
-  box-shadow: var(--e2);
-}
-.repere-surface span {
-  width: max-content;
-  font-family: var(--font-serif);
-  font-size: clamp(1.1rem, 2.65vw, 2.8rem);
-  line-height: 1.05;
-}
-.repere-surface span::after {
-  content: "";
-  display: block;
-  width: 100%;
-  height: 2px;
-  margin-top: .16em;
-  background: var(--maison);
-  transform-origin: left;
-}
-.repere-epreuve[data-support="1"] { align-items: end; }
-.repere-epreuve[data-support="1"] .repere-surface {
-  position: relative;
-  align-content: start;
-  min-height: 81%;
-  width: 78%;
-}
-.repere-epreuve[data-support="1"] .repere-surface::after {
-  content: "";
-  position: absolute;
-  left: -6%; right: 20%; bottom: 0;
-  height: 27%;
-  background: var(--maison);
-  border-top: .3rem solid var(--ivory);
-}
-.repere-epreuve[data-support="2"] .repere-surface {
-  width: 79%;
-  border: .25rem solid var(--ink);
-  border-radius: .4rem;
-  align-content: start;
-}
+.repere-entete::after { bottom: 0; }
+.repere-suite::before { top: 0; }
 
-.repere-decisions { margin-top: var(--s-6); }
-.repere-decisions li {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--s-3) var(--s-7);
-  padding: var(--s-5) 0 var(--s-5) var(--s-5);
-  border-top: 1px solid var(--line);
-}
-.repere-decisions li::before {
-  content: "";
-  position: absolute;
-  inset: var(--s-5) auto var(--s-5) 0;
-  width: 2px;
-  background: var(--maison);
-  transform-origin: top;
-}
-.repere-formules { margin: 0; display: grid; gap: var(--s-5); }
-.repere-formules dd { margin: var(--s-2) 0 0; }
+/* ── The text ─────────────────────────────────────────────────────────────────────────────────────────── */
+.repere-corps { margin-top: var(--s-8); }
+.repere-texte { grid-column: 2; display: grid; gap: var(--s-4); max-width: 36em; }
+.repere-texte p { margin: 0; font-size: 1.0625rem; line-height: 1.58; text-wrap: pretty; }
+.repere-selon { padding-top: var(--s-3); }
 
-/* Marque · « Le filet qui court » (4 déc.) : sur le stand, le filet qui souligne le nom ne s'arrête pas sous lui ; il
-   descend la façade jusqu'au comptoir des échantillons (le texte : « le même filet court sur sa façade »). Le même
-   trait de 2 px que sur le carton et l'écran : c'est lui, la constante de la marque. */
-.repere-epreuve[data-support="1"] .repere-surface::before {
-  content: ""; position: absolute; z-index: 1; left: 7.7%; width: 2px; top: calc(7.7% + 1.32em); bottom: 27%;
-  font-size: clamp(1.1rem, 2.65vw, 2.8rem); background: var(--maison); transform-origin: top;
+/* the founder's quote, set apart (the atelier pages' citation: a hairline, the house serif in italic) */
+.repere-citation { grid-column: 1; grid-row: 1; margin: 0; padding-left: var(--s-6); border-left: 1px solid var(--line); max-width: 24em; }
+.repere-citation blockquote { margin: 0; }
+.repere-citation p {
+  margin: 0; font-family: var(--font-serif); font-style: italic; font-weight: 400;
+  font-size: clamp(1.35rem, 1.05rem + 1vw, 2.05rem); line-height: 1.26; color: var(--ink); text-wrap: pretty;
 }
-@media (max-width: 430px) { .repere-epreuve[data-support="1"] .repere-surface::before { font-size: clamp(.78rem, 3vw, 1.08rem); } }
+.repere-citation figcaption { margin-top: var(--s-4); color: var(--text-2); }
 
-/* Méthode · « Trois portées » : chaque formule a son signe, à l'échelle du temps qu'elle engage. Le projet : un point
-   dans son cercle (un atelier). Le parcours : trois points sur un même fil (plusieurs ateliers, un rendez-vous). La
-   résidence : douze traits en couronne (une année), qui se remplissent comme un calendrier. Décoratif. */
-.repere-formules dt::before {
-  content: ""; display: block; width: 36px; height: 36px; margin-bottom: var(--s-3); color: var(--maison);
+/* ── The call, then the ateliers the card lists at the foot of the page ───────────────────────────────── */
+.repere-suite { position: relative; margin-top: var(--s-9); padding-top: var(--s-7); }
+.repere-appel {
+  margin: 0 0 var(--s-6); max-width: 24ch;
+  font-family: var(--font-serif); font-weight: 400; text-wrap: balance;
+  font-size: clamp(1.75rem, 3.1vw, 2.8rem); line-height: 1.1; letter-spacing: -.02em;
 }
-.repere-formules div:nth-child(1) dt::before {
-  background: radial-gradient(circle, currentColor 0 4px, transparent 4.5px),
-    radial-gradient(circle, transparent 0 14px, currentColor 14.5px 15.5px, transparent 16px);
-}
-.repere-formules div:nth-child(2) dt::before {
-  width: 64px;
-  background: radial-gradient(circle at 8px 50%, currentColor 0 4px, transparent 4.5px),
-    radial-gradient(circle at 50% 50%, currentColor 0 4px, transparent 4.5px),
-    radial-gradient(circle at calc(100% - 8px) 50%, currentColor 0 4px, transparent 4.5px),
-    linear-gradient(currentColor, currentColor) center / calc(100% - 16px) 1px no-repeat;
-}
-@property --annee { syntax: "<angle>"; inherits: false; initial-value: 360deg; }
-.repere-formules div:nth-child(3) dt::before {
-  border-radius: 50%;
-  background: conic-gradient(currentColor var(--annee), color-mix(in srgb, currentColor 22%, transparent) 0);
-  -webkit-mask: repeating-conic-gradient(from -4deg, #000 0 8deg, transparent 8deg 30deg), radial-gradient(circle, transparent 0 11px, #000 11.5px 17px, transparent 17.5px);
-  -webkit-mask-composite: source-in;
-  mask: repeating-conic-gradient(from -4deg, #000 0 8deg, transparent 8deg 30deg), radial-gradient(circle, transparent 0 11px, #000 11.5px 17px, transparent 17.5px);
-  mask-composite: intersect;
-}
-
-.repere-moniteurs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px;
-  border: .6rem solid var(--night-raised);
-  background: var(--night-raised);
-}
-.repere-moniteurs div {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: var(--s-4);
-  aspect-ratio: 1.08;
-  background: var(--ivory);
-}
-.repere-moniteurs div:last-child { position: relative; color: var(--on-red); background: var(--maison-deep); }
-.repere-moniteurs span { font: 600 .72rem/1.3 var(--font-sans); letter-spacing: .09em; }
-.repere-moniteurs b { font: 400 clamp(1.1rem, 2vw, 1.9rem)/1.1 var(--font-serif); }
-.repere-moniteurs div:last-child::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: var(--maison-signal);
-  transform-origin: left;
-}
-.repere-showroom > div { overflow: hidden; }
-.repere-showroom img { display: block; width: 100%; height: auto; transform-origin: 60% 40%; }
-.repere-suite p { margin-block: var(--s-4) var(--s-5); max-width: 45ch; }
-.repere-offres ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--s-4); }
+.repere-offres ul { list-style: none; padding: 0; margin: var(--s-4) 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .repere-offres .link-go { min-height: 44px; }
 
-/* The four gestures act only on ink, a rule or a photograph. Every caption and decision is in the reading flow. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .repere-surface span::after, .repere-moniteurs div:last-child::before {
-      animation: repere-trait linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 37%;
-    }
-    .repere-decisions li::before {
-      animation: repere-validation linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 38%;
-    }
-    /* the running filet starts down the façade once the name's underline is drawn */
-    .repere-epreuve[data-support="1"] .repere-surface::before {
-      animation: repere-validation linear both;
-      animation-timeline: view();
-      animation-range: entry 30% cover 52%;
-    }
-    .repere-formules div:nth-child(2) dt::before {
-      animation: repere-fil linear both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 40%;
-    }
-    .repere-formules div:nth-child(3) dt::before {
-      animation: repere-annee linear both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 48%;
-    }
-    .repere-showroom img {
-      animation: repere-matiere linear both;
-      animation-timeline: view();
-      animation-range: entry 0% exit 65%;
-    }
-  }
-}
-@keyframes repere-trait { from { transform: scaleX(.16); } to { transform: scaleX(1); } }
-@keyframes repere-validation { from { transform: scaleY(.14); } to { transform: scaleY(1); } }
-@keyframes repere-fil { from { clip-path: inset(0 calc(100% - 16px) 0 0); } to { clip-path: inset(0); } }
-@keyframes repere-annee { from { --annee: 0deg; } to { --annee: 360deg; } }
-@keyframes repere-matiere { from { transform: scale(1); } to { transform: scale(1.07); } }
+/* A route cover (the régisseur's panel, a hard load it covers) holds every entrance at its first frame: they play
+   when the cover lifts. View transitions show the live page: the entrances play under them. */
+html:is([data-curtain="cover"], [data-curtain="boot"]) main.repere *,
+html:is([data-curtain="cover"], [data-curtain="boot"]) main.repere *::before,
+html:is([data-curtain="cover"], [data-curtain="boot"]) main.repere *::after { animation-play-state: paused !important; }
 
+/* A page loaded directly (html[data-arrive], under its arrival veil) or asked for by the sheet waits for the house
+   faces before its cahier is painted, every entrance held at its first frame: set in the fallback faces, the titles
+   broke their lines elsewhere and the whole cahier moved when the faces came (6 Dec., jury P1-9: CLS .14 on the
+   method at 1440, .02 on the Marque). The faces are preloaded; the wait ends with them, at 1.2 s at the latest
+   (dossiers.tsx, lib/motion/curtain.ts). A return or a reload (no veil) and reduced motion (no veil) are not held. */
+html:is([data-arrive], [data-curtain="boot"]):not([data-faces]) main.repere .repere-cahier { visibility: hidden; }
+html[data-arrive]:not([data-faces]) main.repere *,
+html[data-arrive]:not([data-faces]) main.repere *::before,
+html[data-arrive]:not([data-faces]) main.repere *::after { animation-play-state: paused !important; }
+
+/* ── Tablets and phones: one column, in the card's order ──────────────────────────────────────────────── */
 @media (max-width: 799px) {
-  .repere-entete, .repere-duo, .repere-bloc, .repere-suite { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+  .repere-entete, .repere-corps, .repere-suite { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
   .repere-entete h1 { max-width: none; }
-  .repere-supports { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
-  .repere-support { display: grid; grid-template-columns: minmax(0, .52fr) minmax(0, 1fr); column-gap: var(--s-4); align-items: start; }
-  .repere-support h3 { margin: 0 0 var(--s-2); }
-  .repere-epreuve { grid-row: span 2; aspect-ratio: 1; }
-  .repere-support p { grid-column: 2; }
-  .repere-decisions li { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 430px) {
-  .repere-epreuve { aspect-ratio: .83; }
-  .repere-surface { width: 86%; }
-  .repere-surface span { font-size: clamp(.78rem, 3vw, 1.08rem); }
-}
-
-/* An editorial dossier opens on a title leaf, then its actual working
-   material takes over. The decoration never contains reading text. */
-.repere-cahier { --dossier-line: color-mix(in srgb, var(--maison), var(--paper) 48%); }
-.repere-frontispice .repere-legende { letter-spacing: .16em; }
-.repere-chapitres { counter-reset: feuille; }
-.repere-chapitres > section {
-  position: relative; counter-increment: feuille;
-  padding-top: clamp(2.7rem, 5vw, 4.7rem);
-  border-top: 1px solid var(--line-strong);
-}
-.repere-chapitres > section::before {
-  content: "0" counter(feuille);
-  position: absolute; top: .8rem; left: 0;
-  font: 600 .68rem/1.2 var(--font-sans); letter-spacing: .12em;
-  color: var(--maison);
-}
-.repere-chapitres > section::after {
-  content: ""; position: absolute; top: 0; left: 0; width: min(36%, 12rem); height: 1px;
-  background: var(--maison); transform-origin: left center; pointer-events: none;
-}
-.repere-chapitres > :first-child { margin-top: 0; border-top: 0; }
-.repere-chapitres > :first-child::after { top: -1px; }
-.repere-chapitres .repere-showroom > div { background: var(--ivory); overflow: clip; }
-.repere-chapitres .repere-regie { border-bottom: 1px solid var(--dossier-line); padding-bottom: var(--s-4); }
-.repere-chapitres .repere-support { border-top: 1px solid var(--dossier-line); }
-.repere-chapitres .repere-formules div { border-left: 1px solid var(--dossier-line); padding-left: var(--s-4); }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .repere-chapitres > section { view-timeline-name: --feuille-repere; }
-    .repere-chapitres > section::after {
-      animation: repere-trait linear both;
-      animation-timeline: --feuille-repere; animation-range: entry 0% cover 30%;
-    }
-    .repere-support, .repere-regie { view-timeline-name: --objet-repere; }
-    .repere-surface {
-      animation: repere-feuillet linear both;
-      animation-timeline: --objet-repere; animation-range: entry 0% cover 40%;
-      transform-origin: center bottom;
-    }
-    .repere-moniteurs { overflow: clip; }
-    .repere-moniteurs div:last-child {
-      animation: repere-monitor linear both;
-      animation-timeline: --objet-repere; animation-range: entry 0% cover 38%;
-      transform-origin: center right;
-    }
-    .repere-chapitres .repere-showroom img {
-      animation-name: repere-photo-depth;
-    }
-  }
-}
-@keyframes repere-feuillet {
-  from { transform: perspective(48rem) translateY(9%) rotateX(10deg) scale(.96); }
-  to { transform: none; }
-}
-@keyframes repere-monitor {
-  from { transform: perspective(45rem) translateX(4%) rotateY(-7deg); }
-  to { transform: none; }
-}
-@keyframes repere-photo-depth {
-  from { transform: scale(1.11) translate3d(0, -2%, 0); }
-  to { transform: scale(1.04) translate3d(0, 1%, 0); }
-}
-@media (max-width: 799px) {
   .repere-frontispice .repere-legende { margin-bottom: var(--s-2); }
-  .repere-chapitres .repere-support { padding-top: var(--s-3); }
-  .repere-surface { min-width: 0; }
+  .repere-frontispice, .repere-chapeau, .repere-texte, .repere-citation { grid-column: 1; grid-row: auto; }
+  .repere-corps { gap: var(--s-7); }
+  .repere-suite { margin-top: var(--s-8); }
 }

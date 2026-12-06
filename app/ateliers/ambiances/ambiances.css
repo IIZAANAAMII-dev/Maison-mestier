@@ -1,0 +1,496 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════
+   « Quatre ambiances » (5 déc. 2026). Une offre, un métier, une manière de bouger (index.ts) :
+     01 Salons      le montage   · traits, cotes, lignes de coupe A–A, repères d’assemblage, la grande coupe
+     02 Digital     le prototype · la grille, le curseur, les données reliées
+     03 Lieux       le seuil     · la porte qui s’ouvre, la lumière qui entre, le plan au sol
+     04 Lancements  la soirée    · la poursuite, le top de régie, le rideau, un flash discret
+   Deux temporalités : ce qui se trace suit le défilement et se rembobine (Salons, Lieux : animation-timeline:
+   view()) ; ce qui se déclenche joue une fois, comme une commande ou un top (Digital, Lancements : data-amb).
+   États finaux par défaut : sans script, sans timeline de défilement ou en mouvement réduit, tout est posé.
+   Seuls transform, opacity, clip-path, background-size et stroke-dashoffset bougent, plus le rayon de la poursuite de
+   Lancements (--spot, sur son voile seul, le temps de l’entrée).
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+.ws[data-ambiance] {
+  --amb-mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --amb-laiton: #B08D57;
+  --amb-laiton-texte: #7C5E33;   /* the brass, deepened for small text on porcelain (5 : 1) */
+  --amb-lumiere: #F4DDBB;
+}
+.ws[data-ambiance] :is(.ws-faire, .ws-steps, .ws-pair) { position: relative; }
+
+/* ── Les coutures : dans le blanc qui précède le titre de chaque section, sur la colonne de lecture ── */
+.ws-seam { position: absolute; left: 0; right: 0; height: var(--seam-h, 24px); pointer-events: none; }
+.ws-steps > .ws-seam, .ws-pair > .ws-seam { top: calc(var(--section) / 2 - var(--seam-h, 24px) / 2); }
+.ws-faire > .ws-seam { top: calc(var(--section) / -2 - var(--seam-h, 24px) / 2); }
+:is([data-workshop-edition="digital"], [data-workshop-edition="launch"]) > .ws-faire > .ws-seam { top: calc(var(--section) / 2 - var(--seam-h, 24px) / 2); }
+@media (max-width: 767px) {
+  /* phones: the light covers keep 27 px under the window’s caption; the seam takes its own room there */
+  .ws:is([data-ambiance="salons"], [data-ambiance="lieux"]) .ws-faire { padding-top: var(--s-9); }
+  .ws:is([data-ambiance="salons"], [data-ambiance="lieux"]) .ws-faire > .ws-seam { top: calc(var(--s-9) / 2 - var(--seam-h, 24px) / 2); }
+}
+
+/* ── Le voile de la fenêtre de couverture (entrees.ts) : visible seulement pendant l’entrée ── */
+.ws-veil { position: absolute; inset: 0; z-index: 3; display: flex; pointer-events: none; visibility: hidden; overflow: hidden; }
+.ws-veil[data-on] { visibility: visible; }
+/* A hard load paints the window in its first state before the script arms it (html[data-arrive], removed at 1.2 s:
+   lib/motion/curtain.ts). A script that is late never takes the entrance (no data-entree): the window then opens by
+   itself, by transition, when the attribute goes. A route or the door never changes these values: nothing plays.
+   Every first state shows the photograph (under its calque, dimmed under the scan line, the door ajar, the room in the
+   dark): no frame is ever empty, under a route's sheet or on a hard load (6 Dec. 2026). Reduced motion: no first
+   state, the window is plain from the first paint. */
+@media (prefers-reduced-motion: no-preference) {
+  .ws[data-ambiance]:not([data-entree]) .ws-aside .ws-veil { transition: visibility 0s linear 1.05s; }
+  .ws[data-ambiance="salons"]:not([data-entree]) .ws-aside .ws-veil i { transform: translateY(-101%); transition: transform .74s var(--ease-in-out) calc(var(--k, 0) * .075s); }
+  .ws[data-ambiance="digital"]:not([data-entree]) .ws-aside .ws-veil i { transform: translateY(100%); transition: transform 1s var(--ease-in-out); }
+  .ws[data-ambiance="lancements"]:not([data-entree]) .ws-aside .ws-veil [data-part="nuit"] { opacity: 0; transition: opacity .9s var(--ease-in-out); }
+  .ws[data-ambiance="lieux"]:not([data-entree]) .ws-aside .ws-window__plane { clip-path: inset(0% 0% 0% 0% round 50% 50% calc(var(--r-s) / 2) calc(var(--r-s) / 2) / 46% 46% calc(var(--r-s) / 2) calc(var(--r-s) / 2)); transition: clip-path 1s var(--ease-out); }
+  html[data-arrive]:not([data-route]) .ws[data-ambiance]:not([data-ambiance="lieux"]) .ws-aside .ws-veil { visibility: visible; transition: none; }
+  html[data-arrive]:not([data-route]) .ws[data-ambiance] .ws-aside .ws-veil i { transform: none; transition: none; }
+  html[data-arrive]:not([data-route]) .ws[data-ambiance="lancements"] .ws-aside .ws-veil [data-part="nuit"] { --spot: 18; opacity: 1; }
+  html[data-arrive]:not([data-route]) .ws[data-ambiance="lieux"] .ws-aside .ws-window__plane { clip-path: inset(0% 24% 0% 24% round 50% 50% calc(var(--r-s) / 2) calc(var(--r-s) / 2) / 46% 46% calc(var(--r-s) / 2) calc(var(--r-s) / 2)); transition: none; }
+}
+/* the cover’s rules too (the index, the tracing paper): first state on a hard load, by transition if the script is late */
+.ws[data-ambiance="salons"]:not([data-entree]) .ws-cover .ws-edition-index { transition: background-size 1s var(--ease-out); }
+.ws[data-ambiance="salons"]:not([data-entree]) .ws-room[data-room="stand"]::before { transition: background-size 1.4s var(--ease-out); }
+.ws[data-ambiance="digital"]:not([data-entree]) .ws-cover .ws-edition-index span { clip-path: inset(0 0 0 0); transition: clip-path .9s steps(20, end); }
+.ws[data-ambiance="lancements"]:not([data-entree]) .ws-cover .ws-edition-index { clip-path: inset(-2px 0 -2px 0); transition: clip-path 1s var(--ease-out); }
+html[data-arrive]:not([data-route]) .ws[data-ambiance="salons"] .ws-cover .ws-edition-index { background-size: 0% 1px, 0% 4px; transition: none; }
+html[data-arrive]:not([data-route]) .ws[data-ambiance="salons"] .ws-room[data-room="stand"]::before { background-size: 0% 56px, 56px 0%; transition: none; }
+html[data-arrive]:not([data-route]) .ws[data-ambiance="digital"] .ws-cover .ws-edition-index span { clip-path: inset(0 100% 0 0); transition: none; }
+html[data-arrive]:not([data-route]) .ws[data-ambiance="lancements"] .ws-cover .ws-edition-index { clip-path: inset(-2px 0 -2px 100%); transition: none; }
+
+/* ═══ 01 · SALONS · le montage ═══════════════════════════════════════════════════════════════════════ */
+.ws[data-ambiance="salons"] { --amb-trait: color-mix(in srgb, var(--ink) 58%, transparent); }
+
+/* L’entrée : quatre panneaux de calque se lèvent l’un après l’autre ; la photo se lit déjà à travers (jamais un cadre
+   vide quand la feuille de route part) ; les repères du cadre restent par-dessus. */
+.ws-veil[data-veil="salons"] i { flex: 1 1 0; align-self: flex-start; height: calc(100% + var(--r-s)); border-radius: 0 0 var(--r-s) var(--r-s); background: rgb(252 251 248 / .8); box-shadow: inset -1px 0 0 var(--line); }
+.ws-veil[data-veil="salons"] i:last-child { box-shadow: none; }
+/* le filet de l’index se trace comme une cote (le trait, puis ses graduations) */
+.ws[data-ambiance="salons"] .ws-cover .ws-edition-index {
+  border-top-color: transparent;
+  background:
+    linear-gradient(var(--edition-line), var(--edition-line)) 0 0 / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 15px, var(--edition-line) 15px 16px) 0 0 / 100% 4px no-repeat;
+}
+.ws[data-ambiance="salons"][data-entree="attente"] .ws-cover .ws-edition-index { background-size: 0% 1px, 0% 4px; }
+.ws[data-ambiance="salons"][data-entree="joue"] .ws-cover .ws-edition-index { animation: amb-index-cote 1.2s var(--ease-out) .2s both; }
+@keyframes amb-index-cote { from { background-size: 0% 1px, 0% 4px; } 70% { background-size: 100% 1px, 0% 4px; } to { background-size: 100% 1px, 100% 4px; } }
+/* le quadrillage du calque se règle : les lignes se tirent de gauche à droite, puis de haut en bas */
+.ws[data-ambiance="salons"][data-entree="attente"] .ws-room[data-room="stand"]::before { background-size: 0% 56px, 56px 0%; }
+.ws[data-ambiance="salons"][data-entree="joue"] .ws-room[data-room="stand"]::before { animation: amb-calque 1.6s var(--ease-out) .1s both; }
+.ws[data-ambiance="salons"] .ws-room[data-room="stand"]::before { background-repeat: repeat-y, repeat-x; }
+@keyframes amb-calque { from { background-size: 0% 56px, 56px 0%; } to { background-size: 100% 56px, 56px 100%; } }
+
+/* La couture : une ligne de coupe A–A (deux repères, le trait mixte), tracée au défilement et rembobinée. */
+.ws-seam[data-seam="salons"] { --seam-h: 34px; display: flex; align-items: center; gap: 10px; color: var(--amb-trait); view-timeline: --amb-coupe block; }
+.ws-seam[data-seam="salons"] .ws-seam__mark {
+  position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px;
+  border: 1px solid currentColor; border-radius: 50%; transform: translateY(-4px);
+}
+.ws-seam[data-seam="salons"] .ws-seam__mark b { font: 600 10px/1 var(--font-sans); letter-spacing: .02em; color: var(--ink); }
+/* the direction of the view: we look down, at the section that follows */
+.ws-seam[data-seam="salons"] .ws-seam__mark::after {
+  content: ""; position: absolute; left: 50%; top: 100%; width: 9px; height: 6px; margin: 2px 0 0 -4.5px;
+  background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.ws-seam[data-seam="salons"] .ws-seam__line {
+  flex: 1 1 auto; height: 1px; transform: translateY(-4px);
+  background: repeating-linear-gradient(90deg, currentColor 0 18px, transparent 18px 23px, currentColor 23px 25px, transparent 25px 30px);
+}
+
+/* Les étapes : des repères d’assemblage (bulles) sur un rail gradué ; la bulle de l’étape lue se remplit d’encre. */
+.ws[data-ambiance="salons"] .ws-steps__rail::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 10px; pointer-events: none;
+  background:
+    linear-gradient(var(--line-strong) 0 1px, transparent 1px) 0 0 / 5px 12px repeat-y,
+    linear-gradient(var(--line-hover) 0 1px, transparent 1px) 0 0 / 10px 60px repeat-y;
+}
+.ws[data-ambiance="salons"] .ws-step__n {
+  display: inline-grid; place-items: center; width: 1.75em; height: 1.75em; margin-left: -.1em;
+  font-size: clamp(24px, 1.9vw, 28px); line-height: 1; border: 1px solid var(--line-hover); border-radius: 50%;
+  transition: color .5s var(--ease-ui), background-color .5s var(--ease-ui), border-color .5s var(--ease-ui);
+}
+.ws[data-ambiance="salons"] .ws-step[data-active] .ws-step__n { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+
+/* La citation : une annotation sur le plan (le point d’attache, le filet qui descend, puis la signature). */
+.ws[data-ambiance="salons"] .ws-citation { position: relative; border-left-color: transparent; }
+.ws[data-ambiance="salons"] .ws-citation::before {
+  content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 1px; background: var(--line-hover); transform-origin: 50% 0;
+}
+.ws[data-ambiance="salons"] .ws-citation::after {
+  content: ""; position: absolute; left: -4px; top: -4px; width: 7px; height: 7px; box-sizing: border-box;
+  border: 1px solid var(--ink); border-radius: 50%; background: var(--porcelain);
+}
+.ws[data-ambiance="salons"] .ws-citation[data-amb="attente"]::before { transform: scaleY(0); }
+.ws[data-ambiance="salons"] .ws-citation[data-amb="attente"] .ws-citation__auteur { opacity: 0; }
+.ws[data-ambiance="salons"] .ws-citation[data-amb="joue"]::before { animation: amb-descend 1.4s var(--ease-out) both; }
+.ws[data-ambiance="salons"] .ws-citation[data-amb="joue"] .ws-citation__auteur { animation: amb-pose .8s var(--ease-out) 1s both; }
+
+/* Le récit : la note de chantier s’épingle (le repère Cachet descend), puis le petit dessin de la console reprise. */
+.ws[data-ambiance="salons"] .ws-recit[data-amb="attente"]::before { transform: scaleY(0); }
+.ws[data-ambiance="salons"] .ws-recit::before { transform-origin: 50% 0; }
+.ws[data-ambiance="salons"] .ws-recit[data-amb="joue"]::before { animation: amb-descend .7s var(--ease-out) both; }
+.ws[data-ambiance="salons"] .ws-references {
+  display: inline-flex; align-items: center; gap: 10px; padding: 7px 12px 7px 10px; border: 1px solid var(--line-strong);
+  border-radius: var(--r-m); /* a capsule, never a square-cornered box (6 Dec.) */
+}
+.ws[data-ambiance="salons"] .ws-references::before {
+  content: ""; width: 14px; height: 14px; flex: none; border: 1px solid var(--amb-trait); border-radius: 50%;
+  background: linear-gradient(var(--amb-trait), var(--amb-trait)) 50% 50% / 100% 1px no-repeat, linear-gradient(var(--amb-trait), var(--amb-trait)) 50% 50% / 1px 100% no-repeat;
+}
+
+/* La grande coupe (Seam.tsx, Passage) : sur le filet de l’étude du stand, d’un bord à l’autre de l’étude. Ses deux
+   moitiés partent des repères et s’assemblent au milieu (le repère de montage se pose quand elles se touchent). */
+.ws-seam--grande[data-seam] { top: auto; right: auto; left: 50%; width: min(calc(100% - 2 * var(--margin)), 1200px); transform: translateX(-50%); }
+.ws-seam--grande[data-seam="salons"] { --seam-h: 40px; bottom: calc(var(--seam-h) / -2 - 4px); gap: 12px; }
+/* au-delà de 1600 px, l’étude du stand prend la largeur de la grille (epreuves.css) : sa coupe la suit */
+@media (min-width: 1600px) { .ws-seam--grande[data-seam="salons"] { width: min(calc(100% - 2 * var(--margin)), var(--content)); } }
+.ws[data-ambiance="salons"] .epreuve--stand { border-top-color: transparent; }
+.ws-seam--grande[data-seam] .ws-seam__mark { width: 30px; height: 30px; }
+.ws-seam--grande[data-seam] .ws-seam__mark b { font-size: 12px; }
+.ws-seam--grande[data-seam] .ws-seam__line--b { background: repeating-linear-gradient(270deg, currentColor 0 18px, transparent 18px 23px, currentColor 23px 25px, transparent 25px 30px); }
+.ws-seam--grande[data-seam] .ws-seam__joint {
+  flex: none; width: 9px; height: 9px; box-sizing: border-box; border: 1px solid var(--ink); background: var(--ink);
+  transform: translateY(-4px) rotate(45deg);
+}
+
+/* ═══ 02 · DIGITAL · le prototype ════════════════════════════════════════════════════════════════════ */
+/* L’entrée : la grille de la page se pose sur l’encre, puis s’efface ; la photo se rend sous une ligne de balayage. */
+.ws-grille { display: none; }
+@media (min-width: 768px) {
+  .ws[data-ambiance="digital"] .ws-grille {
+    display: grid; grid-column: 1 / -1; grid-row: 1; z-index: 6; pointer-events: none; align-self: stretch;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); visibility: hidden;
+  }
+  .ws[data-ambiance="digital"] .ws-grille i {
+    box-shadow: inset 1px 0 0 rgb(243 240 234 / .14), inset -1px 0 0 rgb(243 240 234 / .14);
+    background: rgb(232 142 130 / .035); transform-origin: 50% 0;
+  }
+  .ws[data-ambiance="digital"] .ws-grille i:nth-child(n + 9) { display: var(--grille-12, none); }
+  .ws[data-ambiance="digital"][data-entree="joue"] .ws-grille { visibility: visible; animation: amb-grille-fin 1s var(--ease-ui) 1.75s both; }
+  .ws[data-ambiance="digital"][data-entree="joue"] .ws-grille i { animation: amb-grille .85s var(--ease-out) calc(.04s * var(--k, 0)) both; }
+}
+@media (min-width: 1024px) { .ws[data-ambiance="digital"] { --grille-12: block; } }
+@keyframes amb-grille { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes amb-grille-fin { to { opacity: 0; visibility: hidden; } }
+/* la ligne de balayage et, sous elle, l’écran pas encore rendu : la photo assombrie de l’encre de la fenêtre, lisible */
+.ws-veil[data-veil="digital"] i {
+  position: absolute; inset: 0; border-top: 1px solid rgb(255 214 206 / .95);
+  background: linear-gradient(180deg, rgb(232 142 130 / .16), transparent 38px) top / 100% 38px no-repeat, rgb(13 16 24 / .6);
+  transform: translateY(0);
+}
+/* le libellé s’écrit à la machine (chasse fixe : une marche par signe), un curseur clignote au bout du titre */
+.ws[data-ambiance="digital"] .ws-edition-index span { display: inline-block; letter-spacing: .08em; }
+.ws[data-ambiance="digital"][data-entree="attente"] .ws-cover .ws-edition-index span { clip-path: inset(0 100% 0 0); }
+.ws[data-ambiance="digital"][data-entree="joue"] .ws-cover .ws-edition-index span { animation: amb-machine 1s steps(20, end) .5s both; }
+@keyframes amb-machine { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.ws-caret { display: none; }
+.ws[data-ambiance="digital"] .ws-caret {
+  display: inline-block; width: .055em; height: .78em; margin-left: .1em; margin-right: -.155em; vertical-align: -.02em;
+  background: var(--edition-accent, #E88E82); opacity: 0;
+}
+.ws[data-ambiance="digital"][data-entree="joue"] .ws-caret { animation: amb-clignote 1.06s steps(1, end) 1.4s 3 both, amb-eteint .5s var(--ease-ui) 4.6s forwards; }
+@keyframes amb-clignote { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes amb-eteint { to { opacity: 0; } }
+
+/* La couture : une règle de mise en page (les colonnes réelles de la lecture), parcourue une fois par le curseur. */
+.ws[data-ambiance="digital"] { --seam-cols: 5; }
+@media (max-width: 1023px) { .ws[data-ambiance="digital"] { --seam-cols: 4; } }
+.ws-seam[data-seam="digital"] { --seam-h: 22px; color: var(--ink); }
+.ws-seam[data-seam="digital"] .ws-seam__cols {
+  position: absolute; left: 0; right: 0; top: 6px; height: 9px;
+  --cw: calc((100% - (var(--seam-cols) - 1) * var(--gutter)) / var(--seam-cols));
+  background: repeating-linear-gradient(90deg, rgb(28 35 51 / .075) 0 var(--cw), transparent var(--cw) calc(var(--cw) + var(--gutter)));
+}
+.ws-seam[data-seam="digital"] .ws-seam__line { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line-strong); }
+.ws-seam[data-seam="digital"] .ws-seam__caret { position: absolute; inset: 0; opacity: 0; }
+.ws-seam[data-seam="digital"] .ws-seam__caret::after {
+  content: ""; position: absolute; right: -1px; top: 2px; width: 2px; height: 18px; background: var(--ink-brand);
+}
+.ws-seam[data-seam="digital"] .ws-seam__k {
+  position: absolute; right: 0; top: -16px; font: 500 11px/1 var(--amb-mono); letter-spacing: .04em; color: var(--text-2);
+}
+/* La grande règle (Passage) : les colonnes de la page entière, posée sur le filet du laboratoire d’écrans. */
+.ws[data-ambiance="digital"] .ws-room { position: relative; }
+.ws-seam--grande[data-seam="digital"] { --seam-cols: var(--cols); bottom: -1px; width: min(calc(100% - 2 * var(--margin)), var(--content)); }
+.ws-seam[data-seam="digital"][data-amb="attente"] :is(.ws-seam__cols, .ws-seam__line) { clip-path: inset(0 100% 0 0); }
+.ws-seam[data-seam="digital"][data-amb="attente"] .ws-seam__k { opacity: 0; }
+.ws-seam[data-seam="digital"][data-amb="joue"] :is(.ws-seam__cols, .ws-seam__line) { animation: amb-trace .7s cubic-bezier(.65, 0, .35, 1) both; }
+.ws-seam[data-seam="digital"][data-amb="joue"] .ws-seam__caret { animation: amb-curseur .7s cubic-bezier(.65, 0, .35, 1) both, amb-clignote-fin 1.4s steps(1, end) .7s both; }
+.ws-seam[data-seam="digital"][data-amb="joue"] .ws-seam__k { animation: amb-pose .5s var(--ease-out) .65s both; }
+@keyframes amb-curseur { from { opacity: 1; transform: translateX(-100%); } to { opacity: 1; transform: none; } }
+@keyframes amb-clignote-fin { 0% { opacity: 1; } 25% { opacity: 0; } 50% { opacity: 1; } 75%, 100% { opacity: 0; } }
+
+/* Les étapes : des nœuds reliés ; celui de l’étape lue est plein, un paquet de données court en tête du filet. */
+.ws[data-ambiance="digital"] .ws-steps__rail { background: var(--line-strong); }
+.ws[data-ambiance="digital"] .ws-steps__rail::after {
+  content: ""; position: absolute; left: -3.5px; top: 0; width: 8px; height: 100%; pointer-events: none;
+  background: linear-gradient(var(--ink-brand), var(--ink-brand)) 50% 0 / 8px 8px no-repeat;
+  transform: translateY(calc(var(--p, 0) * 100% - 4px)); opacity: var(--p-on, 0); transition: opacity .3s var(--ease-ui);
+}
+.ws[data-ambiance="digital"] .ws-step { position: relative; }
+.ws[data-ambiance="digital"] .ws-step::before {
+  content: ""; position: absolute; left: calc(-1 * var(--s-6) - 4.5px); top: 6px; width: 10px; height: 10px; box-sizing: border-box;
+  border: 1px solid var(--ink); background: var(--porcelain);
+  transition: background-color .35s var(--ease-ui), transform .5s var(--ease-out);
+}
+.ws[data-ambiance="digital"] .ws-step[data-active]::before { background: var(--ink-brand); transform: rotate(45deg); }
+.ws[data-ambiance="digital"] .ws-step__n { font-family: var(--amb-mono); font-size: 15px; font-weight: 500; letter-spacing: .06em; line-height: 1.45; }
+.ws[data-ambiance="digital"] .ws-step__n::before { content: "/ "; color: var(--text-3); }
+.ws[data-ambiance="digital"] .ws-step__n::after { content: ""; display: inline-block; width: .55em; height: 2px; margin-left: .3em; background: currentColor; opacity: 0; vertical-align: -.1em; }
+.ws[data-ambiance="digital"] .ws-step[data-active] .ws-step__n::after { animation: amb-clignote 1s steps(1, end) 3 both, amb-eteint .4s var(--ease-ui) 3s forwards; }
+.ws[data-ambiance="digital"] .ws-step__title { margin-top: var(--s-3); }
+
+@keyframes amb-rendu { 0% { transform: scaleX(0); transform-origin: 0 50%; } 46% { transform: scaleX(1); transform-origin: 0 50%; } 54% { transform: scaleX(1); transform-origin: 100% 50%; } 100% { transform: scaleX(0); transform-origin: 100% 50%; } }
+@keyframes amb-rendu-texte { 0%, 49% { color: transparent; } 50%, 100% { color: var(--ink); } }
+
+/* Le récit : le site et le logiciel de stock, le connecteur qui se construit, les données qui passent. */
+.ws[data-ambiance="digital"] .ws-recit[data-amb="attente"] .ws-recit__titre { opacity: 0; }
+.ws[data-ambiance="digital"] .ws-recit[data-amb="joue"] .ws-recit__titre { animation: amb-pose .7s var(--ease-out) .1s both; }
+.ws[data-ambiance="digital"] .ws-recit__k, .ws[data-ambiance="digital"] .ws-references { font-family: var(--amb-mono); font-size: 12px; letter-spacing: .02em; }
+.ws[data-ambiance="digital"] .ws-lab__index { font-family: var(--amb-mono); font-size: 12px; letter-spacing: .02em; }
+
+/* ═══ 03 · LIEUX · le seuil ══════════════════════════════════════════════════════════════════════════ */
+/* L’entrée : la porte s’ouvre (entrees.ts), puis une lumière chaude traverse la pièce une fois. */
+.ws-veil[data-veil="lieux"] i {
+  position: absolute; top: 0; bottom: 0; left: -30%; width: 160%; mix-blend-mode: soft-light;
+  background: linear-gradient(104deg, transparent 32%, rgb(255 236 204 / .75) 47%, rgb(255 248 232 / .95) 50%, rgb(255 236 204 / .75) 53%, transparent 68%);
+}
+/* une flaque de lumière chaude glisse lentement sur le papier pendant qu’on lit (la pièce est éclairée de côté) */
+/* overflow-x: clip — the sun slides 38 % to the right with the first screen: unclipped, it widened the phone page
+   (layout viewport 390 → 539 px). clip, not hidden: the sticky window inside keeps sticking. */
+.ws[data-ambiance="lieux"] .ws-room { position: relative; isolation: isolate; overflow-x: clip; }
+.ws[data-ambiance="lieux"] .ws-room::before {
+  content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 130svh; pointer-events: none;
+  background: radial-gradient(40% 44% at 20% 40%, rgb(244 214 170 / .3), transparent 70%);
+}
+
+/* La couture : une petite arche s’ouvre sur la ligne du sol et la lumière passe la porte (au défilement). */
+.ws-seam[data-seam="lieux"] { --seam-h: 40px; view-timeline: --amb-seuil block; }
+.ws-seam[data-seam="lieux"] .ws-seam__sill { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line-hover); transform-origin: 0 50%; }
+.ws-seam[data-seam="lieux"] .ws-seam__arch {
+  position: absolute; left: 0; bottom: 0; width: 28px; height: 38px; overflow: hidden; box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--ink) 62%, transparent); border-bottom: 0; border-radius: 14px 14px calc(var(--r-s) / 4) calc(var(--r-s) / 4) / 15px 15px calc(var(--r-s) / 4) calc(var(--r-s) / 4);
+  background: var(--porcelain);
+}
+.ws-seam[data-seam="lieux"] .ws-seam__arch > i {
+  position: absolute; inset: 0; transform-origin: 50% 100%;
+  background: linear-gradient(0deg, #EBC898 0%, #F6E3C6 45%, rgb(252 244 230 / .4) 100%);
+}
+.ws-seam[data-seam="lieux"] .ws-seam__light {
+  position: absolute; left: 28px; bottom: 1px; width: min(78%, 520px); height: 30px; transform-origin: 0 100%;
+  background: linear-gradient(90deg, rgb(235 196 140 / .42), rgb(240 212 170 / .16) 55%, transparent);
+  clip-path: polygon(0 18%, 100% 82%, 100% 100%, 0 100%);
+}
+
+/* Le grand seuil (Passage) : la même porte, à l’échelle de l’étude, au milieu du blanc qui la précède. */
+.ws-seam--grande[data-seam="lieux"] { --seam-h: 78px; bottom: calc((var(--section) - var(--seam-h)) / 2); }
+.ws-seam--grande[data-seam="lieux"] .ws-seam__arch { width: 56px; height: 76px; border-radius: 28px 28px calc(var(--r-s) / 2) calc(var(--r-s) / 2) / 30px 30px calc(var(--r-s) / 2) calc(var(--r-s) / 2); }
+.ws-seam--grande[data-seam="lieux"] .ws-seam__light { left: 56px; width: min(70%, 760px); height: 56px; }
+
+/* Les étapes : chaque numéro sous une arche ; celle de l’étape lue s’éclaire depuis le sol. Le rail est le
+   parcours tracé au sol, en tirets. */
+.ws[data-ambiance="lieux"] .ws-steps__rail { background: none; border-left: 1px dashed var(--line-hover); }
+.ws[data-ambiance="lieux"] .ws-step__n {
+  position: relative; display: inline-grid; place-items: end center; width: 1.6em; height: 2.05em; padding-bottom: .22em; box-sizing: border-box;
+  font-size: clamp(24px, 1.9vw, 28px); line-height: 1; border: 1px solid var(--line-hover); border-bottom: 0;
+  border-radius: .8em .8em calc(var(--r-s) / 3) calc(var(--r-s) / 3) / .85em .85em calc(var(--r-s) / 3) calc(var(--r-s) / 3); isolation: isolate; overflow: hidden;
+  transition: border-color .5s var(--ease-ui);
+}
+.ws[data-ambiance="lieux"] .ws-step__n::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; transform-origin: 50% 100%; transform: scaleY(0);
+  background: linear-gradient(0deg, #EFCD9C, #F7E6CC 55%, rgb(250 240 224 / .2));
+  transition: transform .8s var(--ease-out);
+}
+.ws[data-ambiance="lieux"] .ws-step[data-active] .ws-step__n { border-color: color-mix(in srgb, var(--ink) 62%, transparent); }
+.ws[data-ambiance="lieux"] .ws-step[data-active] .ws-step__n::before { transform: none; }
+.ws[data-ambiance="lieux"] .ws-step__n::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: 0; height: 1px; background: var(--line-hover); }
+
+.ws[data-ambiance="lieux"] .ws-references { display: flex; align-items: flex-end; gap: 10px; }
+.ws[data-ambiance="lieux"] .ws-references::before {
+  content: ""; width: 12px; height: 16px; flex: none; box-sizing: border-box; border: 1px solid var(--text-2); border-bottom: 0; border-radius: 6px 6px 0 0;
+  background: linear-gradient(0deg, #EFCD9C, transparent);
+}
+
+/* ═══ 04 · LANCEMENTS · la soirée ════════════════════════════════════════════════════════════════════ */
+/* L’entrée : la poursuite s’ouvre sur la scène (entrees.ts), puis un flash doux, un seul. */
+/* la salle dans le noir, la scène lisible dedans ; la poursuite (--spot, en % de la largeur : un cercle sur la fenêtre
+   en 3 : 2) s’ouvre sur la scène (entrees.ts), puis le flash */
+.ws-veil[data-veil="lancements"] [data-part="nuit"] {
+  position: absolute; inset: 0; --spot: 140;
+  background: radial-gradient(ellipse calc(var(--spot) * 1%) calc(var(--spot) * 1.5%) at 62% 44%, transparent 55%, rgb(11 15 13 / .72));
+}
+.ws-veil[data-veil="lancements"] [data-part="flash"] { position: absolute; inset: 0; background: #FFF9EE; opacity: 0; }
+.ws[data-ambiance="lancements"] .ws-aside .ws-window { background: #0B0F0D; }
+/* le double filet de l’index se tire comme une rampe de lumière, du numéro vers le titre */
+.ws[data-ambiance="lancements"][data-entree="attente"] .ws-cover .ws-edition-index { clip-path: inset(-2px 0 -2px 100%); }
+.ws[data-ambiance="lancements"][data-entree="joue"] .ws-cover .ws-edition-index { animation: amb-rampe 1.1s var(--ease-out) .25s both; }
+@keyframes amb-rampe { from { clip-path: inset(-2px 0 -2px 100%); } to { clip-path: inset(-2px 0 -2px 0); } }
+
+/* La couture : un top de régie (la lampe s’allume), le filet de laiton part, la poursuite se pose sur le titre. */
+.ws-seam[data-seam="lancements"] { --seam-h: 20px; display: flex; align-items: center; gap: 10px; }
+.ws-seam[data-seam="lancements"] .ws-seam__lamp {
+  flex: none; width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--amb-laiton);
+  background: var(--amb-laiton); box-shadow: 0 0 0 3px rgb(176 141 87 / .16), 0 0 14px 2px rgb(176 141 87 / .45);
+}
+.ws-seam[data-seam="lancements"] .ws-seam__k { flex: none; font: 600 11px/1 var(--font-sans); letter-spacing: .14em; color: var(--amb-laiton-texte); }
+.ws-seam[data-seam="lancements"] .ws-seam__line { flex: 1 1 auto; height: 1px; background: linear-gradient(90deg, var(--amb-laiton), rgb(176 141 87 / .12)); transform-origin: 0 50%; }
+.ws-seam[data-seam="lancements"] .ws-seam__glow {
+  position: absolute; z-index: -1; left: -14%; top: -40px; width: 92%; height: calc(var(--section) * .5 + 150px); border-radius: 50%;
+  background: radial-gradient(46% 42% at 34% 62%, rgb(214 178 118 / .2), rgb(214 178 118 / .07) 55%, transparent 72%);
+}
+.ws-seam[data-seam="lancements"][data-amb="attente"] .ws-seam__lamp { background: transparent; box-shadow: none; }
+.ws-seam[data-seam="lancements"][data-amb="attente"] :is(.ws-seam__line, .ws-seam__glow, .ws-seam__k) { opacity: 0; }
+.ws-seam[data-seam="lancements"][data-amb="joue"] .ws-seam__lamp { animation: amb-top .9s steps(1, end) both, amb-lampe .5s var(--ease-out) .9s both; }
+.ws-seam[data-seam="lancements"][data-amb="joue"] .ws-seam__k { animation: amb-pose .5s var(--ease-out) .9s both; }
+.ws-seam[data-seam="lancements"][data-amb="joue"] .ws-seam__line { animation: amb-part .7s cubic-bezier(.2, .9, .2, 1) .95s both; }
+.ws-seam[data-seam="lancements"][data-amb="joue"] .ws-seam__glow { animation: amb-poursuite 1.6s var(--ease-out) 1s both; }
+/* standby (two slow blinks), then go */
+@keyframes amb-top { 0% { background: transparent; } 25% { background: rgb(176 141 87 / .55); } 50% { background: transparent; } 75% { background: rgb(176 141 87 / .55); } 100% { background: transparent; } }
+@keyframes amb-lampe { from { background: transparent; box-shadow: none; } to { background: var(--amb-laiton); box-shadow: 0 0 0 3px rgb(176 141 87 / .16), 0 0 14px 2px rgb(176 141 87 / .45); } }
+@keyframes amb-part { from { opacity: 1; transform: scaleX(0); } to { opacity: 1; transform: none; } }
+@keyframes amb-poursuite { from { opacity: 0; transform: translateX(-12%) scale(.7); } to { opacity: 1; transform: none; } }
+
+/* Les étapes : la conduite. L’étape lue est dans la lumière (encre, halo de laiton) ; les autres restent lisibles
+   dans la pénombre (texte secondaire, 5,3 : 1). La lampe du numéro s’allume au top. */
+.ws[data-ambiance="lancements"] .ws-steps__rail i { background: var(--amb-laiton); }
+.ws[data-ambiance="lancements"] .ws-step { position: relative; isolation: isolate; }
+.ws[data-ambiance="lancements"] .ws-step::before {
+  content: ""; position: absolute; z-index: -1; inset: -40px -48px -32px calc(-1 * var(--s-6) - 40px); pointer-events: none;
+  background: radial-gradient(52% 46% at 28% 36%, rgb(214 178 118 / .2), rgb(214 178 118 / .06) 60%, transparent 76%);
+  opacity: 0; transition: opacity .9s var(--ease-out);
+}
+.ws[data-ambiance="lancements"] .ws-step[data-active]::before { opacity: 1; }
+.ws[data-ambiance="lancements"] .ws-step :is(.ws-step__title, .ws-step__body) { transition: color .7s var(--ease-ui); }
+.ws[data-amb-room][data-ambiance="lancements"] .ws-step:not([data-active]) :is(.ws-step__title, .ws-step__body) { color: var(--text-2); }
+.ws[data-ambiance="lancements"] .ws-step__n { display: inline-flex; align-items: center; gap: .32em; }
+.ws[data-ambiance="lancements"] .ws-step__n::before {
+  content: ""; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--amb-laiton);
+  transition: background-color .4s var(--ease-ui), box-shadow .6s var(--ease-out);
+}
+.ws[data-ambiance="lancements"] .ws-step[data-active] .ws-step__n::before { background: var(--amb-laiton); box-shadow: 0 0 0 3px rgb(176 141 87 / .16), 0 0 14px 2px rgb(176 141 87 / .5); }
+
+@keyframes amb-allume { from { color: var(--text-3); } to { color: var(--ink); } }
+
+/* La citation : sous la poursuite. Le halo de laiton se lève, les lignes montent, puis la signature. */
+.ws[data-ambiance="lancements"] .ws-citation { position: relative; isolation: isolate; border-left-color: rgb(176 141 87 / .55); }
+.ws[data-ambiance="lancements"] .ws-citation::before {
+  content: ""; position: absolute; z-index: -1; inset: -56px -64px -48px -88px; pointer-events: none;
+  background: radial-gradient(50% 50% at 42% 46%, rgb(214 178 118 / .22), rgb(214 178 118 / .07) 58%, transparent 76%);
+}
+.ws[data-ambiance="lancements"] .ws-citation[data-amb="attente"]::before { opacity: 0; }
+.ws[data-ambiance="lancements"] .ws-citation[data-amb="attente"] .ws-citation__auteur { opacity: 0; }
+.ws[data-ambiance="lancements"] .ws-citation[data-amb="joue"]::before { animation: amb-poursuite 1.8s var(--ease-out) both; }
+.ws[data-ambiance="lancements"] .ws-citation[data-amb="joue"] .ws-citation__auteur { animation: amb-pose .8s var(--ease-out) 1.3s both; }
+
+/* Le récit : « tout le parc informatique s’est éteint d’un coup… Tout s’est rallumé ». La note s’éteint d’un coup,
+   reste dans le noir le temps d’un souffle, puis la lumière revient doucement. Une seule fois, jamais clignotant. */
+.ws[data-ambiance="lancements"] .ws-recit[data-amb="joue"] > * { animation: amb-coupure 2.2s linear .4s both; }
+@keyframes amb-coupure {
+  0% { opacity: 1; } 3% { opacity: .1; animation-timing-function: linear; }
+  32% { opacity: .1; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  100% { opacity: 1; }
+}
+
+/* L’étude « Qui donne le départ ? » : la nuit s’ouvre comme un rideau, du milieu vers les côtés (au défilement). */
+.ws[data-ambiance="lancements"] .ws-recits .epreuve > header[data-amb="attente"] h2 { opacity: 0; }
+.ws[data-ambiance="lancements"] .ws-recits .epreuve > header[data-amb="joue"] h2 { animation: amb-pose .9s var(--ease-out) .35s both; }
+
+/* ═══ Les dessins des récits (Seam.tsx, Vignette) ═══════════════════════════════════════════════════ */
+.ws-vignette { margin: var(--s-5) 0 var(--s-2); width: min(100%, 300px); color: var(--ink); }
+.ws-vignette svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ws-vignette :is(path, circle) { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
+[data-vignette="salons"] .v-sol { stroke: var(--line-hover); }
+[data-vignette="salons"] .v-faux { stroke: var(--text-3); stroke-dasharray: 4 3; }
+[data-vignette="salons"] .v-cote { color: var(--maison); }
+[data-vignette="salons"] .v-cote__ligne { transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(.775); }
+[data-vignette="salons"] .v-cote__ext--b { transform: translateX(-36px); }
+[data-vignette="digital"] .v-site circle { fill: currentColor; stroke: none; }
+[data-vignette="digital"] .v-stock__vrai { stroke: var(--ink-brand); stroke-width: 2; }
+[data-vignette="digital"] .v-paquet { stroke: var(--ink-brand); stroke-width: 3; stroke-dasharray: .05 1; stroke-dashoffset: -1; stroke-linecap: round; }
+
+/* armed (install.ts): the drawing waits, then plays its story once */
+.ws-vignette[data-amb="attente"] :is(path, circle, g) { opacity: 0; }
+[data-vignette="salons"][data-amb="joue"] .v-sol { animation: amb-dessine .5s var(--ease-out) both; }
+[data-vignette="salons"][data-amb="joue"] .v-faux { stroke-dasharray: 1 1; stroke: var(--ink); animation: amb-dessine .8s var(--ease-out) .2s both, amb-faux .5s var(--ease-ui) 1.5s both; }
+[data-vignette="salons"][data-amb="joue"] .v-cote { animation: amb-apparait .35s var(--ease-ui) 1s both; }
+[data-vignette="salons"][data-amb="joue"] .v-cote__ligne { animation: amb-reprise-ligne .7s var(--ease-in-out) 1.45s both; }
+[data-vignette="salons"][data-amb="joue"] .v-cote__ext--b { animation: amb-reprise .7s var(--ease-in-out) 1.45s both; }
+[data-vignette="salons"][data-amb="joue"] .v-juste { animation: amb-dessine 1.3s cubic-bezier(.45, 0, .2, 1) 2.05s both; }
+@keyframes amb-faux { from { stroke: var(--ink); stroke-dasharray: 1 1; } 1% { stroke-dasharray: .012 .01; } to { stroke: var(--text-3); stroke-dasharray: .012 .01; } }
+@keyframes amb-reprise-ligne { from { transform: scaleX(1); } to { transform: scaleX(.775); } }
+@keyframes amb-reprise { from { transform: translateX(0); } to { transform: translateX(-36px); } }
+[data-vignette="digital"][data-amb="joue"] :is(.v-site, .v-stock) path:first-child { animation: amb-dessine .8s var(--ease-out) both; }
+[data-vignette="digital"][data-amb="joue"] .v-site circle { animation: amb-apparait .3s var(--ease-ui) .6s both; }
+[data-vignette="digital"][data-amb="joue"] .v-stock__vrai { animation: amb-dessine .5s var(--ease-out) 2.9s both; }
+[data-vignette="digital"][data-amb="joue"] .v-lien { animation: amb-dessine .9s cubic-bezier(.65, 0, .35, 1) .8s both; }
+[data-vignette="digital"][data-amb="joue"] .v-paquet { animation: amb-paquet 1.1s cubic-bezier(.45, 0, .55, 1) 1.7s 2 both; }
+@keyframes amb-paquet { from { stroke-dashoffset: .05; } to { stroke-dashoffset: -1; } }
+.ws-vignette :is(.v-sol, .v-faux, .v-juste, .v-lien, .v-stock__vrai), .ws-vignette :is(.v-site, .v-stock) path:first-child { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+[data-vignette="salons"]:not([data-amb]) .v-faux { stroke-dasharray: .012 .01; }
+
+/* ═══ Les gestes partagés (keyframes) ═══════════════════════════════════════════════════════════════ */
+@keyframes amb-trace { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes amb-pose { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@keyframes amb-monte { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes amb-descend { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes amb-apparait { from { opacity: 0; } to { opacity: 1; } }
+@keyframes amb-dessine { from { opacity: 1; stroke-dashoffset: 1; } to { opacity: 1; stroke-dashoffset: 0; } }
+
+/* Les titres de section, chacun à la manière de son atelier (armés par install.ts sous le premier écran). */
+.ws[data-ambiance="salons"] .ws-h2[data-amb="attente"] { clip-path: inset(-.2em 100% -.3em 0); }
+.ws[data-ambiance="salons"] .ws-h2[data-amb="joue"] { animation: amb-titre-trace 1s var(--ease-out) .1s both; }
+@keyframes amb-titre-trace { from { clip-path: inset(-.2em 100% -.3em 0); transform: translateX(-12px); } to { clip-path: inset(-.2em -.2em -.3em 0); transform: none; } }
+/* (the title is as wide as its words: the selection block covers the text, not the column) */
+.ws[data-ambiance="digital"] .ws-h2 { position: relative; width: fit-content; max-width: 100%; }
+.ws[data-ambiance="digital"] .ws-h2::after { content: ""; position: absolute; inset: -.06em -.12em; background: var(--ink-brand); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+.ws[data-ambiance="digital"] .ws-h2[data-amb="attente"] { color: transparent; }
+/* (played as soon as the title is on screen, install.ts, and almost at once: the title is legible within half a second,
+   where it waited .45 s more and left a blank at the foot of the screen; 6 Dec., jury P2) */
+.ws[data-ambiance="digital"] .ws-h2[data-amb="joue"] { animation: amb-rendu-texte .75s linear .1s both; }
+.ws[data-ambiance="digital"] .ws-h2[data-amb="joue"]::after { animation: amb-rendu .75s cubic-bezier(.65, 0, .35, 1) .1s both; }
+.ws[data-ambiance="lieux"] .ws-h2[data-amb="attente"] { clip-path: inset(-.3em -.2em 100% 0); transform: translateY(.45em); }
+.ws[data-ambiance="lieux"] .ws-h2[data-amb="joue"] { animation: amb-titre-seuil 1.1s var(--ease-out) .05s both; }
+@keyframes amb-titre-seuil { from { clip-path: inset(-.3em -.2em 100% 0); transform: translateY(.45em); } to { clip-path: inset(-.3em -.2em -.3em 0); transform: none; } }
+.ws[data-ambiance="lancements"] .ws-h2[data-amb="attente"] { color: var(--text-3); }
+.ws[data-ambiance="lancements"] .ws-h2[data-amb="joue"] { animation: amb-allume 1.2s var(--ease-ui) 1s both; }
+
+/* ═══ Les timelines de défilement (Salons, Lieux, le rideau de Lancements) ═══════════════════════════ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ws-seam[data-seam="salons"] .ws-seam__mark { animation: amb-repere linear both; animation-timeline: --amb-coupe; animation-range: cover 4% cover 13%; }
+    .ws-seam[data-seam="salons"] .ws-seam__line { animation: amb-trace linear both; animation-timeline: --amb-coupe; animation-range: cover 9% cover 36%; }
+    .ws-seam[data-seam="salons"] .ws-seam__mark--b { animation-range: cover 33% cover 41%; }
+    .ws-seam--grande[data-seam="salons"] .ws-seam__mark, .ws-seam--grande[data-seam="salons"] .ws-seam__mark--b { animation-range: cover 3% cover 12%; }
+    .ws-seam--grande[data-seam="salons"] .ws-seam__line { animation-range: cover 8% cover 44%; }
+    .ws-seam--grande[data-seam="salons"] .ws-seam__line--b { animation-name: amb-trace-retour; }
+    .ws-seam--grande[data-seam="salons"] .ws-seam__joint { animation: amb-joint linear both; animation-timeline: --amb-coupe; animation-range: cover 42% cover 50%; }
+    .ws-seam[data-seam="lieux"] .ws-seam__sill { animation: amb-sol linear both; animation-timeline: --amb-seuil; animation-range: cover 6% cover 34%; }
+    .ws-seam[data-seam="lieux"] .ws-seam__arch > i { animation: amb-porte linear both; animation-timeline: --amb-seuil; animation-range: cover 4% cover 22%; }
+    .ws-seam[data-seam="lieux"] .ws-seam__light { animation: amb-flaque linear both; animation-timeline: --amb-seuil; animation-range: cover 14% cover 44%; }
+    .ws[data-ambiance="lieux"] .ws-room::before { animation: amb-soleil linear both; animation-timeline: scroll(root block); animation-range: 0 100svh; }
+    /* the curtain is fully open before its first words leave the lowest quarter of the screen (its eyebrow at 76 % of
+       the height, 1874×996 and 390×844): they are never read cut in two (6 Dec.: over 620 px the heading stood half
+       hidden, « ATIF · COND », in the middle of the screen) */
+    .ws[data-ambiance="lancements"] .epreuve--regie { animation: amb-rideau linear both; animation-timeline: view(); animation-range: entry 0% entry 30%; }
+  }
+}
+@keyframes amb-repere { from { opacity: 0; transform: translateY(-4px) scale(.55); } to { opacity: 1; transform: translateY(-4px); } }
+@keyframes amb-trace-retour { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes amb-joint { from { background: var(--porcelain); transform: translateY(-4px) rotate(0deg) scale(.2); } 60% { background: var(--porcelain); } to { background: var(--ink); transform: translateY(-4px) rotate(45deg); } }
+@keyframes amb-sol { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes amb-porte { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes amb-flaque { from { opacity: 0; transform: scaleX(.1); } to { opacity: 1; transform: none; } }
+@keyframes amb-soleil { from { transform: translate3d(0, 0, 0); opacity: 1; } to { transform: translate3d(38%, 6%, 0); opacity: .55; } }
+@keyframes amb-rideau { from { clip-path: inset(0 50% 0 50% round var(--r-xl)); } to { clip-path: inset(0 0 0 0 round var(--regie-r, var(--r-xl))); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-veil { display: none; }
+  .ws-grille, .ws-caret { display: none !important; }
+}
+@media (forced-colors: active) {
+  .ws-seam, .ws-veil, .ws-grille { display: none; }
+  .ws[data-ambiance="salons"] .epreuve--stand { border-top-color: CanvasText; }
+}

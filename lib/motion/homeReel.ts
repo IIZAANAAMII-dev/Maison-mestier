@@ -1,6 +1,63 @@
 import { gsap, ScrollTrigger } from "./gsap";
-import { mountHomeSnap, type HomeStop } from "./homeSnap";
+import type { HomeStop } from "./homeSnap";
+import { offres } from "../offres";
+import { landingOf, setWheelScale } from "./scroll";
+import { forceHeaderGround } from "./route";
+
+/** The ring's cards on the home: the four ateliers of the Trello (Salons, Digital, Lieux, Lancements). */
+const RING = offres.length;
 import { claimScroll, onScrollClaim, scrollToTarget } from "./scroll";
+
+/* « Le retour » (P0-1, 6 Dec): the place a departure from the home left in its history entry (PageTransition,
+   homeBookmark): the section under the top of the screen and how far into it, the exact y, the page's height, its
+   ground; `manual`: the reel was playing, the entry was made « manual » and the return is covered until found. */
+export type HomeAnchor = "reel" | "etudes" | "numerique" | "projet";
+export type HomeReturn = {
+  href: string; position: number;
+  y?: number; H?: number; vh?: number; ground?: string; manual?: boolean;
+} & (
+  { section: HomeAnchor | "fin" | "page" } |
+  { section: "ateliers"; layout: "monde" | "folio"; index: number; eye: number }
+);
+/** The home's flow sections, in document order (the same list as PageTransition's HOME_ANCHORS). */
+const HOME_ANCHORS: [HomeAnchor, string][] = [["reel", "main > .home-reel"], ["etudes", "#etudes"], ["numerique", "main > section.numerique"], ["projet", "#projet"]];
+/** The reel that owns the current return (React's development double mount hands it from one mount to the next). */
+let returnOwner = 0;
+
+/** A Back or a reload onto this very page, with a bookmark: the place to find again. */
+function readHomeReturn(type: string | undefined): HomeReturn | null {
+  if (type !== "back_forward" && type !== "reload") return null;
+  const saved = history.state?.mmHomeReturn as HomeReturn | undefined;
+  if (!saved || saved.href !== location.href || !Number.isFinite(saved.position)) return null;
+  if (saved.section === "ateliers") {
+    return (saved.layout === "monde" || saved.layout === "folio") && Number.isInteger(saved.index) && saved.index >= 0
+      && Number.isFinite(saved.eye) ? saved : null;
+  }
+  return saved.section === "fin" || saved.section === "page" || HOME_ANCHORS.some(([k]) => k === saved.section) ? saved : null;
+}
+/** Found: the entry forgets the bookmark, and the browser's own restoration is back (after the load, never during it). */
+function spendHomeReturn() {
+  const state = history.state;
+  if (state?.mmHomeReturn) {
+    const { mmHomeReturn: _, ...rest } = state;
+    history.replaceState(rest, "");
+  }
+  const auto = () => { if ("scrollRestoration" in history && !history.state?.mmHomeReturn) history.scrollRestoration = "auto"; };
+  if (document.readyState === "complete") auto(); else window.addEventListener("load", auto, { once: true });
+}
+/** The pictures on screen (and a fifth of a screen around) are decoded before the cover lifts: no empty window. */
+function decodeOnScreen(cap: number) {
+  const vh = innerHeight;
+  const imgs = Array.from(document.querySelectorAll<HTMLImageElement>("main img")).filter(img => {
+    const r = img.getBoundingClientRect();
+    return r.width > 1 && r.height > 1 && r.bottom > -vh * .2 && r.top < vh * 1.2;
+  });
+  imgs.forEach(img => { if (img.loading === "lazy") img.loading = "eager"; });
+  return Promise.race([
+    Promise.all(imgs.map(img => img.decode().catch(() => undefined))),
+    new Promise<void>(resolve => window.setTimeout(resolve, cap)),
+  ]);
+}
 
 export type HomeReelFrame = {
   hero: number; transfer: number; entry: number; ring: number; exit: number; plan: number;
@@ -8,16 +65,40 @@ export type HomeReelFrame = {
   absoluteY: number; cardStep: number; active: boolean;
   /** The sticky stage's top in the viewport (px): 0 while it is held, then it leaves with the page. */
   stageTop: number;
+  /** « La Maison » (Presentation.tsx) has covered the stand: the film moved on underneath (a cut, never seen). */
+  cut: boolean;
+  /** The opaque sheet covers the whole stage (2 px inside its edges): nothing of the film can be seen, so it draws nothing. */
+  covered: boolean;
+  /** The sheet's edges in the viewport (px; +Infinity without it): where it passes under the header, the header reads it. */
+  sheetTop: number; sheetBottom: number;
   phase: "hero" | "arrival" | "ring" | "plan" | "after";
 };
 
+/** The film resumes once « La Maison » has covered the stand, where the scan's front starts (score.ts SCORE.front, sv 46):
+ *  the sheet leaves on a stand already turning into its points, never on a second copy of the first screen. */
+const FILM_RESUME = 46 / 600;
+/** The film's tail: from the turn's last frame (p .85, SequenceMotion `turnEndAt`) its last view flies into the ring
+ *  and nothing is read any more. It plays over `tail` px, not at the film's reading pace (client, 6 Dec: the way from
+ *  « Faire vivre » to the ring « un peu trop longue »: 1.44 + .65 screens on a desk, now .55 + .45). */
+const TAIL_AT = 0.85;
+
 export const homeReelMedia = "(prefers-reduced-motion: no-preference) and (min-height: 501px)";
 type Clock = Pick<HomeReelFrame, "hero" | "transfer" | "entry" | "ring" | "exit" | "plan" | "studyEntry" | "paper" | "contact">;
-type Marks = { top: number; height: number; heroEnd: number; transferStart: number; ringStart: number;
-  step: number; lastCard: number; exitEnd: number; planStart: number; release: number };
+/** `pre` and `p0`: where the film resumes (px of reel) and at which progress, after the « La Maison » sheet (0 and 0
+ *  without it); `filmRun`: px of scroll per unit of film progress. `heroEnd`: where the film ends (px of reel). */
+type Marks = { top: number; height: number; pre: number; p0: number; filmRun: number; tail: number; heroEnd: number; transferStart: number;
+  ringStart: number; step: number; lastCard: number; exitEnd: number; planStart: number; release: number };
 const listeners = new Set<(frame: HomeReelFrame) => void>();
 let last: HomeReelFrame | null = null;
 let marks: Marks | null = null;
+
+/** The reading poses of « La Maison »: covering the screen, then every .8 screen down to its foot. */
+function introPoses(height: number, pre: number): [number, string][] {
+  const out: [number, string][] = [[height, "La Maison"]];
+  for (let at = height + .8 * height; at < pre - .12 * height; at += .8 * height) out.push([at, "La Maison"]);
+  if (pre - height > .12 * height) out.push([pre, "La Maison"]);
+  return out;
+}
 
 export function usesHomeReel(el: Element) {
   return !!el.closest(".trace-home")?.querySelector(".home-reel") && matchMedia(homeReelMedia).matches;
@@ -30,8 +111,30 @@ export function subscribeHomeReel(fn: (frame: HomeReelFrame) => void) {
   return () => { listeners.delete(fn); };
 }
 
-export function homeHeroY(progress: number) { return marks ? marks.top + marks.heroEnd * progress : null; }
-export function homeCardY(index: number) { return marks ? marks.top + marks.ringStart + marks.step * Math.min(7, Math.max(0, index)) : null; }
+type FilmShape = Pick<Marks, "pre" | "p0" | "filmRun" | "height" | "tail">;
+/** The reel's px for a film progress (« La Maison » sits between the first screen and the film's resumption; the tail
+ *  after TAIL_AT plays over `tail` px). */
+function filmY(m: FilmShape, progress: number) {
+  if (progress > TAIL_AT) return readY(m, TAIL_AT) + ((Math.min(1, progress) - TAIL_AT) / (1 - TAIL_AT)) * m.tail;
+  return readY(m, progress);
+}
+function readY(m: FilmShape, progress: number) {
+  if (!m.pre) return Math.max(0, progress) * m.filmRun;
+  if (progress <= 0) return 0;
+  if (progress < m.p0) return (progress / m.p0) * m.height;
+  return m.pre + (progress - m.p0) * m.filmRun;
+}
+/** The film's progress at a reel position: still under the rising sheet, held while it covers, then 1:1, then the tail. */
+function filmAt(m: FilmShape, y: number) {
+  const knee = readY(m, TAIL_AT);
+  if (y > knee) return Math.min(1, TAIL_AT + ((y - knee) / Math.max(1, m.tail)) * (1 - TAIL_AT));
+  if (!m.pre) return Math.min(1, Math.max(0, y / m.filmRun));
+  if (y < m.height) return 0;
+  if (y <= m.pre) return m.p0;
+  return Math.min(1, m.p0 + (y - m.pre) / m.filmRun);
+}
+export function homeHeroY(progress: number) { return marks ? marks.top + filmY(marks, progress) : null; }
+export function homeCardY(index: number) { return marks ? marks.top + marks.ringStart + marks.step * Math.min(RING - 1, Math.max(0, index)) : null; }
 export function homePlanY(progress: number) {
   return marks ? marks.top + marks.planStart + Math.min(1, Math.max(0, progress)) * (marks.release - marks.planStart) : null;
 }
@@ -46,6 +149,7 @@ export function mountHomeReel(root: HTMLElement) {
   const studies = home.querySelector<HTMLElement>("#etudes")!;
   const boundary = home.querySelector<HTMLElement>(".etudes-boundary")!;
   const contact = home.querySelector<HTMLElement>("#projet")!;
+  const presentation = () => stage.querySelector<HTMLElement>("#presentation");
   // A note can open its workshop in another document. Keep the reading position
   // in this history entry while an ordinary direct #essentiels opens note one.
   const savedNote = history.state?.mmReelNote;
@@ -54,13 +158,133 @@ export function mountHomeReel(root: HTMLElement) {
   const index = savedRoom?.section === "ateliers" && savedRoom.href === location.href
     ? savedRoom.index : location.hash === "#carrousel" ? history.state?.mmFolio : null;
   let returnCard: number | null = navigation?.type === "back_forward" && Number.isInteger(index)
-    && index >= 0 && index < 8 ? index : null;
+    && index >= 0 && index < RING ? index : null;
   let alignReturningCard = returnCard !== null;
   // Limit the boot correction to hydration. Native touch, wheel and keyboard
   // input release it immediately, including when the atlas is still loading.
   const bootLimit = alignReturningCard ? window.setTimeout(() => { alignReturningCard = false; }, 5000) : 0;
   let noteArrival = navigation?.type === "back_forward" && savedNote?.href === location.href
     && Number.isFinite(savedNote.progress) ? Math.max(0, Math.min(1, savedNote.progress)) : .22;
+  /* « Le retour » (P0-1, 6 Dec). A Back (or a reload) onto the home with a bookmark: the entry was « manual », the
+     first paint is the ground the visitor left (HomeReel's inline script, html[data-home-return]). The place is found
+     again after every measure of the reel (its run, the ScrollTrigger refreshes of the pins under it, the faces, the
+     page's size), from the section it was left in; once it holds still (the pins refreshed, the faces in, 160 ms
+     without a change: ≈ .7 s after hydration, never more than 2.2 s), the pictures on screen are decoded and the cover
+     lifts (.42 s). The alignment follows the page for 2.5 s more (a late pin under the place), until the visitor's
+     own hand. Under the cover the finger meets the cover, never the ring's rail. */
+  const returning = readHomeReturn(navigation?.type);
+  const comeback = returning ? homeReturn(returning) : null;
+  function homeReturn(saved: HomeReturn) {
+    const html = document.documentElement;
+    const token = ++returnOwner;
+    (window as Window & { __mmHomeReturn?: boolean }).__mmHomeReturn = true; // the inline script's safety stands down
+    const ground = saved.ground === "nuit" || saved.ground === "laque" ? saved.ground : "jour";
+    if (saved.manual && !html.hasAttribute("data-home-return")) html.setAttribute("data-home-return", ground);
+    const covered = () => /^(jour|nuit|laque)$/.test(html.getAttribute("data-home-return") ?? "");
+    if (covered()) forceHeaderGround(ground);
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    const t0 = performance.now();
+    let target = NaN, since = t0, refreshed = false, lifting = false, liftedAt = 0, done = false, timer = 0;
+    let ringSet = saved.section !== "ateliers";
+    const ac = new AbortController();
+    const onRefresh = () => { refreshed = true; };
+    ScrollTrigger.addEventListener("refresh", onRefresh);
+    // once the page is shown, the visitor's own hand ends the alignment
+    const hand = () => { if (liftedAt) finish(); };
+    for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) window.addEventListener(type, hand, { passive: true, signal: ac.signal });
+    function where(): number | null {
+      if (!marks) return null;
+      const H = document.documentElement.scrollHeight, max = Math.max(0, H - innerHeight);
+      // a card of the ring: its own pose (paint aligns it too while the boot lasts)
+      if (saved.section === "ateliers") return Math.min(max, marks.top + marks.ringStart + marks.step * Math.min(RING - 1, saved.index));
+      // the same height is the same layout (the reel and the pins are measured from the small viewport): the same y
+      if (saved.y !== undefined && saved.H !== undefined && Math.abs(saved.H - H) <= 1) return Math.min(max, saved.y);
+      if (saved.section === "fin") return max;
+      if (saved.section === "page") {
+        return saved.y !== undefined && saved.H && saved.vh ? max * Math.min(1, saved.y / Math.max(1, saved.H - saved.vh)) : null;
+      }
+      const el = document.querySelector<HTMLElement>(HOME_ANCHORS.find(([k]) => k === saved.section)![1]);
+      return el?.offsetHeight ? Math.min(max, landingOf(el, 0) + saved.position * el.offsetHeight) : null;
+    }
+    function align() {
+      if (done) return;
+      if (!ringSet) ringSet = restoreRing(saved);
+      const t = where();
+      if (t === null) return;
+      if (!(Math.abs(t - target) <= 1)) { target = t; since = performance.now(); } // (the first target: NaN)
+      if (Math.abs(window.scrollY - t) > 1) { scrollToTarget(t, { immediate: true, focus: false }); paint(); }
+    }
+    async function lift() {
+      lifting = true;
+      align();
+      await decodeOnScreen(450);
+      if (done) return;
+      align();
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      if (done) return;
+      liftedAt = performance.now();
+      const veil = html.getAttribute("data-home-return");
+      if (veil && covered()) html.setAttribute("data-home-return", veil + " lift");
+      forceHeaderGround(null);
+      window.dispatchEvent(new Event("mm:header-refresh"));
+      spendHomeReturn();
+      window.setTimeout(() => { if (/lift/.test(html.getAttribute("data-home-return") ?? "")) html.removeAttribute("data-home-return"); }, 480);
+    }
+    function check() {
+      timer = 0;
+      if (done) return;
+      if (!ringSet) ringSet = restoreRing(saved);
+      const now = performance.now();
+      const fonts = !document.fonts || document.fonts.status === "loaded";
+      const still = Number.isFinite(target) && fonts && (refreshed || now - t0 > 700) && now - since > 160;
+      if (!lifting && (still || now - t0 > 2200)) void lift();
+      if (liftedAt && now - liftedAt > 2500) { finish(); return; }
+      timer = window.setTimeout(check, 90);
+    }
+    timer = window.setTimeout(check, 90);
+    function finish() {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      ac.abort();
+      ScrollTrigger.removeEventListener("refresh", onRefresh);
+      if (!liftedAt) { html.removeAttribute("data-home-return"); forceHeaderGround(null); spendHomeReturn(); }
+    }
+    /** Unmounted before the place was found: a remount (React's development double mount) takes over; else the page
+     *  is given back as it stands. */
+    function dispose() {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      ac.abort();
+      ScrollTrigger.removeEventListener("refresh", onRefresh);
+      if (liftedAt) return;
+      window.setTimeout(() => {
+        if (returnOwner !== token) return;
+        html.removeAttribute("data-home-return");
+        forceHeaderGround(null);
+        spendHomeReturn();
+      }, 600);
+    }
+    return { align, dispose };
+  }
+  /** The ring's own parts of a bookmark (the folio's rail on its card, the world's camera): once, when it is laid out. */
+  function restoreRing(saved: HomeReturn): boolean {
+    if (saved.section !== "ateliers") return true;
+    const layout = ring.dataset.gx;
+    if (!layout) return false;
+    if (layout === "folio") {
+      const rail = ring.querySelector<HTMLElement>(".gx-folio-list");
+      const slides = rail?.querySelectorAll<HTMLElement>(".gx-folio-slide");
+      const card = slides?.[saved.index];
+      if (!rail || !card || !slides) return false;
+      const left = card.getBoundingClientRect().left - slides[0].getBoundingClientRect().left;
+      if (Math.abs(rail.scrollLeft - left) > 1) rail.scrollTo({ left, behavior: "instant" });
+    } else if (layout === "monde" && saved.layout !== layout) {
+      ring.dispatchEvent(new CustomEvent("mm:restore-atelier", { detail: saved.index }));
+    }
+    return true;
+  }
   function bookmarkNote(event: MouseEvent) {
     if (location.hash !== "#essentiels" || !last || !event.isTrusted || event.button !== 0
         || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -87,33 +311,56 @@ export function mountHomeReel(root: HTMLElement) {
   // The last note of « Nos essentiels » (from the reel's top): the end of the rail's raccord (mountRingRail).
   let planEnd = 0;
   const position = (el: Element) => el.getBoundingClientRect().top + window.scrollY;
+  /* The played distance is written on the few elements that read it (home-reel.css, presentation.css), never on the
+     reel: there it was inherited by the whole stage (≈ 900 elements), and each scroll frame paid a full style recalc of
+     it (8–10 ms, forced by the next read of scrollY; measured 5 Dec through « Faire vivre »). home-reel.css registers
+     it as non-inherited (@property), so a write restyles only its own element. */
+  let played: HTMLElement[] = [];
+  let playedValue = "";
+  function collectPlayed() {
+    played = Array.from(stage.querySelectorAll<HTMLElement>(
+      ":scope > #ateliers, :scope > #essentiels, .reel-room, #carrousel, .seuil-anchor, .seuil-hour, #presentation"));
+    playedValue = "";
+  }
   function paint() {
     if (!marks || disposed) return;
     if (alignReturningCard && returnCard !== null) {
       const target = marks.top + marks.ringStart + returnCard * marks.step;
       if (Math.abs(window.scrollY - target) > 1) window.scrollTo({ top: target, behavior: "instant" });
     }
-    const y = window.scrollY - marks.top;
-    root.style.setProperty("--reel-played", Math.max(0, Math.min(marks.release, y)).toFixed(2) + "px");
+    // (scrollY read once: a second read after the writes below forced a style and layout pass inside every scroll frame)
+    const sy = window.scrollY, y = sy - marks.top;
+    const playedNow = Math.max(0, Math.min(marks.release, y)).toFixed(2) + "px";
+    if (!played.length || !played[0].isConnected) collectPlayed();
+    if (playedNow !== playedValue) {
+      playedValue = playedNow;
+      for (const el of played) el.style.setProperty("--reel-played", playedNow);
+    }
     timeline.time(Math.max(0, Math.min(timeline.duration(), y)), true);
     const phase = y < marks.transferStart ? "hero" : y < marks.ringStart ? "arrival"
       : y <= marks.lastCard ? "ring" : y < marks.release + marks.height ? "plan" : "after";
     const { transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP } = clock;
-    const frame: HomeReelFrame = { hero: Math.min(1, timeline.time() / marks.heroEnd), transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP, phase, absoluteY: window.scrollY, cardStep: marks.step,
+    const frame: HomeReelFrame = { hero: filmAt(marks, Math.max(0, Math.min(timeline.duration(), y))), transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP, phase, absoluteY: sy, cardStep: marks.step,
       stageTop: y < 0 ? -y : y > marks.release ? marks.release - y : 0,
+      cut: marks.pre > 0 && y >= marks.height,
+      covered: marks.pre > 0 && y > marks.height + 2 && y < marks.pre - 2,
+      sheetTop: marks.pre > 0 ? marks.height - Math.max(0, Math.min(marks.release, y)) : Infinity,
+      sheetBottom: marks.pre > 0 ? marks.height + marks.pre - Math.max(0, Math.min(marks.release, y)) : Infinity,
       active: y > -marks.height && y < marks.release + marks.height };
     last = frame;
     if (root.dataset.reelPhase !== phase) root.dataset.reelPhase = phase;
-    hero.inert = frame.transfer > .24;
-    ring.inert = y < marks.transferStart || frame.exit > .54 || !frame.active;
-    plan.inert = frame.exit < .12 || !frame.active;
+    // (written only when they change: an attribute write restyles its subtree)
+    const heroInert = frame.transfer > .24, ringInert = y < marks.transferStart || frame.exit > .54 || !frame.active;
+    const planInert = frame.exit < .12 || !frame.active;
+    if (hero.inert !== heroInert) hero.inert = heroInert;
+    if (ring.inert !== ringInert) ring.inert = ringInert;
+    if (plan.inert !== planInert) plan.inert = planInert;
     root.toggleAttribute("data-reel-arrival", frame.transfer > 0);
     root.toggleAttribute("data-reel-exit", frame.exit > 0);
     root.toggleAttribute("data-reel-landed", frame.transfer >= 1);
     // The ring's rail (mountRingRail) owns a phone's vertical gesture from here: the folio stops panning the page
     // (home-reel.css). Same bounds as the rail's own test, written with every scroll the rail or the snap makes.
     root.toggleAttribute("data-ring-armed", y >= marks.ringStart - 6 && y <= marks.lastCard + 6);
-    root.style.setProperty("--reel-exit", String(frame.exit));
     listeners.forEach(fn => fn(frame));
   }
   function measure() {
@@ -123,23 +370,45 @@ export function mountHomeReel(root: HTMLElement) {
     const height = stage.clientHeight;
     if (!height) return;
     const phone = matchMedia("(max-width: 767px)").matches;
-    const heroEnd = Math.round((phone ? 4.90 : 6.70) * height);
-    const transferStart = .82 * heroEnd;
+    // (client review, 5 Dec: « beaucoup trop rapide, on n'a pas le temps de voir »: every sequence is given more scroll)
+    const filmRun = Math.round((phone ? 5.80 : 8.00) * height);
+    // « La Maison » (Presentation.tsx): the sheet rises over the first screen (0 → height), covers the stand while
+    // the film moves on underneath (height → pre), then leaves upward as the film resumes at p0. Its own height (at
+    // least a screen) sets `pre`, so the sheet is read at the scroll's own speed whatever its length.
+    const intro = presentation();
+    const pre = intro ? Math.max(height, Math.round(intro.offsetHeight)) : 0;
+    const p0 = intro ? FILM_RESUME : 0;
+    // (the way from « Faire vivre » into the ring, client 6 Dec « trop longue »: the flight over the tail, then the
+    // walk through the wall's opening; the reading durations before and after are untouched)
+    const tail = Math.round((phone ? .45 : .55) * height);
+    const shape = { pre, p0, filmRun, height, tail };
+    const heroEnd = Math.round(filmY(shape, 1));
+    const transferStart = filmY(shape, TAIL_AT);
     const entryStart = heroEnd;
-    const ringStart = heroEnd + (phone ? .33 : .48) * height;
-    const step = .28 * height;
-    const lastCard = ringStart + 7 * step;
-    const exitEnd = lastCard + .72 * height;
+    const ringStart = heroEnd + (phone ? .35 : .45) * height;
+    // one card per pose, given the time to be read (client review, 5 Dec: « ralentir le rythme »)
+    const step = (phone ? .50 : .60) * height;
+    const lastCard = ringStart + (RING - 1) * step;
+    const exitEnd = lastCard + .90 * height;
     const planStart = lastCard + .13 * height;
-    const release = exitEnd + (phone ? 1.88 : 1.65) * height;
+    const release = exitEnd + (phone ? 2.50 : 2.30) * height;
     const top = position(root);
-    marks = { top, height, heroEnd, transferStart, ringStart, step, lastCard, exitEnd, planStart, release };
-    root.style.setProperty("--reel-hero-run", heroEnd + "px");
+    collectPlayed();
+    marks = { top, height, pre, p0, filmRun, tail, heroEnd, transferStart, ringStart, step, lastCard, exitEnd, planStart, release };
+    root.style.setProperty("--reel-hero-run", filmRun + "px");
+    root.style.setProperty("--reel-film-pre", pre + "px");
+    root.style.setProperty("--reel-film-p0", String(p0));
     root.style.setProperty("--reel-ateliers", (transferStart + .78 * (heroEnd - transferStart)) + "px");
     root.style.setProperty("--reel-essentiels", (homePlanY(noteArrival)! - top) + "px");
     root.style.setProperty("--reel-ring", (ringStart + (returnCard ?? 0) * step) + "px");
     const run = release.toFixed(2) + "px";
-    if (root.style.getPropertyValue("--reel-run") !== run) root.style.setProperty("--reel-run", run);
+    if (root.style.getPropertyValue("--reel-run") !== run) {
+      root.style.setProperty("--reel-run", run);
+      // the page below the reel moved: every later trigger (the études' night → day light, the theatre, the
+      // numérique) is measured again, or the day rises over « Trois études » while its ivory copy is on screen
+      // (seen 5 Dec: the copy of L'empreinte unreadable on porcelain)
+      queueTriggers();
+    }
     timeline.kill();
     clock = newClock();
     timeline = gsap.timeline({ paused: true, defaults: { ease: "none" } });
@@ -149,7 +418,7 @@ export function mountHomeReel(root: HTMLElement) {
     phase("hero", 0, heroEnd);
     phase("transfer", transferStart, heroEnd);
     phase("entry", entryStart, ringStart);
-    phase("ring", ringStart, lastCard, 7);
+    phase("ring", ringStart, lastCard, RING - 1);
     phase("exit", lastCard, exitEnd);
     phase("plan", planStart, release);
     const studyTop = position(studies) - top;
@@ -173,15 +442,19 @@ export function mountHomeReel(root: HTMLElement) {
     // Land where each composition is already legible, never in the fade.
     // The stand poses match the starts of its readable blocks (portrait
     // and landscape share the score); the notes use their authored marks.
+    // (5 Dec: no « Salons » stop between the film and the ring: the film's last view flies straight into the ring)
     const heroPoses: [number, string][] = [
       [0, "Ouverture"], [.205, "Le relevé"], [.340, "Écouter"], [.543, "Donner forme"],
-      [.76, "Faire vivre"], [.935, "Le plan"],
+      [.76, "Faire vivre"],
     ];
     const notes = [.22, .52, .83].map(p => planStart + p * (release - planStart));
     planEnd = notes[notes.length - 1];
     const beats: [number, string, HomeStop["kind"]?][] = [
-      ...heroPoses.map(([p, key]): [number, string] => [p * heroEnd, key]),
-      ...Array.from({ length: 8 }, (_, i): [number, string, "carousel"] => [ringStart + i * step + 2, "Savoir-faire " + (i + 1), "carousel"]),
+      ...heroPoses.map(([p, key]): [number, string] => [filmY(shape, p), key]),
+      // « La Maison »: the sheet covering the screen, then (a sheet taller than the screen) one reading pose per
+      // screen of it, the last one with its foot at the bottom of the screen
+      ...(pre ? introPoses(height, pre) : []),
+      ...Array.from({ length: RING }, (_, i): [number, string, "carousel"] => [ringStart + i * step + 2, "Atelier " + (i + 1), "carousel"]),
       ...notes.map((at, i): [number, string] => [at, "Essentiels " + (i + 1)]),
       ...(studyBeats.length ? studyBeats : [[studyTop, "Trois études"] as [number, string]]), [paperTop, "Du papier à l’écran"], [contactTop, "Parlons projet"],
     ];
@@ -197,10 +470,11 @@ export function mountHomeReel(root: HTMLElement) {
     if (previous && !alignReturningCard && (previous.height !== height || previous.heroEnd !== heroEnd)) {
       const played = window.scrollY - previous.top;
       if (played > 0 && played <= previous.release) {
-        const stops = (m: Marks) => [0, m.transferStart, m.heroEnd, m.ringStart, m.lastCard, m.exitEnd, m.release];
+        const stops = (m: Marks) => [0, m.height, Math.max(m.height, m.pre), m.transferStart, m.heroEnd, m.ringStart, m.lastCard, m.exitEnd, m.release];
         const from = stops(previous), to = stops(marks);
-        const end = from.findIndex(stop => stop >= played);
-        const fraction = (played - from[end - 1]) / (from[end] - from[end - 1]);
+        const end = Math.max(1, from.findIndex(stop => stop >= played));
+        const span = from[end] - from[end - 1];
+        const fraction = span > 0 ? (played - from[end - 1]) / span : 1;
         const target = top + to[end - 1] + fraction * (to[end] - to[end - 1]);
         if (Math.abs(target - window.scrollY) > 1) window.scrollTo({ top: target, behavior: "instant" });
       }
@@ -212,15 +486,35 @@ export function mountHomeReel(root: HTMLElement) {
       const first = homeCardY(0);
       if (first !== null && Math.abs(first - window.scrollY) > 1) window.scrollTo({ top: first, behavior: "instant" });
     }
+    // The same for the film's own anchors (menu: « Écouter », « Donner forme », « Faire vivre ») and « La Maison »:
+    // the browser placed them before this reel existed; their place is now known.
+    if (!previous && navigation?.type !== "back_forward" && /^#(ecouter|maison|montage|presentation)$/.test(location.hash)) {
+      const anchor = document.getElementById(location.hash.slice(1));
+      if (anchor) scrollToTarget(anchor, { immediate: true, focus: false });
+    }
+    // « Le retour »: the place left, found again in the page as it is now measured
+    comeback?.align();
     paint();
   }
   function queueMeasure() { if (!raf) raf = requestAnimationFrame(measure); }
+  let triggersT = 0;
+  function queueTriggers() {
+    window.clearTimeout(triggersT);
+    triggersT = window.setTimeout(() => { if (!disposed) ScrollTrigger.refresh(); }, 160);
+  }
   root.dataset.reel = "on";
   measure();
   // A scripted scroll may not dispatch a timely native scroll event on
   // a heavily loaded renderer. Paint the actual offset without doubling work.
   const syncReel = () => { if (last?.absoluteY !== window.scrollY) paint(); };
-  const unmountSnap = mountHomeSnap(root, () => snapStops, () => marks?.height ?? 0, syncReel);
+  /* No pose snap on the home (client review, 5 Dec: « beaucoup trop rapide, on n'a pas le temps de comprendre »; Trello
+     « Le mouvement »: « ne jamais interrompre inutilement le défilement… la page restera navigable normalement »).
+     The wheel, the trackpad, the finger and the keyboard move the page at the reader's own pace; every sequence of the
+     reel is scrubbed by that scroll, in both directions. The poses (snapStops) only remain the ring rail's cards on
+     phones. lib/motion/homeSnap.ts is kept for reference, unmounted. */
+  const unmountSnap = () => {};
+  // a calmer wheel on the home only (the inner pages keep the browser's distance)
+  setWheelScale(.8);
   const unmountRail = mountRingRail();
   plan.addEventListener("click", bookmarkNote, true);
   window.addEventListener("pointerdown", clearArrival, { passive: true });
@@ -229,7 +523,7 @@ export function mountHomeReel(root: HTMLElement) {
   window.addEventListener("touchstart", clearArrival, { passive: true });
   window.addEventListener("hashchange", clearArrival);
   const resize = new ResizeObserver(queueMeasure);
-  for (const el of [stage, studies, contact, home]) resize.observe(el);
+  for (const el of [stage, studies, contact, home, presentation()]) if (el) resize.observe(el);
   ScrollTrigger.addEventListener("refresh", queueMeasure);
   window.addEventListener("scroll", syncReel, { passive: true });
   window.addEventListener("pageshow", queueMeasure);
@@ -371,10 +665,13 @@ export function mountHomeReel(root: HTMLElement) {
   }
   return () => {
     disposed = true;
+    comeback?.dispose();
     unmountSnap();
+    setWheelScale(1);
     unmountRail();
     resize.disconnect();
     window.clearTimeout(bootLimit);
+    window.clearTimeout(triggersT);
     plan.removeEventListener("click", bookmarkNote, true);
     window.removeEventListener("pointerdown", clearArrival);
     window.removeEventListener("keydown", clearArrival);
@@ -390,5 +687,7 @@ export function mountHomeReel(root: HTMLElement) {
     hero.inert = false; ring.inert = false; plan.inert = false;
     for (const name of ["data-reel", "data-reel-phase", "data-reel-arrival", "data-reel-landed", "data-reel-exit", "data-ring-armed"]) root.removeAttribute(name);
     for (const name of ["run", "exit", "played", "hero-run", "ateliers", "essentiels", "ring"]) root.style.removeProperty("--reel-" + name);
+    for (const el of played) el.style.removeProperty("--reel-played");
+    played = [];
   };
 }

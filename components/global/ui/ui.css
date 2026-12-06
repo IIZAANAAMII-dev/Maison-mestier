@@ -1,0 +1,107 @@
+/* ════════════════════════════════════════════════════════════════════
+   « L’encre et le cachet » (owner: cta, 5 Dec 2026): the gestures of the house controls, over the kit of
+   app/globals.css (its sizes, colours and five states stay the reference).
+   · Hover (fine pointers) and keyboard focus: the pill’s hover tone rises from its foot like ink drawn into paper
+     (.5 s mm-out) and drains back (.3 s). The arrow slips out and comes back in (« la suite »). A seal turns a
+     little and its M writes itself again (graphics.css). The red pill deepens instead of lighting up.
+   · Press, for a finger as for a click: the key sinks (.97) and its top light goes out; a seal is stamped (.9).
+   · Phones: a pill is never taller than 48 px (its target stays ≥ 44); full width stays the page’s choice.
+   · The sheen that swept across the red pills (« vernis sélectif ») is gone: one gesture per control.
+   Every rule starts with `html`, so it outranks the kit rule of the same shape whatever the order of the
+   stylesheets, and still gives way to a contextual rule (two classes and more). The magnetic pull (≤ 4 px,
+   lib/motion/magnetic via PointerFX) moves a pill by `transform`: the press uses `scale`, so the two compose.
+   Reduced motion: every state is reached at once (globals’ reduced-motion rule), nothing travels.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── The ink ──────────────────────────────────────────────────────── */
+html .pill { --pill-ink: var(--bg-hover); }
+/* the red one deepens into the lacquer (7.4 : 1 → 9.5 : 1 for its ivory label) */
+html .pill--red { --pill-ink: color-mix(in srgb, var(--maison) 64%, var(--maison-deep)); }
+html .pill:not(.pill--glass) {
+  background: linear-gradient(var(--pill-ink), var(--pill-ink)) 50% 100% / 100% 0% no-repeat var(--bg);
+  transition: background-size .3s var(--ease-in), background-color var(--t-hover) var(--ease-ui),
+    color var(--t-hover) var(--ease-ui), opacity var(--t-hover) var(--ease-ui), scale .38s var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  html .pill:not(.pill--glass):hover {
+    background: linear-gradient(var(--pill-ink), var(--pill-ink)) 50% 100% / 100% 100% no-repeat var(--bg);
+    transition: background-size .5s var(--ease-out), background-color var(--t-hover) var(--ease-ui),
+      color var(--t-hover) var(--ease-ui), opacity var(--t-hover) var(--ease-ui), scale .38s var(--ease-out);
+  }
+}
+/* keyboard focus shows what a hover shows (and the kit’s forced states) */
+html .pill:not(.pill--glass):is(:focus-visible, .is-hover, .is-focus) {
+  background: linear-gradient(var(--pill-ink), var(--pill-ink)) 50% 100% / 100% 100% no-repeat var(--bg);
+  transition: background-size .5s var(--ease-out), background-color var(--t-hover) var(--ease-ui),
+    color var(--t-hover) var(--ease-ui), opacity var(--t-hover) var(--ease-ui), scale .38s var(--ease-out);
+}
+
+/* ── The press ────────────────────────────────────────────────────── */
+html .pill:is(:active, .is-active) { transform: none; scale: .97; transition-duration: var(--t-press); }
+html .pill:not(.pill--glass):is(:active, .is-active) {
+  background: linear-gradient(var(--bg-press), var(--bg-press)) 50% 100% / 100% 100% no-repeat var(--bg);
+  transition: background-size 0s, background-color 0s, color var(--t-hover) var(--ease-ui), opacity var(--t-hover) var(--ease-ui),
+    scale var(--t-press) var(--ease-ui);
+}
+html .pill--glass { transition: background-color var(--t-hover) var(--ease-ui), color var(--t-hover) var(--ease-ui), opacity var(--t-hover) var(--ease-ui), scale .38s var(--ease-out); }
+
+/* ── No sheen: the kit’s « vernis » gives the top light (« la touche ») back to ::after ─ */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* (visible again: a 36 px pill keeps its 44 px target, the ::before beyond its edges) */
+  html .pill:is(.pill--red, .pill--on-red, .pill--ink) { overflow: visible; }
+  html .pill:is(.pill--red, .pill--on-red, .pill--ink)::after,
+  html .pill:is(.pill--red, .pill--on-red, .pill--ink):hover::after {
+    inset: 0; background: none; transform: none; transition: opacity var(--t-hover) var(--ease-ui);
+  }
+  html .pill:is(.pill--red, .pill--on-red, .pill--ink):is(:active, .is-active)::after { transition-duration: var(--t-press); }
+}
+
+/* ── The arrow: it slips out, a new one comes in (« la suite »), then rests 3 px on ─ */
+/* (the sign itself takes the 3 px, graphics.css: the kit’s second 3 px on its box is dropped) */
+html .pill:is(:hover, .is-hover, :focus-visible, .is-focus) :is(.pill__icon--go, .pill__icon--out) { transform: none; }
+@keyframes mm-suite {
+  0% { transform: none; opacity: 1; }
+  36% { transform: translateX(7px); opacity: 0; }
+  37% { transform: translateX(-8px); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes mm-oblique {
+  0% { transform: none; opacity: 1; }
+  36% { transform: translate(6px, -6px); opacity: 0; }
+  37% { transform: translate(-6px, 6px); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html .pill:is(:focus-visible, .is-hover, .is-focus) .pill__icon--go > svg { animation: mm-suite .62s var(--ease-out) both; }
+  html .pill:is(:focus-visible, .is-hover, .is-focus) .pill__icon--out > svg { animation: mm-oblique .62s var(--ease-out) both; }
+  html .link-out:focus-visible .link-out__icon { transform: translate(2px, -2px); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html .pill:hover .pill__icon--go > svg { animation: mm-suite .62s var(--ease-out) both; }
+  html .pill:hover .pill__icon--out > svg { animation: mm-oblique .62s var(--ease-out) both; }
+}
+/* the external link says it on focus too (the go link already does, globals) */
+html .link-out:focus-visible .link-out__label { background-image: linear-gradient(currentColor, currentColor); }
+
+/* ── The seal (« L’invitation signée »): turned on hover and focus, stamped on press ─ */
+@media (prefers-reduced-motion: no-preference) {
+  html .pill__sceau { transition: rotate .5s var(--ease-out), scale .38s var(--ease-out); }
+  html .pill--sceau:is(:focus-visible, .is-hover, .is-focus) .pill__sceau { rotate: -8deg; }
+}
+html .pill--sceau:is(:active, .is-active) .pill__sceau { scale: .9; transition-duration: var(--t-press); }
+
+/* ── Copy (U9): « Copié » writes its check as it comes in ───────────── */
+html .pill:not([data-copied]) .pill__swap > :last-child .mmg-icon--valider path { stroke-dashoffset: 1.1; }
+
+/* ── Phones: proportions ─────────────────────────────────────────── */
+@media (max-width: 767px) {
+  html .pill { height: min(var(--h), 48px); }
+  html .pill__sceau { width: calc(min(var(--h), 48px) - 10px); height: calc(min(var(--h), 48px) - 10px); }
+}
+
+@media (forced-colors: active) {
+  html .pill:not(.pill--glass) { background-image: none; }
+}
+@media print {
+  html .pill { background-image: none; }
+}

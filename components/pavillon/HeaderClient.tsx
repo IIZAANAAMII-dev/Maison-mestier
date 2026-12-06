@@ -5,10 +5,12 @@ import { usePathname } from "next/navigation";
 import { basePath, carnetAteliers, path, studies } from "../../lib/maison";
 import { studioEmail } from "../../lib/pavillon";
 import { emit, gsap, lockScroll, onScroll, prefersReducedMotion, unlockScroll } from "../../lib/motion";
-import { getForcedHeaderGround, getForcedHeaderTone, type HeaderGround } from "../../lib/motion/route";
+import { getForcedHeaderGround, getForcedHeaderTone, whenIntroDone, type HeaderGround } from "../../lib/motion/route";
 import { LEGAL, destinationOf, fold, menuRooms, searchIndex, type BuiltPages, type MenuEntry, type SearchItem } from "../../lib/motion/destinations";
 import { Icon, Logo, LogoSuite, Monogram } from "../graphics";
+import { writeMonogram } from "../graphics/Monogram";
 import { Fenetre, buildFlight } from "./fenetre";
+import BootScript from "../global/BootScript";
 import "./header-motion.css";
 
 /* ════════════════════════════════════════════════════════════════════
@@ -38,6 +40,27 @@ const SLOW = 0.32; // px per ms: faster than this, the hand is crossing on its w
 // (it used to read as « Huit ateliers », the chapter before it).
 const CHAPTER_IDS = ["seuil", "ecouter", "maison", "montage", "ateliers", "essentiels", "etudes", "offre-web", "projet"];
 const COVER_PAGES = new Set(["cahier", "perdu", "reperages", "kit"]);
+/** Before hydration (a return or a reload restored mid-page, an anchor): the header takes its 40 px state on the first
+ *  scroll event, with no tween, instead of holding the lockup over the page and morphing once the script lands. The
+ *  tone effect below removes it when its own watcher starts. */
+const HEAD_BOOT = `(()=>{try{var e=document.querySelector(".mm-head");if(!e)return;var f=function(){var s=scrollY>${SCROLLED_AT};` +
+  `if(s===e.hasAttribute("data-scrolled"))return;e.setAttribute("data-instant","");e.toggleAttribute("data-scrolled",s);` +
+  `requestAnimationFrame(function(){requestAnimationFrame(function(){e.removeAttribute("data-instant")})})};` +
+  `window.__mmHeadBoot=f;addEventListener("scroll",f,{passive:true});f()}catch(_){}})()`;
+/** Before the header is parsed: a Back, a Forward or a reload. The browser holds the page left until this one paints
+ *  and restores its scroll, so the arrival veil of a hard load (transitions.css, html[data-arrive], set in the head)
+ *  would only put frames of plain ground between the two pages: it stands down here, before the first paint. */
+const RETURN_BOOT = `(()=>{try{var n=performance.getEntriesByType("navigation")[0];` +
+  `if(n&&(n.type==="back_forward"||n.type==="reload"))document.documentElement.removeAttribute("data-arrive")}catch(_){}})()`;
+/** Before the header is parsed: will the home's intro play (components/trace/impression-start.js, the same rules)?
+ *  Then html[data-intro="attente"] hides the header and grounds the page in vergé, so no frame shows the page before
+ *  the sheet (the browser may paint before the parser reaches the intro). The intro takes it over or stands it down;
+ *  a safety removes it after 2.5 s. */
+const INTRO_WAIT = `(()=>{try{var h=document.documentElement,l=location,q=new URLSearchParams(l.search),r=q.get("intro")==="revoir"||q.has("trait");` +
+  `if(l.pathname!==${JSON.stringify(path("/"))}||h.hasAttribute("data-intro"))return;if(!r){var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];` +
+  `if(n&&n.type==="back_forward"||l.hash||q.has("atelier"))return;try{if(sessionStorage.getItem("mestier:trait:vu"))return}catch(_){}` +
+  `try{var a=Date.parse(localStorage.getItem("mestier:trait:revu")||"");if(isFinite(a)&&Date.now()-a<12096e5)return}catch(_){}}` +
+  `h.setAttribute("data-intro","attente");setTimeout(function(){if(h.getAttribute("data-intro")==="attente")h.removeAttribute("data-intro")},2500)}catch(_){}})()`;
 
 const route = (pathname: string) => {
   const p = basePath && pathname.startsWith(basePath) ? pathname.slice(basePath.length) : pathname;
@@ -90,6 +113,15 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
   const currentStudy = here.startsWith("/recherches/") ? here.split("/")[2] : null;
   const currentLegal = here.slice(1);
   const index = useMemo(() => searchIndex(rooms), [rooms]);
+  // The ground of the page's first screen, known from its address (lib/motion/destinations): the header wears the right
+  // ink from the first paint (the home's red stand, a study's night) instead of the porcelain default until its first
+  // look after hydration (a dark M on the red hero for 1–2 s, then a flip). Once: the live look takes over (tone effect).
+  const [first] = useState(() => {
+    const d = destinationOf(new URL(pathname || "/", "https://maison.invalid"));
+    // an unknown study (/recherches/x/) is the 404, on porcelain
+    const hour = d.page === "etudes" && currentStudy ? "jour" : d.hour;
+    return hour === "laque" || hour === "nuit" ? { tone: "light", glass: hour } : { tone: "dark", glass: "jour" };
+  });
 
   const header = useRef<HTMLElement>(null);
   const brand = useRef<HTMLAnchorElement>(null);
@@ -142,11 +174,17 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     const el = header.current;
     if (!el) return;
     const html = document.documentElement;
+    const w = window as Window & { __mmHeadBoot?: () => void };
+    if (w.__mmHeadBoot) { window.removeEventListener("scroll", w.__mmHeadBoot); delete w.__mmHeadBoot; }
     let lastY = -1;
-    let scrolled = false;
+    let scrolled = el.hasAttribute("data-scrolled");
     let ground: HeaderGround = "jour";
+    /** An event changed what can lie under the header: look at once. */
     let dirty = true;
-    let since = 0;
+    /** The last look found no ground (a cover, the body): look again, but not on every frame. */
+    let unsure = false;
+    // The last look: when, at which scroll position; and when the page last moved.
+    let sampledAt = -Infinity, sampledY = -Infinity, movedAt = 0;
     let instantTimer = 0;
     let away = false;
     let travel = 0;
@@ -165,7 +203,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
         if (node.closest("body > main, body > footer")) page = true;
       }
       if (page) return "jour";
-      dirty = true;
+      unsure = true;
       return ground;
     };
     /** A large light surface (a paper field, a card) right under a capsule on a dark ground: that capsule turns
@@ -195,12 +233,21 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
       }
       return null;
     };
-    const paint = (node: HTMLElement | null, s: "light" | "dark" | null) => {
+    // While the page moves, a new surface must be seen by two looks in a row (≥ 160 ms): a card that only passes under
+    // a capsule no longer flips its glass and ink there and back (the M went ivory on light glass for a few frames).
+    const seen = new WeakMap<HTMLElement, string>();
+    const paint = (node: HTMLElement | null, s: "light" | "dark" | null, confirm = false) => {
       if (!node) return;
       const v = s === "light" ? "jour" : s === "dark" ? "nuit" : "";
-      if ((node.dataset.surface ?? "") !== v) { if (v) node.dataset.surface = v; else delete node.dataset.surface; }
+      if ((node.dataset.surface ?? "") === v) { seen.delete(node); return; }
+      if (confirm && seen.get(node) !== v) { seen.set(node, v); return; }
+      seen.delete(node);
+      if (v) node.dataset.surface = v; else delete node.dataset.surface;
     };
-    const apply = (instant: boolean) => {
+    // The surfaces under the two capsules are a second, slower look (≤ 1 hit test each per 160 ms while the page
+    // moves, at once otherwise): sampling them on every scroll frame cost three elementsFromPoint per frame.
+    let surfacedAt = 0;
+    const apply = (instant: boolean, moving = false) => {
       let g: HeaderGround;
       let tone: "light" | "dark";
       if (el.hasAttribute("data-menu")) { g = "nuit"; tone = "light"; }
@@ -215,8 +262,12 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
         }
       }
       const free = !el.hasAttribute("data-menu") && !html.hasAttribute("data-route") && !html.hasAttribute("data-vt");
-      paint(capsule.current, free ? surface(capsule.current, g) : null);
-      paint(brand.current, free && scrolled ? surface(brand.current, g) : null);
+      const at = performance.now();
+      if (!moving || !free || at - surfacedAt > 160) {
+        surfacedAt = at;
+        paint(capsule.current, free ? surface(capsule.current, g) : null, moving && free);
+        paint(brand.current, free && scrolled ? surface(brand.current, g) : null, moving && free && scrolled);
+      }
       if (el.dataset.glass === g && el.dataset.tone === tone) return;
       if (instant) {
         el.setAttribute("data-instant", "");
@@ -260,11 +311,16 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
       const a = document.activeElement;
       return !!a && a !== document.body && el.contains(a) && a.matches(":focus-visible");
     };
+    // Where the page’s opening ends (document y): read at most every 400 ms, not on every scroll frame.
+    let openAt = -Infinity, openY = 0;
     const opening = () => {
+      const t = performance.now();
+      if (t - openAt < 400) return openY;
+      openAt = t;
       const h = document.querySelector<HTMLElement>("body > main h1");
       const r = h?.getBoundingClientRect();
-      if (!r || !r.height) return 0;
-      return Math.min(r.bottom + window.scrollY, window.innerHeight * 0.9);
+      openY = !r || !r.height ? 0 : Math.min(r.bottom + window.scrollY, window.innerHeight * 0.9);
+      return openY;
     };
     const setDock = (on: boolean) => {
       if (on === docked) return;
@@ -275,15 +331,45 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
       dockTimer = window.setTimeout(() => el.removeAttribute("data-instant"), 80);
       el.toggleAttribute("data-dock", on);
     };
+    // The page's position comes from the shared scroller (lib/motion/scroll): it reads window.scrollY once per frame,
+    // in its own ticker callback, and hands it to its listeners, this header first, on the layout that read has just
+    // brought up to date. Read at the head of the frame instead (this tick runs first), scrollY forced a style and
+    // layout pass of its own whenever a scroll listener had written before the ticker: 551 passes, 821 ms, over a
+    // slow read of /la-maison/ on a phone at CPU ×4 (6 Dec.).
+    let y = window.scrollY;
+    /** When the scroller last handed a position over, and when the page last scrolled (native event). */
+    let handedAt = -Infinity, scrolledAt = -Infinity;
     const tick = () => {
-      const y = window.scrollY;
+      // The menu covers the page (its scroll locked): the header is called back whole and wears the menu's look, and
+      // nothing here reads the layout. scrollY forced the new sheet's whole layout at the head of a frame, before the
+      // opening's tweens wrote theirs (16 ms on a desktop, 6 Dec.); the closing hands the look back (header-refresh).
+      if (el.hasAttribute("data-menu")) {
+        if (away) { away = false; el.removeAttribute("data-away"); }
+        if (yielding) { yielding = false; el.removeAttribute("data-yield"); }
+        if (dirty) { dirty = false; unsure = false; sampledAt = performance.now(); apply(false); }
+        return;
+      }
       const now = performance.now();
-      if (y !== lastY || replace) {
+      // The page moves: the scroller hands this frame's position over later in the frame (onScrolled), where the
+      // scroll logic and the look run. Here, only what an event asks for, at rest the look's own cadence.
+      if (now - handedAt < 40 && !replace && !dirty) return;
+      // a scroll the scroller has not handed over (it does on every frame it runs): read here
+      if (scrolledAt > handedAt && now - handedAt > 100) { y = window.scrollY; handedAt = now; }
+      run(now);
+    };
+    /** The scroll logic, then the look at its own cadence, at the last position handed over. */
+    const run = (now: number) => {
+      const moved = y !== lastY;
+      if (moved || replace) {
         const dy = lastY < 0 ? 0 : y - lastY;
         lastY = y;
         replace = false;
-        dirty = true;
-        const next = scrolled ? y > SCROLLED_AT - 8 : y > SCROLLED_AT;
+        if (moved) movedAt = now;
+        // « Le feuillet »: once the sheet is under the header line, the header wears the top of the next page (the
+        // lockup); the document that lands under the sheet starts there, so the logo no longer jumps from its
+        // capsule to the lockup at the swap.
+        const onSheet = html.getAttribute("data-route") === "feuillet" && getForcedHeaderGround() === "jour";
+        const next = !onSheet && (scrolled ? y > SCROLLED_AT - 8 : y > SCROLLED_AT);
         if (next !== scrolled) { scrolled = next; el.toggleAttribute("data-scrolled", scrolled); }
         // Every device: the header steps aside while you read down (after the first screen on desktop) and comes
         // back on the way up, near the top, at the pointer’s call, on focus, and while a forced-tone scene holds it.
@@ -307,16 +393,49 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
           : hold ? false : travel > (small ? 16 : 24) ? true : travel < (small ? -8 : -6) ? false : away;
         if (nextAway !== away) { away = nextAway; el.toggleAttribute("data-away", away); }
       }
-      if (dirty || now - since > 500) { since = now; dirty = false; apply(false); }
+      // The ground under the header (one elementsFromPoint, the capsules’ surfaces slower still), only when it can
+      // have changed: at once after an event (route, curtain, menu, a ground flipping), every 24 px or 100 ms while
+      // the page moves, once it has rested 120 ms (the exact tone at every section edge; a wheel notch or a key
+      // leaves still frames between its steps, which are not a rest), and every 500 ms when idle.
+      // On every frame it cost ≈ 390 ms of hit tests over a read of the home (main’s profile, 82 wheel notches).
+      const since = now - sampledAt;
+      const still = now - movedAt >= 120;
+      if (dirty || (unsure && since >= 100) || (!still
+        ? (Math.abs(y - sampledY) >= 24 && since >= 32) || since >= 100
+        : sampledAt <= movedAt || since > 500)) {
+        dirty = false; unsure = false; sampledAt = now; sampledY = y;
+        apply(false, !still);
+      }
     };
-    const onForce = () => { apply(true); };
+    const onForce = () => { replace = true; apply(true); };
     const onAny = () => { dirty = true; replace = true; };
+    /** A scroll frame: the scroller's position (read once for every listener), then the scroll logic and the look. */
+    const onScrolled = (s: { y: number }) => {
+      y = s.y;
+      handedAt = performance.now();
+      // under the menu the position is kept (a chapter reached from the menu), the logic waits for its closing
+      if (el.hasAttribute("data-menu")) return;
+      replace = true;
+      run(handedAt);
+    };
+    const onNative = () => { scrolledAt = performance.now(); };
+    // A ground that flips by itself (html[data-hour] at mid-screen, a scene’s data-ground under the header): look at
+    // once. A scene rewrites its attribute on every frame: only a real change counts.
+    const flips = new MutationObserver(records => {
+      if (records.some(r => r.oldValue !== (r.target as Element).getAttribute(r.attributeName ?? ""))) dirty = true;
+    });
+    flips.observe(html, { attributes: true, attributeFilter: ["data-hour"], attributeOldValue: true });
+    flips.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["data-ground", "data-hour"], attributeOldValue: true });
     const onFocus = () => { replace = true; if (away) { away = false; el.removeAttribute("data-away"); } };
     const onBlur = () => { replace = true; };
     // A route, the menu or a dialog: the header is there for the whole cover (it is persistent across pages).
-    const onRoute = () => { travel = 0; onFocus(); };
-    gsap.ticker.add(tick);
-    const off = onScroll(onAny);
+    const onRoute = () => { travel = 0; openAt = -Infinity; dirty = true; onFocus(); };
+    // First in the frame: what events ask for, and the look at rest, on the layout the last frame left, before the
+    // scenes write theirs (after them, each hit test forced a style and layout pass of its own). While the page
+    // moves, onScrolled (the scroller's first listener: this effect subscribes before the page's).
+    gsap.ticker.add(tick, false, true);
+    const off = onScroll(onScrolled);
+    window.addEventListener("scroll", onNative, { passive: true });
     window.addEventListener("mm:header-tone", onForce);
     window.addEventListener("pointermove", onPointer, { passive: true });
     window.addEventListener("mm:route-start", onRoute);
@@ -328,6 +447,8 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     return () => {
       gsap.ticker.remove(tick);
       off();
+      window.removeEventListener("scroll", onNative);
+      flips.disconnect();
       window.removeEventListener("mm:header-tone", onForce);
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("mm:route-start", onRoute);
@@ -386,15 +507,10 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
         window.removeEventListener("pointerup", up);
       });
     }
-    let signTimer = 0;
+    // One write of the M (graphics: the ink runs out along the stroke and comes back), never restarted by a hover.
     const sign = (home = false) => {
-      const b = brand.current;
-      if (!b || !motion.matches || (!home && route(location.pathname) === "/")) return;
-      b.removeAttribute("data-sign");
-      void b.offsetWidth; // restart the pen
-      b.setAttribute("data-sign", "");
-      window.clearTimeout(signTimer);
-      signTimer = window.setTimeout(() => b.removeAttribute("data-sign"), 1100);
+      if (!motion.matches || (!home && route(location.pathname) === "/")) return;
+      writeMonogram(brand.current);
     };
     const onDone = (e: Event) => {
       const kind = (e as CustomEvent<{ kind?: string }>).detail?.kind;
@@ -408,7 +524,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
       returnTimer = window.setTimeout(() => sign(true), 700);
     return () => {
       offs.forEach(f => f()); window.removeEventListener("mm:curtain-done", onDone);
-      window.clearTimeout(signTimer); window.clearTimeout(returnTimer);
+      window.clearTimeout(returnTimer);
     };
   }, []);
 
@@ -480,24 +596,24 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     });
   };
 
-  /* ── Geometry ─────────────────────────────────────────────────────── */
-  const capsuleClip = () => {
-    const c = (window.matchMedia(MOBILE).matches ? toggle.current : capsule.current)?.getBoundingClientRect();
+  /* ── Geometry (the opening hands in the rects it has read already: no second read of a layout it has dirtied) ── */
+  const capsuleClip = (at?: DOMRect | null) => {
+    const c = at ?? (window.matchMedia(MOBILE).matches ? toggle.current : capsule.current)?.getBoundingClientRect();
     if (!c) return FULL_CLIP;
     const vw = window.innerWidth, vh = window.innerHeight, r = c.height / 2;
     return clip(c.top, vw - c.right, vh - c.bottom, c.left, [r, r, r, r]);
   };
-  const restClip = () => {
-    const p = panel.current?.getBoundingClientRect();
+  const restClip = (at?: DOMRect | null) => {
+    const p = at ?? panel.current?.getBoundingClientRect();
     const vw = window.innerWidth, vh = window.innerHeight;
     if (!p) return FULL_CLIP;
     const mobile = window.matchMedia(MOBILE).matches;
     const r = mobile ? 32 : 34;
     return mobile ? clip(p.top, 0, 0, 0, [r, r, 0, 0]) : clip(p.top, vw - p.right, vh - p.bottom, p.left, [r, r, r, r]);
   };
-  const contentTime = (ease: string, share: number) => {
-    const c = (capsule.current ?? toggle.current)?.getBoundingClientRect();
-    const p = panel.current?.getBoundingClientRect();
+  const contentTime = (ease: string, share: number, cr?: DOMRect | null, pr?: DOMRect | null) => {
+    const c = cr ?? (capsule.current ?? toggle.current)?.getBoundingClientRect();
+    const p = pr ?? panel.current?.getBoundingClientRect();
     if (!c || !p) return 0.22;
     const f = gsap.parseEase(ease) as (t: number) => number;
     for (let i = 0; i <= 100; i++) {
@@ -507,37 +623,150 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     }
     return 1;
   };
-  /** The window’s size: the body’s height on desktop (4:5), the sheet’s width on the compact sheet (5:3). */
-  const measureWindow = () => {
+  /** The window’s size on desktop (4:5): the body’s height less the caption, within 44 % of the sheet’s width. */
+  const deskWindow = (body: HTMLElement | null, cap: HTMLElement | null, p: HTMLElement) => {
+    const bh = (body?.clientHeight ?? 600) - (cap?.offsetHeight ?? 18) - 14;
+    let H = Math.max(300, Math.min(bh, 760));
+    let W = Math.round(H * 0.8);
+    const max = p.clientWidth * 0.44;
+    if (W > max) { W = Math.round(max); H = Math.round(W * 1.25); }
+    return { W, H: Math.round(H) };
+  };
+  /** What the desktop window was last given (--ww, --wh, --subs-top; top −1: not measured yet); null on the compact
+   *  sheet, where CSS sizes it. */
+  const sized = useRef<{ W: number; H: number; top: number } | null>(null);
+  /** The window’s size: the body’s height on desktop (4:5), the sheet’s width on the compact sheet (5:3); and the
+   *  panel’s rect. One layout of the sheet when the window keeps the size it was given (the last opening, the
+   *  warm-up’s probe); the sub-index’s foot needs a second one only when that size changes. */
+  const measureWindow = (): { W: number; H: number; panel: DOMRect } | null => {
     const r = root.current, p = panel.current;
-    if (!r || !p) return;
+    if (!r || !p) return null;
     const desk = window.matchMedia(DESK).matches;
-    r.dataset.layout = desk ? "desk" : "compact";
-    if (desk) {
-      const body = p.querySelector<HTMLElement>(".mm-fen__body");
-      const cap = p.querySelector<HTMLElement>(".mm-fen__cap");
-      const bh = (body?.clientHeight ?? 600) - (cap?.offsetHeight ?? 18) - 14;
-      let H = Math.max(300, Math.min(bh, 760));
-      let W = Math.round(H * 0.8);
-      const max = p.clientWidth * 0.44;
-      if (W > max) { W = Math.round(max); H = Math.round(W * 1.25); }
-      r.style.setProperty("--ww", W + "px");
-      r.style.setProperty("--wh", Math.round(H) + "px");
-      // The sub-index ends where the window ends: rooms at the top of the column, their contents at its foot.
-      const roomsH = p.querySelector<HTMLElement>(".mm-rooms")?.offsetHeight ?? 0;
-      const tallest = Math.max(0, ...q(".mm-room > .mm-sub").map(el => el.offsetHeight));
-      r.style.setProperty("--subs-top", Math.round(Math.max(roomsH + 28, H - tallest)) + "px");
-    } else {
-      r.style.removeProperty("--ww");
-      r.style.removeProperty("--wh");
-      r.style.removeProperty("--subs-top");
+    const layout = desk ? "desk" : "compact";
+    if (r.dataset.layout !== layout) r.dataset.layout = layout;
+    if (!desk) {
+      if (sized.current) {
+        sized.current = null;
+        r.style.removeProperty("--ww");
+        r.style.removeProperty("--wh");
+        r.style.removeProperty("--subs-top");
+      }
+      const w = win.current?.getBoundingClientRect();
+      const out = { W: w?.width ?? 0, H: w?.height ?? 0, panel: p.getBoundingClientRect() };
+      engine.current?.size(out.W, out.H);
+      return out;
     }
-    engine.current?.measure();
+    const { W, H } = deskWindow(p.querySelector<HTMLElement>(".mm-fen__body"), p.querySelector<HTMLElement>(".mm-fen__cap"), p);
+    const panelRect = p.getBoundingClientRect();
+    const had = sized.current;
+    if (!had || had.W !== W || had.H !== H) {
+      r.style.setProperty("--ww", W + "px");
+      r.style.setProperty("--wh", H + "px");
+    }
+    // The sub-index ends where the window ends: rooms at the top of the column, their contents at its foot.
+    const roomsH = p.querySelector<HTMLElement>(".mm-rooms")?.offsetHeight ?? 0;
+    const tallest = Math.max(0, ...q(".mm-room > .mm-sub").map(el => el.offsetHeight));
+    const top = Math.round(Math.max(roomsH + 28, H - tallest));
+    if (!had || had.top !== top) r.style.setProperty("--subs-top", top + "px");
+    sized.current = { W, H, top };
+    engine.current?.size(W, H);
+    return { W, H, panel: panelRect };
+  };
+  /** Before the sheet has ever been laid out (the first opening of a session), the window’s size as the opening will
+   *  find it: the sheet’s frame alone, under the same rules and media queries (the same classes), with the caption
+   *  and the foot it holds now, laid out once out of sight and removed in the same task (≈ 30 elements, never
+   *  painted; the sheet itself stays display: none). */
+  const probeWindow = (): { W: number; H: number } | null => {
+    const r = root.current, p = panel.current;
+    if (!r || !p || !r.hidden) return null;
+    const make = (tag: string, cls: string, ...kids: Node[]) => { const n = document.createElement(tag); n.className = cls; n.append(...kids); return n; };
+    const cap = p.querySelector<HTMLElement>(".mm-fen__cap")?.cloneNode(true) as HTMLElement | undefined;
+    const foot = p.querySelector<HTMLElement>(".mm-sommaire__foot")?.cloneNode(true) as HTMLElement | undefined;
+    const w = make("div", "mm-win");
+    const body = make("div", "mm-fen__body", make("div", "mm-fen__nav"), make("div", "mm-fen__fig", w, ...(cap ? [cap] : [])));
+    const pn = make("div", "mm-sommaire__panel", make("div", "mm-sommaire__head"), make("div", "mm-sommaire__scroll", body), ...(foot ? [foot] : []));
+    const host = make("div", "mm-sommaire", make("div", "mm-sommaire__sheet", pn));
+    host.setAttribute("aria-hidden", "true");
+    host.setAttribute("inert", "");
+    host.style.visibility = "hidden";
+    host.style.contain = "strict";
+    document.body.appendChild(host);
+    let out: { W: number; H: number } | null = null;
+    if (window.matchMedia(DESK).matches) out = deskWindow(body, cap ?? null, pn);
+    else { const b = w.getBoundingClientRect(); if (b.width >= 2 && b.height >= 2) out = { W: b.width, H: b.height }; }
+    host.remove();
+    return out;
   };
 
   const q = (s: string) => Array.from(root.current?.querySelectorAll<HTMLElement>(s) ?? []);
   /** Everything in the sheet that is not a room line or the window: head, sub-index, caption, foot. */
   const contentEls = () => [...q("[data-sheet-in]"), ...q(".mm-room > .mm-sub"), ...q(".mm-room__disclose"), ...q(".mm-results")];
+
+  /* ── The first opening of a session shows its relevé at once, as a reopening does (no flat paper): at a calm moment
+        after the load, the view it would open on is built hidden at the window’s size, its pictures fetched and
+        decoded, its relevé read in the worker (FenetrePoints, within its memory budget; reduced motion: the pictures
+        alone). Desktop: at idle, a few seconds after the intro; touch: once the first scroll has stopped (or after a
+        while without one). Again at the next calm moment when that view changes (the home’s chapter, a resize).
+        Never with Save-Data, never while a route, a curtain or a dialog is on screen. ── */
+  const warmed = useRef("");
+  const warmNow = useRef<() => void>(() => undefined);
+  warmNow.current = () => {
+    const html = document.documentElement;
+    if (phase.current !== "closed" || document.hidden || ["data-route", "data-curtain", "data-vt", "data-modal"].some(a => html.hasAttribute(a))) return;
+    const start = openingView(chapterNow() ?? chapter);
+    const at = `${start.i}|${start.k}|${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}`;
+    if (at === warmed.current) return;
+    const size = probeWindow();
+    if (!size) return;
+    warmed.current = at;
+    const r = root.current;
+    // Desktop: the first opening then finds the window at its size (one layout of the sheet in measureWindow).
+    if (r && window.matchMedia(DESK).matches && (sized.current?.W !== size.W || sized.current?.H !== size.H)) {
+      r.style.setProperty("--ww", size.W + "px");
+      r.style.setProperty("--wh", size.H + "px");
+      sized.current = { W: size.W, H: size.H, top: -1 };
+    }
+    ensureEngine()?.warm(start.i, start.k, size.W, size.H);
+  };
+  useEffect(() => {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    const touch = !window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    let alive = true, ready = false, timer = 0, stop = 0, idle = 0;
+    const stand = () => {
+      window.clearTimeout(timer); timer = 0;
+      if (idle) { w.cancelIdleCallback?.(idle); idle = 0; }
+    };
+    const calm = (delay: number) => {
+      stand();
+      timer = window.setTimeout(() => {
+        timer = 0;
+        const go = () => { idle = 0; if (alive) warmNow.current(); };
+        if (w.requestIdleCallback) idle = w.requestIdleCallback(go, { timeout: 3000 });
+        else go();
+      }, delay);
+    };
+    void whenIntroDone().then(() => { if (!alive) return; ready = true; calm(touch ? 8000 : 2500); });
+    // A scroll that stops: the home's chapter (the view the menu opens on) may have changed. Touch: the first stop
+    // is the calm moment itself.
+    const onScrolled = () => {
+      if (!ready) return;
+      stand();
+      window.clearTimeout(stop);
+      stop = window.setTimeout(() => calm(touch ? 0 : 300), touch ? 250 : 700);
+    };
+    const onResized = () => { if (ready) calm(900); };
+    window.addEventListener("scroll", onScrolled, { passive: true });
+    window.addEventListener("resize", onResized);
+    return () => {
+      alive = false;
+      stand();
+      window.clearTimeout(stop);
+      window.removeEventListener("scroll", onScrolled);
+      window.removeEventListener("resize", onResized);
+    };
+  }, []);
 
   /* ── Close, and the end of every closing path ─────────────────────── */
   const finish = useCallback((focus: HTMLElement | null | false) => {
@@ -629,40 +858,48 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     if (!r || phase.current !== "closed" || html.hasAttribute("data-curtain") || html.hasAttribute("data-vt")) return;
     phase.current = "opening";
     openedBy.current = via;
+    warmed.current = ""; // the next calm moment after this opening looks again
+    // The motion mode is frozen for this opening: the timeline, its completion and the fallback all follow it.
+    const reduced = prefersReducedMotion();
+    const mobile = window.matchMedia(MOBILE).matches;
+    const desk = window.matchMedia(DESK).matches;
+    // Every read of the page first, while its layout is still the last frame's (no write has dirtied it): the chapter,
+    // the page's rects for the recede (the locked scroll keeps its gutter: they do not move), the capsule the sheet
+    // grows from. Then the writes, then one read of the sheet (measureWindow), whose rects the opening reuses.
     const chap = chapterNow() ?? chapter;
-    setChapter(chap);
     const start = openingView(chap);
+    measureRecede(mobile);
+    const capRect = (mobile ? toggle.current : capsule.current)?.getBoundingClientRect() ?? null;
+    setChapter(chap);
     setView(start);
     setHot(start.i); hotRef.current = start.i;
     setHotSub(null);
     setQuery("");
     setSel(0);
     setOpen(true);
-    const mobile = window.matchMedia(MOBILE).matches;
     lockScroll();
-    measureRecede(mobile);
     r.hidden = false;
     r.setAttribute("data-state", "opening");
     if (veil.current) veil.current.hidden = false;
     html.setAttribute("data-menu-open", "");
     header.current?.setAttribute("data-menu", "");
     setInert(true);
+    setDisclosure(false);
+    const geo = measureWindow();
+    const panelRect = geo?.panel ?? null;
+    // Desktop: the window waits (opacity 0) until the sheet holds 70 % of its area; its depth arrival starts then, so
+    // that it is seen whole (it used to run its first .3 s unseen).
+    const at = mobile || reduced ? 0 : contentTime("mm-out", 0.7, capRect, panelRect) * 0.8;
+    const fen = ensureEngine();
+    fen?.open(start.i, start.k, { W: geo?.W, H: geo?.H, delay: at + 0.04 });
+    fen?.preload(start.i);
+    if (mobile && panelRect) r.style.setProperty("--sheet-top", panelRect.top.toFixed(1) + "px");
     emit("mm:menu", { open: true });
     window.dispatchEvent(new Event("mm:header-refresh"));
-    setDisclosure(false);
-    measureWindow();
-    const fen = ensureEngine();
-    fen?.open(start.i, start.k);
-    fen?.preload(start.i);
-    const panelRect = panel.current?.getBoundingClientRect();
-    if (mobile && panelRect) r.style.setProperty("--sheet-top", panelRect.top.toFixed(1) + "px");
-    const desk = window.matchMedia(DESK).matches;
     if (focusSearch && desk) search.current?.focus({ preventScroll: true });
     else closeBtn.current?.focus({ preventScroll: true });
 
     window.clearTimeout(guard.current);
-    // The motion mode is frozen for this opening: the timeline, its completion and the fallback all follow it.
-    const reduced = prefersReducedMotion();
     // The only finalisation: bound to this opening (phase + timeline identity), it stops the timeline, paints the final
     // visual state (lines, contents, window, sheet, background, veil, mobile travel), THEN publishes `open`, once.
     const done = () => {
@@ -720,10 +957,9 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
       arm();
       return;
     }
-    const at = contentTime("mm-out", 0.7) * 0.8;
     t.set([...ins, win.current], { opacity: 0 }, 0)
       .set(lines, { yPercent: 140 }, 0)
-      .fromTo(bg.current, { clipPath: capsuleClip(), opacity: 0 }, { clipPath: restClip(), duration: 0.8, ease: "mm-out" }, 0)
+      .fromTo(bg.current, { clipPath: capsuleClip(capRect), opacity: 0 }, { clipPath: restClip(panelRect), duration: 0.8, ease: "mm-out" }, 0)
       .to(bg.current, { opacity: 1, duration: 0.14, ease: "mm-ui" }, 0)
       .fromTo(shade.current, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "mm-ui" }, 0.4)
       .to(state, { p: 1, duration: 0.8, ease: "power2.inOut", onUpdate: () => paintRecede(state.p) }, 0)
@@ -746,6 +982,8 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     setHotSub(null);
     const fen = engine.current;
     if (!fen) return;
+    // already on its way there (a tap's short travel, then the link's focus): the travel under way is kept
+    if (fen.target === i && Math.abs(fen.c - i) > 0.001) return;
     fen.travel(i);
   }, [rooms.length]);
   const showRow = (i: number, k: number) => {
@@ -755,8 +993,37 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
     setHotSub({ i, k });
     const fen = engine.current;
     if (!fen) return;
-    if (Math.abs(fen.c - i) > 0.01) fen.travel(i);
+    if (Math.abs(fen.c - i) > 0.01 && fen.target !== i) fen.travel(i);
     fen.showSub(i, k);
+  };
+  /** Touch: the view a finger lands on is shown at once (a short travel, a short wipe), so that a tap that leaves for
+   *  another page has the window showing the place touched while the page takes over (it showed the one before). A
+   *  press that turns into a scroll or a drag gives the window back as it was. */
+  const press = useRef<{ id: number; x: number; y: number; hot: number; sub: { i: number; k: number } | null; back: { i: number; k: number } } | null>(null);
+  const onTapDown = (i: number, k: number) => (e: React.PointerEvent) => {
+    const fen = engine.current;
+    if (e.pointerType === "mouse" || !e.isPrimary || !fen || (phase.current !== "open" && phase.current !== "opening")) return;
+    const was = fen.target >= 0 ? fen.target : Math.round(fen.c);
+    press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, hot: hotRef.current, sub: hotSub, back: { i: was, k: fen.shown(was) } };
+    const give = (ev: PointerEvent) => {
+      const p = press.current;
+      if (!p || ev.pointerId !== p.id) return;
+      window.removeEventListener("pointerup", give);
+      window.removeEventListener("pointercancel", give);
+      press.current = null;
+      if (ev.type === "pointerup" && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < 12) return; // a tap: the route follows
+      if (phase.current !== "open" && phase.current !== "opening") return;
+      hotRef.current = p.hot; setHot(p.hot); setHotSub(p.sub);
+      if (fen.target !== p.back.i) fen.travel(p.back.i);
+      if (fen.shown(p.back.i) !== p.back.k) fen.showSub(p.back.i, p.back.k);
+    };
+    window.addEventListener("pointerup", give);
+    window.addEventListener("pointercancel", give);
+    hotRef.current = i; setHot(i);
+    setHotSub(k >= 0 ? { i, k } : null);
+    // an arrival curve: the touched view is nearly in by the time the finger lifts, before any page covers it
+    if (Math.abs(fen.c - i) > 0.01 || fen.target !== i) fen.travel(i, { duration: 0.3, ease: "mm-out" });
+    if (fen.shown(i) !== k) fen.showSub(i, k, { duration: 0.34 });
   };
   /** Pointer intent: a room takes the window when the hand rests on it, never while it crosses on its way down. */
   const onRoomMove = (i: number, e: React.PointerEvent) => {
@@ -931,7 +1198,9 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
         void f.ready.then(go);
         later(go, 220);
       };
-      if (needTravel) fen.travel(spot.i, { duration: 0.45, onDone: () => { if (!covering()) return; if (needSub) { fen.showSub(spot.i, spot.k); later(launch, 300); } else launch(); } });
+      // a camera already on its way there (a tap's short travel) ends that way, never slower than it was going
+      const rest = fen.target === spot.i ? Math.max(0.2, Math.min(0.45, 0.45 * Math.abs(fen.c - spot.i))) : 0.45;
+      if (needTravel) fen.travel(spot.i, { duration: rest, onDone: () => { if (!covering()) return; if (needSub) { fen.showSub(spot.i, spot.k); later(launch, 300); } else launch(); } });
       else if (needSub) { fen.showSub(spot.i, spot.k); later(launch, 320); }
       else later(launch, 120);
     };
@@ -1232,7 +1501,9 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
   const shownRoom = query.trim() ? -2 : hot >= 0 ? hot : view.i;
   const lastShown = useRef(shownRoom);
   useLayoutEffect(() => {
-    if (lastShown.current === shownRoom || !open || prefersReducedMotion() || phase.current !== "open") { lastShown.current = shownRoom; return; }
+    // Compact sheet: the rows sit under their room and nothing swaps; a touch on a row must not make them rise again
+    // under the finger (the click would land elsewhere).
+    if (lastShown.current === shownRoom || !open || prefersReducedMotion() || phase.current !== "open" || !window.matchMedia(DESK).matches) { lastShown.current = shownRoom; return; }
     lastShown.current = shownRoom;
     const sub = root.current?.querySelector<HTMLElement>(shownRoom === -2 ? ".mm-results" : `.mm-room[data-i="${shownRoom}"] .mm-sub`);
     if (!sub) return;
@@ -1296,7 +1567,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
           <ul>
             {room.subs.map((s, k) => s.family !== f ? null : <li key={s.href}>
               <a className="mm-row t-ui" href={path(s.href)} aria-current={rowCurrent(i, s)} data-hot={hotSub?.i === i && hotSub.k === k ? "" : undefined}
-                onPointerEnter={onRowEnter(i, k)} onFocus={() => showRow(i, k)}>
+                onPointerEnter={onRowEnter(i, k)} onPointerDown={onTapDown(i, k)} onFocus={() => showRow(i, k)}>
                 {/* the atelier's sign (the one of its « Par exemple »): a cote, a caret, a threshold, a top */}
                 {room.key === "ateliers" && s.slug && <span className="mm-row__signe" data-signe={s.slug} aria-hidden="true" />}
                 <span className="mm-row__label">{s.label}</span>
@@ -1319,7 +1590,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
             return <li key={s.href}>
               <a className={"mm-row t-ui" + (two ? " mm-row--two" : "")} href={path(s.href)} aria-current={cur}
                 data-hot={hotSub?.i === i && hotSub.k === k ? "" : undefined}
-                onPointerEnter={onRowEnter(i, k)} onFocus={() => showRow(i, k)}>
+                onPointerEnter={onRowEnter(i, k)} onPointerDown={onTapDown(i, k)} onFocus={() => showRow(i, k)}>
                 <span className="mm-row__label">{s.label}</span>
                 {two && <span className="mm-row__line t-caption">{s.line}</span>}
                 {!two && <Icon name="suite" size={16} className="mm-row__suite" />}
@@ -1343,8 +1614,14 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
   const listId = "mm-fen-results";
   const activeId = results.length ? `${listId}-${Math.min(sel, results.length - 1)}` : undefined;
 
+  // …and, unless the intro grounds it, the page's first ground is the backstage while it arrives (transitions.css,
+  // html[data-lift-ground]; PageTransition hands the night back once the page has painted): whatever the browser shows
+  // before the page is painted (a Back, a reload, a tile not yet rasterised) reads as this page, never as night.
+  const groundBoot = `(function(h){if(!h.hasAttribute("data-intro")&&!h.hasAttribute("data-lift-ground"))h.setAttribute("data-lift-ground","${first.glass}")})(document.documentElement)`;
+
   return <>
-    <header className="mm-head" ref={header} data-tone="dark" data-glass="jour">
+    <BootScript code={RETURN_BOOT + ";" + INTRO_WAIT + ";" + groundBoot} />
+    <header className="mm-head" ref={header} data-tone={first.tone} data-glass={first.glass} suppressHydrationWarning>
       <a className="mm-head__brand" ref={brand} href={path("/")} aria-label="Maison Mestier, accueil">
         <span className="mm-head__glass" aria-hidden="true" />
         <span className="mm-glint" aria-hidden="true"><i /></span>
@@ -1368,6 +1645,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
         </button>
       </div>
     </header>
+    <BootScript code={HEAD_BOOT} />
 
     <div className="mm-sommaire-veil" ref={veil} hidden aria-hidden="true" onClick={() => closeMenu()} />
     <div id="sommaire" className="mm-sommaire" ref={root} role="dialog" aria-modal="true" aria-label="Menu" hidden
@@ -1412,7 +1690,7 @@ export default function HeaderClient({ built }: { built: BuiltPages }) {
                       data-on={on ? "" : undefined} data-hot={hot === i ? "" : undefined} data-current={isCurrent ? "" : undefined}>
                       <a className="mm-room__link t-menu" href={path(room.href)}
                         aria-current={isCurrent ? "page" : undefined}
-                        onPointerMove={e => onRoomMove(i, e)} onFocus={() => { cancelIntent(); showRoom(i); }}>
+                        onPointerMove={e => onRoomMove(i, e)} onPointerDown={onTapDown(i, -1)} onFocus={() => { cancelIntent(); showRoom(i); }}>
                         <span className="mm-sommaire__mask"><span className="mm-sommaire__line">
                           <span>{room.label}</span>{isCurrent && <span className="mm-sommaire__dot" aria-hidden="true" />}
                         </span></span>

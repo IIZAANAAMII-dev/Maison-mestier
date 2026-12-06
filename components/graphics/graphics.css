@@ -61,13 +61,18 @@ input:is([type="checkbox"], [type="radio"]):not(:checked) ~ * > .mmg-icon--valid
 @keyframes mmg-pen { from { stroke-dashoffset: 1.1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .mmg-m[data-mmg-draw="on"] .mmg-m__pen { transition: stroke-dashoffset var(--m-draw, 1.6s) var(--ease-in-out, cubic-bezier(.76, 0, .24, 1)); }
-  :is(a, button, [role="button"], [role="link"], [data-icon-host]):focus-visible .mmg-m[data-draw-hover] .mmg-m__pen {
-    animation: mmg-pen .9s var(--ease-in-out, cubic-bezier(.76, 0, .24, 1)) both;
-  }
 }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :is(a, button, [role="button"], [role="link"], [data-icon-host]):hover .mmg-m[data-draw-hover] .mmg-m__pen,
-  .mmg-m[data-draw-hover]:hover .mmg-m__pen { animation: mmg-pen .9s var(--ease-in-out, cubic-bezier(.76, 0, .24, 1)) both; }
+/* drawOnHover, the header's arrival (Monogram.tsx writeMonogram sets data-mmg-write for one run): the dash travels one
+   whole period (0 → −2.2 ≡ 0), so the ink runs out along the stroke and the pen writes it back from the start, over
+   the letter's faint impression (.mmg-m__ghost). One continuous gesture: it is never restarted by a second hover,
+   never cut by leaving, and the M is never blank (it used to restart from nothing on each hover and snap back whole
+   on leave: rapid hovers made the logo blink). */
+@keyframes mmg-ecrit { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -2.2; } }
+.mmg-m__ghost { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .mmg-m__ghost { transition: opacity .3s var(--ease-ui, cubic-bezier(.28, .11, .32, 1)); }
+  .mmg-m[data-mmg-write]:not([data-mmg-draw="off"]) .mmg-m__pen { animation: mmg-ecrit 1s var(--ease-in-out, cubic-bezier(.76, 0, .24, 1)) both; }
+  .mmg-m[data-mmg-write]:not([data-mmg-draw="off"]) .mmg-m__ghost { opacity: .2; transition-duration: .14s; }
 }
 
 /* gaufrage: the face is the ground; a highlight towards the light, a shadow and a softer ambient away from it.

@@ -36,6 +36,10 @@
 }
 
 
+/* The reel's played distance (homeReel.ts) is written on each element that reads it (the rooms, their counter-moves,
+   the anchors, « La Maison »): never inherited, so one write per scroll frame restyles one element, not the stage. */
+@property --reel-played { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
 /* Sections keep their actual document positions for native fragments and history.
    Their visual children share the sticky camera's origin throughout the take. */
 .home-reel[data-reel] #ateliers { --room-start: var(--reel-ateliers); }
@@ -55,17 +59,20 @@
 }
 .home-reel[data-reel] .seuil[data-film] .seuil-anchor,
 .home-reel[data-reel] .seuil[data-film] .seuil-hour {
-  top: calc(var(--at) * var(--reel-hero-run));
+  /* (the film resumes after « La Maison »: homeReel.ts filmY) */
+  top: calc(var(--reel-film-pre, 0px) + (var(--at) - var(--reel-film-p0, 0)) * var(--reel-hero-run));
   transform: translateY(calc(-1 * var(--reel-played, 0px)));
 }
 
 /* The browser resolves a fragment before React can install the shared stage.
    On an arrival at a card, place its ordinary, linked photograph at that same
-   stop. The first card rests at 523svh, then each advances by 23svh
-   (mountHomeReel). The existing hero fills the route up to that photograph. */
+   stop. « La Maison » (in flow here, at least a screen tall) is the reel's `pre`;
+   after it the first card rests at 528.53svh (filmRun 5.80 × (.85 − 46/600), the
+   tail .45, the walk in .35: homeReel.ts, 6 Dec), then each advances by 50svh
+   (mountHomeReel, phone). The existing hero fills the route up to that photograph. */
 @media (max-width: 767px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
   .home-reel[data-reel-boot]:not([data-reel]) .seuil[data-film] .seuil-track {
-    height: calc(523svh + var(--reel-card, 0) * 23svh);
+    height: calc(528.53svh + var(--reel-card, 0) * 50svh);
   }
   .home-reel[data-reel-boot]:not([data-reel]) .seuil[data-film] + .gx { margin-top: 0; }
   .home-reel[data-reel-boot]:not([data-reel]) .gx-offres {

@@ -4,13 +4,20 @@
 //  - The menu « La fenêtre » (§9.1): the rooms, their sub-index (chapters, the eight ateliers by family with their
 //    delivery lines, the studies, the laboratoire views), the window compositions built from the home’s own
 //    planes, and the search vocabulary (the words of ateliers.json; nothing invented).
-import { reperes } from "../reperes";
+import { crumbOf, reperes } from "../reperes";
 import { offres } from "../offres";
 import { basePath, carnetAteliers, studies } from "../maison";
 import { atelierFamilies, atelierPlate, studioEmail } from "../pavillon";
 import type { Ground } from "./light";
 
-export type PageKind = "accueil" | "atelier" | "ateliers" | "etude" | "etudes" | "laboratoire" | "maison" | "projet" | "reperages" | "cahier" | "perdu" | "kit";
+export type PageKind = "accueil" | "atelier" | "ateliers" | "etude" | "etudes" | "laboratoire" | "maison" | "projet" | "repere" | "reperages" | "cahier" | "perdu" | "kit";
+
+/** « Quatre matières » (4 Dec): the two ateliers whose cover is dark (Encre for Digital, Nuit & Laiton for Lancements,
+ *  `dark` in app/ateliers/[slug]/Atelier.tsx atelierEditions), and the repère whose first screen is the night
+ *  (app/[repere]/dossiers.tsx, the industrie planche): they arrive on the night, so the header takes its night tone
+ *  from the first frame instead of flipping after hydration, and the arrival ground is not porcelain under a dark cover. */
+const NIGHT_COVERS = new Set(["digital", "evenement"]);
+const NIGHT_REPERES = new Set(["industrie-sante-hardware-software"]);
 
 export type Destination = {
   /** The page name (V03 wait label, R7). */
@@ -43,7 +50,7 @@ export const HOME_ANCHORS: Record<string, { title: string; hour: Ground }> = {
 export const LEGAL: Record<string, string> = {
   "mentions-legales": "Mentions légales",
   confidentialite: "Confidentialité",
-  cgv: "Conditions générales de vente",
+  // (no CGV online: Trello « Mentions légales et conditions d’utilisation », they stay in the quotes)
   cookies: "Cookies",
 };
 
@@ -63,9 +70,9 @@ export function destinationOf(url: URL): Destination {
     const atelier = carnetAteliers.find(a => a?.slug === slug);
     if (!atelier) return { name: "Les ateliers", hour: "jour", depth: 1, page: "ateliers", panel: "jour", wait: false };
     return {
-      // « La fenêtre reste »: the atelier page arrives on porcelain (its window sits on the page’s ground).
+      // « La fenêtre reste »: the atelier page arrives on its cover's ground (porcelain, or the night of a dark cover).
       name: atelierName(atelier.slug, atelier.name),
-      hour: "jour", depth: 1, page: "atelier", panel: "jour", wait: false,
+      hour: NIGHT_COVERS.has(atelier.slug) ? "nuit" : "jour", depth: 1, page: "atelier", panel: "jour", wait: false,
       shared: "atelier-" + atelier.slug,
     };
   }
@@ -85,6 +92,9 @@ export function destinationOf(url: URL): Destination {
   if (section === "reperages") return { name: "Crédits", hour: "jour", depth: 1, page: "reperages", panel: "jour", wait: false };
   if (LEGAL[section]) return { name: LEGAL[section], hour: "jour", depth: 1, page: "cahier", panel: "jour", wait: false };
   if (section === "kit") return { name: "Le kit", hour: "jour", depth: 1, page: "kit", panel: "jour", wait: false };
+  // the four repères (the Marque, the two univers, the method): their own name on the sheet, not « Maison Mestier »
+  const repere = reperes.find(r => r.slug === section);
+  if (repere) return { name: crumbOf(repere), hour: NIGHT_REPERES.has(repere.slug) ? "nuit" : "jour", depth: 1, page: "repere", panel: "jour", wait: false };
   return { name: "Maison Mestier", hour: "jour", depth: 1, page: "perdu", panel: "jour", wait: false };
 }
 
@@ -157,9 +167,23 @@ export const MENU_COMPS = {
   laque: { tall: LAQUE, wide: LAQUE, red: true } as Comp,
   ...Object.fromEntries(ATELIER_FAMILIES.flatMap(f => f.ateliers).filter(a => a.slug !== "stands-salons")
     .map(a => ["atelier-" + a.slug, photo(a.art, a.art.includes("intendance") || a.art.includes("visibilite") ? [1080, 720] : [1280, 853])])),
+  // Each destination its own picture (6 Dec.): the opening of the page it leads to. The four offers open on their
+  // « mise en situation » (app/ateliers/[slug]/data.ts, WebP only: the extension is given), so the flight lands on the
+  // same picture. The hub has another stand in its hall; the home's « Nos ateliers » a picture of its gallery. Pages
+  // without a photograph take the cover of the atelier that now leads to them (vercel.json: identité → /marque/,
+  // intendance → /comment-nous-travaillons/), or the drawing (industrie) and the stage (luxe) of their univers.
+  "atelier-stands-salons": photo("/ambiances/maison-mestier-salons.webp", [1536, 1024], [0.4, 0.5]),
+  "atelier-digital": photo("/ambiances/maison-mestier-digital.webp", [1536, 1024]),
+  "atelier-ephemere": photo("/ambiances/maison-mestier-lieux.webp", [1536, 1024]),
+  "atelier-evenement": photo("/ambiances/maison-mestier-lancements.webp", [1536, 1024], [0.3, 0.5]),
+  stands: photo("/metiers/v4/stands", [1280, 853], [0.74, 0.5]),
+  galerie: photo("/metiers/v4/evenements", [1280, 853]),
+  identite: photo("/interieurs/identite-cover", [2560, 1706]),
+  intendance: photo("/interieurs/intendance-cover", [2560, 1707], [0.7, 0.5]),
+  releve: { tall: photo("/releve/releve-traits-p", [1000, 1250]).tall, wide: photo("/releve/releve-traits-l", [1600, 1000], [0.5, 0.62]).wide },
 } as Record<string, Comp>;
 
-export type MenuRoomKey = "accueil" | "ateliers" | "etudes" | "laboratoire" | "maison" | "contact" | (typeof reperes)[number]["slug"];
+export type MenuRoomKey = "accueil" | "ateliers" | "univers" | "etudes" | "laboratoire" | "maison" | "contact" | (typeof reperes)[number]["slug"];
 export type MenuEntry = {
   label: string;
   href: string;
@@ -194,12 +218,13 @@ export type BuiltPages = { ateliers: boolean; recherches?: boolean; maison: bool
 /** The home’s chapters, each a deep link to an anchor that exists (« Le chapitrage », menu §3.3). */
 export const HOME_CHAPTERS: MenuEntry[] = [
   { label: "Le seuil", chapter: "seuil", href: "/#seuil", comp: "rouge", caption: "L’art du bien fait.", kind: "Chapitre de l’accueil" },
+  { label: "La Maison", chapter: "presentation", href: "/#presentation", comp: "matieres", caption: "Qui on est, les quatre ateliers, le nom Mestier.", kind: "Chapitre de l’accueil" },
   // « Un projet, trois gestes. » (§9.8): the three gestures of the film, named as the visitor reads them (no numerals
   // in the chapter index, §9.10 rulings); their thread lines as captions.
   { label: "Écouter", chapter: "ecouter", href: "/#ecouter", comp: "matin", caption: "Tout commence par une conversation.", kind: "Chapitre de l’accueil" },
   { label: "Donner forme", chapter: "maison", href: "/#maison", comp: "trait", caption: "Puis vient le premier trait.", kind: "Chapitre de l’accueil" },
   { label: "Faire vivre", chapter: "montage", href: "/#montage", comp: "bati", caption: "Le jour\u00a0J, tout est en place.", kind: "Chapitre de l’accueil" },
-  { label: "Nos ateliers", chapter: "ateliers", href: "/#ateliers", comp: "jour", caption: "Un métier pour un besoin précis.", kind: "Chapitre de l’accueil" },
+  { label: "Nos ateliers", chapter: "ateliers", href: "/#ateliers", comp: "galerie", caption: "Un métier pour un besoin précis.", kind: "Chapitre de l’accueil" },
   { label: "Du papier à l’écran", chapter: "offre-web", href: "/#offre-web", comp: "empreinte", caption: "Le carton gaufré devient une fiche produit.", kind: "Chapitre de l’accueil" },
   { label: "Votre projet", chapter: "projet", href: "/#projet", comp: "laque", caption: "Quel est votre projet\u202f?", kind: "Chapitre de l’accueil" },
 ];
@@ -207,22 +232,24 @@ export const HOME_CHAPTERS: MenuEntry[] = [
 export function menuRooms(built: BuiltPages, onHome: boolean): MenuRoom[] {
   const ateliers: MenuEntry[] = offres.map(({ slug, label }) => {
     const atelier = ATELIER_FAMILIES.flatMap(f => f.ateliers).find(a => a.slug === slug)!;
-    return { slug, label, href: `/ateliers/${slug}/`, comp: slug === "stands-salons" ? "jour" : "atelier-" + slug,
+    return { slug, label, href: `/ateliers/${slug}/`, comp: "atelier-" + slug,
       caption: atelier.delivery, line: atelier.delivery, family: "Nos quatre offres", kind: "Atelier" };
   });
+  // The main menu of the Trello (card « Pages sources · Plan du site · Navigation », 1 Dec. 2026): the ateliers (the four
+  // and the line « Dans chaque projet : votre marque »), the two univers, the method, La Maison, then « Votre projet ».
+  // « Les études » stays hidden while no client project can be published; the laboratory is not in the site plan.
+  const byslug = (slug: string) => reperes.find(r => r.slug === slug)!;
+  const univers = ["industrie-sante-hardware-software", "luxe-mode-art-de-vivre"].map(byslug);
+  const methode = byslug("comment-nous-travaillons");
   const rooms: MenuRoom[] = [
     { key: "accueil", label: "Accueil", href: "/", comp: "rouge", caption: "Le stand de la Maison.", subsTitle: "Chapitres", subs: HOME_CHAPTERS },
-    { key: "ateliers", label: "Les ateliers", href: built.ateliers ? "/ateliers/" : "/#ateliers", comp: "jour", caption: "Quatre ateliers, un interlocuteur.", subs: [...ateliers, { label: reperes[0].label, href: "/marque/", comp: "empreinte", caption: reperes[0].intro, kind: "Socle commun", family: "Socle commun" }], families: true },
-    ...reperes.slice(1).map(r => ({ key: r.slug, label: r.label, href: "/" + r.slug + "/", comp: "jour", caption: r.intro, subs: [] })),
-    { key: "laboratoire", label: "Le laboratoire", href: "/laboratoire/", comp: "ensemble", caption: "La maquette à manipuler.", subsTitle: "Au laboratoire", subs: [
-      { label: "Études de création", href: "/#etudes", comp: "portique", caption: "Les recherches de la Maison.", kind: "Laboratoire" },
-      { label: "Ensemble", href: "/laboratoire/#ensemble", comp: "ensemble", caption: "Le stand entier, à tourner du bout des doigts.", kind: "Laboratoire" },
-      { label: "Matières", href: "/laboratoire/#matieres", comp: "matieres", caption: "Laque rouge, porcelaine ivoire et laiton.", kind: "Laboratoire" },
-      { label: "Accueil", href: "/laboratoire/#accueil", comp: "accueil", caption: "Le comptoir d’accueil.", kind: "Laboratoire" },
-    ] },
+    { key: "ateliers", label: "Les ateliers", href: built.ateliers ? "/ateliers/" : "/#ateliers", comp: "stands", caption: "Salons, Digital, Lieux et Lancements.", subs: [...ateliers, { label: reperes[0].label, href: "/marque/", comp: "identite", caption: reperes[0].intro, kind: "Socle commun", family: "Socle commun" }], families: true },
+    { key: "univers", label: "Univers", href: "/" + univers[0].slug + "/", comp: "releve", caption: univers.map(r => r.label).join(" · "), subsTitle: "Univers",
+      subs: univers.map(r => ({ label: r.label, href: "/" + r.slug + "/", comp: r.slug === univers[0].slug ? "releve" : "entracte", caption: r.intro, kind: "Univers" })) },
+    { key: methode.slug, label: methode.label, href: "/" + methode.slug + "/", comp: "intendance", caption: methode.intro, subs: [] },
   ];
   if (built.maison) rooms.push({ key: "maison", label: "La Maison", href: "/la-maison/", comp: "jour", caption: "Du premier croquis au jour J.", subs: [],
-    note: "Du premier croquis au jour J, une seule maison dessine, fabrique et suit votre projet." });
+    note: "Du premier croquis au jour J, une seule maison dessine et suit votre projet." });
   rooms.push({ key: "contact", label: "Votre projet", href: !onHome && built.projet ? "/projet/" : "/#projet", comp: "laque", caption: "Quel est votre projet\u202f?", subs: [],
     note: "Votre messagerie s’ouvre avec le message prêt. Rien n’est envoyé avant votre relecture." });
   return rooms;

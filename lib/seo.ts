@@ -1,4 +1,4 @@
-import { reperes } from "./reperes";
+import { crumbOf, reperes } from "./reperes";
 import { offres } from "./offres";
 import type { Metadata } from "next";
 import { basePath, studies } from "./maison";
@@ -48,27 +48,32 @@ export const identityComplete = () => Boolean(identity.legalName && identity.sir
 /* ── Titles and descriptions (direction §9.6, byte for byte) ──────────────────────────────────────────── */
 type Seo = { title: string; description: string };
 export const SEO: Record<string, Seo> = {
-  // (the H1 ends with a period; the <title> does not: « … art de vivre · Maison Mestier », never « …. · »)
-  ...Object.fromEntries(reperes.map(r => ["/" + r.slug + "/", { title: r.title.replace(/\.$/, ""), description: r.intro }])),
-  "/": { title: "Maison Mestier · Salons, sites, lieux et lancements, de A à Z", description: "Maison de communication : stands de salon sur mesure, événements, pop-up stores, identité visuelle, sites web et applications, du croquis au jour J." },
-  "/marque/": { title: "Identité de marque, packaging, photo et vidéo · Maison Mestier", description: "De l’invitation au stand et à l’écran, découvrez comment la Maison travaille les signes, les images et les supports de votre projet." },
-  "/comment-nous-travaillons/": { title: "Comment nous travaillons · Une extension de vos équipes · Maison Mestier", description: "Un premier échange de vingt minutes, trois options de budget et une interlocutrice pour suivre les décisions et les livrables de votre projet." },
-  "/ateliers/": { title: "Salons, digital, lieux et lancements", description: "Comparez quatre ateliers pour exposer sur un salon, créer un service en ligne, ouvrir un lieu ou préparer un lancement. Découvrez ce que votre équipe reçoit." },
-  "/ateliers/stands-salons/": { title: "Stand de salon sur mesure, en France et à l’étranger · Maison Mestier", description: "Conception, fabrication et montage de stands sur mesure, en France et à l’étranger. Plan 3D, dossier exposant, chef de projet sur place, contacts relancés." },
-  "/ateliers/evenement/": { title: "Lancements, soirées et relations presse", description: "Lancements de produit, soirées clients, conventions et journées presse. Un objectif, des invités et une feuille de régie pour coordonner l’accueil, les interventions et les suites presse." },
-  "/ateliers/ephemere/": { title: "Ouvrir ou rénover une boutique, un showroom, un hôtel, un pop-up · Maison Mestier", description: "Ouverture et réouverture de boutiques, showrooms, hôtels et pop-up : façade, circulation, équipe et expérience de service." },
+  "/": { title: "Maison Mestier · Salons, sites, lieux et lancements, de A à Z", description: "Stands de salon, sites et applications sur mesure, ouverture de lieux, lancements et relations presse. Pour la santé, le hardware et le software comme pour la mode et l’art de vivre, comme une extension de vos équipes." },
+  // The Marque, the method, the two univers, two ateliers and La Maison: title and description exactly as the « Pour le
+  // développeur » boxes of their Trello cards (1 Dec. 2026). Lieux leaves out « Plans, chantier coordonné » (the card’s
+  // checklist « À régler avant de publier » is not ticked). Since 6 Dec. 2026 no description names or describes one
+  // person (client’s feedback: the site speaks of the Maison): « la fondatrice » and « Anne-Laure » became the Maison
+  // or its team, and the ateliers no longer promise a list of deliverables.
+  "/marque/": { title: "Identité de marque, packaging, photo et vidéo · Maison Mestier", description: "Identité de marque conçue avec votre site, packaging et imprimés, broderie, photos et films de marque, réputation en ligne et presse. Dessinée par notre équipe, pas générée par l’IA." },
+  "/comment-nous-travaillons/": { title: "Comment nous travaillons · Une extension de vos équipes · Maison Mestier", description: "Un seul interlocuteur du premier rendez-vous au bilan, des réunions sur place avec vos équipes. Un projet, un parcours ou une résidence à l’année." },
+  "/industrie-sante-hardware-software/": { title: "Stands, sites et lancements pour l’industrie, la santé, le hardware et le software · Maison Mestier", description: "Stands de salon, sites, lieux et lancements pour les entreprises de la santé, de la défense, du hardware et du software. Une maison qui connaît vos produits, vos salons et vos partenaires." },
+  "/luxe-mode-art-de-vivre/": { title: "Lancements, pop-up, showrooms et sites pour le luxe, la mode et l’art de vivre · Maison Mestier", description: "Journées presse, showrooms, pop-up, boutiques en ligne, packaging et art contemporain pour les marques de mode, de luxe et d’art de vivre." },
+  "/ateliers/": { title: "Salons, digital, lieux et lancements", description: "Comparez quatre ateliers pour exposer sur un salon, créer un service en ligne, ouvrir un lieu ou préparer un lancement." },
+  "/ateliers/stands-salons/": { title: "Stand de salon sur mesure, en France et à l’étranger · Maison Mestier", description: "Conception, fabrication et montage de stands sur mesure, en France et à l’étranger. Du dossier exposant au suivi des contacts, avec notre équipe sur chaque montage." },
+  "/ateliers/evenement/": { title: "Lancements, soirées et relations presse · Maison Mestier", description: "Lancements de produit, soirées clients, conventions et relations presse, pour les marques techniques comme pour le luxe et la mode. De l’idée au bilan." },
+  "/ateliers/ephemere/": { title: "Ouvrir ou rénover une boutique, un showroom, un hôtel, un pop-up · Maison Mestier", description: "Boutiques, showrooms, hôtels et restaurants haut de gamme, ouverts ou rénovés de A à Z, et pop-up stores. Identité, site, équipe formée, presse et suivi des résultats." },
   "/ateliers/intendance/": { title: "Coordination de vos ateliers et calendrier de projet", description: "Une interlocutrice pour préparer vos décisions, le calendrier et les passages entre équipes. Découvrez la méthode de Maison Mestier pour un atelier ou plusieurs." },
   "/ateliers/identite/": { title: "Identité visuelle, du carton d’invitation à l’écran", description: "Du carton d’invitation au stand et au site, découvrez comment la Maison décline votre identité et prépare les fichiers avec les partenaires du projet." },
   "/ateliers/contenu/": { title: "Photo et film pour votre projet de marque", description: "Préparer les prises de vue d’un stand, d’un produit ou d’un lancement avec les partenaires image. Les formats, les usages et les dates se décident avant le tournage." },
-  "/ateliers/digital/": { title: "Création de sites, applications, SEO et GEO", description: "Sites vitrines, boutiques en ligne et applications web ou mobiles sur mesure, reliés à votre CRM ou à vos outils métier, du parcours à la mise en ligne." },
+  "/ateliers/digital/": { title: "Création de sites, applications, SEO et GEO", description: "Sites sur mesure reliés à vos logiciels, boutiques en ligne, applications, référencement sur Google et dans les IA. Un regard extérieur sur votre site, presque sous forme d’audit." },
   "/ateliers/visibilite/": { title: "Référencement et visibilité de votre site", description: "Le référencement dans l’atelier Digital. Questions des acheteurs, fiches produits, liens utiles et mesure des demandes à partir des données disponibles." },
   "/recherches/": { title: "Trois études de création · Maison Mestier", description: "Le portique, L’entracte, L’empreinte : trois études de création de la Maison, en architecture de stand, scénographie et identité imprimée." },
-  "/recherches/le-portique/": { title: "Le portique, étude de stand en papier et laiton", description: "Une feuille devient architecture : un toit de papier ivoire plié sur de fines tiges de laiton, posé sur un socle de pierre. Une étude de création." },
-  "/recherches/lentracte/": { title: "L’entracte, étude de scénographie événementielle", description: "Une tenture vert sombre s’écarte sur une architecture de papier et de laiton : une étude sur le moment où un lieu devient un rendez-vous." },
-  "/recherches/lempreinte/": { title: "L’empreinte, étude d’identité imprimée et gaufrage", description: "Un monogramme gaufré, une matrice de laiton, un papier au grain sensible : une étude d’identité imprimée où la marque se découvre par la matière." },
+  "/recherches/le-portique/": { title: "Le portique, étude de stand en papier", description: "Une feuille devient architecture : un toit de papier ivoire plié sur de fines tiges de laiton, posé sur un socle de pierre. Une étude de création." },
+  "/recherches/lentracte/": { title: "L’entracte, étude de scénographie", description: "Une tenture vert sombre s’écarte sur une architecture de papier et de laiton : une étude sur le moment où un lieu devient un rendez-vous." },
+  "/recherches/lempreinte/": { title: "L’empreinte, étude d’identité imprimée", description: "Un monogramme gaufré, une matrice de laiton, un papier au grain sensible : une étude d’identité imprimée où la marque se découvre par la matière." },
   "/laboratoire/": { title: "Le laboratoire, la maquette 3D du stand · Maison Mestier", description: "La maquette du stand de la Maison, à tourner du bout des doigts : le portique laqué, le comptoir d’accueil et le mur d’image, en 3D dans le navigateur." },
-  "/la-maison/": { title: "La Maison, du premier croquis au jour J · Maison Mestier", description: "Une maison de communication où la même personne suit votre projet du croquis au montage : direction artistique, développement, direction de projet." },
-  "/projet/": { title: "Parlons de votre projet · Maison Mestier", description: "Choisissez les ateliers qui vous concernent et décrivez votre projet en deux lignes : votre messagerie s’ouvre avec le message prêt." },
+  "/la-maison/": { title: "L’équipe et l’histoire de Maison Mestier", description: "L’équipe de Maison Mestier, dont Léa Nicaise, directrice artistique, et les partenaires qui l’entourent : aménagement de stands, menuiserie, impression, broderie, photographie, art contemporain, textile. L’histoire d’une maison née sur les salons." },
+  "/projet/": { title: "Votre projet · Maison Mestier", description: "Dites-nous ce que vous préparez, même si ce n’est encore qu’une idée, ou écrivez directement à la Maison. On vous répond sous 24 à 48 heures." },
   "/reperages/": { title: "Crédits et références · Maison Mestier", description: "Les références qui ont nourri le site de Maison Mestier, avec leurs auteurs." },
   "/mentions-legales/": { title: "Mentions légales · Maison Mestier", description: "Ce que la loi demande d’afficher, et qui fait ce site : éditeur, directeur de la publication, hébergeur et contact de Maison Mestier." },
   "/confidentialite/": { title: "Politique de confidentialité · Maison Mestier", description: "Ce que ce site fait de vos données, et ce qu’il ne fait pas : aucune mesure d’audience, aucun envoi à un serveur, un brouillon gardé le temps de la visite." },
@@ -96,7 +101,7 @@ const CARD_ALT: Record<string, string> = {
   recherches: "Trois études. La maquette de papier du portique sur son socle de pierre, Maison Mestier",
   laboratoire: `Le laboratoire de Maison Mestier${nbsp}: la maquette du stand dans son studio de jour`,
   "la-maison": `La Maison, Maison Mestier${nbsp}: le monogramme gaufré dans un papier ivoire`,
-  projet: "Parlons de votre projet, Maison Mestier",
+  projet: `«${nbsp}Quel est votre projet${nbsp}?${nbsp}», Maison Mestier`,
   reperages: "Crédits et références, Maison Mestier",
   perdu: "Rien n’est monté à cette adresse, Maison Mestier",
   "cahier-mentions-legales": "Mentions légales, Maison Mestier",
@@ -212,8 +217,8 @@ export const organizationNode = (): Node => clean({
   address: identity.address ? { "@type": "PostalAddress", ...identity.address } : undefined,
   areaServed: identity.areaServed.length ? identity.areaServed : undefined,
   sameAs: identity.sameAs.length ? identity.sameAs : undefined,
-  knowsAbout: ["Stands de salon", "Scénographie événementielle", "Boutiques éphémères", "Identité visuelle",
-    "Création de sites web", "Applications web et mobiles", "Référencement naturel", "Photographie et film de marque"],
+  knowsAbout: ["Stands de salon sur mesure", "Création de sites et d’applications", "Référencement sur Google et dans les IA",
+    "Ouverture de boutiques, de showrooms et d’hôtels", "Pop-up stores", "Lancements de produit et soirées", "Relations presse", "Identité de marque"],
 });
 
 export const websiteNode = (): Node => ({
@@ -237,18 +242,11 @@ const breadcrumbNode = (route: string, trail: [string, string][]): Node => ({
 });
 const serviceId = (slug: string) => siteUrl(`/ateliers/${slug}/`) + "#service";
 const serviceNode = (slug: string): Node => {
-  const view = atelierView(slug);
   return clean({
     "@type": "Service", "@id": serviceId(slug), name: atelierName(slug), serviceType: atelierPlate[slug]?.family,
     description: SEO[`/ateliers/${slug}/`]?.description, url: siteUrl(`/ateliers/${slug}/`),
     image: cardImage("atelier-" + slug).url, provider: { "@id": ORG }, inLanguage: "fr-FR",
     areaServed: identity.areaServed.length ? identity.areaServed : undefined,
-    serviceOutput: view?.receive?.length ? view.receive.join(" · ") : undefined,
-    hasOfferCatalog: view?.receive?.length ? {
-      "@type": "OfferCatalog",
-      name: `Livrables — ${atelierName(slug)}`,
-      itemListElement: view.receive.map(r => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: r } })),
-    } : undefined,
   });
 };
 const faqNode = (slug: string): Node | null => {
@@ -328,8 +326,7 @@ export function routeGraph(pathname: string, routes: Routes): Node[] {
   } else if ((route === "/la-maison/" || route === "/maison/") && routes.maison === route) {
     graph.push(...withCrumb(pageNode(route, "AboutPage", {
       about: { "@id": ORG }, mainEntity: { "@id": ORG }, mentions: [
-        { "@type": "Person", name: "Anne-Laure", jobTitle: "Fondatrice" },
-        { "@type": "Person", name: "Léa Nicaise", jobTitle: "Direction artistique et conception en volume" },
+        { "@type": "Person", name: "Léa Nicaise", jobTitle: "Directrice artistique" },
       ],
     }), [["La Maison", route]]));
   } else if (route === "/projet/" && routes.projet) {
@@ -337,7 +334,8 @@ export function routeGraph(pathname: string, routes: Routes): Node[] {
   } else if (route === "/reperages/") {
     graph.push(...withCrumb(pageNode(route), [["Crédits", route]]));
   } else if (reperes.some(repere => route === "/" + repere.slug + "/")) {
-    graph.push(...withCrumb(pageNode(route), [[SEO[route].title, route]]));
+    const repere = reperes.find(r => route === "/" + r.slug + "/")!;
+    graph.push(...withCrumb(pageNode(route), [[crumbOf(repere), route]]));
   } else if (CAHIER_ROUTES.includes(route)) {
     graph.push(...withCrumb(pageNode(route), [[ogTitle(SEO[route].title), route]]));
   }

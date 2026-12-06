@@ -23,8 +23,10 @@
   position: relative;
   z-index: var(--z-section);
   /* 200 above on desktop, 120 on phones (§9.19: ≥ 160 / ≥ 96): the title’s cap height always sits clear of the
-     header’s safe area on the sticky frame; below, the section’s padding plus the room the sheet needs to lift */
-  padding-block: max(var(--s-12), calc(var(--head-safe) + var(--s-5))) calc(var(--section) + var(--s-5));
+     header’s safe area on the sticky frame; below, the section’s padding plus the room the sheet needs to lift
+     (--pad-t: the home’s head measures itself against the pen’s M from it, « L’empreinte ») */
+  --pad-t: max(var(--s-12), calc(var(--head-safe) + var(--s-5)));
+  padding-block: var(--pad-t) calc(var(--section) + var(--s-5));
   border-radius: calc(var(--r-xl) * var(--k));
 }
 /* « Lever »: the sheet’s own weight on the colophon below it (static, never animated). */
@@ -64,7 +66,8 @@
   html[data-repos] .projet-lumiere i { animation-play-state: running; }
   @supports (animation-timeline: view()) {
     .projet { view-timeline: --projet-room block; }
-    .projet-lumiere b { animation: projet-lumiere linear both; animation-timeline: --projet-room; animation-range: cover 0% cover 100%; }
+    /* (the house's breath curve, as the rest's: the pool sets off and settles with the room, never at a constant pace) */
+    .projet-lumiere b { animation: projet-lumiere cubic-bezier(.45, .05, .55, .95) both; animation-timeline: --projet-room; animation-range: cover 0% cover 100%; }
   }
 }
 @keyframes projet-lumiere { from { transform: translate3d(calc(-1 * var(--lum)), 0, 0); } to { transform: translate3d(var(--lum), 0, 0); } }
@@ -79,7 +82,8 @@
 .projet-grid { align-items: start; }
 .projet-head { grid-column: 1 / span 7; grid-row: 1; }
 /* the thread of the home’s story (§9.9): one caption line, 12 px above the title, in the title’s mask */
-.projet-thread { margin: 0 0 var(--s-3); color: var(--on-red-2); }
+/* (13 px on the lacquer, also where its light pool passes: ivory at 90 %, 5.6 : 1 at the pool's brightest) */
+.projet-thread { margin: 0 0 var(--s-3); color: rgb(246 239 232 / .9); }
 .projet-title { max-width: 8.6em; }
 /* the statement, a long breath, then the three steps, each a screen’s focus (§9.19 « one focus per screen ») */
 .projet-form { grid-column: 1 / span 7; grid-row: 2; margin-top: var(--s-10); display: grid; gap: var(--s-9); }
@@ -97,11 +101,14 @@
 .projet-card { --r: var(--r-m); padding: var(--s-6); }
 .projet-card__body { display: grid; gap: var(--s-5); animation: brief-in .45s var(--ease-out) both; }
 .projet-card__title { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -.012em; color: var(--ink); }
+.projet-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.projet-card__head .projet-card__title { margin: 0; }
+.projet-card__sceau .mmg-m { width: 58%; translate: 0 4%; }
 .projet-card__text { font-size: 15px; line-height: 1.55; letter-spacing: -.008em; color: var(--text-2); }
 .projet-card__list { display: grid; gap: var(--s-5); margin: 0; }
 .projet-card__list dt { font-size: 13px; line-height: 1.38; font-weight: 500; color: var(--text-2); }
 .projet-card__list dd { margin: var(--s-1) 0 0; font-size: 15px; line-height: 1.55; letter-spacing: -.008em; overflow-wrap: anywhere; color: var(--ink); }
-.projet-card__empty { color: var(--text-3); }
+.projet-card__empty { color: var(--text-2); }   /* (AA at 15 px: --text-3 is for 24 px and above) */
 .projet-card__token { display: inline; animation: brief-token .45s var(--ease-out) both; }
 .projet-card__to { font-size: 15px; line-height: 1.4; letter-spacing: -.008em; color: var(--ink); }
 /* the address and its copy: a text and its action, closer than two rows of the card */
@@ -146,7 +153,7 @@
   /* a focused field never lands under the header capsules or the phone bar */
   scroll-margin-block: calc(var(--head-safe) + var(--s-5)) 120px;
 }
-.brief-input::placeholder { color: rgb(21 24 31 / .46); opacity: 1; }
+.brief-input::placeholder { color: rgb(21 24 31 / .6); opacity: 1; }   /* 4.7 : 1 on the paper (AA, 17 px) */
 .brief-input--area {
   height: auto; min-height: 52px; max-height: calc(8 * 1.4em + 28px); padding: 14px 16px; resize: none;
   field-sizing: content; overflow-y: auto; scrollbar-width: thin;
@@ -662,18 +669,32 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
   .perdu { min-height: 0; border-radius: 0; }
 }
 
-/* « Le dernier trait » (direction §9.23; passages/dernier-trait.ts): on the home the room no longer rises as a sheet.
-   It lies under the numérique's last pinned screen (100 svh), square, and the brush M writes it into being: it is
-   clipped to the ink, held at the top of the screen, and released into the scroll at the frame it sits there. */
+/* « Le dernier trait » (direction §9.23; passages/dernier-trait.ts, Papier & Projet, 6 Dec 2026): on the home the room
+   no longer rises as a sheet. It lies over the numérique's last screen (100 svh, phones included), square, and the
+   Maison's brush M, written on the bench's screen, is the room seen through the ink: held at the top of the screen,
+   released into the scroll at the frame it sits there. */
 .projet[data-trait] { margin-top: -100svh; border-top-left-radius: 0; border-top-right-radius: 0; }
 .projet[data-trait].sheet-rise::before { content: none; }
 .projet[data-trait-writing] { pointer-events: none; }
 /* Let the title settle inside the lacquer before showing interactive paper.
    Never show an apparently pressable button while the room still has a clip. */
 .projet[data-trait-writing] .projet-head { opacity: var(--trait-copy, 0); }
-.projet[data-trait-writing] :is(.projet-form, .projet-aside) { opacity: 0; }
-.projet[data-trait-writing]:focus-within :is(.projet-form, .projet-aside) { opacity: 1; }
-@media (max-width: 767px) { .projet[data-trait] { margin-top: 0; } }
+/* (cta, 5 Dec) The paper is never faded over the lacquer (paper at 40 % reads pink): while the pen writes, the note
+   and its card are rolled up under their top edge; when the clip lets go they unroll, opaque, rising 16 px, a beat
+   after the room's words. Back into the writing they roll up at once. A keyboard visit shows them (:focus-within).
+   At rest the clip lies far outside the paper and its shadow: nothing is cut. Reduced motion: no pen, no clip. */
+.projet[data-trait] :is(.projet-form, .projet-aside__sticky) { clip-path: inset(-6rem -6rem -9rem -6rem); }
+.projet[data-trait-writing]:not(:focus-within) :is(.projet-form, .projet-aside__sticky) {
+  clip-path: inset(0 -6rem 100% -6rem); translate: 0 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .projet[data-trait] :is(.projet-form, .projet-aside__sticky) {
+    transition: clip-path 1s var(--ease-out) .14s, translate 1s var(--ease-out) .14s;
+  }
+  .projet[data-trait-writing]:not(:focus-within) :is(.projet-form, .projet-aside__sticky) {
+    transition: clip-path .28s var(--ease-in), translate .28s var(--ease-in);
+  }
+}
 
 /* The home contact closes the prototype's rule on a real, stationary heading.
    A static underline is present on direct loads, in reduced motion and without JS. */
@@ -706,35 +727,131 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
 .brief .brief-input--area { min-height: calc(2lh + 28px); }
 
 /* ════════════════════════════════════════════════════════════════════
-   « La lettre » : la pièce de contact (accueil et /projet/), reprise du 3 décembre 2026.
-   Une feuille de papier posée sur la laque : les trois questions s’y lisent d’un regard, séparées par un filet ;
-   l’action reste sous le pouce (barre collante au bas de la feuille tant que la feuille est à l’écran).
-   Rien n’est envoyé d’ici : le bouton prépare l’e-mail dans la messagerie du visiteur.
+   « L’empreinte » (owner: cta, 5 Dec 2026; placed by Papier & Projet, 6 Dec): the home’s room, as the pen leaves it.
+   The relief is the pen’s own M, in the pen’s own box: the passage writes it on the bench’s screen and sets its centre
+   and width here (dernier-trait.ts measure(): --m-cx, --m-cy, --m-w, px), so when the clip lets go the ink becomes a
+   blind impression in place, never a second M elsewhere. The values below are the same places without the passage
+   (reduced motion, short screens): on desktop the M stands right of the words, over the bench’s column; on tablets
+   and phones under the lead, a seal between the words and the invitation. The head is at least as tall as the M’s
+   foot; the note and its card start under the M, the card beside the note (never over the impression).
+   ════════════════════════════════════════════════════════════════════ */
+.projet--home {
+  --m-r: 1.28175; /* LOGO_M_BOX w / h (paths.ts: 1942 / 1515.12) */
+  --m-w: min(28vw, 520px, calc(46svh * var(--m-r)));
+  --m-cx: 69vw;
+  --m-cy: 42svh;
+  --m-top: calc(var(--m-cy) - var(--m-w) / var(--m-r) / 2);
+  --m-foot: calc(var(--m-cy) + var(--m-w) / var(--m-r) / 2);
+  --ouvrir-h: 52px;
+}
+@media (max-width: 1023px) {
+  .projet--home { --m-w: min(40vw, 340px); --m-cx: 50vw; --m-cy: 55svh; }
+}
+@media (max-width: 767px) {
+  .projet--home {
+    --m-w: 50vw; --m-cy: 51svh; --ouvrir-h: 48px;
+    --pad-t: max(var(--s-9), calc(var(--head-safe) + var(--s-4)));
+  }
+}
+.projet--home { isolation: isolate; }
+.projet--home .projet-grid { position: relative; z-index: 1; }
+.projet-matrice {
+  position: absolute; z-index: 0; inset: 0 0 auto; height: calc(var(--m-foot) + var(--s-6));
+  pointer-events: none; overflow: clip; opacity: var(--trait-relief, 1);
+}
+.projet-matrice svg {
+  position: absolute; top: var(--m-top); left: calc(var(--m-cx) - var(--m-w) / 2);
+  width: var(--m-w); height: auto; overflow: visible;
+}
+.projet-matrice__ombre { fill: rgb(40 6 4 / .28); transform: translate(3px, 7px); }
+.projet-matrice__relief {
+  fill: rgb(138 42 35 / .30);
+  stroke: rgb(255 224 202 / .15); stroke-width: 2; vector-effect: non-scaling-stroke;
+}
+@media (max-width: 767px) { .projet-matrice__relief { stroke-width: 1.25; } }
+@media (forced-colors: active), print { .projet-matrice { display: none; } }
+
+/* the head reaches the M’s foot; desktop: the card goes down beside the note, level with its top edge */
+.projet--home .projet-head { min-height: calc(var(--m-foot) - var(--pad-t)); }
+.projet--home .projet-aside { grid-row: 2; }
+.projet--home .projet-aside__sticky { padding-top: var(--s-7); }
+/* tablets and phones: the invitation under the M (a block’s breath from its foot), the note under the invitation */
+@media (max-width: 1023px) {
+  .projet--home .projet-head {
+    display: flex; flex-direction: column; align-items: flex-start;
+    min-height: calc(var(--m-foot) - var(--pad-t) + var(--s-5) + var(--ouvrir-h));
+  }
+  .projet--home .projet-title, .projet--home .projet-lead { align-self: stretch; }
+  .projet--home .projet-lead { margin-bottom: var(--s-5); }
+  .projet--home .projet-lettre-ouvrir { margin-top: auto; }
+}
+.trace-home .projet-invitation::after {
+  background: linear-gradient(90deg, var(--on-red) 0%, rgb(255 224 202 / .54) 74%, transparent 100%);
+  transform-origin: left center; transform: scaleX(var(--trait-seam, 1));
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   « La lettre » : la pièce de contact (accueil et /projet/), reprise du 3 décembre 2026, finie le 5 (cta).
+   Une feuille de papier vergé posée sur la laque : les trois questions s’y lisent d’un regard, séparées par un
+   filet ; chaque champ est une ligne où l’on écrit, et l’encre s’y dépose au focus. L’action ferme la feuille, à sa
+   place, après la dernière question : rien ne colle au bas de l’écran, une seule action principale à la fois.
+   Rien n’est envoyé d’ici : le bouton ouvre la relecture, qui prépare l’e-mail dans la messagerie du visiteur.
    ════════════════════════════════════════════════════════════════════ */
 .projet-lead { margin: var(--s-5) 0 0; max-width: 26em; color: var(--on-red-2); }
 .projet .projet-lettre {
   --r: var(--r-l);
   position: relative; margin-top: var(--s-7); gap: 0; padding: 0;
-  background: var(--paper); color: var(--ink); box-shadow: var(--e-red);
+  color: var(--ink); box-shadow: var(--e-red);
+  /* « Vergé »: the laid lines of the paper, warm and as faint as a watermark (grain, not a pattern; no chain lines:
+     on a screen they read as stripes) */
+  background: repeating-linear-gradient(0deg, transparent 0 2px, rgb(96 76 52 / .02) 2px 3px), var(--paper);
 }
 .projet .projet-lettre > .brief-step { gap: var(--s-4); padding: var(--s-6); border-top: 1px solid var(--line); }
 .projet .projet-lettre > .brief-step:first-child { border-top: 0; }
 .projet .projet-lettre .brief-step__geste { margin: 0; color: var(--maison); }
 .projet .projet-lettre .brief-step__title { font-size: clamp(19px, 17px + .5vw, 23px); line-height: 1.2; }
 .projet .projet-lettre .brief-error { color: var(--maison); }
-.projet .projet-lettre .brief-control { --ring-halo: rgb(142 42 35 / .16); }
-.projet .projet-lettre .brief-input[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--maison), 0 0 0 4px rgb(142 42 35 / .12); }
-.projet .projet-lettre .brief-input--area { min-height: calc(2lh + 28px); }
 .projet .projet-lettre .brief-skills { margin-top: 0; }
+
+/* The fields: lines to write on. The rule is the field’s edge (ink 52 %: 3.5 : 1 on the paper); its text sits on it.
+   Focus: the caret is Cachet red and an ink rule is drawn along the line from the left (.5 s; reduced motion: there
+   at once). An error: the rule and its sentence in Cachet red. The project is ruled like a letter: one faint line
+   under each line of text, scrolling with it (it grows with what is written, up to eight lines). */
+.projet .projet-lettre .brief-control { --regle: rgb(21 24 31 / .52); }
+/* (two fields side by side keep their lines level when one of them speaks: no row stretches) */
+.projet .projet-lettre .brief-field { align-content: start; }
+.projet .projet-lettre .brief-input {
+  height: 44px; padding: 6px 30px 0 0; border-radius: 0;
+  background: transparent; box-shadow: inset 0 -1px 0 var(--regle);
+  transition: box-shadow var(--t-hover) var(--ease-ui);
+}
+@media (hover: hover) { .projet .projet-lettre .brief-input:hover { box-shadow: inset 0 -1px 0 rgb(21 24 31 / .8); } }
+.projet .projet-lettre .brief-input:is(:focus, :focus-visible) { box-shadow: inset 0 -1px 0 var(--regle); }
+.projet .projet-lettre .brief-input[aria-invalid="true"],
+.projet .projet-lettre .brief-input[aria-invalid="true"]:focus { box-shadow: inset 0 -1px 0 var(--maison); }
+.projet .projet-lettre .brief-control::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 1px;
+  background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none;
+}
+.projet .projet-lettre .brief-control:focus-within::after { transform: none; }
+.projet .projet-lettre .brief-field[data-error] .brief-control::after { background: var(--maison); transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .projet .projet-lettre .brief-control::after { transition: transform .5s var(--ease-out), background-color var(--t-hover) var(--ease-ui); }
+}
+.projet .projet-lettre .brief-input--area {
+  --pas: 30px;
+  height: auto; min-height: calc(3 * var(--pas)); max-height: calc(8 * var(--pas));
+  padding: 0; line-height: var(--pas);
+  background: linear-gradient(to bottom, transparent calc(var(--pas) - 1px), rgb(21 24 31 / .11) 0) 0 0 / 100% var(--pas) local;
+}
+.projet .projet-lettre .brief-ok { right: 2px; top: calc(50% + 3px); }
+
 .projet .projet-lettre .projet-recap { margin: 0; padding: 0 var(--s-6); border-top: 1px solid var(--line); }
-.projet .projet-lettre .projet-send__note { margin: 0; padding: var(--s-4) var(--s-6) 0; max-width: none; text-align: left; color: var(--text-2); border-top: 1px solid var(--line); }
+.projet .projet-lettre .projet-send__note { margin: 0; padding: var(--s-5) var(--s-6) 0; max-width: none; text-align: left; color: var(--text-2); border-top: 1px solid var(--line); }
+/* the action closes the note, in its place (no sticky bar: it covered the first answer, and made two actions) */
 .projet .projet-lettre .projet-send {
-  position: sticky; bottom: 0; z-index: 2;
   display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5);
-  margin: 0; padding: var(--s-4) var(--s-6) max(var(--s-5), env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-  border-radius: 0 0 var(--r) var(--r);
+  margin: 0; padding: var(--s-4) var(--s-6) var(--s-6);
 }
 .projet .projet-lettre .projet-send__aide { color: var(--text-2); }
 @media (max-width: 767px) {
@@ -743,35 +860,16 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
   .projet .projet-lettre .brief-pair { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
   .projet .projet-lettre .projet-recap { padding-inline: 20px; }
   .projet .projet-lettre .projet-send__note { padding-inline: 20px; }
-  .projet .projet-lettre .projet-send { padding: var(--s-3) 20px max(var(--s-4), env(safe-area-inset-bottom)); }
-  .projet .projet-lettre .projet-send__pill { width: 100%; --h: 52px; }
+  .projet .projet-lettre .projet-send { padding: var(--s-3) 20px var(--s-5); }
+  .projet .projet-lettre .projet-send__pill { width: 100%; --h: 48px; }
   .projet .projet-lettre .projet-send__aide { display: none; }
 }
-@media (forced-colors: active) { .projet .projet-lettre { border: 1px solid CanvasText; } }
-@media print { .projet .projet-lettre .projet-send { position: static; } }
+@media (forced-colors: active) {
+  .projet .projet-lettre { border: 1px solid CanvasText; }
+  .projet .projet-lettre .brief-input { border-bottom: 1px solid CanvasText; }
+}
 
-/* The pen leaves a blind impression in the lacquer. This is part of the
-   section, beneath the real title and form, not a second transition layer. */
-.trace-home .projet { isolation: isolate; }
-.trace-home .projet-grid { position: relative; z-index: 1; }
-.projet-matrice {
-  position: absolute; z-index: 0; inset: 0 0 auto; height: min(100svh, 60rem);
-  pointer-events: none; overflow: clip; opacity: var(--trait-relief, 1);
-}
-.projet-matrice svg {
-  position: absolute; width: clamp(16rem, 55vw, 61rem); height: auto;
-  inset: clamp(2rem, 6svh, 5rem) 2.5% auto auto; overflow: visible;
-}
-.projet-matrice__ombre { fill: rgb(40 6 4 / .28); transform: translate(3px, 7px); }
-.projet-matrice__relief { fill: rgb(138 42 35 / .30); stroke: rgb(255 224 202 / .15); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.trace-home .projet-invitation::after {
-  background: linear-gradient(90deg, var(--on-red) 0%, rgb(255 224 202 / .54) 74%, transparent 100%);
-  transform-origin: left center; transform: scaleX(var(--trait-seam, 1));
-}
-.trace-home .projet-lettre {
-  --r: 2px; border-radius: var(--r);
-  border: 1px solid color-mix(in srgb, var(--ink) 12%, var(--paper));
-}
+/* The letter’s head: the house’s cachet and name, the kind of paper. */
 .projet-lettre__en-tete {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem;
   margin-inline: var(--s-6); padding: 1.15rem 0 .85rem;
@@ -781,69 +879,71 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
 }
 .projet .projet-lettre > .projet-lettre__en-tete + .brief-step { border-top: 0; }
 @media (max-width: 767px) {
-  .trace-home .projet { padding-top: max(var(--s-9), calc(var(--head-safe) + var(--s-4))); }
-  .projet-matrice { height: min(68svh, 28rem); }
-  .projet-matrice svg { width: min(76vw, 27rem); inset: 2.25rem 3% auto auto; }
-  .projet-matrice__relief { stroke-width: 1.25; }
-  .projet-lettre__en-tete { margin-inline: 20px; }
-  .trace-home .projet .projet-lettre { margin-top: var(--s-5); }
-  .trace-home .projet .projet-lettre .projet-send__pill { min-height: 48px; }
+  .projet--home .projet-lettre__en-tete { margin-inline: 20px; }
+  .projet--home .projet-lettre { margin-top: var(--s-5); }
 }
-@media (forced-colors: active), print { .projet-matrice { display: none; } }
-
-/* The brushed M opens one invitation. Its rounded paper silhouette and
-   the small arrow share the stamp proportions, without a second panel. */
-.trace-home .projet .projet-lettre {
+.projet--home .projet-lettre {
   --r: clamp(24px, 3.2vw, 42px);
-  border-radius: var(--r);
-  scroll-margin-top: calc(var(--head-safe) + var(--s-4));
+  /* the page already keeps the header's safe area (html scroll-padding-top): only the breath is added here */
+  scroll-margin-top: var(--s-4);
 }
+
+/* ─────────────────────────────────────────────────────────────────────
+   « L’invitation signée »: the one invitation of the room, paper on the lacquer, the brush M in its cachet.
+   The kit’s proportions (52 px, 48 on phones; the seal 10 px shorter) and its gestures (ui.css « L’encre et le
+   cachet »): the ivory rises from its foot on hover and keyboard focus (.5 s) and drains (.3 s), the seal turns and
+   its M writes itself again, the arrow slips out and comes back; a press sinks the key (.97) and stamps the seal (.9).
+   ───────────────────────────────────────────────────────────────────── */
 .projet-lettre-ouvrir {
-  display: inline-flex; align-items: center; justify-content: flex-start;
-  gap: var(--s-4); min-height: 56px; padding: 5px 22px 5px 5px;
-  max-width: 100%; width: min(100%, 18rem); margin-top: var(--s-5);
-  border-radius: 100px; color: var(--maison-deep); background: var(--paper);
-  font: 600 .94rem/1.2 var(--font-sans); text-decoration: none;
-  border: 1px solid rgb(255 235 220 / .6);
+  display: inline-flex; align-items: center; justify-content: flex-start; gap: 14px;
+  height: var(--ouvrir-h, 52px); padding: 0 22px 0 5px; max-width: 100%; width: auto; margin-top: var(--s-6);
+  border-radius: 100px; border: 1px solid rgb(255 235 220 / .6); color: var(--maison-deep);
+  background: linear-gradient(var(--ivory), var(--ivory)) 50% 100% / 100% 0% no-repeat var(--paper);
+  font: 600 .94rem/1.2 var(--font-sans); text-decoration: none; white-space: nowrap;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
-/* Phones: the pill takes the width of the note it opens (and of the hero's « Parlons projet »), so the seal, the
-   label and the arrow sit on the same margins as the card below instead of a shorter, off-axis pill. */
-@media (max-width: 767px) {
-  .projet-lettre-ouvrir { width: 100%; min-height: 58px; padding-right: 24px; }
-}
-/* the cachet: the brush M of the opening, ivory on the deep lacquer, one rounded seal at the head of the pill
-   (48 px everywhere: the phone override used to sit above this rule and lose to its 46 px) */
+/* the cachet: the brush M of the opening, ivory on the deep lacquer */
 .projet-lettre-ouvrir__sceau {
-  flex: 0 0 48px; height: 48px; display: grid; place-items: center;
+  flex: none; width: calc(var(--ouvrir-h, 52px) - 10px); height: calc(var(--ouvrir-h, 52px) - 10px);
+  display: grid; place-items: center;
   border-radius: 50%; color: var(--on-red); background: var(--maison-deep);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 -1px 1px rgb(0 0 0 / .2);
 }
 .projet-lettre-ouvrir__sceau .mmg-m { width: 62%; translate: 0 4%; }
-.projet-lettre-ouvrir__label { flex: 1 1 auto; }
-.projet-lettre-ouvrir__fleche { flex: none; display: inline-flex; color: var(--maison-deep); }
+.projet-lettre-ouvrir__label { flex: 0 1 auto; min-width: 0; }
+.projet-lettre-ouvrir__fleche { flex: none; display: inline-flex; margin-left: 4px; color: var(--maison-deep); }
 .projet-lettre-ouvrir__fleche svg { width: 18px; height: 18px; }
 .projet-lettre-ouvrir:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .projet-lettre-ouvrir:hover { background-size: 100% 100%; }
+}
+.projet-lettre-ouvrir:focus-visible { background-size: 100% 100%; }
+/* the press, for a finger as for a click: the key sinks, the seal is stamped (no sticky hover on iOS) */
+.projet-lettre-ouvrir:active {
+  scale: .97; background-size: 100% 100%;
+  background-image: linear-gradient(color-mix(in srgb, var(--ivory) 92%, var(--maison)), color-mix(in srgb, var(--ivory) 92%, var(--maison)));
+}
+.projet-lettre-ouvrir:active .projet-lettre-ouvrir__sceau { scale: .9; }
 /* (reprise iPhone) while the pen writes the pill is invisible: it must not take a tap either (keyboard focus still
    brings it back, :focus-within) */
 .projet[data-trait-writing]:not(:focus-within) .projet-lettre-ouvrir { opacity: 0; pointer-events: none; }
-.projet-lettre-ouvrir { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-@media (hover: hover) and (pointer: fine) {
-  .projet-lettre-ouvrir:hover { background: var(--ivory); }
-}
-/* the press, for a finger as for a click: the seal sinks, the pill darkens a breath (no sticky hover on iOS) */
-.projet-lettre-ouvrir:active { background: color-mix(in srgb, var(--ivory) 92%, var(--maison)); }
-.projet-lettre-ouvrir:active .projet-lettre-ouvrir__sceau { scale: .9; }
 @media (prefers-reduced-motion: no-preference) {
-  .projet-lettre-ouvrir { transition: opacity .28s var(--ease-out), transform .34s var(--ease-out), background .2s ease; }
-  .projet[data-trait-writing]:not(:focus-within) .projet-lettre-ouvrir { transform: translateY(8px); }
-  .projet-lettre-ouvrir__fleche svg { transition: transform 230ms ease; }
+  .projet-lettre-ouvrir {
+    transition: opacity .28s var(--ease-out), translate .34s var(--ease-out), scale .38s var(--ease-out), background-size .3s var(--ease-in);
+  }
+  .projet-lettre-ouvrir:focus-visible { transition: opacity .28s var(--ease-out), translate .34s var(--ease-out), scale .38s var(--ease-out), background-size .5s var(--ease-out); }
+  .projet-lettre-ouvrir:active { transition-duration: var(--t-press); }
+  /* (translate, not transform: the pointer's slight magnet, data-magnetic, owns the transform) */
+  .projet[data-trait-writing]:not(:focus-within) .projet-lettre-ouvrir { translate: 0 8px; }
   .projet-lettre-ouvrir__sceau { transition: rotate .5s var(--ease-out), scale .14s var(--ease-out); }
-  .projet-lettre-ouvrir:focus-visible .projet-lettre-ouvrir__fleche svg { transform: translateX(2px); }
+  .projet-lettre-ouvrir:focus-visible .projet-lettre-ouvrir__fleche svg { animation: mm-suite .62s var(--ease-out) both; }
   .projet-lettre-ouvrir:focus-visible .projet-lettre-ouvrir__sceau { rotate: -8deg; }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .projet-lettre-ouvrir:hover .projet-lettre-ouvrir__fleche svg { transform: translateX(2px); }
+  .projet-lettre-ouvrir:hover { transition: opacity .28s var(--ease-out), translate .34s var(--ease-out), scale .38s var(--ease-out), background-size .5s var(--ease-out); }
+  .projet-lettre-ouvrir:hover .projet-lettre-ouvrir__fleche svg { animation: mm-suite .62s var(--ease-out) both; }
   .projet-lettre-ouvrir:hover .projet-lettre-ouvrir__sceau { rotate: -8deg; }
+  .projet-lettre-ouvrir:active { transition-duration: var(--t-press); }
 }
 /* (reprise iPhone, 5 Dec) A finger has no hover: the tap writes the seal's M again (data-plume, Project.tsx) with the
    house pen of graphics.css, a little quicker than the hover's .9 s and without its slow start, so the stroke begins
@@ -853,6 +953,10 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
   .projet-lettre-ouvrir[data-plume] .projet-lettre-ouvrir__sceau .mmg-m[data-draw-hover] .mmg-m__pen {
     animation: mmg-pen .62s var(--ease-ui) both;
   }
+}
+@media (forced-colors: active) {
+  .projet-lettre-ouvrir { background-image: none; }
+  .projet-lettre-ouvrir__sceau { border: 1px solid CanvasText; }
 }
 
 /* The note's own cachet: the same M as the pill's seal, small, at the head of the letter. The pill's tap stamps it
@@ -871,22 +975,49 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
   55% { scale: .92; opacity: 1; }
   100% { scale: 1; opacity: 1; }
 }
-@media (forced-colors: active) { .projet-lettre-ouvrir__sceau { border: 1px solid CanvasText; } }
 
-/* A genuine review before leaving the website or transmitting the brief. */
+/* ─────────────────────────────────────────────────────────────────────
+   « Relecture »: a genuine review before leaving the website. The note is folded back (a dashed fold across the
+   sheet): the envelope (to whom, about what), then the message as it will leave, in the house serif. The cachet
+   waits in its place, a dotted ring; once the message is prepared it is pressed in (data-cachete). Prepared, never
+   « sent »: the status line says what to do in the mail client.
+   ───────────────────────────────────────────────────────────────────── */
 .projet-relecture {
-  margin: 0 clamp(16px, 3.2vw, 42px) clamp(18px, 3.2vw, 42px);
-  display: grid; gap: .75rem; min-width: 0;
-  padding: clamp(16px, 2.4vw, 32px); border-radius: clamp(18px, 2.4vw, 32px);
-  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
-  scroll-margin-top: calc(var(--head-safe) + 1rem);
+  display: grid; gap: var(--s-4); min-width: 0;
+  margin: 0; padding: var(--s-6);
+  border-top: 1px dashed rgb(21 24 31 / .24);
+  scroll-margin-top: var(--s-4);
 }
-.projet-relecture:focus-visible { outline: 2px solid var(--maison); outline-offset: 3px; }
+.projet-relecture:focus-visible { outline: 2px solid var(--maison); outline-offset: -6px; border-radius: var(--r-s); }
+.projet-relecture__tete { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.projet-relecture__tete .t-title { margin: 0; }
+.projet-relecture__cachet {
+  flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: 50%; color: var(--on-red); border: 1px dashed rgb(142 42 35 / .5);
+}
+.projet-relecture__cachet .mmg-m { width: 60%; translate: 0 4%; opacity: 0; }
+.projet-relecture[data-cachete] .projet-relecture__cachet {
+  border-color: transparent; background: var(--maison-deep);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 -1px 1px rgb(0 0 0 / .2);
+}
+.projet-relecture[data-cachete] .projet-relecture__cachet .mmg-m { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .projet-relecture[data-cachete] .projet-relecture__cachet { animation: projet-sceller .62s var(--ease-out) both; }
+}
+.projet-relecture__meta { margin: 0; color: var(--text-2); }
 .projet-relecture__message {
   white-space: pre-wrap; overflow-wrap: anywhere;
-  margin: 0; font: inherit; line-height: 1.5; max-height: 45vh; overflow-y: auto;
+  margin: 0; padding: var(--s-2) 0 var(--s-2);
+  font: 400 19px/1.55 var(--font-serif); letter-spacing: -.004em; color: var(--ink);
+  max-height: 45vh; overflow-y: auto; scrollbar-width: thin;
 }
-.projet-relecture__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.projet-relecture__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: var(--s-2); }
+.projet-relecture__etat { margin: 0; color: var(--ink); }
+@media (max-width: 767px) {
+  .projet-relecture { padding: var(--s-5) 20px; }
+  .projet-relecture__message { font-size: 18px; }
+}
+@media (forced-colors: active) { .projet-relecture__cachet { border: 1px solid CanvasText; } }
 
 .projet-courriel-sec { margin-top: 1rem; overflow-wrap: anywhere; }
 .projet-courriel-sec a { color: inherit; }

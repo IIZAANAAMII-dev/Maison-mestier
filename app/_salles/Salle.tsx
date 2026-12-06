@@ -6,7 +6,8 @@
    - useArrival the opening resolves once, on its own clock: the quiet lines fade up 8 px, the title rises by
                 masked lines (yPercent 150 → 0, 1.1 s mm-out, .08 per line; phones 1.0 s / .07), the lead
                 follows at +.35 s, the rest at +.5 s. Under a route cover it waits for mm:curtain-lift (safety
-                2.6 s): a title is never left masked. Reduced motion: nothing moves, nothing is hidden.
+                2.6 s): a title is never left masked. A direct load keeps its opening as painted (its veil is the
+                arrival). Reduced motion: nothing moves, nothing is hidden.
    - Porte      the door to the next room: the room’s name and its plain line on the left, its window on the
                 right, the picture drifting a few pixels inside its fixed frame (P−1, §9.9). A click opens it
                 (the régisseur’s panel); scrolling never fires a route on a hub (the colophon stays reachable).
@@ -69,11 +70,16 @@ export function useArrival(root: RefObject<HTMLElement | null>) {
     };
     const start = () => {
       if (cancelled) return;
+      // Only under a cover (the route's sheet, a view transition) was the opening never seen: its first frame is set
+      // there and it plays as the cover lifts (at once if the lift has begun). A document loaded directly (a reload,
+      // a link from outside) arrives under its own veil (html[data-arrive], .5 s from its ground) with its opening
+      // already in place: hydrated later, hiding it to play it again flashed it (6 Dec.: on /recherches/ the title
+      // left and came back 1.7 s after the load). It stays as it was painted.
+      if (!covered()) return;
       build();
-      if (covered()) {
-        window.addEventListener("mm:curtain-lift", go, { once: true });
-        safety = window.setTimeout(go, 2600);
-      } else safety = window.setTimeout(go, 40);
+      if (document.documentElement.getAttribute("data-curtain") === "lift") { safety = window.setTimeout(go, 40); return; }
+      window.addEventListener("mm:curtain-lift", go, { once: true });
+      safety = window.setTimeout(go, 2600);
     };
     // Lines are measured in the real faces (direction §2.6 rule 8); the two faces are preloaded.
     const fonts = document.fonts;

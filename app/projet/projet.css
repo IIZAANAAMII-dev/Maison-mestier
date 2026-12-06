@@ -11,9 +11,15 @@
 .pj-crumbs { grid-column: 1 / -1; grid-row: 1; align-self: start; }
 .pj-title { grid-column: 1 / span 6; grid-row: 3; }
 .pj-lead { grid-column: 1 / span 5; grid-row: 4; }
-.pj-entree .pj-lead { margin-top: var(--gap-title); } /* a title and its text: 24 to 32 (over the shared .salle-entree__lead) */
-/* the address is the page's action: --gap-action under the plain line */
-.pj-ecrire { grid-column: 1 / span 5; grid-row: 5; display: grid; justify-items: start; margin-top: var(--gap-action); padding-bottom: 2px; }
+.pj-entree .pj-lead { margin-top: var(--gap-title); color: var(--ink); } /* a title and its text: 24 to 32, in ink (over the shared .salle-entree__lead) */
+/* the address is the page's action: --gap-action under the plain line. A sheet of paper as wide as what it holds
+   (cta, 5 Dec): its label, the one invitation (the kit's red pill, signed with the brush M), the address, its copy. */
+.pj-ecrire {
+  --r: var(--r-l);
+  grid-column: 1 / span 5; grid-row: 5; justify-self: start; display: grid; justify-items: start;
+  width: fit-content; min-width: min(100%, 21rem); max-width: 100%;
+  margin-top: var(--gap-action); padding: var(--s-5) var(--s-6) var(--s-6);
+}
 /* the window (page-maison): columns 8–12, 4:5, its foot on the copy’s last line */
 .pj-entree__grid { grid-template-rows: auto 1fr auto auto auto; }
 .pj-window {
@@ -24,15 +30,20 @@
 .pj-window__plane { position: absolute; inset: 0; display: block; }
 .pj-window__plane picture { display: contents; }
 .pj-plate { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 47%; color: transparent; }
-.pj-ecrire__label { color: var(--text-2); }
-.pj-ecrire__mail { margin-top: var(--s-2); font-size: 17px; line-height: 1.4; color: var(--ink); }
-.pj-ecrire__copy { margin-top: var(--s-4); }
+.pj-ecrire__label { margin: 0 0 var(--s-3); color: var(--text-2); }
+.pj-ecrire__mail { margin-top: var(--s-5); font-size: 17px; line-height: 1.4; color: var(--ink); }
+.pj-ecrire__copy { margin-top: var(--s-3); }
 /* the stand in axonometry (placement P5): phones only; desktop and tablets keep the « trait » window */
 .pj-axo { display: none; }
 .pj-axo .dessin { display: block; }
 /* at a phone's width the values hide (the library keeps 12 px labels), so their dimension lines go too: the stand alone */
 .pj-axo .d-cote { visibility: hidden; }
 
+/* large screens (6 Dec., « les blancs »): from 1600 px the window opens wider over columns 7–12 at the same height
+   (6:5), the stand drawn larger in it; the copy keeps its columns */
+@media (min-width: 1600px) {
+  .pj-window { grid-column: 7 / span 6; aspect-ratio: 6 / 5; }
+}
 @media (max-width: 1023px) {
   .pj-title, .pj-lead, .pj-ecrire { grid-column: 1 / span 4; }
   .pj-window { grid-column: 5 / -1; }
@@ -47,9 +58,10 @@
   /* the drawing keeps its quiet zone: --gap-media (32) under the breadcrumb, --s-8 (48) over the title */
   .pj-axo { display: block; margin: var(--gap-media) 0 auto; width: 100%; }
   .pj-title { margin-top: var(--s-8); }
+  .pj-ecrire { width: auto; min-width: 0; }
   .pj-window { display: none; }
 }
 
 .pj-sans-script { max-width: 32em; margin-top: 12px; line-height: 1.45; }
 
-.pj-ecrire .pj-decrire { width: fit-content; margin-block: .3rem .6rem; }
+.pj-ecrire .pj-decrire { width: fit-content; margin: 0; }

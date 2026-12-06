@@ -1,8 +1,8 @@
 /* Atelier page « Un atelier, une manière de faire » (owner: intérieurs · direction §4.13, §9.2.3, §9.7, §9.17, §9.19).
    « La fenêtre reste »: the cover is the home’s 3:2 window at the home’s rect (columns 7–12, vertically centred:
-   the --win-* of components/trace/offre.css), sticky through « Ce que nous faisons », « Comment ça se passe »,
-   « Ce que vous recevez » and « Questions fréquentes » (rows 2–5 of the room, beside it); from step 02 it shows
-   the atelier’s own drawing on paper (« Le trait de l’atelier », §9.11, placement I1); the one action in the
+   the --win-* of components/trace/offre.css), sticky through « Ce que nous faisons », « Comment ça se passe »
+   and « Questions fréquentes » (rows 2–4 of the room, beside it); from step 02 it shows the atelier’s own
+   drawing on paper (« Le trait de l’atelier », §9.11, placement I1); the one action in the
    atelier’s red room (a lacquer panel, §9.17: the page’s one red ground); the door laid out exactly like the next
    cover. Tokens only; Atelier.tsx writes the moving parts (transforms, opacity, one clip-path layer at a time).
 
@@ -28,6 +28,12 @@
   background: var(--porcelain); color: var(--ink);
 }
 @media (min-width: 1024px) { .ws { --ws-inset: var(--s-5); } }
+/* Grands écrans (6 déc. 2026, « les blancs ») : au-delà de 1440 px la fenêtre prend ses six colonnes au lieu de
+   s’arrêter à 640 px (les sources font 1 536 et 1 600 px : nettes jusqu’à ~830 px), bornée par la hauteur de l’écran
+   pour rester entière sous l’en-tête. À 1440 × 900 la valeur ne change pas (636 px) ; à 1874 elle passe à 831. */
+@media (min-width: 1440px) {
+  .ws { --win-w: min(calc((100vw - 2 * var(--margin) - var(--gutter)) / 2), calc((100svh - var(--head-safe) - var(--s-8)) * 1.5)); }
+}
 .ws-grid {
   display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
   width: 100%; max-width: calc(var(--content) + 2 * var(--margin)); margin-inline: auto; padding-inline: var(--margin);
@@ -48,7 +54,8 @@
 .ws-family { color: var(--text-2); }
 /* Newsreader’s capital accents (« É ») rise well above the cap height: the caption keeps its air */
 .ws-cover__title { margin-top: var(--s-6); color: var(--ink); text-wrap: balance; }
-.ws-cover__headline { margin-top: var(--gap-title); max-width: 22em; color: var(--text-2); text-wrap: pretty; }
+/* the lead in the cover’s ink, as contrasted as the title (6 Dec.; --ink follows the ground of the dark editions) */
+.ws-cover__headline { margin-top: var(--gap-title); max-width: 22em; color: var(--ink); text-wrap: pretty; }
 .ws-cover__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 24px; }
 .ws-cover__jump { color: var(--text-2); font-size: 14px; }
 .ws-cover__jump:hover { color: var(--ink); }
@@ -108,10 +115,13 @@
 .ws-overview__cell:hover { background: rgb(142 42 35 / .05); }
 .ws-overview__k { color: var(--text-2); }
 .ws-overview__v { color: var(--maison); font-variant-numeric: tabular-nums; font-weight: 600; }
+/* its second copy, under « Ce qu’on fait », belongs to phones (editions.css shows it there): this file loads after
+   editions.css, so .ws-overview above would otherwise show it twice on larger screens */
+.ws-overview--suite { display: none; }
 .ws-cover__title[tabindex="-1"]:focus { outline: none; }
 
 /* ── The window ─────────────────────────────────────────────────────────────────────────────────── */
-.ws-aside { grid-column: 7 / span 6; grid-row: 1 / span 5; padding-top: var(--win-top); }
+.ws-aside { grid-column: 7 / span 6; grid-row: 1 / span 4; padding-top: var(--win-top); }
 .ws-sticky { position: sticky; top: var(--win-top); width: var(--win-w); margin-left: auto; }
 .ws-win { width: 100%; }
 .ws-window {
@@ -170,22 +180,11 @@
 /* the pictures of the steps belong to phones: on larger screens the window beside shows them */
 .ws-mview, .ws-mdetail { display: none; }
 
-/* ── 4 · « Ce que vous recevez » · « Questions fréquentes »: rows 4 and 5 of the room, each list under its title,
-      beside the window (never a text chapter without its image, §9.10 #17) ─────────────────────────── */
+/* ── 4 · « Questions fréquentes » (Salons): row 4 of the room, the answers under their title, beside the window
+      (never a text chapter without its image, §9.10 #17). « Ce que vous recevez » left on 6 Dec. 2026. ───── */
 .ws-pair { grid-column: 1 / span 5; padding-top: var(--section); }
-.ws-pair--receive { grid-row: 4; }
-.ws-pair--faq { grid-row: 5; }
-.ws-receive, .ws-faq { margin: var(--s-7) 0 0; }
-.ws-receive { padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
-.ws-receive__item {
-  display: grid; grid-template-columns: 28px 1fr; align-items: baseline; gap: 14px;
-  padding-block: var(--s-5); border-top: 1px solid var(--line); color: var(--ink); text-wrap: pretty;
-  transition: border-color .3s var(--ease-ui), padding-left .35s var(--ease-out);
-}
-.ws-receive__num { color: var(--maison); font-variant-numeric: tabular-nums; font-weight: 600; }
-@media (hover: hover) and (pointer: fine) {
-  .ws-receive__item:hover { border-top-color: color-mix(in srgb, var(--maison) 40%, var(--line)); padding-left: 6px; }
-}
+.ws-pair--faq { grid-row: 4; }
+.ws-faq { margin: var(--s-7) 0 0; }
 
 /* « Sur le terrain » (Atelier.tsx, data.ts recit): one true story under the steps, set like a site note pinned to
    the rail: a Cachet tick on a hairline, the place, the fact in the serif, what it says of the job, its attribution.
@@ -204,6 +203,17 @@
 .ws-recit__texte { margin: var(--s-4) 0 0; color: var(--ink); text-wrap: pretty; }
 .ws-recit__lecon { margin: var(--s-3) 0 0; color: var(--text-2); font-style: italic; text-wrap: pretty; }
 .ws-recit__credit { margin: var(--s-5) 0 0; color: var(--text-2); }
+.ws-references { margin: var(--s-6) 0 0; color: var(--text-2); }
+
+/* La citation de la page (Trello : « mise en valeur, retrait, serif italique »): set in from the column on a
+   hairline, the house serif in italic, its signature under it. One per page at most (règles d’écriture). */
+.ws-citation { margin: var(--s-8) 0 0; padding-left: var(--s-6); border-left: 1px solid var(--line); max-width: 32em; }
+.ws-citation__texte { margin: 0; }
+.ws-citation__texte p {
+  margin: 0; font-family: var(--font-serif); font-style: italic; font-weight: 400;
+  font-size: clamp(1.2rem, 1.02rem + .7vw, 1.6rem); line-height: 1.32; color: var(--ink); text-wrap: pretty;
+}
+.ws-citation__auteur { margin-top: var(--s-4); color: var(--text-2); }
 
 .ws-faq { border-bottom: 1px solid var(--line); }
 .ws-faq__item { border-top: 1px solid var(--line); }
@@ -283,7 +293,7 @@
 .ws-action__sheen { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .ws-action__sheen b, .ws-action__sheen i { position: absolute; display: block; }
 .ws-action__sheen b { inset: 0 16%; }
-.ws-action__sheen i { inset: 0 7%; background: radial-gradient(ellipse 30% 50% at 50% 50%, rgb(255 226 214 / .075), transparent); }
+.ws-action__sheen i { inset: 0 7%; border-radius: 50%; background: radial-gradient(ellipse 30% 50% at 50% 50%, rgb(255 226 214 / .075), transparent); }
 @media (prefers-reduced-motion: no-preference) {
   .ws-action__sheen i { animation: ws-sheen-rest 9s cubic-bezier(.45, .05, .55, .95) infinite alternate paused; }
   html[data-repos] .ws-action__sheen i { animation-play-state: running; }
@@ -340,7 +350,7 @@
   .ws-mview__cap { margin-top: var(--gap-caption); }
   .ws-mdetail--a { width: 78%; }
   .ws-faq__a { padding-right: 0; }
-  .ws-action__pill .pill { width: 100%; --h: 52px; }
+  .ws-action__pill .pill { width: auto; }
   .ws-related { display: block; margin-top: var(--s-8); }
   .ws-related__list { margin-top: var(--s-3); display: grid; gap: 0; }
   /* between « Ateliers liés » and « Atelier suivant », full width (its labels show from 300 px) */

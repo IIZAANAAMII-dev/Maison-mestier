@@ -18,11 +18,16 @@
 .eh-head { align-items: end; }
 .eh-crumbs { grid-column: 1 / -1; }
 .eh-title { grid-column: 1 / span 6; }
-.eh-lead { grid-column: 8 / span 5; max-width: 26em; color: var(--text-2); padding-bottom: .1em; }
+.eh-lead { grid-column: 8 / span 5; max-width: 26em; color: var(--fg); padding-bottom: .1em; } /* in the room’s ink (6 Dec.) */
 
 /* « La salle »: in flow it starts 128 px under the opening; as a scene its stage takes over at once. */
 .eh-salle { margin-top: var(--s-10); }
 .eh-salle[data-scene] { margin-top: var(--s-6); }
+/* before the script, where the scene will arm (theatre.css « Before the script »), already the scene's: hydration
+   moves nothing (6 Dec.) */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 501px) {
+  .eh-salle:not([data-scene]) { margin-top: var(--s-6); }
+}
 
 .eh-honest-wrap { margin-top: var(--section); }
 /* « Les croquis » (placement P6): three sketches on columns 1–3, 5–7 and 9–11, each named under it; the honest

@@ -1,8 +1,9 @@
-// « Le générique », the markup of the loader (owner: the loader team · direction §9.21 B « Decision »).
-// Pure strings, server side only: Impression.tsx pastes them into the closed <dialog id="trait-intro"> as opaque
-// markup (React never hydrates inside), and impression-start.js drives them before the first paint.
+// « Le générique », the markup of the introduction « La signature » (owner: the loader team · direction §9.21 B).
+// Pure strings, server side only: Impression.tsx pastes them into the closed <dialog id="trait-intro"> (and its relay)
+// as opaque markup (React never hydrates inside), and impression-start.js places and drives them before the first paint.
 //
-// Layers back to front: illuminated Maison lacquer, original vector brush and lockup, then the progress line.
+// Layers back to front: the sheet of vergé and its light, the M's blind impression, the pen (the M in N pieces), the
+// rule and « aison / estier » behind their windows; then the signature that leaves the sheet for the header.
 import {
   LOGO_AISON, LOGO_ESTIER, LOGO_M_BOX as M_BOX, LOGO_M_PATH as M_PATH, LOGO_M_TRAIT as M_TRAIT,
   LOGO_M_TRAIT_WIDTH as M_TRAIT_WIDTH, LOGO_M_WIDE as M_WIDE, LOGO_RULE, LOGO_SCRIPT_BOX,
@@ -47,59 +48,78 @@ export const GEOM = JSON.stringify({
   core: path("/releve/releve-core.bin"),
 });
 
+/** « L'encre »: the pen in pieces, so the writing runs on the compositor (each piece is the letter masked by one
+ *  stretch of the pen's line, round-tipped like the brush, revealed by its own opacity: hydration never stalls it).
+ *  Per piece, in the letter's units: its box [x, y, w, h], the stretch [a, a + d] of the line (pathLength 1), and when
+ *  the pen reaches it (0..1 of the writing). The pen slows down where the line turns and at both ends of the gesture. */
+const PIECES = 36;
+function pen(n: number) {
+  const { line } = sampleLine(M_TRAIT, LINE_SAMPLES);
+  const m = line.length / 2, X = (i: number) => line[2 * i], Y = (i: number) => line[2 * i + 1];
+  const R = (M_TRAIT_WIDTH * 1.15) / 2 + 8;
+  const turn: number[] = [];
+  for (let i = 0; i < m; i++) {
+    const a = Math.max(0, i - 4), b = Math.min(m - 1, i + 4);
+    const ax = X(i) - X(a), ay = Y(i) - Y(a), bx = X(b) - X(i), by = Y(b) - Y(i);
+    const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+    turn.push(la && lb ? Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb)))) : 0);
+  }
+  const slow = turn.map((t, i) => {
+    const u = i / (m - 1);
+    return 1 + 1.9 * Math.min(1, t / 1.1) + 1.6 * Math.exp(-u / 0.03) + 1.1 * Math.exp(-(1 - u) / 0.045);
+  });
+  const time = [0];
+  for (let i = 1; i < m; i++) time.push(time[i - 1] + (slow[i - 1] + slow[i]) / 2);
+  const T = time[m - 1], r1 = (v: number) => Math.round(v * 10) / 10;
+  const out: number[][] = [];
+  for (let k = 0; k < n; k++) {
+    const a = k / n, d = 1 / n;
+    const i0 = Math.max(0, Math.floor(a * (m - 1)) - 1), i1 = Math.min(m - 1, Math.ceil((a + d) * (m - 1)) + 1);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = i0; i <= i1; i++) {
+      x0 = Math.min(x0, X(i) - R); y0 = Math.min(y0, Y(i) - R); x1 = Math.max(x1, X(i) + R); y1 = Math.max(y1, Y(i) + R);
+    }
+    // never wider than the letter itself (the mask is the M's own outline)
+    x0 = Math.max(x0, M_BOX.x - 4); y0 = Math.max(y0, M_BOX.y - 4);
+    x1 = Math.min(x1, M_BOX.x + M_BOX.w + 4); y1 = Math.min(y1, M_BOX.y + M_BOX.h + 4);
+    out.push([r1(x0), r1(y0), r1(x1 - x0), r1(y1 - y0), +a.toFixed(5), +d.toFixed(5), +(time[Math.floor(a * (m - 1))] / T).toFixed(4)]);
+  }
+  return out;
+}
+
 /** Geometry and addresses handed to the inline director (replaces __GEOM__ in impression-start.js). */
 export const INTRO_GEOM = JSON.stringify({
-  box: M_BOX, swell: M_TRAIT_WIDTH * 1.15,
+  box: M_BOX,
   // the whole lockup's horizontal extent (the M's left edge → the script's right edge) and the script's box
   lock: { x0: M_BOX.x, x1: LOGO_SCRIPT_BOX.x + LOGO_SCRIPT_BOX.w }, script: LOGO_SCRIPT_BOX, rule: LOGO_RULE,
+  pieces: pen(PIECES),
   core: path("/releve/releve-core.bin"),
 });
 
-// The lacquer of the letter, in the letter's own units (shared by the pen and the solid letter, so the swell never
-// pops): lit from the upper left like the red room, deep toward the lower right, one long specular band.
-const LAQUE = `<linearGradient id="trait-laque" gradientUnits="userSpaceOnUse" x1="${M_BOX.x}" y1="${M_BOX.y}" x2="${M_BOX.x + M_BOX.w}" y2="${M_BOX.y + M_BOX.h}">`
-  + `<stop offset="0" class="trait-laque-0"/><stop offset=".34" class="trait-laque-1"/><stop offset=".47" class="trait-laque-2"/>`
-  + `<stop offset=".6" class="trait-laque-1"/><stop offset="1" class="trait-laque-3"/></linearGradient>`;
-
-const box = `viewBox="0 0 1440 900" preserveAspectRatio="none"`;
-
-/** Scan the lacquer with the same vector mark; no canvas setup is needed on the critical path. */
-export const SCENE =
-  `<svg class="trait-scene trait-scene--field" ${box} focusable="false">`
-  + `<defs>`
-  + `<radialGradient id="trait-light" cx="18%" cy="3%" r="120%" gradientUnits="objectBoundingBox">`
-  + `<stop offset="0" class="trait-light-0"/><stop offset=".62" class="trait-light-1"/><stop offset="1" class="trait-light-2"/></radialGradient>`
-  + `<radialGradient id="trait-leak" gradientUnits="userSpaceOnUse" cx="720" cy="450" r="400">`
-  + `<stop offset="0" class="trait-leak-0"/><stop offset="1" class="trait-leak-1"/></radialGradient></defs>`
-  + `<rect width="100%" height="100%" fill="url(#trait-light)"/><rect class="trait-leak" width="100%" height="100%" fill="url(#trait-leak)"/></svg>`
-  + `<div class="trait-gloss"></div>`
-  + `<svg class="trait-scene trait-scene--ink" ${box} focusable="false">`
-  + `<defs>${LAQUE}<clipPath id="trait-outline"><path d="${M_PATH}"/></clipPath></defs>`
-  + `<g class="trait-ink">`
-  + `<path class="trait-pen" d="${M_TRAIT}" pathLength="1" clip-path="url(#trait-outline)" stroke="url(#trait-laque)"/>`
-  + `<path class="trait-fill" d="${M_PATH}" fill="url(#trait-laque)"/>`
-  + `</g></svg>`;
-
-/** The rest of the logo and the bars (no words but the skip). aria-hidden by its wrapper. The rule draws down, then
- *  « aison » and « estier » are revealed left to right by a soft wipe (a mask per line, moved by the script). */
 const SB = LOGO_SCRIPT_BOX, RL = LOGO_RULE;
-// each mask covers the whole script (each one masks its own line only)
-const LINE_A = { y: SB.y - 80, h: SB.h + 160 }, LINE_B = LINE_A;
-const wipe = (id: string, l: { y: number; h: number }) =>
-  `<linearGradient id="${id}g" gradientUnits="objectBoundingBox" x1="0" x2="1" y1="0" y2="0">`
-  + `<stop offset="0" stop-color="#fff"/><stop offset=".78" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`
-  + `<mask id="${id}" maskUnits="userSpaceOnUse" x="${SB.x - 200}" y="${l.y}" width="${SB.w + 400}" height="${l.h}">`
-  + `<rect class="${id}" x="${SB.x - 60 - SB.w * 1.3}" y="${l.y}" width="${SB.w * 1.3}" height="${l.h}" fill="url(#${id}g)"/></mask>`;
-export const CARD =
-  `<svg class="trait-scene trait-scene--sign" ${box} focusable="false">`
-  + `<defs>${wipe("trait-wipe-a", LINE_A)}${wipe("trait-wipe-b", LINE_B)}</defs>`
-  + `<g class="trait-sign" transform="scale(0)">`
-  + `<rect class="trait-rule" x="${RL.x}" y="${RL.y}" width="${RL.w}" height="${RL.h}"/>`
-  + `<path class="trait-aison" d="${LOGO_AISON}" mask="url(#trait-wipe-a)"/>`
-  + `<path class="trait-estier" d="${LOGO_ESTIER}" mask="url(#trait-wipe-b)"/>`
-  + `</g></svg>`
-  + `<div class="trait-bar trait-bar--haut"></div>`
-  + `<div class="trait-bar trait-bar--bas"><div class="trait-credit">`
-  + `<span class="trait-fin"><span class="trait-progress"><i></i></span>`
-  + `<span class="trait-count"><span class="trait-zero">00</span><span class="trait-num">0</span></span></span>`
-  + `</div></div>`;
+const svg = (cls: string, body: string) => `<svg class="${cls}" focusable="false" aria-hidden="true">${body}</svg>`;
+/** The whole signature (M, rule, script) in currentColor: the copy that leaves the sheet, and its relay under it. */
+const SIGNATURE = svg("trait-sceau",
+  `<use href="#trait-m"/><rect x="${RL.x}" y="${RL.y}" width="${RL.w}" height="${RL.h}"/>`
+  + `<path d="${LOGO_AISON}"/><path d="${LOGO_ESTIER}"/>`);
+
+/** The sheet: its paper and light, the shared shapes, the blind impression, the pen (its pieces are added by the
+ *  script, which knows the screen), the rule, and each line of the script inside its own window. */
+export const SCENE =
+  `<div class="trait-papier"></div><div class="trait-lumiere"></div>`
+  + `<svg class="trait-defs" width="0" height="0" focusable="false" aria-hidden="true"><defs>`
+  + `<path id="trait-m" d="${M_PATH}"/>`
+  + `<path id="trait-t" d="${M_TRAIT}" pathLength="1" fill="none" stroke="#fff" stroke-width="${(M_TRAIT_WIDTH * 1.15).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`
+  + `</defs></svg>`
+  + `<i class="trait-gaufre">${svg("", `<use href="#trait-m" class="trait-gaufre__lo"/><use href="#trait-m" class="trait-gaufre__hi"/><use href="#trait-m" class="trait-gaufre__face"/>`)}</i>`
+  + `<div class="trait-encre"></div>`
+  + `<i class="trait-filet">${svg("", `<rect x="${RL.x}" y="${RL.y}" width="${RL.w}" height="${RL.h}"/>`)}</i>`
+  + `<i class="trait-ligne trait-ligne--a"><i>${svg("", `<path d="${LOGO_AISON}"/>`)}</i></i>`
+  + `<i class="trait-ligne trait-ligne--b"><i>${svg("", `<path d="${LOGO_ESTIER}"/>`)}</i></i>`;
+
+/** The signature that leaves the sheet: a counter-lift (it stays on the screen while the sheet goes), then its flight
+ *  to the header's brand (x and y on two layers, so its path curves). */
+export const CARD = `<i class="trait-vol"><i class="trait-vol__x"><i class="trait-vol__y">${SIGNATURE}</i></i></i>`;
+
+/** Its relay under the sheet, in the ivory of the red room: the same flight, uncovered as the sheet's edge passes. */
+export const RELAIS = `<i class="trait-vol__x"><i class="trait-vol__y">${SIGNATURE}</i></i>`;

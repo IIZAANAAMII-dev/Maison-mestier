@@ -9,6 +9,7 @@ import Galerie from "../components/trace/galerie/Galerie";
 import Essentiels from "../components/trace/Essentiels";
 import { OffreDigitale } from "../components/trace/Offre";
 import CinemaBars from "../components/trace/passages/CinemaBars";
+import Fil from "../components/trace/Fil";
 import { routeMetadata } from "../lib/seo";
 
 export const metadata = routeMetadata("/");
@@ -23,6 +24,7 @@ export const viewport: Viewport = { themeColor: "#3F110E" };
 // first paint. The JSON-LD graph (WebPage, Organization, WebSite) is mounted once by the layout.
 // The film's letterbox (§9.18) is mounted last: two bars above every section and under the header, asked for by the
 // sequences themselves (components/trace/passages: the acts, the bars, the README with the passages of the home).
+// « Le fil » (components/trace/Fil): the chapters as a thread in the left margin, on wide screens.
 export default function Home() {
   return <main id="contenu" className="trace-home" suppressHydrationWarning tabIndex={-1}>
     <Impression/>
@@ -35,6 +37,7 @@ export default function Home() {
     <HologrammeRelais/>
     <OffreDigitale/>
     <Project home/>
+    <Fil/>
     <CinemaBars/>
   </main>;
 }

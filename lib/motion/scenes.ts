@@ -208,15 +208,18 @@ export function recede(prev: HTMLElement, next: HTMLElement, o: { scale?: number
  * mm-glide. The header tone flips at 50 % on the exact frame (forceHeaderTone), then is handed back.
  * Both paired sections paint `background: var(--stage)`. Reduced motion: the ground switches at the boundary.
  * from / to: CSS colours (tokens: "var(--night)" or hex). Returns a cleanup.
+ * `targets`: where --stage is written (default <html>). Pass the sections that read it: --stage is an inherited
+ * custom property, so each write on <html> restyles the whole document (every element, on every frame of the band).
  */
-export function stageLight(boundary: HTMLElement, from: string, to: string, o: { span?: string; tone?: [HeaderTone, HeaderTone]; via?: string } = {}): () => void {
+export function stageLight(boundary: HTMLElement, from: string, to: string, o: { span?: string; tone?: [HeaderTone, HeaderTone]; via?: string; targets?: HTMLElement[] } = {}): () => void {
   if (typeof window === "undefined") return () => {};
   const root = document.documentElement;
+  const targets = o.targets?.length ? o.targets : [root];
   const reduce = prefersReducedMotion();
   // Reduced motion: no shared light at all. Each section keeps its own ground (their var(--stage, …) fallbacks), so
   // the boundary is a clean edge and no copy ever sits on the other section's ground; the light watcher reads their
   // data-hour for the header.
-  if (reduce) { root.style.removeProperty("--stage"); return () => {}; }
+  if (reduce) { targets.forEach(t => t.style.removeProperty("--stage")); return () => {}; }
   const spanPct = Math.min(100, Math.max(10, parseFloat(o.span ?? "50vh") || 50));
   const start = `top ${50 + spanPct / 2}%`;
   const end = `top ${50 - spanPct / 2}%`;
@@ -229,7 +232,13 @@ export function stageLight(boundary: HTMLElement, from: string, to: string, o: {
     ? `color-mix(in oklab, ${to} ${(e * 100).toFixed(2)}%, ${from})`
     : e < 0.5 ? `color-mix(in oklab, ${via} ${(e * 200).toFixed(2)}%, ${from})`
     : `color-mix(in oklab, ${to} ${((e - 0.5) * 200).toFixed(2)}%, ${via})`;
-  const paint = (e: number) => root.style.setProperty("--stage", e <= 0 ? from : e >= 1 ? to : mixed(e));
+  let painted = "";
+  const paint = (e: number) => {
+    const v = e <= 0 ? from : e >= 1 ? to : mixed(e);
+    if (v === painted) return; // a still frame writes nothing (no restyle)
+    painted = v;
+    targets.forEach(t => t.style.setProperty("--stage", v));
+  };
   const K = 6, N = Math.tanh(K / 2);
   const steep = (p: number) => { const t = clamp01(p); return t <= 0 ? 0 : t >= 1 ? 1 : 0.5 + Math.tanh(K * (t - 0.5)) / (2 * N); };
   const tone = (p: number) => { if (o.tone) forceHeaderTone(p >= 0.5 ? o.tone[1] : o.tone[0]); };
@@ -249,7 +258,7 @@ export function stageLight(boundary: HTMLElement, from: string, to: string, o: {
   paint(st.progress >= 1 || st.scroll() > st.end ? 1 : steep(st.progress));
   return () => {
     st.kill();
-    root.style.removeProperty("--stage");
+    targets.forEach(t => t.style.removeProperty("--stage"));
     if (o.tone) forceHeaderTone(null);
   };
 }

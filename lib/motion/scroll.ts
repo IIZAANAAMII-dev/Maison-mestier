@@ -7,6 +7,8 @@
 // It is off for reduced motion and on coarse pointers (phones keep native inertia).
 import { gsap, ScrollTrigger } from "./gsap";
 import { EASE, MQ } from "./tokens";
+import { PARTITION, REEL_TEMPO, TEMPO, type Tempo } from "./partition";
+export type { Tempo } from "./partition";
 
 // The depth engine is imported lazily to avoid an import cycle (depth reads the scroll state).
 let arrive: ((direction: 1 | -1, duration?: number) => void) | null = null;
@@ -62,12 +64,109 @@ let written = -1;
 let lerp = LERP_WHEEL;
 let lastWheel = 0;
 let fineStream = 0;
+/** How far one wheel or trackpad delta moves the page (1 = the browser's own distance). The home reel lowers it while
+ *  it is mounted, so its scrubbed sequences pass at a reading pace (client review, 5 Dec: « le scroll est extrêmement
+ *  sensible, on n'a pas le temps de comprendre »). Keyboard, scrollbar and touch keep their native distances. */
+let wheelScale = 1;
+export function setWheelScale(scale: number) { wheelScale = Math.min(1, Math.max(.4, scale)); }
 
-type WheelLanding = (event: WheelEvent, movement: {
+/* « Le tempo » (client review, 6 Dec: « jouer avec le scroll, le rendre super agréable et bien adapté selon la section
+   pour faire une réelle histoire »). Each part of a page says how the wheel reads it (« la partition »,
+   lib/motion/partition.ts, or a section's own data-tempo): a scene the scroll plays is slower, a page of reading a
+   little, a passage from one scene to the next gives back the distance. The part across the middle of the screen sets
+   the pace (the innermost, or the later sheet where two meet), eased over ≈ .35 s so a boundary is never felt as a
+   step. A notch never moves the page further than the browser would (first review: « le scroll est beaucoup trop
+   rapide »). Wheel and trackpad only: touch, keyboard and scrollbar keep their native distances. */
+const TEMPO_HOSTS = ["[data-tempo]", "[data-reel-phase]", ...PARTITION.map(([selector]) => selector)].join(", ");
+let tempoTarget = 1;
+let tempoNow = 1;
+const tempoHosts = new Set<Element>();
+let tempoSeer: IntersectionObserver | null = null;
+let tempoScan = 0;
+function tempoOf(el: Element) {
+  const own = el.getAttribute("data-tempo");
+  if (own && own in TEMPO) return TEMPO[own as Tempo];
+  for (const [selector, tempo] of PARTITION) if (el.matches(selector)) return TEMPO[tempo];
+  const phase = el.getAttribute("data-reel-phase");
+  return phase && REEL_TEMPO[phase] ? TEMPO[REEL_TEMPO[phase]] : 1;
+}
+function pickTempo() {
+  let host: Element | null = null;
+  for (const el of tempoHosts) {
+    if (!el.isConnected) { tempoHosts.delete(el); continue; }
+    if (!host || host.contains(el)) { host = el; continue; } // the innermost part wins
+    if (el.contains(host)) continue;
+    // two parts side by side across the middle: the later one is the sheet that covers the earlier
+    if (host.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) host = el;
+  }
+  tempoTarget = host ? tempoOf(host) : 1;
+}
+function scanTempo() {
+  tempoScan = 0;
+  if (!tempoSeer) return;
+  tempoSeer.disconnect();
+  tempoHosts.clear();
+  document.querySelectorAll(TEMPO_HOSTS).forEach(el => tempoSeer!.observe(el));
+  pickTempo();
+}
+/** Re-reads the page's declared tempi (a route, late content). Called on its own after each page transition. */
+export function refreshTempo() {
+  if (typeof window !== "undefined" && !tempoScan) tempoScan = requestAnimationFrame(scanTempo);
+}
+function installTempo() {
+  if (typeof IntersectionObserver !== "function" || typeof MutationObserver !== "function") return;
+  tempoSeer = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (e.isIntersecting) tempoHosts.add(e.target); else tempoHosts.delete(e.target);
+    }
+    pickTempo();
+  }, { rootMargin: "-48% 0px -48% 0px" });
+  // a phase of the reel or a section's own tempo changing in place (observe() is idempotent)
+  new MutationObserver(records => {
+    for (const r of records) if ((r.target as Element).matches?.(TEMPO_HOSTS)) tempoSeer!.observe(r.target as Element);
+    pickTempo();
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-tempo", "data-reel-phase"] });
+  scanTempo();
+  for (const type of ["load", "mm:curtain-done", "mm:header-refresh"]) window.addEventListener(type, refreshTempo);
+  if (process.env.NODE_ENV !== "production") {
+    // QA hook (development only): the part setting the pace and the pace itself
+    (window as unknown as { __mmTempo?: () => unknown }).__mmTempo = () => ({
+      target: tempoTarget, now: +tempoNow.toFixed(3), scale: wheelScale, pace: +getTempo().toFixed(3),
+      hosts: [...tempoHosts].map(el => el.id ? "#" + el.id : el.tagName.toLowerCase() + "." + [...el.classList].slice(0, 2).join(".")),
+    });
+  }
+}
+/** The wheel's current pace (1 = the browser's own distance per notch). */
+export const getTempo = () => Math.min(1, Math.max(.4, wheelScale * tempoNow));
+
+type WheelMove = {
   from: number; projected: number; direction: 1 | -1; input: number;
-}) => number | undefined;
+  /** discrete wheel events in this run (one per notch of a mouse wheel) */
+  notches: number;
+  /** a trackpad's dense stream of small deltas */
+  fine: boolean;
+};
+type WheelLanding = (event: WheelEvent, movement: WheelMove) => number | undefined;
 let wheelLanding: WheelLanding | null = null;
-let wheelRun: { from: number; projected: number; direction: 1 | -1; input: number } | null = null;
+let wheelRun: WheelMove | null = null;
+
+/* A pose chosen by the home reel is reached by a timed glide, never by the exponential smoothing: the smoothing
+   starts at its full speed (11 % of the distance in the first frame, 22 % on a 30 fps frame), which turned a pose a
+   screen away into a 250–300 px jump on the first frame (measured 5 Dec: « les à-coups »). The glide eases in and
+   out over a time that grows with the distance; a further notch re-aims it from where it is, without a stop. */
+let glide: { from: number; to: number; start: number; dur: number; outOnly: boolean } | null = null;
+const GLIDE_MIN = 620, GLIDE_MAX = 1500;
+// (sine curves: the peak speed is 1.57 × the mean, against 3 × for a cubic, so a long pose never streaks)
+const easeInOut = (t: number) => .5 - .5 * Math.cos(Math.PI * t);
+const easeOut = (t: number) => Math.sin(Math.PI * t / 2);
+function glideTo(to: number) {
+  const from = current;
+  const distance = Math.abs(to - from);
+  const moving = !!glide && Math.sign(glide.to - glide.from) === Math.sign(to - from);
+  glide = { from, to, start: performance.now(), dur: Math.min(GLIDE_MAX, Math.max(GLIDE_MIN, 520 + distance * .5)), outOnly: moving };
+  target = to;
+  wheeling = false;
+}
 
 /** A home reel may choose a reading pose for the current wheel run. The same
  * ticker drives the full distance, including settling into that pose. */
@@ -100,7 +199,16 @@ function emit() {
 
 function tick(_time: number, deltaMs: number) {
   const dt = Math.min(deltaMs, 64) / 1000;
-  if (wheeling && !locked) {
+  if (tempoNow !== tempoTarget) {
+    tempoNow += (tempoTarget - tempoNow) * (1 - Math.exp(-dt / .35));
+    if (Math.abs(tempoTarget - tempoNow) < .004) tempoNow = tempoTarget;
+  }
+  if (glide && !locked) {
+    const t = Math.min(1, (performance.now() - glide.start) / glide.dur);
+    current = glide.from + (glide.to - glide.from) * (glide.outOnly ? easeOut(t) : easeInOut(t));
+    if (t >= 1) { current = glide.to; glide = null; }
+    write(current);
+  } else if (wheeling && !locked) {
     const k = 1 - Math.exp(-lerp * dt);
     current += (target - current) * k;
     if (Math.abs(target - current) < 0.35) {
@@ -140,6 +248,7 @@ function onWheel(event: WheelEvent) {
   let dy = event.deltaY;
   if (event.deltaMode === 1) dy *= 16;
   else if (event.deltaMode === 2) dy *= window.innerHeight;
+  dy *= getTempo();
   if (!dy || Math.abs(event.deltaX) >= Math.abs(dy)) return; // horizontal galleries stay native
   if (scrollableParent(event.target, dy)) return;
   event.preventDefault();
@@ -149,13 +258,15 @@ function onWheel(event: WheelEvent) {
   fineStream = dense ? Math.min(fineStream + 1, 6) : Math.max(fineStream - 2, 0);
   lerp = fineStream >= 3 ? LERP_PAD : LERP_WHEEL;
   const way = dy > 0 ? 1 : -1;
-  if (!wheelRun || wheelRun.direction !== way || now - lastWheel > 260) {
-    // Drop any unfinished forward target on reversal. The next frame is
-    // driven from the visible position, not from stale momentum.
+  const gliding = !!glide && Math.sign(glide.to - glide.from) === way;
+  if (!wheelRun || wheelRun.direction !== way || (now - lastWheel > 260 && !gliding)) {
+    // Drop any unfinished target on reversal: the next frame is driven from the visible position, not from stale
+    // momentum (a glide the other way stops where it is, then the new run starts from there).
+    if (glide && !gliding) glide = null;
     current = target = window.scrollY;
-    wheelRun = { from: current, projected: current, direction: way, input: 0 };
+    wheelRun = { from: current, projected: current, direction: way, input: 0, notches: 0, fine: false };
     claimScroll("wheel");
-  } else if (!wheeling) {
+  } else if (!wheeling && !glide) {
     current = target = window.scrollY;
   }
   lastWheel = now;
@@ -163,7 +274,16 @@ function onWheel(event: WheelEvent) {
   tween = null;
   wheelRun.projected = clamp(wheelRun.projected + dy);
   wheelRun.input += Math.abs(dy);
+  wheelRun.fine = fineStream >= 3;
+  if (!dense) wheelRun.notches += 1;
   const pose = event.isTrusted ? wheelLanding?.(event, wheelRun) : undefined;
+  if (pose !== undefined) {
+    const to = clamp(pose);
+    // (a pose already being reached: the further notch or the trackpad's tail changes nothing)
+    if (glide && Math.abs(glide.to - to) < 1) return;
+    if (Math.abs(to - current) > 1) { glideTo(to); return; }
+  }
+  if (glide) return; // free nudges never fight a glide in progress
   const destination = clamp(pose ?? wheelRun.projected);
   // A tail of same-direction trackpad events cannot pull the interpolator
   // back from a pose already selected earlier in the run.
@@ -177,6 +297,7 @@ function onNativeScroll() {
   if (!tween) {
     wheeling = false;
     wheelRun = null;
+    glide = null;
     current = target = window.scrollY;
   }
 }
@@ -191,6 +312,7 @@ export function initSmoothScroll() {
     enabled = motion.matches && fine.matches;
     document.documentElement.toggleAttribute("data-smooth", enabled);
     wheeling = false;
+    glide = null;
     wheelRun = null;
     current = target = lastY = window.scrollY;
   };
@@ -202,22 +324,25 @@ export function initSmoothScroll() {
   // A key that scrolls (Tab to a control below, arrows, Page, Space, Home, End): the native scroll wins on that
   // frame; the smoother never eases against it, so a focused control is never left off-screen.
   window.addEventListener("keydown", event => {
-    if (!wheeling && !tween && !wheelRun) return;
+    if (!wheeling && !tween && !wheelRun && !glide) return;
     if (!/^(Tab|ArrowUp|ArrowDown|PageUp|PageDown|Home|End| |Spacebar)$/.test(event.key)) return;
     tween?.kill();
     tween = null;
     wheeling = false;
     wheelRun = null;
+    glide = null;
     current = target = window.scrollY;
   }, { capture: true });
   window.addEventListener("resize", () => { wheelRun = null; target = clamp(target); }, { passive: true });
-  window.addEventListener("touchstart", () => { wheelRun = null; wheeling = false; }, { passive: true });
+  window.addEventListener("touchstart", () => { wheelRun = null; wheeling = false; glide = null; }, { passive: true });
   onScrollClaim(owner => {
     if (owner === "wheel") return;
     wheelRun = null;
     wheeling = false;
+    glide = null;
   });
   gsap.ticker.add(tick);
+  installTempo();
 }
 
 /** True when wheel smoothing is active (fine pointer + motion allowed). */
@@ -302,6 +427,17 @@ function flowTop(el: Element) {
 }
 
 /**
+ * Where scrollToTarget(el) lands. A home section root (a full-bleed sheet: « Trois études », the red room) lands on
+ * its own top edge, never with a sliver of the section it covered left under the header; other targets leave the
+ * header room. Reads layout: call it when the page is measured, never on a scroll frame.
+ */
+export function landingOf(el: Element, offset?: number) {
+  const room = offset ?? (el.matches("[data-section]") ? 0 : headerOffset());
+  const overlap = el.matches("#etudes[data-nuit=pilote]") ? Math.max(0, -parseFloat(getComputedStyle(el).marginTop) || 0) : 0;
+  return clamp(flowTop(el) + room + overlap);
+}
+
+/**
  * Scroll to an element, a selector ("#ateliers"), or a number.
  * Respects reduced motion (jumps), leaves the header room by default, and cuts through long distances.
  */
@@ -309,16 +445,13 @@ export function scrollToTarget(to: Element | string | number, options: ScrollToO
   if (typeof window === "undefined") return;
   const el = typeof to === "string" ? document.querySelector(to) : to instanceof Element ? to : null;
   if (typeof to !== "number" && !el) return;
-  // A home section root (a full-bleed sheet: « Trois études », the red room) lands on its own top edge, never
-  // with a sliver of the section it covered left under the header; other targets leave the header room.
-  const offset = options.offset ?? (el ? (el.matches("[data-section]") ? 0 : headerOffset()) : 0);
-  const overlap = el?.matches("#etudes[data-nuit=pilote]") ? Math.max(0, -parseFloat(getComputedStyle(el).marginTop) || 0) : 0;
-  const destination = clamp((el ? flowTop(el) : (to as number)) + offset + overlap);
+  const destination = el ? landingOf(el, options.offset) : clamp((to as number) + (options.offset ?? 0));
   const shouldFocus = options.focus ?? Boolean(el);
   tween?.kill();
   tween = null;
   wheeling = false;
   wheelRun = null;
+  glide = null;
   if (!options.immediate) claimScroll("anchor");
   const reduce = !window.matchMedia(MQ.motion).matches;
   const distance = Math.abs(destination - window.scrollY);
@@ -375,6 +508,7 @@ export function lockScroll() {
   tween = null;
   wheeling = false;
   wheelRun = null;
+  glide = null;
   if (typeof document !== "undefined" && locked === 1) {
     // A classic (space-taking) scrollbar keeps its gutter while locked, so the page never jumps sideways.
     const html = document.documentElement;

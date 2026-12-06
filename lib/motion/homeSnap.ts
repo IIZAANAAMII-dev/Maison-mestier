@@ -34,7 +34,9 @@ function nextStop(stops: HomeStop[], y: number, intent: Intent, h: number): Home
 
   // A wide empty interval or an inertial flick is not an excuse to pitch
   // the reader across the page, or to pull upward against a large gesture.
-  const maxForward = h * (intent.source === "touch" ? (fromCarousel ? .43 : .97) : 1.30);
+  // (touch, outside the ring: the next pose is always within one gesture — « Nos essentiels » → « Trois études »
+  // → « Du papier à l'écran » are 1.03 screens apart on a phone, and .97 left two dead swipes before each of them)
+  const maxForward = h * (intent.source === "touch" ? (fromCarousel ? .43 : 1.75) : 1.30);
   const maxBack = Math.min(105, h * .16);
   const correction = way * (choice.at - y);
   if (correction > maxForward || correction < -maxBack) return;
@@ -99,13 +101,30 @@ export function mountHomeSnap(reel: HTMLElement, stopsNow: () => HomeStop[], hei
     window.clearTimeout(timer);
     timer = window.setTimeout(settle, intent.source === "touch" ? 175 : 145);
   }
+  /* The desktop wheel (client review, 5 Dec: « les à-coups à l'entrée, à la sortie et quand on inverse le sens »).
+     It used to project the run and accept a pose only within 1.3 screens of that projection: between distant poses
+     (the film, « Nos essentiels » → « Trois études » → « Du papier à l'écran »), two notches out of three moved the
+     page 100 px and the third threw it 1 240 px; going back, one notch from a section's top went back 1 168 px.
+     Now one notch is one pose, the same way in both directions: the first pose past the run's start, one more per
+     further notch of the same run; a trackpad's stream lands on the pose nearest to where it would carry the page,
+     never short of the next one. The page reaches it by a timed glide (lib/motion/scroll.ts glideTo). */
   const offWheel = registerWheelLanding((e, move) => {
     const viewport = height();
-    if (!viewport || !canSnap() || !inRange(move.from, move.direction) || !inRange(move.projected, move.direction)
+    if (!viewport || !canSnap() || !inRange(move.from, move.direction)
         || (e.target instanceof Element && e.target.closest(READING_CONTROLS))) return;
-    return nextStop(stopsNow(), move.projected, {
-      source: "wheel", from: move.from, sign: move.direction, input: move.input, time: performance.now(),
-    }, viewport)?.at;
+    if (move.input < (move.fine ? 24 : 4)) return;
+    const way = move.direction;
+    const stops = stopsNow();
+    const ahead = (way === 1 ? stops : stops.slice().reverse()).filter(p => way * (p.at - move.from) > near);
+    if (!ahead.length) return;
+    let k = Math.max(0, move.notches - 1);
+    if (move.fine) {
+      k = ahead.reduce((best, p, i) => Math.abs(p.at - move.projected) < Math.abs(ahead[best].at - move.projected) ? i : best, 0);
+    }
+    const pick = ahead[Math.min(k, ahead.length - 1)];
+    // a pose farther than three screens for one gesture is not a reading pose: free scroll gets there
+    if (Math.abs(pick.at - move.from) > viewport * 3 * (k + 1)) return;
+    return pick.at;
   });
   window.addEventListener("wheel", e => {
     // The desktop wheel controller resolves its pose before it starts moving.

@@ -95,7 +95,7 @@ function Sizes({ ground }: { ground: Ground }) {
   return <div className="kit-sizes">
     <div><PillButton variant={v} size="sm">Compris</PillButton><p className="t-caption t-2">Petite, 36 px (cible 44)</p></div>
     <div><PillButton variant={v} icon="fleche">Écrire à la Maison</PillButton><p className="t-caption t-2">Moyenne, 48 px</p></div>
-    <div className="kit-sizes__block"><PillButton variant={ground === "jour" ? "red" : v} size="block">Préparer le message</PillButton><p className="t-caption t-2">Pleine largeur, 52 px (téléphone)</p></div>
+    <div className="kit-sizes__block"><PillButton variant={ground === "jour" ? "red" : v} size="block">Préparer le message</PillButton><p className="t-caption t-2">Pleine largeur, 52 px (48 sur téléphone)</p></div>
   </div>;
 }
 
@@ -107,7 +107,7 @@ function Fields({ ground }: { ground: Ground }) {
     <Field label="Votre ville" placeholder="Lyon" state="hover" name={"ville-" + ground} />
     <Field label="Référence" value="Indisponible" disabled readOnly name={"ref-" + ground} />
     <Textarea label="Projet. Où et quand ?" placeholder="Un lieu, une date ou une idée : deux lignes suffisent." name={"projet-" + ground}
-      validate={v => (v.trim() ? null : "Écrivez un lieu, une date ou une idée.")} />
+      validate={v => (v.trim() ? null : "Écrivez quelques mots, même une simple idée.")} />
   </div>;
 }
 

@@ -9,8 +9,8 @@ export { revealLines, revealImage, revealRise, parallax, refreshWhenSettled } fr
 export { magnetic } from "./magnetic";
 export {
   initSmoothScroll, isSmoothScrolling, onScroll, getScroll, scrollToTarget, lockScroll, unlockScroll,
-  claimScroll, onScrollClaim,
-  type ScrollState, type ScrollToOptions,
+  claimScroll, onScrollClaim, refreshTempo, getTempo,
+  type ScrollState, type ScrollToOptions, type Tempo,
 } from "./scroll";
 export { useMotion, type MotionTools } from "./useMotion";
 // « Les plans »: the depth engine (direction §2.10).

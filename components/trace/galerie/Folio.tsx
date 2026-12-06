@@ -4,14 +4,18 @@ import { STAND_VUES } from "../../dessins/geometrie-stand";
 import { atelierPath, path } from "../../../lib/maison";
 import { atelierAction, atelierPlate, atelierThread } from "../../../lib/pavillon";
 
+/** Monde's ring has eight places, 45° apart (components/trace/monde/galerie.ts), and the four ateliers go round it
+ *  twice: the front card's neighbours stand at 45°, the last atelier on the first one's left. */
+const RING_PLACES = 8;
+
 export function Folio({ order }: { order: string[] }) {
-  // Bookends are previews only: all eight real, labelled links occur once.
+  // Bookends are previews only: every real, labelled link occurs once.
   const bookend = (slug: string, edge: "first" | "last") => <li className={"gx-folio-bookend gx-folio-bookend--" + edge} aria-hidden="true">
     <img src={path(atelierPlate[slug].windowMobile.webp)} alt="" decoding="async" loading="lazy" width={600} height={400}/>
   </li>;
   return <div className="gx-folio">
     <span className="gx-folio-frame" data-dock-frame="" data-dock-target="ateliers-mobile" data-index="0" data-src={path(atelierPlate[order[0]].windowMobile.webp)} aria-hidden="true"/>
-    <ul id="gx-folio-list" className="gx-folio-list" role="list" aria-label="Les ateliers et leurs appuis en images">
+    <ul id="gx-folio-list" className="gx-folio-list" role="list" aria-label="Les ateliers en images">
       {bookend(order[order.length - 1], "first")}
       {order.map((slug, index) => {
         const card = atelierPlate[slug];
@@ -37,11 +41,11 @@ export function Folio({ order }: { order: string[] }) {
       {bookend(order[0], "last")}
     </ul>
     <div className="gx-folio-controls" role="group" aria-label="Parcourir les ateliers">
-      <button className="gx-folio-prev" type="button" aria-controls="gx-folio-list" aria-label="Savoir-faire précédent">
+      <button className="gx-folio-prev" type="button" aria-controls="gx-folio-list" aria-label="Atelier précédent">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
       </button>
       <span className="gx-folio-count t-caption" aria-hidden="true"><b>01</b> / {String(order.length).padStart(2, "0")}</span>
-      <button className="gx-folio-next" type="button" aria-controls="gx-folio-list" aria-label="Savoir-faire suivant">
+      <button className="gx-folio-next" type="button" aria-controls="gx-folio-list" aria-label="Atelier suivant">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
       </button>
     </div>
@@ -129,15 +133,18 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
     const mobile = railWidth < 768;
     const rx = Math.min(780, railWidth * (mobile ? .51 : .43));
     const ry = mobile ? Math.min(68, railWidth * .19) : Math.min(116, railWidth * .097);
-    const n = cards.length;
+    const n = cards.length, places = Math.max(RING_PLACES, n);
     for (let i = 0; i < n; i++) {
       const railOffset = i - position;
-      const angle = railOffset * 2 * Math.PI / n;
+      // Each photograph takes its nearest place on Monde's ring (−n/2 … n/2 cards
+      // away), so the first and the last atelier are neighbours, as in the world.
+      const around = railOffset - n * Math.round(railOffset / n);
+      const angle = around * 2 * Math.PI / places;
       const cos = Math.cos(angle), sin = Math.sin(angle);
       const recess = 1 - cos;
-      // Hide the back of the cylinder softly. Cards emerge at a side
-      // before reaching the front; index 0 and index 7 are adjacent in depth.
-      const show = Math.max(0, Math.min(1, (cos + .12) / .64));
+      // Hide the back of the cylinder softly. Cards emerge at a side before
+      // reaching the front, and are gone where one changes side (|around| = n/2).
+      const show = Math.max(0, Math.min(1, (cos + .12) / .64)) * Math.max(0, Math.min(1, (n / 2 - Math.abs(around)) / .6));
       const zoom = 1 / (1 + recess * .74);
       const yaw = Math.atan2(sin, Math.max(.18, cos)) * .83;
       const picture = pictures[i];

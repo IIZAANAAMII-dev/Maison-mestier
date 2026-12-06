@@ -1,24 +1,23 @@
 "use client";
 
-// « Du papier à l’écran » (§4.5). Owner: ateliers. (« Huit ateliers » is the curved gallery of
-// components/trace/galerie/Galerie.tsx, direction §9.16.)
+// « Du papier à l’écran » (§4.5), « L’épreuve » (Papier & Projet, 6 Dec 2026). The copy beside a bench where the three
+// prototypes, printed as proofs on one strip of vergé, run under a screen frame: paper outside, light inside
+// (components/trace/papier/Bande.tsx). The page’s own scroll moves the strip, 1:1: nothing is pinned, nothing is
+// copied. On desktop the screen lights up as the section arrives (a line of light rises from its foot, scrubbed),
+// while L’empreinte flies into the boutique’s product picture (`[data-dock-target="ecran-produit"]`, Gallery.tsx).
+// The prototype control follows the page under the screen; a choice glides there. The last proof stays under the
+// screen while « Le dernier trait » (passages/dernier-trait.ts) writes the Maison’s M on it and opens the red room.
 //
-// Du papier à l’écran: « Le carton gaufré devient écran. » A pinned scene in three thirds: a browser window
-// (P−1) and a phone over its lower-left corner (P+1.5) show the three prototypes; inside the screens the real
-// page scrolls under the scroll. The segmented control follows the scroll and a click glides to its third.
-// L’empreinte flies into the boutique’s product image (`[data-dock-target="ecran-produit"]`, études’ flight).
-//
-// Reduced motion: the numérique shows its three stills in flow.
+// Reduced motion: the three stills in flow (no bench, no passage).
 import { useEffect, useRef, useState } from "react";
 import { path } from "../../lib/maison";
-import { MQ, depthScene, scrollToTarget, useMotion } from "../../lib/motion";
+import { MQ, scrollToTarget, useMotion } from "../../lib/motion";
+import { echauffer } from "../../lib/motion/echauffe";
 import { Pill, Segmented } from "../global/ui";
 import { Devices, MODES, examples, type Mode } from "../pavillon/DigitalShowcase";
-import { TRAIT_SVH } from "./passages/dernier-trait";
+import { Banc } from "./papier/Bande";
 import "../pavillon/digital-showcase.css";
 import "./offre.css";
-
-// « Huit ateliers » now lives in components/trace/galerie/Galerie.tsx (direction §9.16, the curved 3D gallery).
 
 type DockDetail = {
   target?: string; phase?: "start" | "clear" | "cover" | "land" | "leave" | "fly";
@@ -26,27 +25,77 @@ type DockDetail = {
   top?: number; bottom?: number; left?: number; right?: number;
 };
 
-/* ───────────────────────────────────── « Du papier à l’écran » ───────────────────────────────────── */
-
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const smooth = (t: number) => { const v = clamp01(t); return v * v * (3 - 2 * v); };
 
 export function OffreDigitale() {
   const root = useRef<HTMLElement>(null);
   const [mode, setMode] = useState<Mode>("store");
-  const [dock, setDock] = useState<"browser" | "phone">("browser");
+  /** Phones: the phone layouts under a phone frame. */
+  const [compact, setCompact] = useState(false);
   const go = useRef<((m: Mode) => void) | null>(null);
   const prototypes = path("/ateliers/digital/#prototypes");
 
-  // The boutique’s product image that receives L’empreinte: the browser’s on desktop and tablets, the phone’s on phones.
   useEffect(() => {
     const m = window.matchMedia(MQ.mobile);
-    const set = () => setDock(m.matches ? "phone" : "browser");
+    const set = () => setCompact(m.matches);
     set();
     m.addEventListener("change", set);
     return () => m.removeEventListener("change", set);
   }, []);
 
-  useMotion(root, ({ gsap, ScrollTrigger, mm, reduce, scope }) => {
+  // The proofs are printed before they arrive: two screens ahead, the strip's pictures load and decode at once (a lazy
+  // picture would show its empty well under the screen for a frame or two).
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return;
+      io.disconnect();
+      el.querySelectorAll<HTMLImageElement>(".pp-bande img").forEach(img => {
+        if (img.loading === "lazy") img.loading = "eager";
+        img.decode?.().catch(() => {});
+      });
+    }, { rootMargin: "200% 0px 200% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [compact]);
+
+  // « L’échauffement » (lib/motion/echauffe.ts): the optics (the veil’s backdrop filter and masks, the reflets’ screen
+  // blend, the frame’s shadows) cost a cold GPU 250–450 ms the first time a browser ever draws them, which froze the
+  // scroll about a screen before the section; drawn once, they cost nothing (measured, 6 Dec). A copy at the bench’s
+  // own size (on a large area the backdrop filter takes another path: a small copy left a third of the bill) is drawn
+  // once in a quiet moment, long before the section, mid-light-up (the hole half open, the front’s line of light on).
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    return echauffer({
+      at: el,
+      build: host => {
+        const src = el.querySelector<HTMLElement>(".pp-optique");
+        const banc = el.querySelector<HTMLElement>(".pp-banc");
+        // no bench drawn (reduced motion, small tablets) or already within reach: nothing to prepare
+        if (!src || !banc || !src.getClientRects().length || el.getBoundingClientRect().top < window.innerHeight * 1.5) return false;
+        const r = banc.getBoundingClientRect();
+        const box = document.createElement("div");
+        box.className = "pp-banc";
+        if (banc.hasAttribute("data-compact")) box.setAttribute("data-compact", "");
+        box.style.cssText = `position:absolute;left:${Math.round(r.left)}px;top:0;width:${Math.round(r.width)}px;height:100%;background:var(--verge);`;
+        const copy = src.cloneNode(true) as HTMLElement;
+        copy.querySelector(".pp-seg")?.remove();
+        copy.removeAttribute("data-holo");
+        copy.setAttribute("data-holo-on", "");
+        copy.style.setProperty("--pp-front", "40px");
+        copy.style.setProperty("--pp-front-on", "1");
+        copy.style.setProperty("--hx", "50%");
+        copy.style.setProperty("--hy", "50%");
+        box.appendChild(copy);
+        host.appendChild(box);
+      },
+    });
+  }, []);
+
+  useMotion(root, ({ ScrollTrigger, mm, reduce, scope }) => {
     const q = (s: string) => Array.from(scope.querySelectorAll<HTMLElement>(s));
 
     /* ── L’empreinte lands on the product image: hidden while the clone flies, shown on the landing frame ── */
@@ -82,127 +131,98 @@ export function OffreDigitale() {
     });
     inside = past.isActive;
 
-    // Hovering a device scrolls its page by 24 px (.6 s mm-out, CSS).
-    const frames = q(".numerique-stage .ds-browser, .numerique-stage .ds-phone");
-    const peekOn = (e: Event) => { if (window.matchMedia(MQ.fine).matches) (e.currentTarget as HTMLElement).setAttribute("data-peek", ""); };
-    const peekOff = (e: Event) => (e.currentTarget as HTMLElement).removeAttribute("data-peek");
-    frames.forEach(f => { f.addEventListener("pointerenter", peekOn); f.addEventListener("pointerleave", peekOff); });
+    /* ── The proof under the screen: the page whose box holds the screen's middle names the prototype; a choice
+       glides to its page, its top on the screen's top. Read at refresh only, and from the strip's gaps (the last
+       page sticks under the screen during the passage: its own box would lie about where it lies in the flow). ── */
+    const banc = q(".pp-banc")[0];
+    const cadre = q(".pp-cadre")[0];
+    const marks = [...q(".pp-amorce"), ...q(".pp-entre")];
+    let top = 0, mid = 0;
+    const tops: number[] = [];
+    const measure = () => {
+      if (!cadre || !cadre.offsetHeight) return;
+      top = cadre.offsetTop;
+      mid = top + cadre.offsetHeight / 2;
+      const y = window.scrollY;
+      marks.forEach((el, i) => { tops[i] = el.getBoundingClientRect().bottom + y; });
+    };
+    measure();
+    ScrollTrigger.addEventListener("refreshInit", measure);
+    const triggers = reduce ? [] : marks.slice(1).map((el, k) => ScrollTrigger.create({
+      trigger: el, start: () => `bottom ${mid}px`, end: "max",
+      onToggle: self => setMode(MODES[self.isActive ? k + 1 : k]),
+    }));
+    go.current = (m: Mode) => {
+      const i = MODES.indexOf(m);
+      setMode(m);
+      if (reduce || !cadre?.offsetHeight || tops[i] === undefined) return;
+      scrollToTarget(tops[i] - top + 1, { duration: 0.9, cut: false, focus: false });
+    };
 
-    if (!reduce) {
-      // While the embossed photograph travels, the copy and the tablet
-      // settle on the same scroll playhead. Nothing restarts on a fast reverse.
-      mm.add("(min-width: 768px)", () => {
-        let last = -1;
-        const paint = (raw: number) => {
-          const t = clamp01(raw), p = t * t * (3 - 2 * t);
-          const quantized = Math.round(p * 1000);
-          if (quantized === last) return;
-          last = quantized;
-          scope.style.setProperty("--paper-entry", (quantized / 1000).toFixed(3));
+    if (!reduce && banc) {
+      mm.add("(min-width: 1024px)", () => {
+        // While the embossed photograph travels, the copy settles on the same scroll playhead. (The value is written
+        // on the copy itself, its one reader: a custom property set on the section would restyle the whole strip.)
+        const copyEl = q(".numerique-copy")[0] ?? scope;
+        let lastEntry = -1;
+        const entry = (raw: number) => {
+          const p = Math.round(smooth(raw) * 1000);
+          if (p === lastEntry) return;
+          lastEntry = p;
+          copyEl.style.setProperty("--paper-entry", (p / 1000).toFixed(3));
         };
-        const st = ScrollTrigger.create({
+        const copy = ScrollTrigger.create({
           trigger: scope, start: "top 70%", end: "top 18%",
-          onUpdate: self => paint(self.progress),
-          onRefresh: self => paint(self.progress),
+          onUpdate: self => entry(self.progress), onRefresh: self => entry(self.progress),
         });
         scope.setAttribute("data-paper-entry", "");
-        paint(st.progress);
-        return () => { st.kill(); scope.removeAttribute("data-paper-entry"); scope.style.removeProperty("--paper-entry"); };
-      });
+        entry(copy.progress);
 
-      /* ── The pin: three thirds; the screens scroll; the segmented control follows ── */
-      mm.add("(min-width: 768px)", () => {
-        const track = q(".numerique-track")[0];
-        const stage = q(".numerique-stage")[0];
-        if (!track || !stage) return;
-        const depth = depthScene(stage, { mode: "pin", pointer: true });
-        const bar = q(".numerique-seg-bar")[0];
-        const frameScreens = (m: Mode) => q(`.numerique-stage .ds-screen[data-screen="${m}"]`);
-        const pages = new Map<HTMLElement, { page: HTMLElement; max: number }>();
-        const measure = () => {
-          q(".numerique-stage .ds-screen").forEach(s => {
-            const page = s.querySelector<HTMLElement>(".ds-page");
-            if (!page) return;
-            const prev = page.style.transform;
-            page.style.transform = "";
-            pages.set(s, { page, max: Math.max(0, page.scrollHeight - s.clientHeight) });
-            page.style.transform = prev;
-          });
+        // « L’allumage »: the screen lights up as the bench rises into place. The proof is already printed under it
+        // (ink on vergé); a line of light rises from the screen's foot and the page takes its colour behind it, ahead
+        // of the frame, so the screen is whole and lit a little before L’empreinte lands (the section's top at the
+        // viewport's top). The front moves in viewport px (eased in and out), from the screen's place read at refresh.
+        // (Written on the optics, where its three readers are: veil, reflet, the frame's line; never on the strip.)
+        const optique = q(".pp-optique")[0] ?? banc;
+        let E = 0, eh = 0, H = 1, lastFront = "";
+        const size = () => { E = cadre?.offsetTop ?? 0; eh = cadre?.offsetHeight ?? 0; H = window.innerHeight; };
+        const light = (p: number) => {
+          const bancTop = H * (1 - p);
+          const front = H - (H - E) * smooth((p - 0.4) / 0.6);
+          const off = Math.min(eh, Math.max(0, front - (bancTop + E)));
+          const on = clamp01(Math.min(off, eh - off) / 28);
+          const key = off.toFixed(1) + "|" + on.toFixed(2);
+          if (key === lastFront) return;
+          lastFront = key;
+          optique.style.setProperty("--pp-front", off.toFixed(1) + "px");
+          optique.style.setProperty("--pp-front-on", on.toFixed(2));
         };
-        let idx = 0;
-        const swap = (to: number) => {
-          const from = idx;
-          idx = to;
-          setMode(MODES[to]);
-          const dir = to > from ? 1 : -1;
-          for (const frame of q(".numerique-stage .ds-browser__screen, .numerique-stage .ds-phone__screen")) {
-            const screens = Array.from(frame.querySelectorAll<HTMLElement>(".ds-screen"));
-            const prev = screens.find(s => s.dataset.screen === MODES[from]);
-            const next = screens.find(s => s.dataset.screen === MODES[to]);
-            if (!next) continue;
-            screens.forEach(s => { if (s !== next && s !== prev) { gsap.killTweensOf(s); s.removeAttribute("data-on"); s.style.zIndex = "0"; s.style.removeProperty("clip-path"); } });
-            if (prev) prev.style.zIndex = "1";
-            next.setAttribute("data-on", ""); next.style.zIndex = "2";
-            gsap.fromTo(next, { clipPath: dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" }, {
-              clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "mm-out", overwrite: true,
-              onComplete: () => { if (prev && idx !== from) prev.removeAttribute("data-on"); gsap.set(next, { clearProps: "clipPath" }); },
-            });
-          }
-        };
-        // « Le dernier trait »: the pin's last --np-fin of travel holds the table still (the prototypes have ended)
-        const fin = () => scope.hasAttribute("data-trait-suite") ? ((window.matchMedia(MQ.mobile).matches ? TRAIT_SVH.phone : TRAIT_SVH.desk) * window.innerHeight) / 100 : 0;
-        let travel = 1;
-        const update = (raw: number) => {
-          const f = fin();
-          const p = f > 0 ? clamp01((raw * travel) / Math.max(1, travel - f)) : raw;
-          const i = Math.min(2, Math.floor(p * 3));
-          if (i !== idx) swap(i);
-          const t = clamp01((p * 3 - i - 0.14) / 0.72);   // each prototype holds at its top, then at its bottom
-          for (const s of frameScreens(MODES[i])) {
-            const m = pages.get(s);
-            if (m) m.page.style.transform = m.max ? `translate3d(0, ${(-t * m.max).toFixed(2)}px, 0)` : "";
-          }
-          depth.setProgress(p - 0.5);
-          // phones and tablets: the segmented bar leaves over the last 8 % of the pin, before the red sheet
-          // reaches it (it is never sliced by the sheet’s edge); it returns on the way up
-          if (bar) {
-            const o = 1 - clamp01((p - 0.92) / 0.08);
-            bar.style.opacity = o < 1 ? o.toFixed(3) : "";
-            bar.style.transform = o < 1 ? `translate3d(0, ${(8 * (1 - o)).toFixed(2)}px, 0)` : "";
-            bar.style.visibility = o <= 0 ? "hidden" : "";
-          }
-        };
-        measure();
-        const pin = ScrollTrigger.create({
-          trigger: track, start: "top top", end: "bottom bottom", invalidateOnRefresh: true,
-          onUpdate: self => update(self.progress),
-          onRefresh: self => { travel = Math.max(1, self.end - self.start); measure(); update(self.progress); },
+        const allume = ScrollTrigger.create({
+          trigger: banc, start: "top bottom", end: "top top",
+          onUpdate: self => light(self.progress),
+          onRefresh: self => { size(); light(self.progress); },
         });
-        travel = Math.max(1, pin.end - pin.start);
-        go.current = (m: Mode) => {
-          const i = MODES.indexOf(m);
-          const y = pin.start + (pin.end - pin.start - fin()) * (i / 3 + 0.06);
-          scrollToTarget(y, { duration: 0.9, cut: false, focus: false });
-        };
-        update(pin.progress);
+        size();
+        banc.setAttribute("data-allume", "");
+        light(allume.progress);
         return () => {
-          go.current = null;
-          depth.destroy();
-          if (bar) { bar.style.opacity = ""; bar.style.transform = ""; bar.style.visibility = ""; }
-          pages.forEach(({ page }) => { page.style.transform = ""; });
-          q(".numerique-stage .ds-screen").forEach(s => { s.toggleAttribute("data-on", s.dataset.screen === "store"); s.style.removeProperty("z-index"); s.style.removeProperty("clip-path"); });
+          copy.kill(); allume.kill();
+          scope.removeAttribute("data-paper-entry"); copyEl.style.removeProperty("--paper-entry");
+          banc.removeAttribute("data-allume"); optique.style.removeProperty("--pp-front"); optique.style.removeProperty("--pp-front-on");
         };
       });
     }
 
     return () => {
+      go.current = null;
       past.kill();
+      triggers.forEach(t => t.kill());
+      ScrollTrigger.removeEventListener("refreshInit", measure);
       window.removeEventListener("mm:dock", onDock);
-      frames.forEach(f => { f.removeEventListener("pointerenter", peekOn); f.removeEventListener("pointerleave", peekOff); });
       const t = target();
       if (t) t.style.visibility = "";
     };
-  }, []);
+  }, [compact]);
 
   const choose = (v: string) => {
     const m = v as Mode;
@@ -214,17 +234,14 @@ export function OffreDigitale() {
 
   return <section className="numerique" data-section="numerique" data-hour="jour" aria-labelledby="numerique-title" ref={root}>
     <span id="offre-web" className="numerique-anchor" aria-hidden="true"/>
-    <div className="numerique-scene">
-      <div className="numerique-copy-wrap wrap">
+    <div className="numerique-scene wrap">
+      <div className="numerique-copy-wrap">
         <div className="numerique-copy">
           {/* the thread (§9.9); the chapeau no longer repeats it */}
           <p className="t-caption numerique-thread">Le carton gaufré devient une fiche produit.</p>
           <h2 id="numerique-title" className="t-statement numerique-title">Du papier à l’écran.</h2>
           <p className="t-lead numerique-lead">Trois prototypes de la Maison&#8239;: une boutique, un site vitrine et une application de suivi de projet.</p>
           {seg("numerique-seg numerique-seg--desk")}
-          <div className="numerique-mobile-preview" aria-hidden="true" data-mode={mode}>
-            <Devices mode={mode} only={mode} dock="browser" />
-          </div>
           <div className="numerique-meta" key={mode}>
             <p className="t-title numerique-meta__heading">{examples[mode].heading}</p>
             <ul className="numerique-meta__list">
@@ -232,27 +249,18 @@ export function OffreDigitale() {
             </ul>
           </div>
           <hr className="gaufrage-trait numerique-fil" aria-hidden="true"/>
-          <Pill href={prototypes} variant="red" icon="fleche" magnetic>Voir les prototypes</Pill>
-          <p className="sr-only" aria-live="polite">{examples[mode].label + "\u202f: " + examples[mode].heading}</p>
+          <Pill className="numerique-action" href={prototypes} variant="red" icon="fleche" magnetic>Voir les prototypes</Pill>
+          <p className="sr-only" aria-live="polite">{examples[mode].label + " : " + examples[mode].heading}</p>
         </div>
       </div>
-      <div className="numerique-track">
-        <div className="numerique-stage" data-depth-scene="pin">
-          <div className="wrap numerique-stage-grid">
-            <div className="numerique-devices" data-holo="" data-mode={mode} aria-hidden="true">
-              <Devices mode={mode} screen="store" dock={dock} planes={[-1, 1.5]} className="ds-devices--home"/>
-            </div>
-          </div>
-          <div className="numerique-seg-bar">{seg("numerique-seg numerique-seg--phone")}</div>
-        </div>
-      </div>
-      {/* Reduced motion: the three stills in flow (§5.7) */}
-      <div className="numerique-stills wrap">
-        {MODES.map(m => <figure key={m} className="numerique-still">
-          <Devices mode={m} only={m} className="ds-devices--still"/>
-          <figcaption><span className="t-title">{examples[m].label}</span><span className="t-body t-2">{examples[m].heading}</span></figcaption>
-        </figure>)}
-      </div>
+      <Banc mode={mode} compact={compact} seg={seg("numerique-seg numerique-seg--phone")}/>
+    </div>
+    {/* Reduced motion: the three stills in flow (§5.7) */}
+    <div className="numerique-stills wrap">
+      {MODES.map(m => <figure key={m} className="numerique-still">
+        <Devices mode={m} only={m} className="ds-devices--still"/>
+        <figcaption><span className="t-title">{examples[m].label}</span><span className="t-body t-2">{examples[m].heading}</span></figcaption>
+      </figure>)}
     </div>
   </section>;
 }

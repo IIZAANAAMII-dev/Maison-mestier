@@ -1,107 +1,75 @@
 import { path } from "../../lib/maison";
 import { studioEmail } from "../../lib/pavillon";
-import { identity, routeMetadata } from "../../lib/seo";
-import { ACompleter } from "../../components/graphics";
-import { Facts, LegalPage, Missing } from "../../components/legal/LegalPage";
+import { routeMetadata } from "../../lib/seo";
+import { Facts, LegalPage } from "../../components/legal/LegalPage";
 import type { LegalArticle } from "../../components/legal/cahier";
 
-// « Mentions légales » (direction §4.17, §8 G-1). Owner: cahier.
-// Draft to be reviewed by a lawyer. Every identity fact is an « À compléter » (nothing invented).
-const LEAD = "Ce que la loi demande d’afficher, et qui fait ce site.";
+// « Mentions légales » (direction §4.17). Owner: cahier.
+// The text is the Trello card « Texte de la page /mentions-legales » (27 Nov 2026), word for word. The card leaves
+// two blanks: the hosting block (« à compléter par le développeur »: the site is deployed on Vercel, vercel.json;
+// Vercel Inc. publishes no telephone number on its own pages) and the telephone, which stays off the page until the
+// Maison confirms a number (Trello « À confirmer (positionnement) »). The card asks for a review by the chartered
+// accountant or a lawyer before going live (« Mentions légales et conditions d'utilisation (montage) »).
+const LEAD = "Le site maisonmestier.fr est édité par NEXORA STRATEGY. Maison Mestier est une marque de NEXORA STRATEGY.";
 
-export const metadata = routeMetadata("/mentions-legales/"); // noindex until identityComplete() (lib/seo)
+export const metadata = routeMetadata("/mentions-legales/");
 
 const mail = <a href={"mailto:" + studioEmail} className="nh">{studioEmail}</a>;
-
-/** One source of facts (lib/seo `identity`): a fact the Maison has supplied, else its « À compléter ». */
-const fact = (value: string | null | undefined, field: string) => (value ? <span key="a">{value}</span> : <Missing key="a" field={field}/>);
-const siege = identity.address
-  ? `${identity.address.streetAddress}, ${identity.address.postalCode} ${identity.address.addressLocality}` : null;
 
 const articles: LegalArticle[] = [
   {
     id: "editeur", title: "Éditeur du site",
-    body: <>
-      <p>Ce site est édité par Maison Mestier, maison de communication, d’événements, de stands et de numérique.</p>
-      <Facts label="Éditeur du site" rows={[
-        ["Raison sociale", fact(identity.legalName, "Raison sociale")],
-        ["Forme juridique", fact(identity.legalForm, "Forme juridique")],
-        ["Capital social", <Missing key="a" field="Capital social"/>],
-        ["Siège social", fact(siege, "Adresse du siège social")],
-        ["Immatriculation", fact(identity.siren && "SIREN " + identity.siren, "RCS (ville) et numéro SIREN")],
-        ["TVA intracommunautaire", fact(identity.vatId, "Numéro de TVA intracommunautaire")],
-        ["Téléphone", fact(identity.telephone, "Numéro de téléphone")],
-        ["E-mail", <span key="a" className="cahier-mail">{mail} <ACompleter field="Adresse e-mail de contact" label="À confirmer"
-          hint="L’adresse affichée sur le site&#8239;: la Maison confirme que c’est bien l’adresse de contact de l’éditeur."/></span>],
-      ]}/>
-    </>,
+    body: <Facts label="Éditeur du site" rows={[
+      ["Raison sociale", "NEXORA STRATEGY"],
+      ["Forme juridique", "EURL au capital de 1 000 €"],
+      ["Siège social", "772 chemin de Carrière (VC 129), 83500 La Seyne-sur-Mer"],
+      ["Immatriculation", "RCS Toulon 941 758 013"],
+      ["N° TVA intracommunautaire", "FR59941758013"],
+      ["E-mail", mail],
+    ]}/>,
   },
   {
-    id: "directeur-publication", title: "Directeur de la publication", short: "Directeur de la publication",
-    body: <p>Le directeur de la publication est {identity.publicationDirector ?? <ACompleter field="Nom et qualité du directeur de la publication"/>}.</p>,
+    id: "directrice-publication", title: "Directrice de la publication", short: "Directrice de la publication",
+    body: <p>Mme Anne-Laure Pageault, gérante de NEXORA STRATEGY.</p>,
   },
   {
     id: "hebergement", title: "Hébergement",
-    body: <>
-      <p>Le site est hébergé par&#8239;:</p>
-      <Facts label="Hébergeur" rows={[
-        ["Hébergeur", <Missing key="a" field="Nom ou raison sociale de l’hébergeur"/>],
-        ["Adresse", <Missing key="a" field="Adresse de l’hébergeur"/>],
-        ["Téléphone", <Missing key="a" field="Téléphone de l’hébergeur"/>],
-      ]}/>
-    </>,
-  },
-  {
-    id: "conception", title: "Conception et crédits", short: "Conception et crédits",
-    body: <>
-      <p>Conception et réalisation du site&#8239;: <ACompleter field="Concepteur et réalisateur du site"/>.</p>
-      <p>Typographies&#8239;: Newsreader (The Newsreader Project Authors, Production Type) et Inter (The Inter Project Authors),
-        sous licence SIL Open Font License 1.1. Les licences sont publiées avec le site&#8239;: <a href={path("/licences/newsreader-OFL.txt")}>Newsreader</a>,{" "}
-        <a href={path("/licences/inter-OFL.txt")}>Inter</a>.</p>
-      <p>Photographies et images&#8239;: <ACompleter field="Crédits des photographies et des images"/>.</p>
-    </>,
+    body: <Facts label="Hébergeur" rows={[
+      ["Hébergeur", "Vercel Inc."],
+      ["Adresse", "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis"],
+      ["Site", <a key="a" href="https://vercel.com/" rel="noopener">vercel.com</a>],
+    ]}/>,
   },
   {
     id: "propriete-intellectuelle", title: "Propriété intellectuelle",
-    body: <>
-      <p>Les textes, photographies, images de synthèse, maquettes, logotype et monogramme présentés sur ce site sont protégés par le
-        droit de la propriété intellectuelle. Ils appartiennent à Maison Mestier ou sont utilisés avec l’autorisation de leurs auteurs.</p>
-      <p>Toute reproduction, représentation, modification ou adaptation, totale ou partielle, sans l’autorisation écrite préalable de
-        Maison Mestier est interdite et constituerait une contrefaçon sanctionnée par les articles L.&#8239;335-2 et suivants du Code de la
-        propriété intellectuelle.</p>
-      <p>Marques&#8239;: <ACompleter field="Dépôt éventuel du nom et du monogramme (office, numéro)"/>.</p>
-      <p>Les études présentées sur ce site sont des études de création&#8239;: elles montrent une manière de faire, pas un projet livré.</p>
-    </>,
+    body: <p>Tout le contenu du site (textes, logos, visuels, photos, vidéos, éléments graphiques et 3D) appartient à NEXORA STRATEGY
+      ou à ses partenaires. La marque Maison Mestier aussi. Il est interdit de les reproduire, les modifier ou les diffuser, en tout
+      ou en partie, sans autorisation écrite.</p>,
   },
   {
     id: "donnees-personnelles", title: "Données personnelles",
-    body: <p>Ce site ne collecte aucune donnée par lui-même&#8239;: le formulaire prépare un message dans votre messagerie, et rien
-      n’est envoyé avant votre relecture. Le détail figure sur la page <a href={path("/confidentialite/")}>Confidentialité</a>.</p>,
-  },
-  {
-    id: "cookies", title: "Cookies",
-    body: <p>Ce site ne dépose aucun cookie. Ce que votre navigateur garde pendant la visite est listé sur la
-      page <a href={path("/cookies/")}>Cookies</a>.</p>,
-  },
-  {
-    id: "liens", title: "Liens vers d’autres sites", short: "Liens",
-    body: <p>Le site renvoie vers d’autres sites, en particulier depuis la page des repérages, qui crédite les références qui ont
-      nourri ce travail. Maison Mestier n’exerce aucun contrôle sur ces sites et n’est pas responsable de leur contenu.</p>,
-  },
-  {
-    id: "responsabilite", title: "Responsabilité",
     body: <>
-      <p>Maison Mestier veille à l’exactitude des informations publiées sur ce site, sans pouvoir garantir l’absence d’erreur ou
-        d’omission. Les images et les études sont présentées à titre d’illustration et n’ont pas de valeur contractuelle.</p>
-      <p>Le site peut être interrompu, notamment pour maintenance. Maison Mestier ne saurait être tenue responsable des dommages
-        résultant de cette interruption ou de l’usage du site.</p>
+      <p>Les données envoyées par le formulaire de contact servent uniquement à répondre à votre demande. NEXORA STRATEGY les traite
+        comme responsable de traitement et ne les transmet jamais à des tiers. Elles sont conservées 3 ans après votre dernier
+        échange avec nous.</p>
+      <p>Vous pouvez à tout moment demander à y accéder, à les corriger ou à les supprimer en écrivant à {mail}. Si vous
+        n’obtenez pas de réponse, vous pouvez porter réclamation auprès de la CNIL (<a href="https://www.cnil.fr/" rel="noopener">cnil.fr</a>).</p>
+      <p>Le détail figure sur la page <a href={path("/confidentialite/")}>Confidentialité</a>.</p>
     </>,
   },
   {
-    id: "droit-applicable", title: "Droit applicable et contact", short: "Droit applicable",
+    id: "cookies", title: "Cookies",
+    body: <p>Le site n’utilise que des cookies nécessaires à son fonctionnement.</p>,
+  },
+  {
+    id: "credits", title: "Crédits",
     body: <>
-      <p>Les présentes mentions sont soumises au droit français.</p>
-      <p>Pour toute question sur ce site&#8239;: {mail}.</p>
+      <p>Conception et réalisation&#8239;: Maison Mestier.</p>
+      {/* (6 Dec. 2026: the pictures captioned « Mise en situation » are said for what they are once, here) */}
+      <p>Les visuels légendés «&#8239;Mise en situation&#8239;» sont des images de synthèse créées pour illustrer nos ateliers&#8239;; ils ne montrent pas des réalisations livrées.</p>
+      <p>Typographies&#8239;: Newsreader (The Newsreader Project Authors, Production Type) et Inter (The Inter Project Authors),
+        sous licence SIL Open Font License 1.1. Les licences sont publiées avec le site&#8239;: <a href={path("/licences/newsreader-OFL.txt")}>Newsreader</a>,{" "}
+        <a href={path("/licences/inter-OFL.txt")}>Inter</a>.</p>
     </>,
   },
 ];

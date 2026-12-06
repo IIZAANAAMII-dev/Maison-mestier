@@ -57,6 +57,14 @@ main.salle--nuit { --fg: var(--on-dark); background: var(--night); color: var(--
   .salle-porte:has(.link-go:hover) .salle-porte__card .mmg-media__img { transform: scale(1.03); }
 }
 
+/* Very large screens (6 Dec., « les blancs »): from 1600 px the door stands in the middle of the page, its name level
+   with the window (columns 2–5 and 6–11): no more empty column under the name. */
+@media (min-width: 1600px) {
+  .salle-porte__grid { align-items: center; }
+  .salle-porte__head { grid-column: 2 / span 4; }
+  .salle-porte__card { grid-column: 6 / span 6; }
+}
+
 /* ── Tablets and phones ───────────────────────────────────────────────────────────────────────── */
 @media (max-width: 1023px) {
   .salle-porte__head { grid-column: 1 / span 3; }
@@ -68,7 +76,7 @@ main.salle--nuit { --fg: var(--on-dark); background: var(--night); color: var(--
   .salle-entree__lead { margin-top: var(--gap-title); }
   .salle-action__lead, .salle-action__note { grid-column: 1 / -1; }
   .salle-action__pill { margin-top: 28px; }
-  .salle-action__pill .pill { width: 100%; --h: 52px; }
+  .salle-action__pill .pill { width: auto; } /* (no giant button on phones: the kit caps a pill at 48 px) */
   .salle-porte { padding: var(--section) 0 calc(var(--section) + 8px); }
   .salle-porte__head, .salle-porte__card { grid-column: 1 / -1; }
   .salle-porte__line { margin-top: var(--s-4); }

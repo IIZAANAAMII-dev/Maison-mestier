@@ -164,9 +164,8 @@
   .etude-cover__copy, .etude-door__land { bottom: max(var(--pin-air), calc(var(--s-7) + var(--safe-b))); }
   .etude-wrap, .etude-body { display: block; }
   .etude-cartel::before { width: 100%; }
-  .etude-action__row { width: 100%; flex-direction: column; align-items: stretch; }
-  .etude-action__row .pill { width: 100%; }
-  .etude-action__row .link-go { align-self: center; }
+  .etude-action__row { width: 100%; flex-direction: column; align-items: flex-start; }
+  .etude-action__row .pill { width: auto; } /* (no giant button on phones: the kit caps a pill at 48 px) */
 
   .etude-door { --door-top: var(--head-safe); --door-head: 136px; }
   .etude-door[data-scene] .etude-door__track { height: 200svh; }
@@ -201,7 +200,7 @@
 .etude-recit__reading .t-body { color: var(--ink); }
 .etude-recit__caption { color: var(--text-2); margin-top: 1.05rem; }
 .etude-recit__static { margin: clamp(15px, 3vw, 36px) 0 0; max-width: 58ch; }
-.etude-recit__static .media { --r: 0px; max-height: 75svh; }
+.etude-recit__static .media { --r: var(--r-l); max-height: 75svh; }
 .etude-recit[data-recit] .etude-recit__body {
   display: grid; grid-template-columns: minmax(0, 1.31fr) minmax(0, .69fr);
   column-gap: clamp(21px, 4vw, 65px); align-items: start;
@@ -212,6 +211,8 @@
   min-width: 0; margin-bottom: 0; color: var(--recit-ink); z-index: 1;
   background: var(--recit-night);
   box-shadow: 0 14px 34px rgb(34 23 19 / 12%);
+  /* no square corner on the site (client, 6 Dec 2026): the plate is a rounded print, its photo a rounded proof */
+  border-radius: calc(var(--r-l) * var(--k)); overflow: clip;
 }
 .etude-recit__images {
   position: relative; width: 100%; aspect-ratio: 1.07; max-height: 58svh;
@@ -223,6 +224,10 @@
 .etude-recit__photo {
   position: absolute; inset: 5.2%; display: block; overflow: hidden;
   transform-origin: 50% 50%; opacity: 0; visibility: hidden; border: 1px solid rgb(255 240 214 / .22);
+  border-radius: calc(var(--r-s) * var(--k));
+}
+@supports (corner-shape: superellipse(1.8)) {
+  .etude-recit[data-recit] .etude-recit__stage, .etude-recit__photo { corner-shape: superellipse(1.8); }
 }
 .etude-recit[data-etude-recit="curtain"] .etude-recit__photo { transform-origin: 98% 50%; }
 .etude-recit[data-etude-recit="cut"] .etude-recit__photo { transform-origin: 12% 89%; }

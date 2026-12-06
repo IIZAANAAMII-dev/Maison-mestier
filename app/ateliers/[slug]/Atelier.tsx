@@ -9,13 +9,14 @@ import "./editions.css";
 import DigitalShowcase from "../../../components/pavillon/DigitalShowcase";
 import { DESSINS_ATELIERS, type Pilote } from "../../../components/dessins";
 import { Crumbs } from "../../_salles/Salle";
-import { path, studies } from "../../../lib/maison";
-import { studyPath } from "../../../lib/pavillon";
+import { path } from "../../../lib/maison";
 import {
   EASE, MQ, ScrollTrigger, armPoints, gsap, lineDelays, litWords, revealLines, splitText, useMotion,
   type PointsReveal,
 } from "../../../lib/motion";
 import { atelierView, contexteMetier, details, nextOf, pic, standFrame, traitCaption, windowViews, type AtelierView, type WindowView } from "./data";
+import { Grille, Passage, Seam, Veil, Vignette, ambianceOf, entree, installAmbiance } from "../ambiances";
+import "../ambiances/ambiances.css";
 
 /*
  * Atelier page « Un atelier, une manière de faire » (owner: intérieurs · direction §4.13, §9.2.3, §9.7, §9.11, §9.14).
@@ -23,20 +24,21 @@ import { atelierView, contexteMetier, details, nextOf, pic, standFrame, traitCap
  *                       data-shared="atelier-<slug>"): the picture never leaves the place the visitor saw it in.
  *                       Crumbs, the family, the name and the headline on columns 1–5, bottom-aligned with it.
  *                       The window stays (sticky, same rect) through « Ce que nous faisons », « Comment ça se
- *                       passe », « Ce que vous recevez » and « Questions fréquentes »: it is never absent beside a
- *                       text chapter. Its picture pushes in 1 → 1.05 over the stay. Stands de salon follows its
- *                       chapters (dock → trait with its cotes → built → evening → dock) by wipes when a step
- *                       reaches the reading line.
+ *                       passe » and « Questions fréquentes »: it is never absent beside a text chapter. Its picture
+ *                       pushes in 1 → 1.05 over the stay. Stands de salon follows its chapters (dock → trait with
+ *                       its cotes → built → evening → dock) by wipes when a step reaches the reading line.
  *   « Le trait de l’atelier » (§9.11, §9.14; placement I1): the steps read as points → traits → matière. Step 01
  *                       is the photograph; from step 02 the window wipes down to the atelier’s own drawing on paper,
- *                       which draws a little further at each step (the setting, then the parts: .8 × k / (n − 1)),
- *                       and finishes row by row through « Ce que vous recevez »; « Questions fréquentes » keeps it
- *                       finished and still. Stands de salon keeps its photographed steps and wipes to the drawing at
- *                       « Ce que vous recevez ». Scrolling back mirrors every beat. Its accent is the page’s one red
- *                       until the red pill arrives, then it fades to ink (the red changes hands).
+ *                       which draws a little further at each step and finishes on the last chapter of the room: the
+ *                       last step where there are no questions (Digital, Lieux, Lancements: k / (n − 1)), else as
+ *                       « Questions fréquentes » begins (.8 × k / (n − 1) through the steps, the rest there).
+ *                       Stands de salon keeps its photographed steps and wipes to the drawing as « Questions
+ *                       fréquentes » begins. Scrolling back mirrors every beat. Its accent is the page’s one red until the
+ *                       red pill arrives, then it fades to ink (the red changes hands). (« Ce que vous recevez » was
+ *                       removed on 6 Dec. 2026: no Trello card lists deliverables.)
  *   2 Ce que nous faisons  the intro, the page’s one lit paragraph (litWords under the scroll).
  *   3 Comment ça se passe  the chapters as steps 01 · 02 · 03, a 2 px ink line filling along their rail.
- *   4 Ce que vous recevez · Questions fréquentes (details/summary: find-in-page opens them), beside the window.
+ *   4 Questions fréquentes (Salons only; details/summary: find-in-page opens them), beside the window.
  *   5 L’action    « la salle rouge de l’atelier » (§9.17, the page’s one red ground): a lacquer panel with the cta
  *                 sentence set big in ivory, the ivory pill (the brief opens with this atelier ticked; the room
  *                 is the red, the pill never is), the atelier’s drawing in ivory beside the sentence (placement
@@ -138,7 +140,7 @@ function Picture({ v, priority, souffle }: { v: WindowView; priority?: boolean; 
 }
 
 /** The window: one frame, its views stacked inside a plane, the atelier’s drawing on paper above them, a caption under it. */
-function Window({ views, shared, priority, className, trait }: { views: WindowView[]; shared?: string; priority?: boolean; className?: string; trait?: ReactNode }) {
+function Window({ views, shared, priority, className, trait, veil }: { views: WindowView[]; shared?: string; priority?: boolean; className?: string; trait?: ReactNode; veil?: ReactNode }) {
   // « Le repos » (lib/motion/repos) leaves a whole frame alone when one of its views carries cotes (the drawn stand):
   // the other views of that window (the photographs) are marked here, so the Stands de salon window breathes too.
   const cotes = views.some(v => v.cotes);
@@ -160,13 +162,14 @@ function Window({ views, shared, priority, className, trait }: { views: WindowVi
       </div>
       {/* « Le trait de l’atelier »: outside the push-in (a drawing’s labels never scale), hidden until a step calls it */}
       {trait && <div className="ws-trait">{trait}</div>}
+      {/* the cover’s entrance, in the atelier’s own gesture (ambiances/entrees.ts); hidden otherwise */}
+      {veil}
     </figure>
     <p className="t-caption ws-window__cap"><span>{views[0].caption}</span></p>
   </div>;
 }
 
 export default function Atelier({ slug }: { slug: string }) {
-  const relevantStudies = studies.filter(item => item.workshop === slug);
   const root = useRef<HTMLElement>(null);
   const trait = useRef<Pilote | null>(null);
   const roomTrait = useRef<Pilote | null>(null);
@@ -187,6 +190,8 @@ export default function Atelier({ slug }: { slug: string }) {
   const Trait = DESSINS_ATELIERS[slug];
   const traitCap = traitCaption(slug);
   const crumbs = (name: string) => [{ label: "Accueil", href: path("/") }, { label: "Les ateliers", href: path("/ateliers/") }, { label: name }];
+  // « Quatre ambiances » (app/ateliers/ambiances): the atelier’s own gestures, from its métier
+  const ambiance = ambianceOf(slug);
 
   useMotion(root, ({ reduce, scope, mm }) => {
     const html = document.documentElement;
@@ -209,6 +214,7 @@ export default function Atelier({ slug }: { slug: string }) {
       const settle = q(".ws-aside .ws-window__settle");
       const flown = html.getAttribute("data-route") === "shared";
       let tl: gsap.core.Timeline | null = null, safety = 0, played = false, cancelled = false;
+      let undoEntree = () => {};
       const go = () => { if (played || cancelled) return; played = true; window.clearTimeout(safety); tl?.play(0); };
       const start = () => {
         if (cancelled) return;
@@ -227,6 +233,9 @@ export default function Atelier({ slug }: { slug: string }) {
           tl.fromTo(title, { y: 5 }, { y: 0, duration: .58, ease: EASE.out, clearProps: "transform" }, 0);
         }
         if (lead.length) tl.fromTo(lead, { y: 6, opacity: covered ? 0 : .88 }, { y: 0, opacity: 1, duration: .55, ease: EASE.out, stagger: .06, clearProps: "transform,opacity" }, covered ? .22 : .03);
+        // the atelier’s own entrance: its window and its rules (panels, render, door, follow spot), only while
+        // nothing has been seen as is yet (under a route cover, or within a hard load’s html[data-arrive])
+        undoEntree = entree(ambiance, tl, { scope, flown, mobile, early: covered || html.hasAttribute("data-arrive") });
         tl.progress(0);
         if (covered) { window.addEventListener("mm:curtain-lift", go, { once: true }); safety = window.setTimeout(go, 2600); }
         else safety = window.setTimeout(go, 40);
@@ -234,8 +243,11 @@ export default function Atelier({ slug }: { slug: string }) {
       const fonts = document.fonts;
       if (!fonts || fonts.status === "loaded") start();
       else Promise.race([fonts.ready, new Promise(r => setTimeout(r, 700))]).then(start);
-      cleanups.push(() => { cancelled = true; window.clearTimeout(safety); window.removeEventListener("mm:curtain-lift", go); tl?.progress(1).kill(); });
+      cleanups.push(() => { cancelled = true; window.clearTimeout(safety); window.removeEventListener("mm:curtain-lift", go); tl?.progress(1).kill(); undoEntree(); });
     }
+
+    /* ── The atelier’s beats (ambiances/install.ts): titles, rows, the quote, the story, the seams that fire ── */
+    cleanups.push(installAmbiance(scope, ambiance, reduce));
 
     /* ── « Ce que nous faisons »: the one lit paragraph ── */
     const litEl = q(".ws-faire__text");
@@ -264,9 +276,15 @@ export default function Atelier({ slug }: { slug: string }) {
       });
       const list = q(".ws-steps__ol");
       if (fill && list) {
+        // the rail also carries the progress (--p): Digital rides a data packet on the head of the line
+        const rail = fill.parentElement;
         const st = ScrollTrigger.create({ trigger: list, start: "top 55%", end: "bottom 55%", invalidateOnRefresh: true,
-          onUpdate: s => { fill.style.transform = `scaleY(${s.progress.toFixed(4)})`; } });
-        cleanups.push(() => { st.kill(); fill.style.removeProperty("transform"); });
+          onUpdate: s => {
+            fill.style.transform = `scaleY(${s.progress.toFixed(4)})`;
+            rail?.style.setProperty("--p", s.progress.toFixed(4));
+            rail?.style.setProperty("--p-on", s.progress > 0 && s.progress < 1 ? "1" : "0");
+          } });
+        cleanups.push(() => { st.kill(); fill.style.removeProperty("transform"); rail?.style.removeProperty("--p"); rail?.style.removeProperty("--p-on"); });
       }
     }
     cleanups.push(() => steps.forEach(s => s.removeAttribute("data-active")));
@@ -291,6 +309,9 @@ export default function Atelier({ slug }: { slug: string }) {
       const svg = layer?.querySelector<SVGSVGElement>("svg.dessin") ?? null;
       if (!aside || !win || !dolly || reduce) return;
       const local: (() => void)[] = [];
+      // a wipe’s leading edge keeps the system’s small radius (6 Dec. 2026: no square corner, even mid-wipe)
+      const rs = parseFloat(getComputedStyle(win).getPropertyValue("--r-s")) || 16;
+      const feet = `round 0px 0px ${rs}px ${rs}px`, heads = `round ${rs}px ${rs}px 0px 0px`;
       // The picture breathes inside its fixed frame (P−1, felt not seen): at rest it is exactly the home’s picture
       // (the shared flight lands on it without a jump); over the stay it pushes in 1 → 1.05 (1.035 for the stand’s
       // views) and rises within the room that push makes (≤ 35 % of it: an edge never shows).
@@ -346,7 +367,8 @@ export default function Atelier({ slug }: { slug: string }) {
           cotes(a, false);
           inc.setAttribute("data-on", "");
           inc.style.zIndex = "2";
-          const hidden = dir === "down" ? "inset(0% 0% 100% 0%)" : "inset(100% 0% 0% 0%)";
+          const edge = dir === "down" ? feet : heads;
+          const hidden = dir === "down" ? `inset(0% 0% 100% 0% ${edge})` : `inset(100% 0% 0% 0% ${edge})`;
           inc.style.clipPath = hidden;
           const run = () => {
             if (shownStep !== to) return;
@@ -368,7 +390,7 @@ export default function Atelier({ slug }: { slug: string }) {
               inc.setAttribute("data-on", "");
             }
             tween = gsap.timeline({ onComplete: () => { views.forEach((v, k) => { if (k !== b) v.removeAttribute("data-on"); }); inc.style.removeProperty("clip-path"); inc.style.removeProperty("z-index"); if (views[b].querySelector(".mmg-annot")) cotes(b, true); tween = null; } })
-              .fromTo(inc, { clipPath: hidden }, { clipPath: "inset(0% 0% 0% 0%)", duration: dir === "up" ? 0.8 : 0.7, ease: EASE.out }, 0)
+              .fromTo(inc, { clipPath: hidden }, { clipPath: `inset(0% 0% 0% 0% ${edge})`, duration: dir === "up" ? 0.8 : 0.7, ease: EASE.out }, 0)
               .fromTo(inc.querySelector(".ws-view__box"), { scale: 1.04 }, { scale: 1, duration: 1.1, ease: EASE.out, clearProps: "transform" }, 0);
           };
           // never wipe in a picture that is not decoded yet (≤ 250 ms of patience, then go)
@@ -386,19 +408,24 @@ export default function Atelier({ slug }: { slug: string }) {
         });
       }
 
-      // « Le trait de l’atelier »: the reading is the number of beats (steps, then the rows of « Ce que vous
-      // recevez ») whose top has crossed the reading line (55 %), minus one. Each beat sets where the drawing stands;
-      // the pen travels there at an even pace (each stroke keeps its own mm-out inside the drawing’s timeline):
-      // 1.4 s after a .2 s breath, so the step completes once the visitor has stopped (§9.11, R4); .64 s going
-      // back (leaving ≈ 1.4 × faster). Never through React state.
+      // « Le trait de l’atelier »: the reading is the number of beats (the steps, then the chapter « Questions
+      // fréquentes » where there is one) whose top has crossed the reading line (55 %), minus one. Each beat sets
+      // where the drawing stands; the last beat of the room always finishes it: the questions’ chapter, else the last
+      // step. (The chapter, not its two short rows: they reach the line only as the window starts to leave.) The pen
+      // travels there at an even pace (each stroke keeps its own mm-out inside the drawing’s timeline): 1.4 s after
+      // a .2 s breath, so the step completes once the visitor has stopped (§9.11, R4); .64 s going back (leaving
+      // ≈ 1.4 × faster). Never through React state.
       if (layer && svg) {
         const stands = slug === "stands-salons";
-        const rows = qa(".ws-receive__item");
-        const n = steps.length, R = Math.max(rows.length, 1);
-        const shows = (k: number) => (stands ? k >= n : k >= 1);
-        const target = (k: number) => k >= n
-          ? (stands ? (k - n + 1) / R : 0.8 + (0.2 * (k - n + 1)) / R)
-          : n > 1 ? (0.8 * k) / (n - 1) : 0.8;
+        const rows = qa(".ws-pair--faq");
+        const n = steps.length, R = rows.length;
+        // the drawing from step 02 (Stands de salon: with the questions’ chapter; a one-step page: at once)
+        const shows = (k: number) => (stands && R ? k >= n : k >= Math.min(1, n - 1));
+        const target = (k: number) => {
+          if (k >= n) return 1;
+          const top = R ? 0.8 : 1;   // without questions, the last step finishes the drawing
+          return n > 1 ? (top * k) / (n - 1) : top;
+        };
         const proxy = { p: 0 };
         let wipe: gsap.core.Tween | null = null, draw: gsap.core.Tween | null = null;
         const drawTo = (p: number) => {
@@ -406,7 +433,7 @@ export default function Atelier({ slug }: { slug: string }) {
           draw = gsap.to(proxy, { p, duration: back ? 0.64 : 1.4, delay: back ? 0 : 0.2, ease: back ? EASE.out : "none", overwrite: true,
             onUpdate: () => trait.current?.progression(proxy.p) });
         };
-        const hideNow = () => { layer.removeAttribute("data-on"); layer.style.removeProperty("clip-path"); proxy.p = 0; trait.current?.progression(0); };
+        const hideNow = () => { layer.removeAttribute("data-on"); win.removeAttribute("data-trait"); layer.style.removeProperty("clip-path"); proxy.p = 0; trait.current?.progression(0); };
         const reveal = (on: boolean, at: number, instant: boolean) => {
           if (on !== traitOn) {
             traitOn = on;
@@ -414,15 +441,16 @@ export default function Atelier({ slug }: { slug: string }) {
             if (on) {
               settleViews();   // one clip-path layer at a time
               layer.setAttribute("data-on", "");
+              win.setAttribute("data-trait", "");   // (Lieux: the arch becomes a straight sheet; no :has(), which re-styles the whole page)
               capTo(traitCap);
               if (instant) layer.style.removeProperty("clip-path");
               // the wipe of a drawing (from the top, .7 s), as the stand’s plan arrives in its steps
-              else wipe = gsap.fromTo(layer, { clipPath: "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: EASE.out, clearProps: "clipPath" });
+              else wipe = gsap.fromTo(layer, { clipPath: `inset(0% 0% 100% 0% ${feet})` }, { clipPath: `inset(0% 0% 0% 0% ${feet})`, duration: 0.7, ease: EASE.out, clearProps: "clipPath" });
             } else {
               draw?.kill();
               capTo(views.length > 1 ? perStep[shownStep].caption : perStep[0].caption);
               // the mirror, faster (leaving ≈ 1.4 × arriving): the paper rolls back up and the photograph is there
-              wipe = gsap.fromTo(layer, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 100% 0%)", duration: 0.5, ease: EASE.out, onComplete: hideNow });
+              wipe = gsap.fromTo(layer, { clipPath: `inset(0% 0% 0% 0% ${feet})` }, { clipPath: `inset(0% 0% 100% 0% ${feet})`, duration: 0.5, ease: EASE.out, onComplete: hideNow });
               return;
             }
           }
@@ -572,26 +600,23 @@ export default function Atelier({ slug }: { slug: string }) {
       <span className="t-caption ws-overview__k">Étapes</span>
       <strong className="t-ui ws-overview__v">{String(item.steps.length).padStart(2, "0")}</strong>
     </a>
-    {item.receive.length > 0 && <a href="#atelier-recevez" className="ws-overview__cell">
-      <span className="t-caption ws-overview__k">Livrables</span>
-      <strong className="t-ui ws-overview__v">{String(item.receive.length).padStart(2, "0")}</strong>
-    </a>}
     {item.faq.length > 0 && <a href="#atelier-faq" className="ws-overview__cell">
       <span className="t-caption ws-overview__k">Questions</span>
       <strong className="t-ui ws-overview__v">{String(item.faq.length).padStart(2, "0")}</strong>
     </a>}
   </nav>;
 
-  return <main ref={root} id="contenu" className="ws" tabIndex={-1} data-atelier={slug}>
-    {/* 1–4 · The room: the window stays beside the cover, the lit paragraph, the steps, what you receive and the questions. */}
+  return <main ref={root} id="contenu" className="ws" tabIndex={-1} data-atelier={slug} data-ambiance={ambiance}>
+    {/* 1–4 · The room: the window stays beside the cover, the lit paragraph, the steps and the questions. */}
     <div className="ws-room" data-hour="jour" data-room={edition?.key}>
       <div className="ws-grid" data-workshop-edition={edition?.key}>
+        <Grille ambiance={ambiance} />
         <header className="ws-cover ws-frame__copy" data-hour={edition?.dark ? "nuit" : undefined}>
           <div data-entree="soft"><Crumbs items={crumbs(item.name)} className="ws-crumbs" /></div>
           <div className="ws-cover__text">
             {edition && <div data-entree="soft"><EditionIndex edition={edition}/></div>}
             <p className="t-caption ws-family" data-entree="soft">{item.family}</p>
-            <h1 className="t-statement ws-cover__title" id="atelier-titre" data-shared-title={shared}>{item.h1}</h1>
+            <h1 className="t-statement ws-cover__title" id="atelier-titre" data-shared-title={shared}>{item.h1}{ambiance === "digital" && <span className="ws-caret" aria-hidden="true" />}</h1>
             <p className="t-lead ws-cover__headline" data-entree="lead">{item.headline}</p>
             <div className="ws-cover__actions" data-entree="more">
               <Pill variant="red" icon="fleche" sceau href={brief} magnetic data-brief-open="" data-brief-atelier={slug} aria-haspopup="dialog">
@@ -608,20 +633,27 @@ export default function Atelier({ slug }: { slug: string }) {
 
         <div className="ws-aside">
           <div className="ws-sticky">
-            <Window views={unique} shared={shared} priority
+            <Window views={unique} shared={shared} priority veil={<Veil ambiance={ambiance} />}
               trait={Trait && <Trait size="100%" tone="red-accent" progress={0} pilote={trait} style={PAPER} />} />
           </div>
         </div>
 
         <section className="ws-faire" aria-labelledby="atelier-faire" data-hour={edition?.dark ? "jour" : undefined}>
+          <Seam ambiance={ambiance} index={0} />
           <h2 className="t-index ws-h2" id="atelier-faire">Ce qu’on fait</h2>
           <p className="t-lead ws-faire__text">{item.intro}</p>
+          {/* La citation de la page, mot pour mot (Trello), signée par la Maison, mise en valeur : retrait, serif italique. */}
+          {item.citation && <figure className="ws-citation">
+            <blockquote className="ws-citation__texte"><p>«&#8239;{item.citation.texte}&#8239;»</p></blockquote>
+            <figcaption className="t-caption ws-citation__auteur">{item.citation.auteur}</figcaption>
+          </figure>}
           {/* phones: the situations follow the window, so the photograph keeps the first screen */}
           {edition && overview("ws-overview ws-overview--suite")}
           {usages("ws-usages ws-usages--suite")}
         </section>
 
         <section className="ws-steps" aria-labelledby="atelier-etapes">
+          <Seam ambiance={ambiance} index={1} />
           <h2 className="t-index ws-h2" id="atelier-etapes">Comment ça se passe</h2>
           <WorkshopChapters steps={item.steps} after={mobileView} />
           {/* « Sur le terrain » (data.ts, recit) : une histoire vraie sous le déroulé, comme une note de chantier.
@@ -629,23 +661,16 @@ export default function Atelier({ slug }: { slug: string }) {
           {item.recit && <aside className="ws-recit" aria-labelledby="atelier-recit">
             <h2 className="t-index ws-recit__k" id="atelier-recit">Sur le terrain<span className="ws-recit__lieu"> · {item.recit.lieu}</span></h2>
             <p className="ws-recit__titre">{item.recit.titre}</p>
+            <Vignette ambiance={ambiance} />
             <p className="t-body ws-recit__texte">{item.recit.texte}</p>
-            <p className="t-body ws-recit__lecon">{item.recit.lecon}</p>
-            <p className="t-caption ws-recit__credit">{item.recit.credit}</p>
+            {item.recit.lecon && <p className="t-body ws-recit__lecon">{item.recit.lecon}</p>}
+            {item.recit.credit && <p className="t-caption ws-recit__credit">{item.recit.credit}</p>}
           </aside>}
+          {item.references && <p className="t-caption ws-references">{item.references}</p>}
         </section>
 
-        {item.receive.length > 0 && <section className="ws-pair ws-pair--receive" aria-labelledby="atelier-recevez">
-          <h2 className="t-index ws-h2 ws-pair__title" id="atelier-recevez">Ce que vous recevez</h2>
-          <ul className="ws-receive" role="list">
-            {item.receive.map((r, idx) => <li key={r} className="t-lead ws-receive__item" data-reveal="rise">
-              <span className="t-caption ws-receive__num" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>
-              <span>{r}</span>
-            </li>)}
-          </ul>
-        </section>}
-
         {item.faq.length > 0 && <section className="ws-pair ws-pair--faq" aria-labelledby="atelier-faq">
+          <Seam ambiance={ambiance} index={2} />
           <h2 className="t-index ws-h2 ws-pair__title" id="atelier-faq">Questions fréquentes</h2>
           <div className="ws-faq">
             {item.faq.map(f => <details key={f.q} className="ws-faq__item">
@@ -658,6 +683,8 @@ export default function Atelier({ slug }: { slug: string }) {
           </div>
         </section>}
       </div>
+      {/* « Le passage »: the atelier’s seam, large, between the room and its study (a cut, a ruler, a threshold) */}
+      <Passage ambiance={ambiance} index={2 + (item.faq.length > 0 ? 1 : 0)} />
     </div>
 
     {/* The digital atelier: after the drawing, the live prototypes are its matter (§9.14). */}
@@ -677,14 +704,6 @@ export default function Atelier({ slug }: { slug: string }) {
               {item.action}
             </Pill>
           </div>
-          {relevantStudies.length > 0 && <nav className="ws-related" aria-label="Études de création liées">
-            <p className="t-caption ws-related__label">À voir au Laboratoire</p>
-            <ul className="ws-related__list" role="list">
-              {relevantStudies.map(study => <li key={study.slug}>
-                <TextLink kind="go" href={studyPath(study.slug)}>{study.name}</TextLink>
-              </li>)}
-            </ul>
-          </nav>}
           {guide && <p className="ws-ateliers-guide"><TextLink kind="go" href={path(guide.route)}>{guide.name}</TextLink></p>}
           {item.related.length > 0 && <nav className="ws-related" aria-labelledby="atelier-lies" data-reveal="rise">
             <p className="t-caption ws-related__label" id="atelier-lies">Pour prolonger le projet</p>

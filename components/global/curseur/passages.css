@@ -1,0 +1,31 @@
+/* Maison Mestier · « Passages » : section transitions in the Papier & Encre universe. Owner: curseur.
+   CSS only and opt-in, by attribute: no JS, no rAF, no layout read. Each passage is tied to its own element's entry
+   into the viewport (scroll-driven animation on the compositor: transform and opacity only), so it follows the
+   native scroll both ways and never replays: what is already in view at arrival (top of a page, Back, an anchor)
+   stands at its final state.
+     data-passage="filet"    an ink hairline draws from the left as the section it heads enters (a decorative,
+                             aria-hidden element of its own: <i data-passage="filet" aria-hidden="true"></i>)
+     data-passage="feuille"  a whole section is laid on the pile: it rises 3 % of the screen as it enters (opacity
+                             untouched: its text is never hidden)
+     data-passage="cachet"   a small mark (a number, a seal) settles like a stamp: 1.06 → 1 and its opacity
+     data-passage-suite="1" | "2" | "3"  for the next items of a row: each starts 40 px later in the scroll
+   Not inside an ancestor with overflow: hidden (it would become the timeline's scroller): use overflow: clip.
+   Without support (Firefox, older Safari), with reduced motion, and in print: static, readable. */
+[data-passage="filet"] { display: block; height: 1px; background: currentColor; opacity: .16; transform-origin: 0 50%; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-passage] {
+      animation-duration: auto; animation-fill-mode: both; animation-timeline: view();
+      animation-timing-function: linear;   /* the scroll is the ease: the hairline follows the hand */
+    }
+    [data-passage="filet"] { animation-name: mm-passage-filet; animation-range: entry 0% cover 30%; }
+    [data-passage="feuille"] { animation-name: mm-passage-feuille; animation-range: entry 0% entry 42vh; }
+    [data-passage="cachet"] { animation-name: mm-passage-cachet; animation-range: entry 10% entry 90%; animation-timing-function: var(--ease-out); }
+    [data-passage-suite="1"] { animation-range-start: entry 40px; }
+    [data-passage-suite="2"] { animation-range-start: entry 80px; }
+    [data-passage-suite="3"] { animation-range-start: entry 120px; }
+  }
+}
+@keyframes mm-passage-filet { from { transform: scaleX(0); } }
+@keyframes mm-passage-feuille { from { transform: translate3d(0, 3vh, 0); } }
+@keyframes mm-passage-cachet { from { opacity: 0; transform: scale(1.06); } }

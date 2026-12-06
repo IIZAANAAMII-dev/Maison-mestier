@@ -79,7 +79,9 @@ export const SCORE = {
   /** the progress line runs continuously through the three gestures */
   progress: w2(174, 522),
   /** « Aller aux ateliers » for hurried visitors */
-  shortcut: [0.06, 0.09, 0.85, 0.87] as W4,
+  /* (it arrives once the film has resumed under « La Maison », homeReel.ts FILM_RESUME = sv(46): while the sheet
+     covers the stand the film holds at that point, and the link, above the sheet, must not show through it) */
+  shortcut: [sv(48), sv(60), 0.85, 0.87] as W4,
   /** the frame settles from « Écouter »'s placement to « Faire vivre »'s (beside the copy) while the survey condenses */
   fit: w2(236, 272),
   /** the one move of the film (§9.21 A): a slow pull-back, a few percent in all, from the title to « Faire vivre » */

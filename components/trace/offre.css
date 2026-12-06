@@ -1,5 +1,6 @@
-/* « Du papier à l’écran » (§4.5). Owner: ateliers. Tokens only (globals.css). « Huit ateliers » is the curved gallery
-   (components/trace/galerie/galerie.css, §9.16). */
+/* « Du papier à l’écran » (§4.5), « L’épreuve » (Papier & Projet, 6 Dec 2026). Tokens only (globals.css). The bench
+   (the strip of proofs under its screen) is in components/trace/papier/papier.css.
+   « Huit ateliers » is the curved gallery (components/trace/galerie/galerie.css, §9.16). */
 
 /* Hash anchor (#offre-web): a jump lands with the section’s top at the viewport top. */
 .numerique-anchor {
@@ -11,21 +12,26 @@
 .numerique-thread, .numerique-title { transition: opacity .32s var(--ease-ui); }
 .numerique-thread[data-veil], .numerique-title[data-veil] { opacity: 0; transition-duration: .12s; }
 
-/* ════════════════════════════════════════════════════════════════════
-   « Du papier à l’écran » — the embossed card becomes a screen
-   ════════════════════════════════════════════════════════════════════ */
 .numerique {
   position: relative;
-  /* T03 (§5.2 H11): études write --stage (night → porcelain in OKLCH); porcelain without them */
+  /* porcelain (the études no longer write --stage: their white table rises over the night, gallery.css) */
   background: var(--stage, var(--porcelain));
   color: var(--ink);
 }
-.numerique-scene { position: relative; height: 260svh; }
-.numerique-copy-wrap {
-  position: sticky; top: 0; height: 100svh; z-index: 1;
-  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); align-items: center;
+
+/* The scene: the copy (held while the strip runs) beside the bench. Native scroll; the copy is only sticky. */
+.numerique-scene {
+  position: relative;
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
 }
-.numerique-copy { grid-column: 1 / span 5; display: grid; justify-items: start; padding-top: calc(var(--head) * .5); }
+/* (desktop: the copy hangs from the frame’s top edge, papier.css --pp-haut: the thread line level with the bar) */
+.numerique-copy-wrap {
+  grid-column: 1 / span 5; grid-row: 1; align-self: start;
+  position: sticky; top: 0; z-index: 2; height: 100svh;
+  display: flex; align-items: flex-start; padding-top: calc(var(--head) + clamp(24px, 4svh, 44px));
+}
+.numerique-copy { display: grid; justify-items: start; }
+.numerique-scene > .pp-banc { grid-column: 6 / span 7; grid-row: 1; }
 /* §9.19: a title and its text 24 → 32, a text and its action 32 → 48, the second action 24 under the first */
 .numerique-lead { margin-top: var(--gap-title); max-width: 24em; color: var(--text-2); }
 .numerique-seg--desk { margin-top: var(--gap-action); }
@@ -41,65 +47,36 @@
   color: var(--text-2); font-size: 12px; line-height: 1.2;
 }
 @keyframes numerique-meta-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.numerique-copy .link-go { margin-top: var(--s-5); }
-.numerique-track { position: relative; z-index: 2; height: 260svh; margin-top: -100svh; pointer-events: none; }
-.numerique-stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
-.numerique-stage-grid {
-  height: 100%;
-  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); align-items: center;
-}
-.numerique-devices {
-  position: relative; grid-column: 6 / span 7; padding-top: calc(var(--head) * .5); pointer-events: auto;
-  transform-style: preserve-3d;
-}
-/* Halo studio ambiant derrière les écrans, teinté subtilement selon le prototype actif */
-.numerique-devices::before {
-  content: ""; position: absolute; inset: -12% -10%; z-index: -1; pointer-events: none;
-  border-radius: 50%; filter: blur(48px); opacity: .75;
-  transform: translate3d(calc(var(--light-x, 0) * 18px), calc(var(--light-y, 0) * 14px), 0);
-  transition: background .7s var(--ease-ui), transform .45s var(--ease-out);
-  background: radial-gradient(55% 55% at 50% 50%, rgb(214 198 176 / .42), transparent 72%);
-}
-.numerique-devices[data-mode="site"]::before {
-  background: radial-gradient(55% 55% at 50% 50%, rgb(142 42 35 / .14), transparent 72%);
-}
-.numerique-devices[data-mode="app"]::before {
-  background: radial-gradient(55% 55% at 50% 50%, rgb(118 142 174 / .18), transparent 72%);
-}
-@media (max-width: 767px) {
-  .numerique-devices::before { filter: none; inset: -6% -4%; opacity: .55; transform: none; }
-}
-.numerique-seg-bar { display: none; }
+@media (prefers-reduced-motion: reduce) { .numerique-meta { animation: none; } }
 .numerique-stills { display: none; }
 
-/* Tablets and phones: the copy above the pin; the devices centred; the segmented control in the thumb zone */
+.trace-home .numerique-fil {
+  width: min(100%, 15rem); margin-block: 18px;
+  height: 1.5px; background: var(--maison); box-shadow: none;
+}
+.trace-home .numerique-fil[data-threading] { background: transparent; }
+
+/* Tablets and phones: the copy above the bench, in flow; the prototype bar moves under the screen (papier.css) */
 @media (max-width: 1023px) {
   /* le texte est ici en flux sous sa marge de chapitre : un saut vers #offre-web pose le haut de la section au bord
      de l’écran, sinon la ligne de fil passait sous l’en-tête (constaté à 390 px, 4 déc. 2026) */
   .numerique-anchor { top: 0; }
-  .numerique-scene { height: auto; }
+  .numerique-scene { display: block; }
   .numerique-copy-wrap { position: relative; height: auto; display: block; padding-top: var(--section); }
   .numerique-copy { padding-top: 0; }
-  .numerique-seg--desk { display: inline-flex; }
-  .numerique-copy .link-go { margin-top: var(--s-5); }
-  .numerique-track { height: 200svh; margin-top: var(--gap-media); }
-  .numerique-stage-grid { display: grid; grid-template-columns: 1fr; place-items: center; padding-top: var(--head); padding-bottom: 88px; }
-  .numerique-devices { grid-column: 1; width: min(100%, 720px); padding-top: 0; }
-  .numerique-seg-bar { display: none; }
+  .numerique-seg--desk { display: none; }
+  .numerique-scene > .pp-banc { margin-top: var(--gap-media); }
 }
 @media (max-width: 767px) {
-  .numerique-devices { width: min(64vw, calc((100svh - var(--head) - 132px) * .4615)); }
-  .numerique-devices .ds-devices { padding-bottom: 0; }
-  .numerique-devices .ds-devices__browser { display: none; }
-  .numerique-devices .ds-devices__phone { position: relative; width: 100%; }
-  .numerique-seg { max-width: 100%; }
+  .numerique .numerique-copy-wrap { padding-top: 36px; }
 }
 
-/* Reduced motion: the three stills in flow, no pin (§5.7) */
+/* Reduced motion: the three stills in flow, no bench (§5.7) */
 @media (prefers-reduced-motion: reduce) {
-  .numerique-scene { height: auto; }
-  .numerique-track { display: none; }
-  .numerique-copy-wrap { position: relative; height: auto; padding-block: var(--section) 64px; }
+  .numerique-scene { display: block; }
+  .numerique-scene > .pp-banc { display: none; }
+  .numerique-copy-wrap { position: relative; height: auto; display: block; padding-block: var(--section) 64px; }
+  .numerique-copy { padding-top: 0; }
   .numerique-seg--desk { display: none; }
   .numerique-stills { display: grid; gap: 96px; padding-bottom: var(--section); }
   .numerique-still {
@@ -118,69 +95,36 @@
   .numerique-still .ds-devices__phone { position: relative; width: 100%; }
 }
 
-/* « Le dernier trait » (passages/dernier-trait.ts): the pin holds the white table still a little longer at its end
-   while the brush M writes the red room into being (the room lies under this last screen) */
-.numerique[data-trait-suite] { --np-fin: 54svh; z-index: 0; isolation: isolate; }   /* (the room above it, whole) */
-.numerique[data-trait-suite] .numerique-scene { height: calc(260svh + var(--np-fin)); }
-.numerique[data-trait-suite] .numerique-track { height: calc(260svh + var(--np-fin)); }
-@media (max-width: 1023px) {
-  .numerique[data-trait-suite] .numerique-scene { height: auto; }
-  .numerique[data-trait-suite] .numerique-track { height: calc(200svh + var(--np-fin)); }
+/* « Le dernier trait » (passages/dernier-trait.ts): the last proof stays under the screen while the Maison’s M is
+   written on it; the room lies over the section’s last screen (correspondance.css). --pp-fin is the passage’s length
+   (TRAIT_SVH in dernier-trait.ts: the same values). As the beat begins, the section’s red action and its rule step
+   back (--trait-sortie, 0 → 1): the ink is the one red on the screen. A keyboard visit still finds the action. */
+.numerique[data-trait-suite] { --pp-fin: 72svh; z-index: 0; isolation: isolate; }   /* (the room above it, whole) */
+@media (max-width: 767px) { .numerique[data-trait-suite] { --pp-fin: 64svh; } }
+.numerique[data-trait-suite] :is(.numerique-action, .numerique-fil) {
+  opacity: calc(1 - var(--trait-sortie, 0));
+  translate: 0 calc(var(--trait-sortie, 0) * -10px);
 }
+.numerique[data-trait-retrait] .numerique-action:not(:focus-visible) { pointer-events: none; }
+.numerique[data-trait-retrait] .numerique-action:focus-visible { opacity: 1; translate: none; }
+
+/* Phones: no shared light (the night and the porcelain stay whole). The white sheet rises over the night instead,
+   its top corners rounded like every rising sheet (.sheet-rise), above the études and under the red room (same
+   level, flow order); L'empreinte slips under its edge on its way to the screen (actes/vol-ecran.ts). */
 @media (max-width: 767px) {
-  /* Phones already use an in-flow prototype, so don't add scroll padding just
-     to hold the paperback at the seam. Extend the paper only during the ink. */
-  .numerique[data-trait-paper]::after {
-    content: ""; position: absolute; top: 100%; inset-inline: 0; height: 100svh;
-    background: var(--porcelain); pointer-events: none;
+  .numerique, .numerique[data-trait-suite] {
+    background: var(--porcelain); z-index: var(--z-section);
+    margin-top: calc(-1 * var(--r-xl) * var(--k));
+    border-top-left-radius: calc(var(--r-xl) * var(--k)); border-top-right-radius: calc(var(--r-xl) * var(--k));
   }
-}
-@media (prefers-reduced-motion: reduce) { .numerique[data-trait-suite] .numerique-scene { height: auto; } }
-
-.numerique-mobile-preview { display: none; }
-@media (max-width: 767px) {
-  .numerique .numerique-copy-wrap { padding-block: 36px 48px; }
-  .numerique .numerique-track, .numerique .numerique-stills { display: none; }
-  .numerique .numerique-seg--desk { display: inline-flex; }
-  .numerique .numerique-seg button { min-height: 44px; }
-  .numerique-mobile-preview { display: block; margin-block: 16px; width: 100%; }
-  .numerique-mobile-preview .ds-devices { padding: 0; }
-  .numerique-mobile-preview .ds-devices__browser { width: 100%; margin-inline: 0; }
-  .numerique-mobile-preview .ds-devices__phone { display: none; }
-  .numerique-copy > *, .numerique-copy .mm-wi { opacity: 1 !important; visibility: visible !important; transform: none !important; }
+  @supports (corner-shape: superellipse(1.8)) { .numerique { corner-shape: superellipse(1.8); } }
 }
 
-@media (max-width: 767px) {
-  .numerique { background: var(--porcelain); }
-}
-
-.trace-home .numerique-fil {
-  width: min(100%, 15rem); margin-block: 18px;
-  height: 1.5px; background: var(--maison); box-shadow: none;
-}
-.trace-home .numerique-fil[data-threading] { background: transparent; }
-
-/* The preceding print owns the foreground until this table is nearly level.
-   Keep the real docking target still: only the copy/depth outside it moves. */
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+/* The preceding print owns the foreground until this table is nearly level (desktop: the copy beside the strip).
+   Keep the real docking target still: only the copy moves. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
   .numerique[data-paper-entry] .numerique-copy {
     opacity: calc(.58 + var(--paper-entry, 1) * .42);
     transform: translate3d(0, calc((1 - var(--paper-entry, 1)) * 28px), 0);
-  }
-  .numerique[data-paper-entry] .numerique-devices::before {
-    opacity: calc(.15 + var(--paper-entry, 1) * .6);
-  }
-}
-@supports (animation-timeline: view()) {
-  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-    .numerique-mobile-preview {
-      animation: paper-table-phone linear both;
-      animation-timeline: view(block);
-      animation-range: entry 0% entry 100%;
-    }
-    @keyframes paper-table-phone {
-      from { transform: perspective(860px) translate3d(0,12px,-24px) rotateX(7deg); }
-      to { transform: none; }
-    }
   }
 }

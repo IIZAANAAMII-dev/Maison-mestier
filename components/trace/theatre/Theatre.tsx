@@ -6,6 +6,10 @@ import { MQ, ScrollTrigger, useMotion } from "../../../lib/motion";
 import type { Tirage } from "./tirages";
 import "./theatre.css";
 
+/** The frame's drawn width (theatre.css: up to 78svh × its ratio beside the caption; the whole column below 1024 px):
+ *  the 1280 / 1920 variants of the landscape masters (tirages.ts) on 1x screens, the 2560 master only on wide 2x ones. */
+const TH_SIZES = "(min-width: 1024px) 64vw, 92vw";
+
 /*
  * « La salle » — one photograph at a time, in a real perspective (home « Études de création », /recherches/).
  *   Scene    A sticky stage on native scroll (no snap, no scroll hijack). Each print stands in a dark room on its
@@ -19,11 +23,13 @@ import "./theatre.css";
  *   Stacked  (phones, upright tablets) prints are centred, the line under them; shorter holds, a shallower room.
  *   Pointer  fine pointers only: the held print leans ≤ 1.6°, its photograph drifts ≤ 8 px against it.
  *   Static   no script, reduced motion or a window under 501 px tall: the same prints in flow, one per screen.
+ *   First    where it will arm, theatre.css paints the scene’s first frame before the script: hydration moves nothing.
  *   Keys     every « Voir l’étude » stays in the tab order; focusing one brings its print onto the stage.
  *   Relay    with `relais`, the first frame carries [data-relais-cible]: the home's « Nos essentiels » flies the
  *            same photograph into it (Essentiels.tsx) at the same 1.12 zoom, then hands over.
  */
 
+// theatre.css « Before the script » repeats ARMED, WIDE and TUNE’s run for the first paint: change them together.
 const ARMED = "(prefers-reduced-motion: no-preference) and (min-height: 501px)";
 const WIDE = "(min-width: 1024px) and (min-aspect-ratio: 1/1)";
 
@@ -256,8 +262,8 @@ export default function Theatre({ tirages, head, nameAs: Name = "h3", relais = f
                   <picture>
                     <source media="(max-width: 767px)" type="image/avif" srcSet={t.p.avif}/>
                     <source media="(max-width: 767px)" srcSet={t.p.webp}/>
-                    <source type="image/avif" srcSet={t.l.avif}/>
-                    <img className="th-img" src={t.l.webp} alt={t.alt} width={t.l.w} height={t.l.h} draggable={false}
+                    <source type="image/avif" srcSet={t.l.set?.avif ?? t.l.avif} sizes={t.l.set ? TH_SIZES : undefined}/>
+                    <img className="th-img" src={t.l.webp} srcSet={t.l.set?.webp} sizes={t.l.set ? TH_SIZES : undefined} alt={t.alt} width={t.l.w} height={t.l.h} draggable={false}
                       loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : undefined} decoding="async"/>
                   </picture>
                   <span className="th-veil" aria-hidden="true"/>

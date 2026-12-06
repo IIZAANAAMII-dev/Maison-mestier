@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { DUR, EASE, STAGGER, ScrollTrigger, armPoints, gsap, isMobile, lineDelays, prefersReducedMotion, splitText } from "../../lib/motion";
+import { DUR, EASE, STAGGER, ScrollTrigger, armPoints, gsap, isMobile, lineDelays, onScroll, prefersReducedMotion, splitText } from "../../lib/motion";
 
 /**
  * Declarative once-reveals (direction §3.1). Add data-reveal="<kind>" in markup, nothing else.
@@ -123,12 +123,17 @@ export default function ScrollReveals() {
       }, 1500);
     };
 
-    // Short elements at the very end of a page may never reach 85 %: release them at the bottom.
-    const atEnd = () => {
-      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
-        pending.forEach(play => play());
-        pending.clear();
-      }
+    // Short elements at the very end of a page may never reach 85 %: release them at the bottom. The heights are read
+    // when they change and the position comes from the motion ticker's single read of the frame: read here on every
+    // scroll event, after the home reel's own writes, scrollHeight forced a style pass each time (6 Dec: 304, 512 ms).
+    let docH = document.documentElement.scrollHeight, viewH = window.innerHeight;
+    const sized = () => { docH = document.documentElement.scrollHeight; viewH = window.innerHeight; };
+    const sizes = new ResizeObserver(sized);
+    sizes.observe(document.body);
+    const atEnd = (y: number) => {
+      if (!pending.size || y + viewH < docH - 4) return;
+      pending.forEach(play => play());
+      pending.clear();
     };
     const release = () => {
       window.clearTimeout(releaseTimer);
@@ -205,7 +210,8 @@ export default function ScrollReveals() {
     const done = () => { release(); settleFirstView(); };
     window.addEventListener("mm:curtain-lift", release);
     window.addEventListener("mm:curtain-done", done);
-    window.addEventListener("scroll", atEnd, { passive: true });
+    const offScroll = onScroll(st => atEnd(st.y));
+    window.addEventListener("resize", sized, { passive: true });
     document.addEventListener("focusin", onFocus);
     return () => {
       document.removeEventListener("focusin", onFocus);
@@ -217,7 +223,9 @@ export default function ScrollReveals() {
       window.removeEventListener("mm:reveals", rescan);
       window.removeEventListener("mm:curtain-lift", release);
       window.removeEventListener("mm:curtain-done", done);
-      window.removeEventListener("scroll", atEnd);
+      offScroll();
+      sizes.disconnect();
+      window.removeEventListener("resize", sized);
       reset();
     };
   }, [path]);

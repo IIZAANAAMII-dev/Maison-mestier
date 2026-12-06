@@ -6,11 +6,13 @@
 //   .field .field__label .field__control .field__error · .textarea · .chip · .seg · .toggle
 // Variants: ink (primary on light) · red (the page’s one brand action) · tint (secondary) · on-dark ·
 // on-dark-2 · glass (chrome and controls over imagery only) · on-red (ivory, primary in the red room) · on-red-2.
-// Sizes: sm 36 (hit area 44) · md 48 · block 52 full width (thumb zone).
+// Sizes: sm 36 (hit area 44) · md 48 · block 52 full width (thumb zone; 48 on phones, ui.css).
+// Their gestures (« L’encre et le cachet »: the ink that rises, the press, the arrow, the seal) live in ./ui.css.
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { Monogram } from "../../graphics/Monogram";
 import { UiIcon, type UiIconName } from "./icon";
 import { pillClass, type PillSize, type PillVariant } from "./classes";
+import "./ui.css";
 
 export { UiIcon, type UiIconName } from "./icon";
 export { Chip, ChipGroup, Segmented, Field, Textarea, Toggle, CopyButton } from "./interactive";

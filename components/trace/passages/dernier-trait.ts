@@ -1,45 +1,74 @@
-// « Le dernier trait » (owner: the cinematographer pass · direction §9.23, catalogue n°4, T11). The passage from
-// « Du papier à l'écran » (the white table) into the red room « Votre projet ».
+// « Le dernier trait » (direction §9.23; reworked by Papier & Projet, 6 Dec 2026). The passage from « Du papier à
+// l'écran » into the red room « Votre projet ».
 //
-// The Maison's brush M (the official logo letter: graphics/paths.ts LOGO_M_PATH, and the pen's line LOGO_M_TRAIT as
-// the loader samples it, seuil/generique.ts GEOM) is written very large across the still white table, in pen
-// order. Its ink is the red room itself: the room lies under the table's last pinned screen, held at the top of
-// the viewport, and is clipped to the ink (an SVG clipPath on the room), so the lacquer, its light and its depth
-// show inside the stroke. The ink weight follows the loader's rule: a hairline at the nib, the full brush weight
-// behind it as the line ages (clipped by the letter's outline: the brush's thick and thin). Then the ink keeps
-// soaking: every stroke thickens evenly until the strokes merge and the room fills the frame, and the clip lets go.
-// It closes the film in echo of its opening (the M written in red). Under the cinema bars, act VI.
+// The bench's last proof (the application) is held under its screen (papier.css: that page sticks there while the
+// passage plays). The Maison's brush M (the official logo letter: graphics/paths.ts LOGO_M_PATH, and the pen's line
+// LOGO_M_TRAIT as the loader samples it, seuil/generique.ts GEOM) is written on that screen, in pen order. Its ink is
+// the red room itself: the room lies under the section's last screen (correspondance.css, margin-top −100svh), held
+// at the top of the viewport and clipped to the ink (an SVG clipPath on the room), so the lacquer, its light and its
+// depth show inside the stroke. The ink weight follows the loader's rule: a hairline at the nib, the full brush weight
+// behind it as the line ages, clipped by the letter's outline (the brush's thick and thin). Then the ink soaks the
+// screen (every stroke thickens evenly, inside the screen's edge) until the screen is the red room, and the screen
+// opens to the whole frame (its rect grows to the viewport's, its corners square), and the clip lets go. The room's
+// own M (.projet-matrice) is placed where the pen wrote (--m-cx, --m-cy, --m-w, written here), so the ink dries into
+// its relief in place, never a second M elsewhere; its words are revealed by the opening screen's edge.
 //
-// One way: the room never moves on screen (it is held, then released into the scroll at the exact frame where it
-// sits at the top); the camera does not move. Reduced motion: not armed (the room keeps its own edge).
+// The scroll is the playhead: every frame is a pure function of the scroll position, so a reverse replays the same
+// frames. The room never moves on screen (held, then released into the scroll at the exact frame where it sits at
+// the top); the camera does not move. Under the cinema bars, act VI. Reduced motion: not armed (Project.tsx): the
+// room keeps its edge and its M is simply there.
 
 import { LOGO_M_BOX, LOGO_M_PATH, LOGO_M_TRAIT_WIDTH } from "../../graphics/paths";
 import { ScrollTrigger } from "../../../lib/motion";
 import { GEOM } from "../seuil/generique";
 import { ACTES, cinema } from "./cinema";
 
-/** The passage's length, in svh of scroll, added at the end of the numérique's pin (Offre.tsx reads it). */
-export const TRAIT_SVH = { desk: 54, phone: 48 } as const;
-/** The passage, u 0 → 1: the pen writes (write), the ink soaks the frame (flood), the clip lets go (done). */
-const T = { write: [0.01, 0.44], ink: 0.09, flood: [0.56, 0.92], done: 0.925, bars: [0, 0.14, 0.8, 0.96], arrive: 0.66 } as const;
+/** The passage's length, in svh of scroll, at the end of the bench (offre.css --pp-fin: the same values). */
+export const TRAIT_SVH = { desk: 72, phone: 64 } as const;
+
+/** The passage, v 0 → 1 (below 0: the beat before it, while the last proof settles under the screen). */
+const T = {
+  sortie: [-0.15, 0.02],   // the section's red action and its rule step back: one red on screen, the ink's
+  bars: [-0.12, 0.1],      // the letterbox comes in
+  write: [0.02, 0.46],     // the pen writes the M, in pen order
+  ink: 0.08,               // a point of the line takes the brush's full weight, from the nib's hairline
+  soak: [0.48, 0.66],      // the ink soaks the screen, inside its edge, until the screen is the room
+  relief: [0.56, 0.74],    // the M's dry impression in the lacquer (the room's own relief, in place)
+  open: [0.63, 0.9],       // the screen opens to the whole frame
+  copy: [0.74, 0.87],      // the room's words, once the opening screen has passed over the section's own
+  seam: [0.78, 0.9],       // the heading's rule
+  done: 0.905,             // the clip lets go
+  barsOut: { desk: [0.74, 0.9], phone: [0.7, 0.88] },
+} as const;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const span = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
+const span = (v: number, [a, b]: readonly [number, number]) => clamp01((v - a) / (b - a));
 const smooth = (t: number) => { const v = clamp01(t); return v * v * (3 - 2 * v); };
 /** The pen: still at both ends, a steady hand in between. */
 const pen = (t: number) => t - Math.sin(2 * Math.PI * t) / (2 * Math.PI);
+/** The opening: a slow start, a long glide, a soft landing (quartic in and out). */
+const glide = (t: number) => { const v = clamp01(t); return v < 0.5 ? 8 * v ** 4 : 1 - 8 * (1 - v) ** 4; };
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** A rounded rect, clockwise (one subpath). */
+const rect = (x: number, y: number, w: number, h: number, r: number) => {
+  const q = Math.max(0, Math.min(r, w / 2, h / 2));
+  return `M${f1(x + q)} ${f1(y)}H${f1(x + w - q)}A${f1(q)} ${f1(q)} 0 0 1 ${f1(x + w)} ${f1(y + q)}V${f1(y + h - q)}`
+    + `A${f1(q)} ${f1(q)} 0 0 1 ${f1(x + w - q)} ${f1(y + h)}H${f1(x + q)}A${f1(q)} ${f1(q)} 0 0 1 ${f1(x)} ${f1(y + h - q)}`
+    + `V${f1(y + q)}A${f1(q)} ${f1(q)} 0 0 1 ${f1(x + q)} ${f1(y)}Z`;
+};
 const f1 = (v: number) => (Math.round(v * 10) / 10).toString();
+const f3 = (v: number) => v.toFixed(3);
 
 let uid = 0;
 
 export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: () => boolean; onArrive: (on: boolean) => void }): { kill(): void } {
   const geom = JSON.parse(GEOM) as { line: number[] };
   const N = geom.line.length / 2;
-  // when each sample of the line is written (u), from the pen's own curve
+  // when each sample of the line is written (v), from the pen's own curve
   const tAt = new Float32Array(N);
   {
     let j = 0;
-    const M = 2000;
+    const M = 4000;
     for (let i = 0; i < N; i++) {
       const f = i / (N - 1);
       while (j < M && pen(j / M) < f) j++;
@@ -53,123 +82,200 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
   svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
   svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none";
   svg.innerHTML = `<defs><clipPath id="${id}-m" clipPathUnits="userSpaceOnUse"><path d="${LOGO_M_PATH}"/></clipPath>`
-    + `<clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path class="ecrit" clip-path="url(#${id}-m)" d="M0 0Z"/><path class="crue" d="M0 0Z"/></clipPath></defs>`;
+    + `<clipPath id="${id}-e" clipPathUnits="userSpaceOnUse"><path class="ecran" d="M0 0Z"/></clipPath>`
+    + `<clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path class="ecrit" clip-path="url(#${id}-m)" d="M0 0Z"/>`
+    + `<path class="crue" clip-path="url(#${id}-e)" d="M0 0Z"/><path class="ouvre" d="M0 0Z"/></clipPath></defs>`;
   document.body.append(svg);
   const outline = svg.querySelector<SVGPathElement>(`#${id}-m path`)!;
+  const ecran = svg.querySelector<SVGPathElement>(".ecran")!;
   const ecrit = svg.querySelector<SVGPathElement>(".ecrit")!, crue = svg.querySelector<SVGPathElement>(".crue")!;
+  const ouvre = svg.querySelector<SVGPathElement>(".ouvre")!;
 
-  // geometry: the letter's place and scale, the line in viewport px, how far the farthest point of the frame is
-  let W = 1, H = 1, s = 1, full = 1, dmax = 1, L = 1;
+  /* ── Geometry, read at refresh only: the screen where the pen writes (its rect and corner), the letter's place and
+     scale, the line in viewport px, the farthest point of the screen from the line (the ink must reach it) ── */
+  let W = 1, H = 1, s = 1, full = 1, dmax = 1, L = 1, bottomAbs = 0, overlap = 0;
+  let sx = 0, sy = 0, sw = 1, sh = 1, sr = 0;
   const X = new Float32Array(N), Y = new Float32Array(N);
   const STRIDE = 4;
+  const last = new Map<HTMLElement, Record<string, string>>();
+  /** A style property written only when it changes (true if it did). */
+  const put = (el: HTMLElement, k: string, v: string | null) => {
+    let mine = last.get(el);
+    if (!mine) last.set(el, mine = {});
+    if (mine[k] === (v ?? "")) return false;
+    mine[k] = v ?? "";
+    if (v === null) el.style.removeProperty(k); else el.style.setProperty(k, v);
+    return true;
+  };
+  // the per-frame values go to their one reader each, never to a section: a custom property set on the room or on the
+  // bench would restyle its whole subtree (the note, the strip) on every frame of the passage
+  const one = (scope: HTMLElement, sel: string) => scope.querySelector<HTMLElement>(sel) ?? scope;
+  const sortants = Array.from(table.querySelectorAll<HTMLElement>(".numerique-action, .numerique-fil"));
+  const tete = one(room, ".projet-head"), couture = one(room, ".projet-invitation"), relief = one(room, ".projet-matrice");
   const measure = () => {
-    W = window.innerWidth; H = window.innerHeight;
-    const phone = o.phone();
-    // Cross the prototype scene without covering its edges at the first pen stroke.
-    s = phone ? (.66 * W) / LOGO_M_BOX.w : Math.min(.61 * H / LOGO_M_BOX.h, .46 * W / LOGO_M_BOX.w);
-    const cx = W / 2, cy = H * (phone ? 0.5 : 0.52);
-    const tx = cx - (LOGO_M_BOX.x + LOGO_M_BOX.w / 2) * s, ty = cy - (LOGO_M_BOX.y + LOGO_M_BOX.h / 2) * s;
+    W = document.documentElement.clientWidth || window.innerWidth; H = window.innerHeight;
+    const narrow = W < 1024;
+    // the screen: the optics hold at the top of the viewport while the passage plays, so the frame's offset in them
+    // is its place on screen (its left does not depend on the scroll)
+    const cadre = table.querySelector<HTMLElement>(".pp-cadre");
+    let bx = W / 2, by = H / 2, bw = W * 0.5, bh = H * 0.5, bt = H * 0.25;
+    sr = 0;
+    if (cadre && cadre.offsetHeight) {
+      const r = cadre.getBoundingClientRect();
+      bw = r.width; bh = r.height; bx = r.left + bw / 2; bt = cadre.offsetTop; by = bt + bh / 2;
+      // its corner (a continuous corner, corner-shape: superellipse, reads about two thirds of its radius)
+      const cs = getComputedStyle(cadre);
+      sr = (parseFloat(cs.borderTopLeftRadius) || 0) * (cs.getPropertyValue("corner-shape").includes("superellipse") ? 0.68 : 1);
+    }
+    sx = bx - bw / 2; sy = bt; sw = bw; sh = bh;
+    ecran.setAttribute("d", rect(sx, sy, sw, sh, sr));
+    s = Math.min((0.72 * bh) / LOGO_M_BOX.h, ((narrow ? 0.82 : 0.76) * bw) / LOGO_M_BOX.w);
+    let cy = by;
+    // tablets and phones: the room's words stand above its M, so the pen writes under the lead, still on the screen
+    // (a short screen: the M shrinks a little to fit there; too short, it stays centred and the words lie over it)
+    const lead = narrow ? room.querySelector<HTMLElement>(".projet-lead") : null;
+    if (lead) {
+      const from = lead.getBoundingClientRect().bottom - room.getBoundingClientRect().top + 28;
+      const to = bt + bh - 14, mh = LOGO_M_BOX.h * s;
+      if (to - from >= mh) cy = Math.max(by, from + mh / 2);
+      else if (to - from >= 0.62 * mh) { s *= (to - from) / mh; cy = from + (to - from) / 2; }
+    }
+    const mw = LOGO_M_BOX.w * s, mh = LOGO_M_BOX.h * s;
+    const tx = bx - mw / 2 - LOGO_M_BOX.x * s, ty = cy - mh / 2 - LOGO_M_BOX.y * s;
     outline.setAttribute("transform", `matrix(${s.toFixed(5)} 0 0 ${s.toFixed(5)} ${tx.toFixed(2)} ${ty.toFixed(2)})`);
     for (let i = 0; i < N; i++) { X[i] = tx + geom.line[2 * i] * s; Y[i] = ty + geom.line[2 * i + 1] * s; }
     full = LOGO_M_TRAIT_WIDTH * 1.15 * s;
-    // the flood must reach every point of the frame: the farthest one from the (strided) line
     dmax = 0;
-    const step = 24;
-    for (let y = 0; y <= H + step; y += step) for (let x = 0; x <= W + step; x += step) {
+    const step = 12;
+    for (let y = sy; y <= sy + sh + step; y += step) for (let x = sx; x <= sx + sw + step; x += step) {
       let d = Infinity;
       for (let i = 0; i < N; i += STRIDE) { const dx = X[i] - x, dy = Y[i] - y, q = dx * dx + dy * dy; if (q < d) d = q; }
       dmax = Math.max(dmax, Math.sqrt(d));
     }
     dmax += step;
     L = ((o.phone() ? TRAIT_SVH.phone : TRAIT_SVH.desk) * H) / 100;
+    overlap = table.offsetTop + table.offsetHeight - room.offsetTop;
+    bottomAbs = table.getBoundingClientRect().bottom + window.scrollY;
+    // the room's relief takes the pen's place and size (its words keep clear of it: correspondance.css)
+    return [put(room, "--m-cx", bx.toFixed(1) + "px"), put(room, "--m-cy", cy.toFixed(1) + "px"), put(room, "--m-w", mw.toFixed(1) + "px")];
   };
 
-  /** Round-ended trapezoids between samples and discs at each: every subpath turns the same way, so they unite. */
-  const stroke = (r: (i: number) => number, stride: number, last: number, cull: boolean) => {
-    let d = "";
-    let pi = -1, pr = 0;
-    for (let i = 0; i <= last; i += stride) {
-      const ri = r(i);
-      const x = X[i], y = Y[i];
-      const vis = !cull || (x + ri > -4 && x - ri < W + 4 && y + ri > -4 && y - ri < H + 4);
-      if (ri > 0.2 && vis) d += `M${f1(x - ri)} ${f1(y)}a${f1(ri)} ${f1(ri)} 0 1 0 ${f1(2 * ri)} 0a${f1(ri)} ${f1(ri)} 0 1 0 ${f1(-2 * ri)} 0Z`;
-      if (pi >= 0 && (ri > 0.2 || pr > 0.2)) {
-        const ax = X[pi], ay = Y[pi], dx = x - ax, dy = y - ay, len = Math.hypot(dx, dy) || 1;
-        const nx = -dy / len, ny = dx / len;
-        const pv = !cull || vis || (ax + pr > -4 && ax - pr < W + 4 && ay + pr > -4 && ay - pr < H + 4);
-        if (pv) d += `M${f1(ax + nx * pr)} ${f1(ay + ny * pr)}L${f1(x + nx * ri)} ${f1(y + ny * ri)}L${f1(x - nx * ri)} ${f1(y - ny * ri)}L${f1(ax - nx * pr)} ${f1(ay - ny * pr)}Z`;
-      }
-      pi = i; pr = ri;
+  /* ── The ink: round-ended trapezoids between samples and discs at each, every subpath turning the same way, so
+     they unite. The dry line (full weight) every other sample, the wet line and the nib at every one, the nib itself
+     between two samples (the head never steps). ── */
+  let parts: string[] = [];
+  let px = 0, py = 0, pr = -1, cull = true;
+  const inside = (x: number, y: number, r: number) => !cull || (x + r > -4 && x - r < W + 4 && y + r > -4 && y - r < H + 4);
+  const add = (x: number, y: number, r: number) => {
+    const vis = inside(x, y, r);
+    if (r > 0.2 && vis) parts.push(`M${f1(x - r)} ${f1(y)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2 * r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2 * r)} 0Z`);
+    if (pr >= 0 && (r > 0.2 || pr > 0.2) && (vis || inside(px, py, pr))) {
+      const dx = x - px, dy = y - py, len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      parts.push(`M${f1(px + nx * pr)} ${f1(py + ny * pr)}L${f1(x + nx * r)} ${f1(y + ny * r)}L${f1(x - nx * r)} ${f1(y - ny * r)}L${f1(px - nx * pr)} ${f1(py - ny * pr)}Z`);
     }
-    return d || "M0 0Z";
+    px = x; py = y; pr = r;
+  };
+  const begin = (c: boolean) => { parts = []; pr = -1; cull = c; };
+  const end = () => parts.length ? parts.join("") : "M0 0Z";
+  /** The last sample whose ink is dry at v (tAt grows with i). */
+  const dryAt = (v: number) => {
+    let lo = -1, hi = N - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (v - tAt[m] >= T.ink) lo = m; else hi = m - 1; }
+    return lo;
   };
 
-  let u = -1, clipOn = "", arrived = false;
+  let w = Number.NaN, clipOn = "", tf = "", writingOn = false, arrived = false, retrait = false;
   const editing = () => room.contains(document.activeElement);
   const setClip = (v: string) => { if (v === clipOn) return; clipOn = v; room.style.clipPath = v; room.style.setProperty("-webkit-clip-path", v); };
-  const render = (v: number, refreshed = false) => {
-    // At the clamped ends the finished room can still be translated
-    // while it lands, but an unchanged animation pose needs no SVG writes.
-    if (!refreshed && v === u && v < T.done) return;
-    u = v;
-    // Once a visitor enters the form, keep the complete writing surface
-    // accessible even while a viewport resize or keyboard moves the page.
-    if (editing() && v < T.done) v = 1;
-    // The dry impression appears with the flood; the same beat draws the
-    // real rule under the heading, not a second overlay or scroll stop.
-    if (v > 0 && v < T.done) {
-      room.style.setProperty("--trait-seam", smooth(span(v, 0.74, T.done)).toFixed(3));
-      room.style.setProperty("--trait-relief", smooth(span(v, 0.59, 0.85)).toFixed(3));
-    } else {
-      room.style.removeProperty("--trait-seam");
-      room.style.removeProperty("--trait-relief");
-    }
-    // the room under the table: hidden before, held at the top while the pen writes, released at the end
-    const natural = naturalTop();
+  const setTf = (v: string) => { if (v === tf) return; tf = v; room.style.transform = v; };
+
+  const render = (raw: number, refreshed = false) => {
+    if (!refreshed && raw === w) return;
+    // far before the beat, or past the room's landing: one frame of rest, then nothing to write
+    const rest = (x: number) => x < T.sortie[0] - 0.06 ? -1 : x > 1.03 ? 1 : 0;
+    if (!refreshed && rest(raw) !== 0 && rest(raw) === rest(w)) { w = raw; return; }
+    w = raw;
+    // Once a visitor enters the form, keep the whole room accessible even while a resize or a keyboard moves it.
+    const x = editing() ? 1 : raw;
+    const v = clamp01(x);
+
+    /* the section steps back: its red action and rule leave the screen to the ink */
+    const out = smooth(span(x, T.sortie));
+    sortants.forEach(el => put(el, "--trait-sortie", out > 0 ? f3(out) : null));
+    if ((out > 0.5) !== retrait) { retrait = out > 0.5; table.toggleAttribute("data-trait-retrait", retrait); }
+
+    /* the room: hidden before, held at the top while the pen writes, released at the end */
     const writing = v > 0 && v < T.done;
-    room.toggleAttribute("data-trait-writing", writing);
-    // Keep the monogram solid until the lacquer reads as a room. Otherwise
-    // white form fields cut back through the ink while only the letter fits.
-    if (writing) room.style.setProperty("--trait-copy", f1(smooth(span(v, 0.72, 0.88))));
-    else room.style.removeProperty("--trait-copy");
-    table.toggleAttribute("data-trait-paper", v > 0 && v < 1);
-    if (v <= 0) { setClip("inset(50%)"); room.style.transform = ""; }
-    else if (v >= T.done) { setClip(""); room.style.transform = natural > 0.5 ? `translate3d(0, ${(-natural).toFixed(2)}px, 0)` : ""; }
+    if (writing !== writingOn) { writingOn = writing; room.toggleAttribute("data-trait-writing", writing); }
+    put(tete, "--trait-copy", writing ? f3(smooth(span(v, T.copy))) : null);
+    put(couture, "--trait-seam", writing ? f3(smooth(span(v, T.seam))) : null);
+    put(relief, "--trait-relief", writing ? f3(smooth(span(v, T.relief))) : null);
+    const natural = naturalTop();
+    if (v <= 0) { setClip("inset(50%)"); setTf(""); }
     else {
-      room.style.transform = natural > 0.5 ? `translate3d(0, ${(-natural).toFixed(2)}px, 0)` : "";
-      const now = v;
-      const nib = pen(span(now, T.write[0], T.write[1])) * (N - 1);
-      const last = Math.min(N - 1, Math.floor(nib));
-      const age = (i: number) => smooth((now - tAt[i]) / T.ink);
-      const hair = 0.8;
-      ecrit.setAttribute("d", last < 1 ? "M0 0Z" : stroke(i => Math.max(hair, (full / 2) * age(i)), 1, last, true));
-      const F = span(now, T.flood[0], T.flood[1]), Fe = F * F * (3 - 2 * F);
-      crue.setAttribute("d", Fe <= 0 || last < 1 ? "M0 0Z" : stroke(i => Fe * (dmax + 6) * age(i), STRIDE, last, false));
-      setClip(`url(#${id})`);
+      setTf(natural > 0.5 ? `translate3d(0, ${(-natural).toFixed(2)}px, 0)` : "");
+      if (v >= T.done) setClip("");
+      else {
+        const nib = pen(span(v, T.write)) * (N - 1);
+        const head = Math.min(N - 1, Math.floor(nib)), frac = nib - head;
+        const R = full / 2, hair = 0.8;
+        const age = (i: number) => smooth((v - tAt[i]) / T.ink);
+        if (nib <= 0) ecrit.setAttribute("d", "M0 0Z");
+        else {
+          begin(true);
+          const dry = Math.min(dryAt(v), head);
+          for (let i = 0; i <= dry; i += 2) add(X[i], Y[i], R);
+          if (dry > 0 && dry % 2) add(X[dry], Y[dry], R);
+          for (let i = Math.max(0, dry + 1); i <= head; i++) add(X[i], Y[i], Math.max(hair, R * age(i)));
+          if (head < N - 1 && frac > 0.02) add(X[head] + (X[head + 1] - X[head]) * frac, Y[head] + (Y[head + 1] - Y[head]) * frac, hair);
+          ecrit.setAttribute("d", end());
+        }
+        // the ink soaks the screen (inside its edge), then the screen opens to the frame
+        const S = smooth(span(v, T.soak)), O = glide(span(v, T.open));
+        if (S <= 0 || head < 1 || (S >= 1 && O > 0)) crue.setAttribute("d", "M0 0Z");
+        else {
+          begin(false);
+          const reach = S * (dmax + 6);
+          for (let i = 0; i <= head; i += STRIDE) add(X[i], Y[i], reach * age(i));
+          crue.setAttribute("d", end());
+        }
+        // (it opens past the frame's edges, so its soft landing never leaves a rim of the page around the room)
+        const k = Math.max(32, 0.06 * W);
+        ouvre.setAttribute("d", O <= 0 ? "M0 0Z" : rect(lerp(sx, -k, O), lerp(sy, -k, O), lerp(sw, W + 2 * k, O), lerp(sh, H + 2 * k, O), lerp(sr, 0, O)));
+        setClip(`url(#${id})`);
+      }
     }
-    // (phones: the room's chips reach the thin bottom bar as the ink floods: the bars leave while the pen writes)
-    const out = o.phone() ? [0.48, 0.6] : [T.bars[2], T.bars[3]];
-    const bars = Math.min(span(v, T.bars[0], T.bars[1]), 1 - span(v, out[0], out[1]));
-    cinema("projet", v > 0 && v < 1 && bars > 0 ? { on: bars, act: ACTES.projet, progress: v } : null);
-    const arrive = v >= T.arrive;
+
+    /* the letterbox: in as the beat begins, out before the room's words reach the bars */
+    const barsOut = o.phone() ? T.barsOut.phone : T.barsOut.desk;
+    const bars = Math.min(span(x, T.bars), 1 - span(v, barsOut));
+    cinema("projet", x > T.bars[0] && v < 1 && bars > 0 ? { on: bars, act: ACTES.projet, progress: clamp01((x - T.bars[0]) / (1 - T.bars[0])) } : null);
+    const arrive = v >= 0.7;
     if (arrive !== arrived) { if (arrive || v < 0.5) { arrived = arrive; o.onArrive(arrive); } }
   };
-  // the room's natural top in the viewport (offsets ignore its transform): the table's bottom minus the overlap
-  let overlap = 0;
-  const naturalTop = () => table.getBoundingClientRect().bottom - overlap;
-  const at = () => clamp01(1 - naturalTop() / L);
+
+  // the room's natural top in the viewport (its offsets ignore its transform): the table's bottom minus the overlap,
+  // from the scroll position and the bottom read at refresh (no layout read while scrolling)
+  const naturalTop = () => bottomAbs - overlap - window.scrollY;
+  const at = () => 1 - naturalTop() / L;
+  let again = 0;
   const st = ScrollTrigger.create({
     trigger: table, start: "top bottom", end: "bottom top", invalidateOnRefresh: true,
-    onRefresh: () => { overlap = table.offsetTop + table.offsetHeight - room.offsetTop; measure(); render(at(), true); },
+    onRefresh: () => {
+      const changed = measure();
+      render(at(), true);
+      // the relief's place changes the room's height: measure the rest of the page again, once
+      if (changed.some(Boolean) && !again) again = requestAnimationFrame(() => { again = 0; ScrollTrigger.refresh(); });
+    },
     onUpdate: () => render(at()),
     onLeave: () => render(at()), onLeaveBack: () => render(at()),
   });
-  overlap = table.offsetTop + table.offsetHeight - room.offsetTop;
   measure();
-  render(at());
+  render(at(), true);
   // a keyboard visit into the room while it is still being written: land where it is whole
   const onFocus = () => {
-    if (u >= T.done) return;
+    if (w >= T.done) return;
     const position = window.scrollY + Math.max(0, naturalTop()) + 2;
     window.scrollTo({ top: position, behavior: "instant" });
     render(at(), true);
@@ -178,12 +284,15 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
   return {
     kill() {
       st.kill();
+      cancelAnimationFrame(again);
       room.removeEventListener("focusin", onFocus);
       cinema("projet", null);
       room.style.removeProperty("clip-path"); room.style.removeProperty("-webkit-clip-path"); room.style.removeProperty("transform");
-      room.removeAttribute("data-trait-writing"); room.style.removeProperty("--trait-copy");
-      room.style.removeProperty("--trait-seam"); room.style.removeProperty("--trait-relief");
-      table.removeAttribute("data-trait-paper");
+      room.removeAttribute("data-trait-writing");
+      for (const k of ["--m-cx", "--m-cy", "--m-w"]) room.style.removeProperty(k);
+      tete.style.removeProperty("--trait-copy"); couture.style.removeProperty("--trait-seam"); relief.style.removeProperty("--trait-relief");
+      table.removeAttribute("data-trait-retrait");
+      sortants.forEach(el => el.style.removeProperty("--trait-sortie"));
       svg.remove();
     },
   };

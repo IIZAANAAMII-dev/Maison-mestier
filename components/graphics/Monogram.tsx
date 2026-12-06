@@ -1,7 +1,8 @@
 "use client";
 // « Le M » in its three states (direction §1.3, §3.4). The M is the only ornament of the house:
 //   trait     the logo's brush M in currentColor; written along M_TRAIT (draw / drawn), or rewritten once
-//             on hover of its link (drawOnHover, .9 s, fine pointers and keyboard focus). Header, menu, cards.
+//             on hover of its link (drawOnHover, 1 s, fine pointers and keyboard focus; writeMonogram() for a
+//             script, the header's arrival). Header, menu, cards.
 //   fenetre   a full-viewport porcelain veil with an M-shaped hole onto whatever lies beneath (the live hero),
 //             plus an ink overlay (pen line, solid letter, 1.25 px rim). The intro drives it (see below).
 //   gaufrage  a blind emboss in the ground colour, lit from the upper left by --light-x/-y. The colophon.
@@ -30,7 +31,7 @@ export type MonogramProps = GraphicBase & {
   draw?: boolean;
   /** trait: controlled writing. false = unwritten, true = writes. Wins over `draw`. */
   drawn?: boolean;
-  /** trait: rewrites itself once on hover or keyboard focus of its link or button (.9 s). Not on touch. */
+  /** trait: rewrites itself once on hover or keyboard focus of its link or button (1 s). Not on touch. */
   drawOnHover?: boolean;
   /** trait: duration of `draw`/`drawn`, seconds (1.6). */
   drawDuration?: number;
@@ -45,6 +46,35 @@ export type MonogramProps = GraphicBase & {
 };
 
 const ink = (t?: Tone) => (t ? TONE[t] : undefined);
+
+/** The host whose hover or keyboard focus rewrites a drawOnHover M: its nearest link or button, else the M itself. */
+const HOST = "a, button, [role='button'], [role='link'], [data-icon-host]";
+
+/**
+ * Rewrites a « trait » M once (graphics.css `mmg-ecrit`, 1 s): the ink runs out along the stroke and the pen writes it
+ * back over the letter's faint impression, so the M never vanishes. A write in progress is never restarted (rapid
+ * hovers, a hover during an arrival's signature) and leaving never cuts it short. Accepts the M or an element that
+ * contains one (with drawOnHover). Nothing with reduced motion, nor on an M not yet written (draw / drawn).
+ */
+export function writeMonogram(target: Element | null | undefined) {
+  if (!target || typeof window === "undefined") return;
+  const m = target.matches(".mmg-m--trait[data-draw-hover]") ? target : target.querySelector(".mmg-m--trait[data-draw-hover]");
+  if (!(m instanceof HTMLElement) || m.hasAttribute("data-mmg-write") || m.dataset.mmgDraw === "off") return;
+  if (!window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+  const pen = m.querySelector(".mmg-m__pen");
+  let timer = 0;
+  const end = (e?: Event) => {
+    if (e && (e as AnimationEvent).animationName !== "mmg-ecrit") return;
+    window.clearTimeout(timer);
+    pen?.removeEventListener("animationend", end);
+    pen?.removeEventListener("animationcancel", end);
+    m.removeAttribute("data-mmg-write");
+  };
+  pen?.addEventListener("animationend", end);
+  pen?.addEventListener("animationcancel", end);
+  timer = window.setTimeout(end, 1500); // hidden mid-way (no animationend): never stuck
+  m.setAttribute("data-mmg-write", "");
+}
 
 /** Where M_WIDE sits in the M’s box, as fractions of the width (x) and of the width again (y). */
 const WX = ((M_WIDE.x - M_BOX.x) / M_BOX.w).toFixed(5);
@@ -73,6 +103,20 @@ export function Monogram({
     io.observe(el);
     return () => io.disconnect();
   }, [autoDraw]);
+
+  // `drawOnHover`: a fine pointer entering the host, or the keyboard focusing it, asks for one write (never on touch).
+  const hoverDraw = kind === "trait" && !!drawOnHover;
+  useEffect(() => {
+    const el = ref.current;
+    if (!hoverDraw || !el) return;
+    const host = el.closest<HTMLElement>(HOST) ?? el;
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const enter = (e: PointerEvent) => { if (e.pointerType !== "touch" && fine.matches) writeMonogram(el); };
+    const focus = (e: FocusEvent) => { if ((e.target as Element | null)?.matches?.(":focus-visible")) writeMonogram(el); };
+    host.addEventListener("pointerenter", enter);
+    host.addEventListener("focusin", focus);
+    return () => { host.removeEventListener("pointerenter", enter); host.removeEventListener("focusin", focus); };
+  }, [hoverDraw]);
 
   if (kind === "fenetre") {
     const v: CSSVars = { "--mmg-m-url": `url("${graphicsUrl("monogramme.svg")}")`, "--wx": WX, "--wy": WY, ...style };
@@ -132,6 +176,8 @@ export function Monogram({
             <path className="mmg-m__pen" d={M_TRAIT} strokeWidth={M_TRAIT_WIDTH} pathLength={1} />
           </mask>
         )}
+        {/* the letter's faint impression, shown only while it is rewritten (the pen inks over it) */}
+        {drawOnHover && <path className="mmg-m__ghost" d={M_PATH} fill="currentColor" />}
         <path d={M_PATH} fill="currentColor" mask={written ? `url(#${uid}k)` : undefined} />
       </svg>
     </span>

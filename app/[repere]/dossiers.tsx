@@ -1,123 +1,174 @@
-import type { ComponentType } from "react";
-import { path } from "../../lib/maison";
+import { Fragment, type ReactNode } from "react";
+import BootScript from "../../components/global/BootScript";
+import { atelierPath, path } from "../../lib/maison";
+import { offres } from "../../lib/offres";
 import type { reperes } from "../../lib/reperes";
+import { NNBSP } from "../_salles/text";
+import { Epreuves, GaufrageM } from "./ambiances/objets-marque";
+import { Pli } from "./ambiances/objets-methode";
+import { Eclate } from "./ambiances/objets-industrie";
+import { Etiquettes } from "./ambiances/objets-luxe";
 
-const supports = [
-  { nom: "L’invitation", texte: "Un filet rouge souligne le nom de la collection sur le carton. Au verso, on donne l’adresse et l’heure du rendez-vous." },
-  { nom: "Le stand", texte: "Depuis l’allée, on retrouve le nom au-dessus du comptoir. Le même filet court sur sa façade jusqu’aux échantillons à prendre en main." },
-  { nom: "L’écran", texte: "Sur la fiche en ligne, le filet souligne de nouveau le nom. On reconnaît la collection et la photo du produit qu’on a tenu sur le stand." },
-] as const;
+/*
+ * The four pages beside the ateliers, from their Trello cards of 1 December 2026 (« Page · Marque », « Page · Comment
+ * nous travaillons », « Page · Industrie, santé, hardware et software », « Page · Luxe, mode et art de vivre »), word
+ * for word: only the French typography is set (’, U+202F before : ; ! ? and inside « »). The cards’ « Pour le
+ * développeur » boxes give the H1 (lib/reperes.ts), the title and description (lib/seo.ts) and the links. As the cards
+ * ask: one visible title, continuous text, the card’s quote set apart when it has one (signed by the Maison since
+ * 6 Dec. 2026: the site speaks of the Maison, never of one person), the three formulas in bold on the method page,
+ * then the call to action.
+ *   chapeau  the card’s first paragraph, beside the H1
+ *   Texte    the rest of the card, in its order
+ *   appel    the card’s call to action, before « Écrire à la Maison »
+ *   liens    the ateliers listed at the foot of the card (« Liens en bas de page »). The univers cards list the four
+ *            in their text instead (« Selon votre projet »), before the call.
+ * The ambiance of each page (ambiances/, 5 Dec. 2026) only adds what is decorative (aria-hidden) and sets the text:
+ *   Signe    its sign beside the title (the Marque's dry-embossed M)
+ *   entree   how the H1 arrives: "mots" word by word, "bloc" as one block (ambiances/*.css)
+ */
+type Offre = (typeof offres)[number]["slug"];
 
+/* The house faces before the cahier is painted (reperes.css, « waits for the house faces »): on a page loaded directly
+   or asked for by the sheet, the cahier stays hidden until the two roman faces are in, at 1.2 s at the latest, so its
+   titles never break their lines in the fallback faces first (6 Dec., jury P1-9). It runs once, from the server
+   document; a client render keeps it inert (components/global/BootScript.tsx). Each text below carries it, between
+   two of its blocks (marque.css reads the first and the last child of the text). */
+const FACES = `(()=>{var h=document.documentElement,o=function(){h.setAttribute("data-faces","")};try{if(h.hasAttribute("data-faces"))return;var f=document.fonts;if(!f||!f.load)return o();setTimeout(o,1200);Promise.all([f.load('400 1em "MM Serif"'),f.load('400 1em "MM Sans"')]).then(o,o)}catch(e){o()}})()`;
+export type Dossier = {
+  chapeau: string; Texte: () => ReactNode; appel: string; liens: readonly Offre[];
+  Signe?: () => ReactNode; entree: "mots" | "bloc";
+};
+
+/** « Selon votre projet : Salons · Digital · Lieux · Lancements » (univers cards: each atelier links to its page). */
+function SelonVotreProjet() {
+  return <p className="repere-selon">Selon votre projet{NNBSP}: {offres.map(({ slug, label }, i) => <Fragment key={slug}>
+    {i > 0 && " · "}<a className="link" href={atelierPath(slug)}>{label}</a>
+  </Fragment>)}</p>;
+}
+
+/** The card’s quote, set apart (cards: « mise en valeur, Bodoni italique »; the house serif until Bodoni ships). The
+ *  site speaks of the Maison, never of one person (client’s feedback, 6 Dec. 2026): it is signed by the Maison. */
+function Citation({ texte }: { texte: string }) {
+  return <figure className="repere-citation">
+    <blockquote><p>«{NNBSP}{texte}{NNBSP}»</p></blockquote>
+    <figcaption className="t-caption">Maison Mestier</figcaption>
+  </figure>;
+}
+
+/*
+ * Marque · « L'empreinte ». The text in the card's order, in two blocks around the proofs: on phones the proofs come
+ * right after the paragraph that names the four supports; on desktop they hold in the other column while the whole
+ * text is read, one proof laid on the table after the other (ambiances/marque.ts).
+ */
 function Marque() {
   return <>
-    <section className="repere-section">
-      <p className="t-caption repere-legende">Exemple de déclinaison</p>
-      <h2 className="repere-titre">Une collection, trois supports.</h2>
-      <ol className="repere-supports">{supports.map(({ nom, texte }, i) =>
-        <li key={nom} className="repere-support">
-          <div className="repere-epreuve" data-support={i} aria-hidden="true">
-            <div className="repere-surface"><span>La collection</span></div>
-          </div>
-          <h3 className="repere-intertitre">{nom}</h3>
-          <p className="t-body">{texte}</p>
-        </li>
-      )}</ol>
-    </section>
-    <section className="repere-bloc">
-      <h2 className="repere-titre">Ce que l’on fixe ensemble</h2>
-      <div className="repere-prose">
-        <p>Votre équipe apporte les mots qu’elle emploie pour vendre. La nôtre dessine le signe, choisit les caractères et prépare les fichiers pour chaque format. Pour les questions et avis publics, on convient aussi du ton et de la personne qui répondra au nom de la marque.</p>
-        <p>Selon le projet, on vérifie une épreuve d’impression, un marquage textile ou un essai de packaging avec le fabricant. On prépare avec le photographe ou le réalisateur les vues qui montrent le produit tel qu’on le recevra.</p>
-      </div>
-    </section>
+    <div className="repere-texte">
+      <p>Les supports qu’on nous montre sont souvent faits avec l’IA. Nous, on ne le fait pas{NNBSP}: votre identité est dessinée par <a className="link" href={path("/la-maison/")}>notre équipe</a>. Avant de dessiner, on parle à vos clients et à vos équipes, et on regarde ce que font vos concurrents. Il en sort un document court qui dit ce que vous faites et pourquoi on vous choisit, et que vos commerciaux peuvent reprendre dans leurs présentations.</p>
+      <p>On ne propose pas l’identité seule, beaucoup de graphistes le font. Chez nous, elle se construit avec <a className="link" href={atelierPath("digital")}>votre site</a>, et selon votre projet avec votre stand, votre lieu ou votre lancement. C’est la même équipe qui la dessine et qui la met en place partout.</p>
+      <p>Pour les délais, on colle à vos impératifs. On sait combien il est important de ne pas rater un lancement, quand l’actualité impose une date par exemple.</p>
+      <p>On teste l’identité là où elle va vivre{NNBSP}: en grand sur une cloison de stand vue de loin, en tout petit sur un téléphone, sur un carton d’invitation, sur une tenue brodée. À la fin, vous avez le document de marque, le logo et ses déclinaisons, et une charte courte qui explique comment s’en servir.</p>
+    </div>
+    <BootScript code={FACES} />
+    <Epreuves />
+    <div className="repere-texte">
+      <p>Pour tout ce qui s’imprime, des cartons d’invitation aux coffrets, on choisit le papier et les finitions avec un atelier d’impression partenaire, et on suit la fabrication jusqu’à la livraison. Les tenues d’équipe sont dessinées avec une créatrice textile et réalisées par un atelier de broderie.</p>
+      <p>Les images comptent autant. Un photographe partenaire est présent sur vos salons et vos soirées, et les premières photos arrivent le lendemain. On fait aussi vos portraits d’équipe, vos produits et votre film de présentation, et on prépare les publications LinkedIn et Instagram autour de chaque temps fort.</p>
+      <p>Pour la réputation, on s’appuie sur la presse, dont on s’occupe nous-mêmes, et sur ce qu’on trouve en ligne quand on cherche votre nom{NNBSP}: les avis, les articles, les résultats sur Google.</p>
+    </div>
   </>;
 }
 
+/*
+ * Comment nous travaillons · « Le parcours ». The four paragraphs run as one continuous phrase (each keeps its own <p>):
+ * the one being read is in ink, the others in pencil, as one person follows the project from end to end
+ * (ambiances/methode.ts). Then the three formulas in bold (card: « Les trois formules en gras, sans autres titres
+ * visibles »), each beside its fold of paper: one atelier, a card folded once; several ateliers around one aim, four
+ * panels; a year, twelve, one marked by the salon or the opening for which the file is already ready.
+ */
 function Methode() {
   return <>
-    <section className="repere-section">
-      <h2 className="repere-titre">Du premier appel au feu vert</h2>
-      <ol className="repere-decisions">
-        <li><h3 className="repere-intertitre">Vingt minutes pour vous écouter</h3>
-          <p className="t-body">Qui doit venir, essayer ou acheter ? On parle de votre produit, de la date qui compte et de ce que votre équipe a déjà préparé. Votre interlocutrice reprend ces éléments dans la proposition.</p></li>
-        <li><h3 className="repere-intertitre">Trois options de budget</h3>
-          <p className="t-body">Pour chaque option, on indique ce qu’elle couvre, ce que vous recevrez et à quelles dates vous aurez une décision à prendre. Vous choisissez où porter l’effort.</p></li>
-        <li><h3 className="repere-intertitre">Valider sur pièce</h3>
-          <p className="t-body">Pour un stand, vous relisez le plan et regardez un échantillon avant fabrication. Pour un site, vous essayez le parcours sur un prototype avant développement. Votre interlocutrice transmet vos arbitrages aux partenaires et suit la livraison.</p></li>
-      </ol>
-    </section>
-    <section className="repere-bloc">
-      <h2 className="repere-titre">De quel accompagnement avez-vous besoin ?</h2>
-      <dl className="repere-formules">
-        <div><dt>Le projet</dt><dd>Un atelier pour une demande précise, par exemple concevoir le stand de votre prochain salon.</dd></div>
-        <div><dt>Le parcours</dt><dd>Plusieurs ateliers autour du même rendez-vous, de l’invitation au salon jusqu’à la suite donnée en ligne.</dd></div>
-        <div><dt>La résidence</dt><dd>Une année aux côtés de votre équipe, pour préparer ensemble les rendez-vous et les livraisons au fil des saisons.</dd></div>
-      </dl>
-    </section>
+    <div className="repere-texte methode-phrase">
+      <p data-pas="01">Concrètement, on peut venir chez vous, organiser des réunions sur place et rencontrer vos équipes.</p>
+      <p data-pas="02">Tout commence par un appel de vingt minutes. On regarde votre projet ensemble, puis vous recevez une proposition avec trois options de budget et un calendrier. Les deux sont mis à jour à chaque étape, et les décisions sont écrites, pour que personne ne les oublie entre deux réunions.</p>
+      <p data-pas="03">Sur un gros projet, des équipes partenaires viennent renforcer la nôtre, en développement ou en production, et vous gardez le même interlocuteur.</p>
+      <p data-pas="04">Il n’y a ni forfait ni prix au mètre carré. On travaille de trois façons.</p>
+    </div>
+    <BootScript code={FACES} />
+    <ul className="repere-formules" role="list">
+      <li><Pli volets={2} /><p><strong>Le projet.</strong> Un seul atelier{NNBSP}: un salon, un site, un lieu ou un lancement.</p></li>
+      <li><Pli volets={4} /><p><strong>Le parcours.</strong> Plusieurs ateliers autour d’un même objectif. Pour le lancement d’un produit, par exemple{NNBSP}: la page produit sur votre site, la soirée, la presse et les photos qui serviront ensuite pendant des mois. Ou pour l’ouverture d’une boutique{NNBSP}: le lieu, son site et la soirée d’ouverture.</p></li>
+      <li><Pli volets={12} marque={7} /><p><strong>La résidence.</strong> On travaille pour vous toute l’année. On connaît vos produits et vos outils, et quand arrive un salon ou une ouverture, le dossier est déjà prêt.</p></li>
+    </ul>
   </>;
 }
 
+/*
+ * Industrie, santé, hardware et software · « L'éclaté ». The card's quote on the page's one ground of ink
+ * (data-hour="nuit" for the header), beside a device drawn at the line that comes apart, layer by layer, as the band
+ * passes; then the text and the four ateliers (ambiances/industrie.ts).
+ */
 function Industrie() {
   return <>
-    <section className="repere-section repere-duo">
-      <div>
-        <p className="t-caption repere-legende">Mise en situation</p>
-        <h2 className="repere-titre">Essayer un logiciel de régie sur un salon</h2>
-        <div className="repere-prose">
-          <p>Un opérateur veut voir comment le logiciel passe d’une source vidéo à l’autre. On installe le pupitre face au moniteur pour qu’il puisse préparer la prochaine source, puis la mettre à l’antenne lui-même.</p>
-          <p>Après la démonstration, une page reprend ce geste et les matériels compatibles que votre équipe a confirmés.</p>
-        </div>
-      </div>
-      <figure className="repere-regie">
-        <div className="repere-moniteurs" aria-hidden="true">
-          <div><span>SOURCE A</span><b>En préparation</b></div>
-          <div><span>SOURCE B</span><b>À l’antenne</b></div>
-        </div>
-        <figcaption className="t-caption">Deux vues pour distinguer ce qu’on prépare de ce que le public voit.</figcaption>
-      </figure>
-    </section>
-    <section className="repere-bloc">
-      <h2 className="repere-titre">Décider de ce qui peut sortir de la salle</h2>
-      <div className="repere-prose">
-        {/* Attribution exacte (mission du 4 déc. 2026) : cette expérience du broadcast précède la Maison et relève d’un
-            employeur précédent. Aucun salon ni projet de cette période n’est attribué à la Maison. */}
-        <p>Cette façon de préparer une démonstration vient d’une expérience antérieure à la Maison, sur des logiciels du broadcast, aux côtés des personnes qui les utilisent en régie.</p>
-        <p>En santé, votre équipe valide les termes médicaux avant diffusion. En défense, on distingue avec vous ce qu’on peut montrer sur place, photographier et publier.</p>
-      </div>
-    </section>
+    {/* « lent » (the wheel's tempo, lib/motion/partition.ts): the band is a scene the scroll plays, the device opening
+        layer by layer as it passes; the text around it keeps the cahier's « pose » */}
+    <div className="industrie-planche" data-hour="nuit" data-tempo="lent">
+      <Citation texte="Les agences classiques ne sont pas connectées au produit de leurs clients, tout reste en surface. Nous, on a fait tous les salons de nos clients, on a rencontré leurs partenaires, on a parlé de leurs difficultés, qu’elles soient logistiques ou business." />
+      <Eclate />
+    </div>
+    <BootScript code={FACES} />
+    <div className="repere-texte">
+      <p>Dans la santé, ce qu’on peut dire d’un dispositif médical est encadré, et on le sait avant d’écrire la première ligne. Dans la défense, on travaille sous accord de confidentialité par défaut. Pour un logiciel, il n’y a rien à poser sur le stand{NNBSP}: on montre l’outil en démonstration, et le site prend le relais après le salon.</p>
+      <SelonVotreProjet />
+    </div>
   </>;
 }
 
+/*
+ * Luxe, mode et art de vivre · « La matière ». Beside the text, three hang tags on brass threads that come down from
+ * the seam (laid paper, ink with a brass foil, linen), swaying with the scroll; the gallery's paragraph gets its
+ * light as it comes (ambiances/luxe.ts).
+ */
 function Luxe() {
-  const image = path("/ambiances/maison-mestier-lieux");
   return <>
-    <section className="repere-section repere-duo">
-      <div>
-        <p className="t-caption repere-legende">Mise en situation</p>
-        <h2 className="repere-titre">Présenter une collection en showroom</h2>
-        <div className="repere-prose">
-          <p>Une cliente découvre un tissu en vitrine. Dès le seuil, elle doit pouvoir le retrouver et le toucher. On règle la lumière à l’endroit où elle déplie l’étoffe, puis on ménage une place pour que la conseillère puisse lui présenter un autre coloris.</p>
-          <p>Après l’essayage, la cliente retrouve la pièce sur une fiche envoyée par la boutique. On y reprend le nom employé en showroom et une vue rapprochée du tissage.</p>
-        </div>
-      </div>
-      <figure className="repere-showroom">
-        <div><img src={image + "-768.webp"} srcSet={image + "-768.webp 768w, " + image + ".webp 1536w"}
-          sizes="(min-width: 800px) 44vw, 90vw" width="1536" height="1024"
-          alt="Depuis le seuil ouvert, une étoffe ivoire repose sur une tablette près d’un socle rouge laqué." decoding="async" /></div>
-        <figcaption className="t-caption">Vue d’ambiance générée. Le tissu reste visible depuis la rue.</figcaption>
-      </figure>
-    </section>
-    <section className="repere-bloc">
-      <h2 className="repere-titre">Préparer le service avec l’équipe</h2>
-      <p className="t-body">Pour un pop-up, un showroom ou une boutique, on parcourt le lieu avec les personnes qui y travailleront. Où poser une pièce fragile ? Où retrouver sa référence et son prix ? Ces réponses déterminent le mobilier, les supports et les photos à préparer pour l’ouverture.</p>
-    </section>
+    <Etiquettes />
+    <BootScript code={FACES} />
+    <div className="repere-texte">
+      <p>On vient des salons de la tech et de la santé, où l’on présente des produits extrêmement onéreux. Les exigences sont les mêmes que dans la mode et le luxe, à commencer par les détails.</p>
+      {/* Morgane Goulot: agreement to name her and TGL gallery (card « À confirmer »); her references stay hers */}
+      <p className="luxe-galerie">Pour vos soirées et vos lieux, Morgane Goulot, galeriste et fondatrice de <a className="link" href="https://tglgallery.com" rel="noopener">TGL gallery</a>, choisit des œuvres d’art contemporain en lien avec votre marque. Sa dernière exposition s’est tenue à l’Hôtel &amp; Spa du Castellet, un cinq-étoiles Relais &amp; Châteaux du Var.</p>
+      <SelonVotreProjet />
+    </div>
   </>;
 }
 
-type Dossier = { Contenu: ComponentType; question: string; invitation: string };
 export const dossiers = {
-  marque: { Contenu: Marque, question: "Où votre marque sera-t-elle vue ?", invitation: "Indiquez le rendez-vous à préparer et les supports que vous utilisez déjà." },
-  "comment-nous-travaillons": { Contenu: Methode, question: "Que voulez-vous mettre en route ?", invitation: "Décrivez le projet et sa première échéance pour préparer notre échange." },
-  "industrie-sante-hardware-software": { Contenu: Industrie, question: "Quel geste doit-on pouvoir essayer ?", invitation: "Présentez-nous le produit, les personnes attendues et le lieu de la démonstration." },
-  "luxe-mode-art-de-vivre": { Contenu: Luxe, question: "Quelle collection allez-vous présenter ?", invitation: "Dites-nous où elle sera visible et comment vous souhaitez accueillir vos visiteurs." },
+  marque: {
+    chapeau: "Une identité réussie, c’est d’abord un logo qu’on reconnaît hors contexte. C’est aussi une marque qui parle d’elle-même partout, sur ses supports physiques comme sur ses supports digitaux. Et une identité passe aussi par sa réputation.",
+    Texte: Marque,
+    Signe: GaufrageM,
+    entree: "bloc",
+    appel: "Montrez-nous votre logo actuel. On vous dira franchement ce qu’on en pense.",
+    liens: ["digital", "stands-salons", "evenement"],
+  },
+  "comment-nous-travaillons": {
+    chapeau: "On travaille comme une extension de vos équipes. Une seule personne suit votre projet du premier rendez-vous au bilan. Elle connaît votre marque et vos contraintes, et elle parle elle-même au standiste, au développeur ou au traiteur : vous n’avez pas à répéter la même chose à chacun.",
+    Texte: Methode,
+    entree: "mots",
+    appel: "Listez vos projets de l’année, même en vrac. On vous propose une façon de les mener ensemble.",
+    liens: ["stands-salons", "digital", "ephemere", "evenement"],
+  },
+  "industrie-sante-hardware-software": {
+    chapeau: "On travaille dans cet univers depuis plusieurs années : d’abord dans une entreprise de logiciels pour le broadcast, puis pour des clients du software comme du hardware, dans la santé, la défense, l’image et la tech.",
+    Texte: Industrie,
+    entree: "bloc",
+    appel: "Envoyez-nous le nom du salon, ou du produit que vous lancez.",
+    liens: [],
+  },
+  "luxe-mode-art-de-vivre": {
+    chapeau: "Une marque de mode ou d’art de vivre vit au rythme de ses collections, de ses lancements et de ses adresses. On est là à chacun de ces moments : la journée presse et le showroom pour présenter une collection aux acheteurs et aux journalistes, le pop-up pour tester une ville, la boutique en ligne avec votre lookbook, les étiquettes et les coffrets.",
+    Texte: Luxe,
+    entree: "mots",
+    appel: "Racontez-nous votre projet, même s’il n’a encore ni date ni lieu.",
+    liens: [],
+  },
 } satisfies Record<(typeof reperes)[number]["slug"], Dossier>;

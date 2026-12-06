@@ -40,9 +40,15 @@
 /* Forced tones swap on the exact frame (forceHeaderTone / forceHeaderGround): no tween. */
 .mm-head[data-instant], .mm-head[data-instant] *, .mm-head[data-instant] *::before, .mm-head[data-instant] *::after { transition-duration: 0s; }
 
-/* The intro owns the first seconds: the header arrives after the door opens (§5.5, 2.20 → 2.60 s). */
-html[data-intro="playing"] .mm-head { opacity: 0; transform: translateY(-8px); visibility: hidden; transition: none; }
-html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
+/* The intro owns the first seconds (components/trace/impression-start.js). « attente »: the header's own boot script
+   has seen that the intro will play (no frame may show the header before the sheet). While the sheet lifts, the
+   intro's script brings the header in on the sheet's own clock (Web Animations of opacity and translate, on the
+   compositor): the capsule once the sheet's edge has passed the header line, the brand under the landing signature.
+   Never a layout change. */
+html[data-intro="attente"] { background-color: #F3F0EA; }
+html:is([data-intro="attente"], [data-intro="playing"]) .mm-head { visibility: hidden; }
+html[data-intro="playing"] .mm-head__capsule { opacity: 0; transition: none; }
+@media (prefers-reduced-motion: reduce) { html[data-intro="aperture"] .mm-head { visibility: hidden; } }
 
 /* Glass: the capsule itself paints the glass (background + backdrop), so it is the ancestor of every word it
    carries; ::before holds the fixed rim and highlight, ::after the e1 drop (day only). Colours crossfade. */
@@ -99,6 +105,10 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
 :is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__brand::after { opacity: var(--g-drop); }
 :is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__m { transform: scale(.7); }
 :is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__word { opacity: 0; transform: translateX(-8px); visibility: hidden; transition-delay: 0s, 0s, var(--t-hover); }
+/* In its glass, the M changes ink with the glass (both --t-ui). It used to flip at once while the glass still tweened:
+   an ivory M on a still-light glass vanished for the first frames of every change (a dark card passing under the
+   capsule while scrolling). Without glass the M sits on the page itself and turns on the frame its ground does. */
+:is(.mm-head[data-scrolled], .mm-head[data-menu]) .mm-head__brand { transition: transform var(--t-press) linear, color var(--t-ui) var(--ease-ui); }
 @media (hover: hover) and (pointer: fine) {
   .mm-head[data-scrolled] .mm-head__brand:hover .mm-head__glass { background-color: color-mix(in srgb, currentColor 7%, var(--g-bg)); }
 }
@@ -112,7 +122,6 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
   /* no visibility transition on the way back: focus returns on that frame */
   transition: opacity .3s var(--ease-ui), background-color var(--t-ui) var(--ease-ui);
 }
-.mm-head__capsule:has(.mm-head__item:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
 .mm-head__item {
   position: relative; display: inline-flex; align-items: center; gap: 8px;
   height: 36px; padding: 0 14px; border-radius: var(--r-pill);
@@ -121,7 +130,12 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
   transition: background-color var(--t-hover) var(--ease-ui), transform var(--t-press) linear;
 }
 .mm-head__item::before { content: ""; position: absolute; inset: -4px -2px; border-radius: inherit; } /* ≥ 44 px target */
-.mm-head__item:focus-visible { outline: none; background-color: color-mix(in srgb, currentColor 8%, transparent); }
+/* The house's focus (2 px of --focus, as the M's) around the item itself, drawn inside its pill: the capsule's own
+   edge stays clear, and which of « Écrire » and « Menu » has the focus is never in doubt. */
+.mm-head__item:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: -2px;
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
 @media (hover: hover) and (pointer: fine) {
   .mm-head__item:hover { background-color: color-mix(in srgb, currentColor 8%, transparent); }
 }
@@ -229,10 +243,8 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
 .mm-head__item { z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .mm-glint { display: none; } }
 
-/* The M signs every arrival (HeaderClient, after a page route): the pen rewrites it once. */
-@media (prefers-reduced-motion: no-preference) {
-  .mm-head__brand[data-sign] .mmg-m__pen { animation: mmg-pen .9s var(--ease-in-out) both; }
-}
+/* The M signs every arrival (HeaderClient, after a page route): the pen rewrites it once (graphics.css mmg-ecrit,
+   through writeMonogram: never restarted by a hover on its way). */
 
 /* ════════════════════════════════════════════════════════════════════
    The menu « La fenêtre » (§9.1). Desktop: a glass sheet min(1180px, 84vw) grown out of the « Menu » capsule;
@@ -407,6 +419,10 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
   border-radius: calc(var(--r-l) * var(--k)); background: var(--night);
 }
 @supports (corner-shape: superellipse(1.8)) { .mm-win { corner-shape: superellipse(1.8); } }
+/* fenetre.ts draws the window frame by frame in inline styles: no CSS transition there. Reduced motion's global
+   .01 ms (globals.css) would turn each write into a transition shown one or two frames late, the first opening's
+   ground and floor included (the night of an empty window, measured 6 Dec.). */
+.mm-win, .mm-win * { transition: none; }
 .mm-win__cam { position: absolute; inset: 0; }
 .mf-floor { position: absolute; inset: 0; visibility: hidden; will-change: transform; }
 .mf-floor__in { position: absolute; inset: 0; overflow: hidden; background: var(--night); }
@@ -474,6 +490,9 @@ html[data-intro="aperture"] .mm-head { transition-delay: .65s; }
   .mm-sommaire__scroll::-webkit-scrollbar { display: none; }
   .mm-fen__body { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--s-4); }
   .mm-fen__fig { gap: var(--s-3); align-self: stretch; }
+  /* the caption keeps two lines (its longest at 360 to 390 px wide, measured 6 Dec.): a touch that changes the view
+     never moves the rows under the finger between its press and its click */
+  .mm-fen__cap { min-height: 36px; min-height: 2lh; }
   .mm-win { width: 100%; height: auto; aspect-ratio: 5 / 3; max-height: 30vh; }
   .mm-rooms { align-items: stretch; }
   .mm-room { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; box-shadow: inset 0 -1px 0 var(--line); }

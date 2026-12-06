@@ -7,16 +7,12 @@
 // finished unless `toujours`); "progression" is scrubbed by the owner (0 → 1); "fixe" never moves.
 // Hover (fine pointers, keyboard focus): the dimension lines and the accent redraw once (.9 s).
 // Reduced motion: the finished drawing, always. Labels keep 12 px on screen through --dk (ResizeObserver).
+// A stroke draws through its dash (6 Dec 2026): its length is measured once per build, and only its dash offset
+// moves. DrawSVG did this job before, but it re-measures a non-scaling stroke on every frame (screen matrix, box,
+// length: a forced layout per stroke and per frame, ≈ 1.5 s of recalculations across La Maison under a phone's CPU),
+// while that length only changes with the drawing's size, and a change of size rebuilds the timeline anyway.
 import { gsap } from "../../lib/motion/gsap";
 import { MQ } from "../../lib/motion/tokens";
-import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
-
-let pret = false;
-function preparer() {
-  if (pret || typeof window === "undefined") return;
-  gsap.registerPlugin(DrawSVGPlugin);
-  pret = true;
-}
 
 export type ModeDessin = "entree" | "progression" | "fixe";
 export type OptionsDessin = {
@@ -50,6 +46,39 @@ function nettoyer(els: Iterable<Element>) {
   }
 }
 
+/** Each stroke's dash: its length where it is dashed (a non-scaling stroke, in the drawing's pixels on screen; any
+ *  other, in its own units), plus 2 px so its end and round cap are always in. Reads only: call before any write. */
+function longueurs(els: SVGElement[]): number[] {
+  return els.map(el => {
+    const g = el as SVGGeometryElement;
+    if (typeof g.getTotalLength !== "function") return 0;
+    let L = 0;
+    try { L = g.getTotalLength(); } catch { return 0; }
+    if (el.getAttribute("vector-effect") === "non-scaling-stroke") {
+      const m = g.getCTM();
+      if (m) L *= Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
+    }
+    return L > 0 ? L + 2 : 0;
+  });
+}
+
+/** A stroke ready to draw: one dash of length d, pushed out of the stroke (offset d + 1: blank) until its offset
+ *  reaches 0 (whole). `r` is a getter/setter GSAP tweens directly: it writes the offset, and nothing is read back. */
+function trace(el: SVGElement, d: number) {
+  const s = el.style;
+  let r = d + 1;
+  s.strokeDasharray = `${d.toFixed(2)}px 999999px`;
+  s.strokeDashoffset = `${r.toFixed(2)}px`;
+  return {
+    r(v?: number) {
+      if (v === undefined) return r;
+      r = v;
+      s.strokeDashoffset = `${v.toFixed(2)}px`;
+      return v;
+    },
+  };
+}
+
 /**
  * Labels stay inside the drawing at 12 px whatever its size: a label that would cross an edge of the viewBox slides
  * back inside (dx, dy), and a label that would then touch an earlier one hides (data-cache) rather than collide.
@@ -81,7 +110,6 @@ export function placerLegendes(svg: SVGSVGElement) {
 
 /** Arms one drawing. Returns its pilot. */
 export function animerDessin(svg: SVGSVGElement, o: OptionsDessin): Pilote {
-  preparer();
   const vb = svg.viewBox.baseVal;
   const vw = vb && vb.width ? vb.width : svg.getBoundingClientRect().width || 1;
   // labels hide under this fraction of the nominal width (PlanDessin.petit, default .5)
@@ -106,6 +134,10 @@ export function animerDessin(svg: SVGSVGElement, o: OptionsDessin): Pilote {
     const T = o.duree ?? clamp(1.2 + 0.07 * nTraits, 1.2, 2.4);
     const dG = Math.max(0.5, T * 0.42);
     const pas = ordres.length > 1 ? (T - dG) / (ordres.length - 1) : 0;
+    // every stroke is measured before the first write (one layout for the whole drawing, not one per stroke)
+    const traits = els.filter(el => el.tagName.toLowerCase() !== "text" && !el.classList.contains("d-lavis"));
+    const L = longueurs(traits);
+    const dash = new Map(traits.map((el, i) => [el, L[i]]));
     const t = gsap.timeline({ paused: true });
     ordres.forEach((ordre, gi) => {
       const t0 = gi * pas;
@@ -116,11 +148,12 @@ export function animerDessin(svg: SVGSVGElement, o: OptionsDessin): Pilote {
         } else if (el.classList.contains("d-lavis")) {
           t.fromTo(el, { opacity: 0 }, { opacity: 1, duration: dG, ease: "mm-ui" }, at);
         } else {
-          t.fromTo(el, { drawSVG: "0%" }, { drawSVG: "100%", duration: dG, ease: "mm-out" }, at);
+          const d = dash.get(el);
+          if (d) t.to(trace(el, d), { r: 0, duration: dG, ease: "mm-out" }, at);
         }
       });
     });
-    // fromTo renders its start at once: the drawing is blank until the playhead moves
+    // trace() and fromTo draw their start at once: the drawing is blank until the playhead moves
     tl = t;
     return t;
   };
@@ -187,7 +220,10 @@ export function animerDessin(svg: SVGSVGElement, o: OptionsDessin): Pilote {
     if (joue || (o.mode === "progression" && p < 1)) return;
     const els = Array.from(svg.querySelectorAll<SVGElement>("[data-r]"));
     if (!els.length || survol?.isActive()) return;
-    survol = gsap.fromTo(els, { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.9, ease: "mm-out", stagger: 0.06, onComplete: () => nettoyer(els) });
+    const L = longueurs(els);
+    const traces = els.flatMap((el, i) => (L[i] ? [trace(el, L[i])] : []));
+    if (!traces.length) return;
+    survol = gsap.to(traces, { r: 0, duration: 0.9, ease: "mm-out", stagger: 0.06, onComplete: () => nettoyer(els) });
   };
   if (o.survol && !reduce && window.matchMedia(MQ.fine).matches) {
     hote = svg.closest("a, button, [data-dessin-survol]") ?? svg;

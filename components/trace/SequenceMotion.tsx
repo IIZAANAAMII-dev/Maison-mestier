@@ -68,16 +68,76 @@ export default function SequenceMotion() {
       teardown?.();
       teardown = null;
       section.toggleAttribute("data-film", filmMQ.matches);
-      if (filmMQ.matches) teardown = film(section);
+      teardown = filmMQ.matches ? film(section) : stillAnchors(section);
       ScrollTrigger.refresh();
     };
     if (filmMQ.matches && !section.hasAttribute("data-film")) section.setAttribute("data-film", "");
-    teardown = filmMQ.matches ? film(section) : null;
+    teardown = filmMQ.matches ? film(section) : stillAnchors(section);
     filmMQ.addEventListener("change", apply);
     return () => { filmMQ.removeEventListener("change", apply); teardown?.(); };
   }, []);
 
   return <span ref={marker} hidden/>;
+}
+
+/* (6 Dec, back to the home: the title stood 0.2–0.5 s on the bare laque, then the stand popped in on one frame, its
+   image decoded again for the screen) The hero's plates arrive in a glide, never in a pop. A loaded plate is the
+   stylesheet's (sequence.css `seuil-arrive`: drawn unseen from the first paint, it glides in after a decode's usual
+   time). One still loading is held here, barely drawn, and fades in two frames after its decode. Resolves once both
+   are in (2.5 s at most + the fade): the heavy imports wait for it, so they never hold the main thread mid-reveal. */
+function arrive(plates: (HTMLElement | null)[], signal: AbortSignal): Promise<void> {
+  const jobs: Promise<void>[] = [];
+  for (const pl of plates) {
+    const im = pl?.querySelector<HTMLImageElement>("img");
+    if (!pl || !im) continue;
+    if (im.complete) {
+      // the stylesheet's glide (its own clock, from the first paint: done by ~0.6 s). Once over it is taken off: a
+      // finished animation that still holds the image would keep it on a layer of its own under the film's masks.
+      jobs.push(new Promise<void>(done => {
+        let over = false;
+        const end = () => { if (over) return; over = true; if (!signal.aborted) pl.setAttribute("data-arrived", ""); done(); };
+        im.addEventListener("animationend", end, { once: true, signal });
+        window.setTimeout(end, 900);
+      }));
+      continue;
+    }
+    pl.removeAttribute("data-arrived");
+    pl.setAttribute("data-arrive", "");
+    jobs.push(new Promise<void>(done => {
+      let settled = false;
+      const show = () => {
+        if (settled) return;
+        settled = true;
+        if (!signal.aborted) pl.setAttribute("data-arrive", "in");
+        window.setTimeout(() => {
+          if (!signal.aborted) { pl.removeAttribute("data-arrive"); pl.setAttribute("data-arrived", ""); }
+          done();
+        }, 560);
+      };
+      im.decode().then(() => requestAnimationFrame(() => requestAnimationFrame(show)), show);
+      window.setTimeout(show, 2500);
+    }));
+  }
+  return Promise.all(jobs).then(() => {});
+}
+
+/* Static mode (reduced motion, a phone on its side): the fil's three gestures lead to their stills, not to the hero
+   (the anchors sit at the film's beats only in film mode). Offsets are measured on resize, never on scroll. */
+function stillAnchors(section: HTMLElement): () => void {
+  const rows = Array.from(section.querySelectorAll<HTMLElement>(".seuil-stills-row"));
+  const pairs = (["ecouter", "maison", "montage"] as const)
+    .map((id, i) => [section.querySelector<HTMLElement>("#" + id), rows[i]] as const)
+    .filter((p): p is readonly [HTMLElement, HTMLElement] => !!p[0] && !!p[1]);
+  const place = () => {
+    for (const [anchor, row] of pairs) {
+      const top = (anchor.offsetParent ?? section).getBoundingClientRect().top;
+      anchor.style.top = Math.round(row.getBoundingClientRect().top - top) + "px";
+    }
+  };
+  const ro = new ResizeObserver(place);
+  ro.observe(section);
+  place();
+  return () => { ro.disconnect(); for (const [anchor] of pairs) anchor.style.removeProperty("top"); };
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -104,6 +164,7 @@ function film(section: HTMLElement): () => void {
   const materialCanvas = $<HTMLCanvasElement>(".seuil-matiere");
   let material: ReturnType<typeof makeMatiere> = null;
   const sheen = $(".seuil-sheen", plane.sujet), sheenBand = sheen ? $("i", sheen) : null;
+  const allume = $(".seuil-allume", plane.sujet);
   const canvas = $<HTMLCanvasElement>(".seuil-turn"), dockPic = $(".seuil-dock");
   const dockImg = dockPic ? $<HTMLImageElement>("img", dockPic) : null;
   const scanBox = $(".seuil-scan")!;
@@ -119,6 +180,8 @@ function film(section: HTMLElement): () => void {
   /** The copy that turns ink as the day passes behind it: each line of the column on its own (desktop). */
   const toneEls = $$<HTMLElement>(".seuil-gestes, .seuil-step > *");
   let toneAt: { el: HTMLElement; x: number; y: number }[] = [];
+  // (6 Dec, contrast while the fold crosses a paragraph) each word of the gestures' lines takes the tone behind it
+  let wordAt: { el: HTMLElement; x: number; y: number }[] = [], wordsToned = false;
   let floorTop = 0;
   const numerals = $$("li", $(".seuil-gestes")!);
   const annotsL = $(".seuil-annots--l")!, annotsP = $(".seuil-annots--p")!, annotsM = $(".seuil-annots--monde")!;
@@ -137,6 +200,7 @@ function film(section: HTMLElement): () => void {
 
   /* ── Loading: the first screen is in the HTML; the rest arrives after the intro, in the order of the film ─── */
   const ready = new Set<string>(["rouge-fond", "rouge-sujet"]);
+  const heroArrived = arrive([fond.rouge, sujet.rouge], ac.signal);
   if (sheen) {
     const url = getComputedStyle(sheen).getPropertyValue(mq.portrait.matches ? "--laque-p" : "--laque-l").trim().replace(/^url\(["']?|["']?\)$/g, "");
     if (url) { const im = new Image(); im.src = url; im.decode().then(() => { ready.add("laque"); dirty = true; }, () => {}); }
@@ -233,6 +297,11 @@ function film(section: HTMLElement): () => void {
     releve = r;
     try { await r.ready; } catch { onMondeFallback(); return; }
     if (ctrl.signal.aborted) return;
+    // (6 Dec) its programs are linked off the main thread before its first frame (KHR_parallel_shader_compile): a
+    // first frame that waits for them froze the first wheel notches 200–460 ms (prod build, cold browser)
+    const w = monde;
+    if (w && !w.isFallback) await w.renderer.compileAsync(w.scene, w.camera).catch(() => {});
+    if (ctrl.signal.aborted) return;
     giveBuildPlate();
     if (safe(p)) armed = true;
     dirty = true;
@@ -296,6 +365,12 @@ function film(section: HTMLElement): () => void {
     mobile = mq.mobile.matches;
     portrait = mq.portrait.matches;
     geo = portrait ? data.p : data.l;
+    // the stand's lights (« Faire vivre »): a warm pool around the built stand's box, in the plate's own %
+    if (allume) {
+      const [x0, y0, x1, y1] = geo.sb, [fw, fh] = geo.frame, w = x1 - x0, h = y1 - y0;
+      Object.assign(allume.style, { left: `${((x0 - w * .3) / fw) * 100}%`, top: `${((y0 - h * .25) / fh) * 100}%`,
+        width: `${((w * 1.6) / fw) * 100}%`, height: `${((h * 1.4) / fh) * 100}%` });
+    }
     head = mobile ? 56 : 72;
     W = stage.clientWidth || window.innerWidth;
     H = stage.clientHeight || window.innerHeight;
@@ -314,6 +389,9 @@ function film(section: HTMLElement): () => void {
     copyRight = floors ? 0 : col.right - s.left + 24;
     floorTop = floorEl && floors ? floorEl.getBoundingClientRect().top - s.top : H * 0.5;
     toneAt = toneEls.map(el => { const b = el.getBoundingClientRect(); return { el, x: b.left - s.left + 24, y: b.top - s.top + b.height / 2 }; });
+    wordAt = $$<HTMLElement>(".seuil-step :is(.seuil-thread, .seuil-step-p) .mm-w", column).map(el => {
+      const b = el.getBoundingClientRect(); return { el, x: b.left - s.left + b.width / 2, y: b.top - s.top + b.height / 2 };
+    });
     const sc = shortcut?.getBoundingClientRect();
     shortcutY = sc ? sc.top - s.top + sc.height / 2 : H;
     cutY = head + 16;
@@ -477,6 +555,26 @@ function film(section: HTMLElement): () => void {
     if (q < sv(352)) return "s1";
     return q < sv(522) ? "s2" : null;
   }
+  let snapCopy = false;
+  /** The copy block asked for, at once (a cut): no leave or entry animation, no pending reverse. */
+  function snapDirector() {
+    if (!built || (cur === target && !leaving)) return;
+    if (cur) {
+      const b = blocks[cur];
+      b.tl.eventCallback("onReverseComplete", null);
+      b.tl.timeScale(1).pause(0);
+      b.el.removeAttribute("data-on");
+      if (b.el === heroBox) heroBox.setAttribute("data-away", "");
+    }
+    leaving = false; cur = null;
+    if (target) {
+      cur = target;
+      const b = blocks[cur];
+      b.el.setAttribute("data-on", "");
+      if (b.el === heroBox) heroBox.removeAttribute("data-away");
+      b.tl.timeScale(1).progress(1).pause();
+    }
+  }
   function director() {
     if (!built) return;
     if (portraitFilm()) {
@@ -519,7 +617,8 @@ function film(section: HTMLElement): () => void {
   }
 
   /* ── State ──────────────────────────────────────────────────────────────────────────────────────── */
-  let p = 0, dirty = true, landed = false, docking = false, cleared = false, groundForced: string | null = null, active = false;
+  let p = 0, dirty = true, landed = false, docking = false, cleared = false, groundForced: string | null = null, active = false, sheetAtHead = false;
+  let columnClip = "";
   let lastChapter = -2, turnArmed = false;
   // the plates' film: whether the front wiped the photograph into its drawing, or the drawing arrived late (a fade)
   let wiped = false, lateTween: gsap.core.Tween | null = null;
@@ -528,6 +627,8 @@ function film(section: HTMLElement): () => void {
   /** the stand's scale on screen (the plate frame's): QA reads it, it must never grow from the title on (§9.21 A) */
   let standScale = 1;
   let px = 0, py = 0, tpx = 0, tpy = 0;
+  // the hologram's lens (releve.ts uPtr): the pointer's presence, eased, and the scroll's stir (6 Dec)
+  let pk = 0, tpk = 0, stir = 0;
   // « le souffle des plans » (§9.4): smoothed scroll positions of the far planes (P−3, P−2, P−1)
   const TAU = [160, 110, 60], CAP = [6, 4, 3];
   const smooth = [window.scrollY, window.scrollY, window.scrollY];
@@ -588,6 +689,69 @@ function film(section: HTMLElement): () => void {
     e.style.opacity = next;
     e.style.visibility = o === 0 && !focusable ? "hidden" : "visible";
   };
+  /** A plate the film is about to show is drawn a little before, at an opacity no screen can show (under half a level
+   *  of 8 bits), on its own layer (sequence.css), its picture decoded off the main thread first: its raster never falls
+   *  on its first frame on screen (5 Dec: frames of 730 ms when the day rose, 370 ms when the built stand appeared).
+   *  Only near its moment (`near`): a drawn layer costs the GPU a pass every frame. */
+  const WARM = "0.0015";
+  const decoded = new WeakSet<HTMLElement>(), decoding = new WeakSet<HTMLElement>();
+  const warm = (el: HTMLElement | null, name: string, near: boolean) => {
+    if (!el || el.dataset.o !== "0.000" || !has(name)) return;
+    if (!near) {
+      decoded.delete(el);
+      if (el.style.opacity === WARM) { el.style.opacity = "0"; el.style.visibility = "hidden"; }
+      return;
+    }
+    if (!decoded.has(el) && rehearsal !== "on") {
+      if (!decoding.has(el)) {
+        decoding.add(el);
+        const done = () => { decoding.delete(el); decoded.add(el); dirty = true; };
+        const img = el.querySelector("img");
+        if (img) img.decode().then(done, done); else done();
+      }
+      return;
+    }
+    if (el.style.opacity !== WARM) { el.style.opacity = WARM; el.style.visibility = "visible"; }
+  };
+  const refreshed = new WeakSet<HTMLElement>();
+  const refresh = (el: HTMLElement | null, now: boolean) => {
+    if (!el) return;
+    if (!now) { refreshed.delete(el); return; }
+    if (refreshed.has(el)) return;
+    refreshed.add(el);
+    el.querySelector("img")?.decode().catch(() => {});
+  };
+  /** (5 Dec) The masks of the fold (the day, its warm edge, the ink) and of the build are drawn once while the hero
+   *  holds, invisible: the GPU builds their programs and first rasters then. Unrehearsed, their first frame in
+   *  « Faire vivre » took 130–680 ms (headless Chrome, desktop GPU); rehearsed, under 50 ms. */
+  let rehearsal: "wait" | "queued" | "on" | "done" = "wait";
+  /** the fold's masks, drawn invisibly once the reader has held still for a moment in « Donner forme » (render) */
+  let foldPrimed = false, primeT = 0, primedAt = -1;
+  function primeFold() {
+    if (p < sv(290)) foldPrimed = false;
+    if (p >= sv(372)) foldPrimed = false;
+    if (foldPrimed || p <= sv(300) || p >= sv(350) || p === primedAt) return;
+    primedAt = p;
+    window.clearTimeout(primeT);
+    primeT = window.setTimeout(() => {
+      if (ac.signal.aborted || p <= sv(300) || p >= sv(350)) return;
+      foldPrimed = true; dirty = true;
+    }, 260);
+  }
+  function queueRehearsal() {
+    if (rehearsal !== "wait" || !built || !has("jour-fond") || !has("bati-sujet")) return;
+    if (p > sv(300)) { rehearsal = "done"; return; }
+    rehearsal = "queued";
+    const start = () => {
+      if (ac.signal.aborted || rehearsal !== "queued") return;
+      // (a stage under « La Maison » draws nothing: the rehearsal waits for the film to be seen again)
+      if (shared && !active) { rehearsal = "wait"; return; }
+      rehearsal = "on"; dirty = true;
+      window.setTimeout(() => { rehearsal = "done"; dirty = true; }, 450);
+    };
+    const w2 = window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number };
+    if (w2.requestIdleCallback) w2.requestIdleCallback(start, { timeout: 2500 }); else window.setTimeout(start, 600);
+  }
   const setVar = (el: HTMLElement | null, name: string, v: string) => { if (el && el.style.getPropertyValue(name) !== v) el.style.setProperty(name, v); };
   const flag = (el: Element | null, name: string, on: boolean) => { if (el && el.hasAttribute(name) !== on) el.toggleAttribute(name, on); };
   const has = (n: string) => ready.has(n);
@@ -603,6 +767,12 @@ function film(section: HTMLElement): () => void {
     const cy0 = H + s0 * ry + 0.01 * H, cy1 = s1 * ry * (1 - FOLD_F) - 0.02 * H;
     return { cx, cy: mix(cy0, cy1, Math.min(1, r)), rx, ry, feather: FOLD_F };
   }
+  /** Inside the fold's feather (92.5–100 % of its radius, where the room is half day, half night), a line box's
+   *  half-height either side: the words there take their tone's strongest colour and a dense halo (sequence.css). */
+  const edgeAt = (fold: NonNullable<ReturnType<typeof foldAt>>, x: number, y: number) => {
+    const d = Math.hypot((x - fold.cx) / fold.rx, (y - fold.cy) / fold.ry);
+    return d > 1 - FOLD_F - 0.02 && d < 1.02;
+  };
   const litAt = (fold: ReturnType<typeof foldAt>, r: number, x: number, y: number) => {
     if (r >= 1) return true;
     if (!fold) return false;
@@ -624,6 +794,15 @@ function film(section: HTMLElement): () => void {
     const fine = mq.fine.matches && !floors;
     const dx = fine ? px : 0, dy = fine ? py : 0;
     const dr = (amp: number, l = 0) => `translate3d(${(-dx * amp).toFixed(2)}px, ${(-dy * amp * 0.75 + l).toFixed(2)}px, 0)`;
+    // (5 Dec, the hero's pointer parallax) While the hero holds, the planes answer the pointer in depth: the room least
+    // (inside its plate's 3 px cover margin), the title more, the stand most, and the lacquer's sheen slides with the
+    // pointer's light. Back to the film's faint drift while the hero copy leaves. A mouse only (`fine`, pointermove);
+    // no film under reduced motion; nothing on the scroll's frames (the pointer does not move then).
+    const hz = fine ? 1 - glide(span(p, 0, sv(30))) : 0;
+    // (6 Dec, « la faire vivre ») Through the three gestures the stand answers the pointer as well: the survey's points
+    // by their own depth (releve: the near ones travel further), the plates with them; gone before the flight.
+    const gz = fine ? win(p, [sv(140), sv(176), 0.80, 0.85]) : 0;
+    const ampS = 3 + 11 * hz + 6 * gz;
     const transfer = reelFrame?.transfer ?? 0;
     const pre = Math.min(p, shared ? .82 : .88);
     const world = worldOn();
@@ -684,8 +863,8 @@ function film(section: HTMLElement): () => void {
     plane.fond.style.transform = css(mf);
     plane.sujet.style.transform = css(ms);
     standScale = ms.s;
-    drift.fond.style.transform = dr(1, lag[0]);
-    drift.sujet.style.transform = shared && transfer > 0 ? "none" : dr(3, lag[2]);
+    drift.fond.style.transform = dr(1 + 1.6 * hz + 1.2 * gz, lag[0]);
+    drift.sujet.style.transform = shared && transfer > 0 ? "none" : dr(ampS, lag[2]);
     if (shared && transfer > 0) win_.style.clipPath = insetFromRect({ left: R.x, top: R.y, width: R.w, height: R.h }, glide(transfer) * radiusL(), W, H);
     else if (p > 0.88 && dockRect) win_.style.clipPath = insetFromRect({ left: R.x, top: R.y, width: R.w, height: R.h }, g * radiusL(), W, H);
     else win_.style.clipPath = "";
@@ -696,7 +875,7 @@ function film(section: HTMLElement): () => void {
     const mastEnd = mobile ? sv(76) : SCORE.mast[1];
     const mt = glide(span(p, mastStart, mastEnd));
     plane.mast.style.transform = `translate3d(0, ${((mobile ? -44 : -120) * mt * half).toFixed(2)}px, 0)`;
-    drift.mast.style.transform = dr(2, lag[1]);
+    drift.mast.style.transform = dr(2 + 5 * hz, lag[1]);
     op(plane.mast, 1 - span(p, mastStart + 0.006, mastEnd));
 
     // ── Handrail (P+2.5): disabled so no red shape sweeps across the hero on scroll
@@ -706,10 +885,30 @@ function film(section: HTMLElement): () => void {
     op(fond.rouge, 1 - (portraitFilm() ? span(pre, sv(29), sv(108)) : glide(span(pre, mobile ? sv(68) : SCORE.lightsDown[0], mobile ? sv(122) : SCORE.lightsDown[1]))));
     const r = has("jour-fond") ? glide(riseAt(pre)) : 0;
     const fold = foldAt(r);
+    // (rehearsed half-way: any ellipse prepares the same programs)
+    // (6 Dec) and again before the fold, invisible (their plates are warm then), kept until the fold: on phones the
+    // first frame of the masked plates costs 130–460 ms of GPU raster (headless, 390 × 844 @2x), rehearsed at the top
+    // or not. Done while the reader holds still in « Donner forme » (foldPrimed), at the latest from 332.
+    const rh = (rehearsal === "on" || ((foldPrimed || p > sv(332)) && p > sv(300) && p < sv(350))) && r === 0;
+    const drawnFold = fold && r < 1 ? fold : rh ? foldAt(0.5) : null;
     op(fond.jour, r > 0 ? 1 : 0);
-    flag(fond.jour, "data-fold", r > 0 && r < 1);
+    flag(fond.jour, "data-fold", (r > 0 && r < 1) || rh);
     op(glowEl, r > 0 && r < 1 ? 1 : 0);
-    if (fold && r < 1) foldVars(frameFond, fold, compose(mf, IDENT));
+    if (glowEl && r === 0 && (glowEl.style.opacity === WARM) !== rh) {
+      glowEl.style.opacity = rh ? WARM : "0"; glowEl.style.visibility = rh ? "visible" : "hidden";
+    }
+    if (glowEl && drawnFold) {
+      const fold = drawnFold;
+      // the band the screen can show of the ellipse's arc (102 % of its height down to 73 %), with the room's drift
+      setVar(glowEl, "--glow-h", (0.30 * fold.ry).toFixed(1) + "px");
+      setVar(glowEl, "--glow-rx", fold.rx.toFixed(1) + "px");
+      setVar(glowEl, "--glow-ry", fold.ry.toFixed(1) + "px");
+      setVar(glowEl, "--glow-cx", fold.cx.toFixed(1) + "px");
+      setVar(glowEl, "--glow-cy", (1.03 * fold.ry).toFixed(1) + "px");
+      const gx = -dx * mf.s, gy = fold.cy - 1.03 * fold.ry + (-dy * 0.75 + lag[0]) * mf.s;
+      glowEl.style.transform = `translate3d(${gx.toFixed(2)}px, ${gy.toFixed(2)}px, 0)`;
+    }
+    if (drawnFold) foldVars(frameFond, drawnFold, compose(mf, IDENT));
 
     // ── The stand: smooth crossfade from hero photograph into its points (world), or into its drawing (plates)
     const registered = mobile && portrait;
@@ -743,8 +942,8 @@ function film(section: HTMLElement): () => void {
       op(sujet.rouge, pre < releaseEnd ? 1 : 0);
       op(sujet.traitNuit, drawingUnderPoints * u.lines);
       op(sujet.trait, r > 0 ? u.lines : 0);
-      flag(sujet.trait, "data-fold", r > 0 && r < 1);
-      if (fold && r < 1) foldVars(frameSujet, fold, ms);
+      flag(sujet.trait, "data-fold", (r > 0 && r < 1) || rh);
+      if (drawnFold) foldVars(frameSujet, drawnFold, ms);
     } else if (world) {
       flag(sujet.rouge, "data-front", false);
       op(sujet.rouge, 1 - glide(ws.front));
@@ -764,8 +963,8 @@ function film(section: HTMLElement): () => void {
       // ink where the day has risen: the same fold, in the sujet frame's own px
       const inkOn = has("trait") && r > 0 && traitOn;
       op(sujet.trait, inkOn ? linesO : 0);
-      flag(sujet.trait, "data-fold", inkOn && r < 1);
-      if (inkOn && fold && r < 1) foldVars(frameSujet, fold, ms);
+      flag(sujet.trait, "data-fold", (inkOn && r < 1) || rh);
+      if ((inkOn || rh) && drawnFold) foldVars(frameSujet, drawnFold, ms);
     }
     // the built stand rises from the floor up on the drawing's pixels (soft edge, 6 % feather)
     const topE = geo.sb[1] / geo.frame[1] - 0.06, bottomE = geo.sb[3] / geo.frame[1] + 0.06;
@@ -784,9 +983,27 @@ function film(section: HTMLElement): () => void {
     if (sujet.bati) {
       // (the plate stays whole under the first frame while it comes in: two half-transparent pictures of the same
       // stand let the room through, and the stand went pale mid-way)
+      // (primed with the fold's masks, kept until the build: its first masked frame cost 50–70 ms on phones)
+      const rb = (rehearsal === "on" || (foldPrimed && p > sv(300) && p < sv(372))) && b === 0;
       op(sujet.bati, b > 0 && c < 1 ? 1 : 0);
-      flag(sujet.bati, "data-wipe", b > 0 && b < 1);
+      flag(sujet.bati, "data-wipe", (b > 0 && b < 1) || rb);
       if (b > 0 && b < 1) setVar(sujet.bati, "--edge", mix(bottomE, topE, b).toFixed(4));
+      else if (rb) setVar(sujet.bati, "--edge", mix(bottomE, topE, 0.5).toFixed(4));
+    }
+    // (from the middle of « Donner forme » to the landing; the ink plates only where no world draws the stand)
+    const near = rehearsal === "on" || (p > sv(300) && p < 0.9);
+    // (a moment before the fold and the build their pictures are decoded once more: the mask that moves repaints the
+    // plate, and the browser may have let the decode go since the warm-up; 6 Dec, 50 ms frames at the fold without)
+    refresh(fond.jour, p > sv(338) && p < sv(350));
+    refresh(sujet.bati, p > sv(360) && p < sv(372));
+    warm(fond.jour, "jour-fond", near); warm(sujet.bati, "bati-sujet", near);
+    warm(sujet.traitNuit, "trait-nuit", !world && (rehearsal === "on" || (p > sv(100) && p < 0.9)));
+    warm(sujet.trait, "trait", !world && near);
+    // « Le jour J, tout est en place »: the stand built, its lights come on (a short rise, a breath over, then the
+    // light it keeps while it turns), out before the landing
+    if (allume) {
+      const on = glide(span(p, sv(420), sv(429)));
+      op(allume, on * (1 - .42 * glide(span(p, sv(429), sv(446)))) * (1 - span(p, .84, .87)));
     }
     if (canvas) {
       op(canvas, c);
@@ -803,14 +1020,15 @@ function film(section: HTMLElement): () => void {
     if (sheen && sheenBand) {
       const so = 1 - span(p, sv(30), sv(46));
       op(sheen, has("laque") ? so : 0);
-      if (so > 0) sheenBand.style.transform = `translate3d(${(mix(-14, 16, span(p, 0, sv(46))) + dx * 0.8).toFixed(2)}%, 0, 0)`;
+      if (so > 0) sheenBand.style.transform = `translate3d(${(mix(-14, 16, span(p, 0, sv(46))) + dx * (0.8 + 4.2 * hz)).toFixed(2)}%, 0, 0)`;
     }
 
     // ── The survey (world): one render, in this frame, registered with the plates above
     const cotesP = u.cotes, cotesO = u.cotesO * (u.cotes > 0 ? 1 : 0);
     if (world && releve) {
       const input: ReleveInput = {
-        p: pre, rect: projected, drift: [-dx * 3, -dy * 2.25 + lag[2]], copyRight, topFade: cutY,
+        p: pre, rect: projected, drift: [-dx * ampS, -dy * ampS * 0.75 + lag[2]], copyRight, topFade: cutY,
+        ptr: fine ? [((px + 1) / 2) * W, ((py + 1) / 2) * H, pk] : undefined, stir,
         fold: fold && r < 1 ? fold : r >= 1 ? { cx: W / 2, cy: H * 1.06, rx: 1e5, ry: 1e5, feather: FOLD_F } : null,
       };
       const out = releve.draw(input);
@@ -840,12 +1058,35 @@ function film(section: HTMLElement): () => void {
 
     // ── Copy: one block at a time; the column (numerals over a 1 px progress line) through the three gestures
     target = mobileCopyAt(p);
+    // a cut of the reel (the paper sheet « La Maison » covered the stage while the film moved on): the copy changes
+    // at once, never a leave animation still running when the sheet uncovers the stage
+    if (snapCopy) { snapCopy = false; snapDirector(); }
     director();
     const copyLevel = registered ? (.74 + .26 * span(p, sv(71), sv(87))) * (1 - span(p, sv(513), sv(522))) : 1;
     const copyOut = shared ? 1 - span(transfer, 0, .24) : 1;
-    op(column, copyOut * (mobile && target?.startsWith("s") ? copyLevel : win(p, SCORE.column)), true);
+    const columnW = win(p, SCORE.column);
+    const columnO = copyOut * (mobile && target?.startsWith("s") ? copyLevel : columnW);
+    if (mobile) { op(column, columnO, true); if (columnClip) { columnClip = ""; column.style.clipPath = ""; } }
+    else {
+      // (6 Dec, contrast « à chaque instant ») on a desktop the column is wiped in and out along its lines, its glyphs
+      // never half transparent over the room; only the flight into the ring still fades it
+      const a = span(p, SCORE.column[0], SCORE.column[1]), z = span(p, SCORE.column[2], SCORE.column[3]);
+      op(column, columnW > 0 ? copyOut : 0, true);
+      const clip = a < 1 ? `inset(-24px ${((1 - glide(a)) * 100).toFixed(2)}% -24px -24px)`
+        : z > 0 ? `inset(-24px -24px -24px ${(glide(z) * 100).toFixed(2)}%)` : "";
+      if (clip !== columnClip) { columnClip = clip; column.style.clipPath = clip; }
+    }
     const ch = registered && target?.startsWith("s") ? Number(target.slice(1)) : chapterAt(p);
-    numerals.forEach((li, i) => flag(li, "data-current", i === (ch < 0 ? (p < SCORE.chapters[0][0] ? 0 : 2) : ch)));
+    // The numeral lit is the gesture whose lines are on screen (03 used to light while « Donner forme. » was still
+    // leaving); between two blocks, the chapter. Under each numeral its gesture's reading fills a hairline (sequence.css).
+    const shown = cur?.startsWith("s") ? Number(cur.slice(1)) : -1;
+    const litStep = shown >= 0 ? shown : ch < 0 ? (p < SCORE.chapters[0][0] ? 0 : 2) : ch;
+    // (lit only once the column shows: the numeral's own entry, sequence.css, is seen, never played unseen at load)
+    numerals.forEach((li, i) => {
+      flag(li, "data-current", i === litStep && columnO > 0.02);
+      const s = SCORE.steps[i];
+      setVar(li, "--g", s ? span(p, s[0], s[3]).toFixed(3) : "0");
+    });
     op(floorEl, floors ? copyOut * win(p, [sv(registered ? 69 : 150), sv(registered ? 92 : 166), 0.86, 0.88]) : 0);
     // phones: « Acte I · Le seuil » in the hero copy's place while the masthead leaves (before the letterbox)
     op(acteM, mobile && !registered && heroBox.hasAttribute("data-away") ? win(p, [sv(13), sv(24), sv(48), sv(60)]) : 0);
@@ -864,6 +1105,16 @@ function film(section: HTMLElement): () => void {
       }
     }
     for (const t of toneAt) flag(t.el, "data-lit", lit(t.x, t.y));
+    // while the fold's edge crosses the column, every word is toned on its own (never ivory on ivory mid-paragraph)
+    const crossing = !!fold && r > 0 && r < 1;
+    if (crossing || wordsToned) {
+      for (const w of wordAt) {
+        const l = crossing && lit(w.x, w.y);
+        flag(w.el, "data-lit", crossing && l); flag(w.el, "data-night", crossing && !l);
+        flag(w.el, "data-edge", crossing && edgeAt(fold, w.x, w.y));
+      }
+      wordsToned = crossing;
+    }
     titleBox.dataset.tone = "dark";
     if (shortcut) {
       // never beside the hero's scroll cue: it waits until the hero copy has left
@@ -885,7 +1136,10 @@ function film(section: HTMLElement): () => void {
     const headLit = lit(Math.min(W * 0.12, 160), 36) && lit(W - Math.min(W * 0.12, 160), 36);
     const ground = p >= 0.88 ? "jour" : p < sv(72) ? "laque" : headLit ? "jour" : "nuit";
     stage.dataset.ground = ground;
-    const want = active && p < 0.999 ? ground : null;
+    // the cursor's ground (curseur/pointeur.ts solOf): the room under the middle of the screen, not #seuil's « laque »
+    const tone = p >= 0.88 ? "clair" : p < sv(72) ? "laque" : lit(W / 2, H / 2) ? "clair" : "sombre";
+    if (stage.getAttribute("data-cursor-tone") !== tone) stage.setAttribute("data-cursor-tone", tone);
+    const want = active && p < 0.999 && !sheetAtHead ? ground : null;
     if (want !== groundForced) { groundForced = want; headerGround("seuil", want as "jour" | "nuit" | "laque" | null); }
 
     // ── « Replier »: the plan of the stand draws itself on the page the window uncovers (never an empty screen), in
@@ -952,15 +1206,21 @@ function film(section: HTMLElement): () => void {
   /* ── Clock ──────────────────────────────────────────────────────────────────────────────────────── */
   function tick(_t: number, dtMs: number) {
     if (shared && !active) return;
+    // The menu covers the page (html[data-menu-open], the one signal: lib/motion/route.ts): the stand rests under it.
+    // Its clock is per frame (dt), so it takes up again where it was, with no jump; what changed is drawn then.
+    if (document.documentElement.hasAttribute("data-menu-open")) return;
     const dt = Math.min(dtMs, 64);
     const fine = mq.fine.matches && !floors;
     if (fine) {
       const kk = 1 - Math.pow(1 - 0.06, dt / 16.667);
       const nx = px + (tpx - px) * kk, ny = py + (tpy - py) * kk;
       if (Math.abs(nx - px) > 0.0005 || Math.abs(ny - py) > 0.0005) { px = nx; py = ny; dirty = true; }
+      const nk = pk + (tpk - pk) * (1 - Math.pow(1 - 0.08, dt / 16.667));
+      if (Math.abs(nk - pk) > 0.002) { pk = nk; dirty = true; } else if (pk !== tpk && Math.abs(nk - tpk) <= 0.002) { pk = tpk; dirty = true; }
     }
     // the far planes trail the scroll and settle when it stops (none during the fold: the landing is exact)
-    const y = window.scrollY, k2 = floors ? 0.5 : 1, fold = 1 - span(p, 0.86, 0.9);
+    // (the reel's own reading of this frame's scroll: a second read here, after its writes, forced a layout pass)
+    const y = shared && reelFrame ? reelFrame.absoluteY : window.scrollY, k2 = floors ? 0.5 : 1, fold = 1 - span(p, 0.86, 0.9);
     // A wheel notch saturates the depth lag almost instantly. Fade its
     // influence in after the opening so the room and masthead do not recoil.
     const settleIn = shared ? glide(span(p, .028, .072)) : 1;
@@ -970,9 +1230,12 @@ function film(section: HTMLElement): () => void {
       const l = Math.max(-CAP[i], Math.min(CAP[i], y - smooth[i])) * k2 * fold * settleIn;
       if (Math.abs(l - lag[i]) > 0.02) { lag[i] = l; dirty = true; }
     }
+    const st = Math.min(1, Math.abs(y - smooth[0]) / 140) * fold * settleIn;
+    if (Math.abs(st - stir) > 0.01 || (st === 0 && stir !== 0)) { stir = st; dirty = true; }
     // data that arrived late takes over only where the swap is invisible; meanwhile the plates play the passage
     if (!armed && releve?.isReady && !isMondeFallback() && safe(p)) { armed = true; dirty = true; }
     if (!armed && p > SCORE.front[0] && !loading.has("trait")) void loadTrait();
+    if (rehearsal === "wait") queueRehearsal();
     if (!dirty || !active) return;
     dirty = false;
     render();
@@ -982,15 +1245,16 @@ function film(section: HTMLElement): () => void {
     if (ev.pointerType !== "mouse") return;
     tpx = Math.max(-1, Math.min(1, (ev.clientX / window.innerWidth) * 2 - 1));
     tpy = Math.max(-1, Math.min(1, (ev.clientY / window.innerHeight) * 2 - 1));
+    tpk = 1;
   }, { passive: true });
-  on(document.documentElement, "pointerleave", () => { tpx = 0; tpy = 0; });
-  on(window, "blur", () => { tpx = 0; tpy = 0; });
+  on(document.documentElement, "pointerleave", () => { tpx = 0; tpy = 0; tpk = 0; });
+  on(window, "blur", () => { tpx = 0; tpy = 0; tpk = 0; });
 
   void prepareMaterial();
   measure();
   const st = shared ? null : ScrollTrigger.create({
     trigger: track_, start: "top top", end: "bottom bottom", scrub: true, invalidateOnRefresh: true,
-    onUpdate: self => { p = self.progress; dirty = true; },
+    onUpdate: self => { p = self.progress; dirty = true; primeFold(); },
     onRefresh: self => { measure(); p = self.progress; dirty = true; render(); },
   });
   // the stage is drawn while it can be seen (above and inside the track); the world's stage follows
@@ -1014,10 +1278,19 @@ function film(section: HTMLElement): () => void {
   const reelOff = shared ? subscribeHomeReel(frame => {
     const previous = reelFrame;
     reelFrame = frame;
-    const onStage = frame.active && (frame.phase === "hero" || frame.phase === "arrival");
-    const changed = !previous || p !== frame.hero || previous.transfer !== frame.transfer || onStage !== active;
+    // (under « La Maison » the stage cannot be seen: no tick, no pointer depth, no world frame until the sheet leaves;
+    // the lag starts again from rest there, still hidden, so the planes never recoil as the stand reappears)
+    const onStage = frame.active && !frame.covered && (frame.phase === "hero" || frame.phase === "arrival");
+    // (the header line, 36 px: over the sheet the header takes the sheet's own ground, never the stand's)
+    const atHead = frame.sheetTop < 36 && frame.sheetBottom > 36;
+    const changed = !previous || p !== frame.hero || previous.transfer !== frame.transfer || onStage !== active || atHead !== sheetAtHead;
+    sheetAtHead = atHead;
+    if (onStage && !active) { smooth.fill(frame.absoluteY); lag.fill(0); }
     activate(onStage, onStage && frame.hero < .8);
+    // (the reel's cut under « La Maison »: the film's playhead jumps while the sheet covers the stage)
+    if (previous && (frame.cut !== previous.cut || Math.abs(frame.hero - previous.hero) > sv(8))) snapCopy = true;
     p = frame.hero;
+    primeFold();
     if (changed || (dirty && onStage)) {
       if (frame.transfer > 0 && frame.transfer < 1 && (!dockRect || !previous?.transfer)) measureDock();
       dirty = false;
@@ -1048,7 +1321,12 @@ function film(section: HTMLElement): () => void {
   whenIntroDone().then(() => {
     if (ac.signal.aborted) return;
     measure(); dirty = true;
-    const go = () => { if (!ac.signal.aborted) { void loadAll(); void startWorld(); void prepareMaterial(); } };
+    // (the world's import evaluates three and the stand's model: after the hero's plates are in, never during)
+    const go = () => {
+      if (ac.signal.aborted) return;
+      void loadAll();
+      void heroArrived.then(() => { if (!ac.signal.aborted) { void startWorld(); void prepareMaterial(); } });
+    };
     const w2 = window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number };
     const idle = (fn: () => void) => (w2.requestIdleCallback ? w2.requestIdleCallback(fn, { timeout: 900 }) : window.setTimeout(fn, 200));
     if (document.readyState === "complete") idle(go);
@@ -1094,7 +1372,7 @@ function film(section: HTMLElement): () => void {
         window.scrollTo(0, y); ScrollTrigger.update(); p = x;
         smooth.fill(window.scrollY); lag.fill(0); dirty = true; render();
       },
-      state: () => ({ p, ready: [...ready], seqReady, dockRect, landed, turn: !!seq, F, floors, world: worldOn(), armed, releve: releve?.state() ?? null, monde: document.documentElement.getAttribute("data-monde"), cur, target, scale: standScale }),
+      state: () => ({ p, ready: [...ready], seqReady, dockRect, landed, turn: !!seq, F, floors, world: worldOn(), armed, releve: releve?.state() ?? null, monde: document.documentElement.getAttribute("data-monde"), cur, target, scale: standScale, rehearsal }),
     };
     wnd.__releve = {
       still: async (kind: "points" | "traits", w: number, h: number) => { if (!releve) return null; const c = await releve.still(kind, w, h); dirty = true; return c.toDataURL("image/png"); },
@@ -1132,6 +1410,7 @@ function film(section: HTMLElement): () => void {
     // back to the static layout: no inline state may survive (a plate left at opacity 0 would blank the still)
     touched.forEach(e => { e.style.removeProperty("opacity"); e.style.removeProperty("visibility"); delete e.dataset.o; });
     for (const e of [sujet.bati, sujet.rouge, sujet.trait, sujet.traitNuit, fond.jour]) if (e) { e.removeAttribute("data-wipe"); e.removeAttribute("data-front"); e.removeAttribute("data-front-in"); e.removeAttribute("data-fold"); }
+    for (const e of [fond.rouge, sujet.rouge]) { e?.removeAttribute("data-arrive"); e?.removeAttribute("data-arrived"); }
     stage.removeAttribute("data-landed");
     section.removeAttribute("data-world");
     section.removeAttribute("data-luminous-plate");

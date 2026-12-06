@@ -113,21 +113,23 @@ export function WebsiteScreen({ compact = false, on }: ScreenProps) {
     <div className="ds-bar-space" aria-hidden="true"/>
     <div className="ds-site__hero">
       <div className="ds-site__copy">
-        <small>Maison de communication</small>
+        <small>Marketing &amp; événementiel 360</small>
         <strong className="ds-serif">Votre marque en grand.</strong>
         <b className="ds-cta">Découvrir la Maison</b>
       </div>
       <Pic className="ds-site__image" base="/metiers/v4/evenements" width={1280} height={853}/>
     </div>
     <div className="ds-section">
-      <strong className="ds-serif ds-h">Nos métiers</strong>
+      {/* (the four ateliers of the Trello, lib/offres.ts: no former savoir-faire in a prototype either) */}
+      <strong className="ds-serif ds-h">Nos ateliers</strong>
       <div className="ds-cards">
-        <figure><Pic base="/metiers/v4/stands-tile" width={480} height={480}/><figcaption>Architecture de stand</figcaption></figure>
-        <figure><Pic base="/metiers/v4/identite-tile" width={480} height={480}/><figcaption>Identité et digital</figcaption></figure>
-        <figure><Pic base="/metiers/v4/contenu-tile" width={480} height={480}/><figcaption>Photo et film</figcaption></figure>
+        <figure><Pic base="/metiers/v4/stands-tile" width={480} height={480}/><figcaption>Salons</figcaption></figure>
+        <figure><Pic base="/metiers/v4/digital-tile" width={480} height={480}/><figcaption>Digital</figcaption></figure>
+        <figure><Pic base="/metiers/v4/ephemere-tile" width={480} height={480}/><figcaption>Lieux</figcaption></figure>
+        <figure><Pic base="/metiers/v4/evenements-tile" width={480} height={480}/><figcaption>Lancements</figcaption></figure>
       </div>
     </div>
-    <div className="ds-band"><strong className="ds-serif">Un projet ?</strong><b className="ds-cta ds-cta--light">Prendre rendez-vous</b></div>
+    <div className="ds-band"><strong className="ds-serif">Votre projet</strong><b className="ds-cta ds-cta--light">Nous écrire</b></div>
   </Screen>;
 }
 
@@ -139,9 +141,10 @@ const milestones = [
   { day: "23", title: "Organiser le montage", meta: "Équipe et accès", status: "Planifié" },
 ];
 const documents = ["Plan du stand", "Dossier exposant", "Règlement technique"];
+// (Trello: one person follows everything; no architect yet, « Changements faits » and the Lieux checklist)
 const team = [
-  { role: "Chef de projet", meta: "Votre interlocuteur" },
-  { role: "Architecte", meta: "Plans et visuels 3D" },
+  { role: "Maison Mestier", meta: "Une seule personne suit tout" },
+  { role: "Direction artistique", meta: "Visuels 3D" },
   { role: "Atelier de fabrication", meta: "Mobilier et signalétique" },
   { role: "Équipe de montage", meta: "Sur place, jour J" },
 ];
@@ -299,6 +302,23 @@ export default function DigitalShowcase() {
     return () => { io.disconnect(); setAt(null); };
   }, [mode]);
 
+  // The pages are printed before they arrive: two screens ahead, every picture of the three prototypes loads and
+  // decodes at once (a lazy picture would show its empty well in a frame as the block enters, or as a choice swaps).
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return;
+      io.disconnect();
+      el.querySelectorAll<HTMLImageElement>(".ds-showcase__stage img").forEach(img => {
+        if (img.loading === "lazy") img.loading = "eager";
+        img.decode?.().catch(() => {});
+      });
+    }, { rootMargin: "200% 0px 200% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   // Hovering a device scrolls its page a little (24 px, .6 s mm-out): CSS reads data-peek.
   useEffect(() => {
     const el = root.current;
@@ -318,7 +338,8 @@ export default function DigitalShowcase() {
       <Segmented label="Choisir un prototype" value={mode} onChange={v => setMode(v as Mode)}
         options={MODES.map(m => ({ value: m, label: examples[m].label }))}/>
     </div>
-    <div className="ds-showcase__stage" aria-hidden="true">
+    {/* (data-holo: the pointer's light crosses the glass, pointeur.ts; fine pointers only, never in reduced motion) */}
+    <div className="ds-showcase__stage" aria-hidden="true" data-holo="">
       <Devices mode={mode} className="ds-devices--page"/>
     </div>
     <div className="ds-showcase__details">

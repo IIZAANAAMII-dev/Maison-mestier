@@ -1,5 +1,8 @@
 import type * as Three from "three";
-import { measurePlanPlate, planCorner, planPose, planSheets, printPresence, rememberPlanCard, type FramePlan, type PlanRect } from "./plan-cadrage";
+import { PLAN_PRINTS, measurePlanPlate, planCorner, planPose, planSheets, printPresence, rememberPlanCard, type FramePlan, type PlanRect } from "./plan-cadrage";
+
+/** The world's own prints (the bowed sheets below) are off: the chapter lays DOM prints on its paper instead. */
+const PRINTS_IN_WORLD = false;
 
 /** Poses the three photographic prints and registers the outgoing hologram
  * in the existing gallery camera without starting another renderer. */
@@ -63,14 +66,13 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
     });
     const object = new T.Mesh(sheetGeometry,material);
     object.matrixAutoUpdate=false; object.frustumCulled=false; object.renderOrder=33;
-    object.name=["Visibilité","Digital","Événements"][i]; stack.add(object);
+    object.name="Épreuve " + (i + 1) + " · " + (PLAN_PRINTS[i] ?? ""); stack.add(object);
     return {object,material,uniforms};
   });
 
   const projection = new T.Matrix4(), parentInverse = new T.Matrix4();
   const plate = document.querySelector<HTMLElement>("#essentiels .ne-map");
   const stage = document.querySelector<HTMLElement>(".home-reel-stage");
-  const folio = plate?.closest("#essentiels");
 
   const registration = new T.Matrix4();
   stack.visible = false;
@@ -88,17 +90,19 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
       const stageRect = stage?.getBoundingClientRect();
       const rect = plate && stageRect ? measurePlanPlate(plate, stageRect) : { x: width * .05, y: height * .26, w: width * .42, h: height * .45 };
       const pose = planPose(frame, width, height, rect, card);
-      // The study's own photograph covers the frame before it leaves with it:
-      // the prints are no longer drawn once that travel has begun.
-      const relayReady = !!folio && !folio.hasAttribute("data-ne-cold");
-      const print = printPresence(frame.studyEntry, relayReady);
-      stack.visible = frame.exit > 0 && print > .002;
+      // (no relay since « Trois fenêtres », 6 Dec late: the prints fade under the rising night sheet and the third
+      // note is held, as in Essentiels.tsx)
+      const print = printPresence(frame.studyEntry, false);
+      // « Nos essentiels » on paper (6 Dec): the prints are the chapter's own DOM prints, laid on the vergé above
+      // this canvas (Essentiels.tsx), in the world as in the fallback. The world only keeps the card's place (above)
+      // and the drawing's pose for its points; it draws no print any more.
+      stack.visible = PRINTS_IN_WORLD && frame.exit > 0 && print > .002;
       if (stack.visible) {
         parent.updateWorldMatrix(true, false); parentInverse.copy(parent.matrixWorld).invert();
         registration.copy(parentInverse).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
       }
       if (stack.visible) {
-        const poses = planSheets(frame.plan,width,height,frame.exit,card,relayReady);
+        const poses = planSheets(frame.plan,width,height,frame.exit,card,false);
         leaves.forEach(({object,uniforms},i) => {
           const s=poses[i], fade = print;
           object.visible=!!uniforms.uPhoto.value && s.alpha*fade>.002;

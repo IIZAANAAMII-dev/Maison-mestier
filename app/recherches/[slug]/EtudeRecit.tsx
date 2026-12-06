@@ -82,9 +82,11 @@ export default function EtudeRecit({ slug, gesture, usage, overview }: {
           // Keep the earlier plate behind the incoming mask for the whole interval.
           frame.style.opacity = show ? "1" : "0";
           const orient = direction.orientation;
-          const value = (from * 99.8).toFixed(2) + "%";
+          // (an incoming shot is fully closed until its turn: « press » used to stop at 48 % × 43 %, which left a
+          // 4 % × 14 % window of the next photograph in the middle of the first one — client review, 5 Dec)
+          const value = (from * 100).toFixed(2) + "%";
           frame.style.clipPath = orient === "curtain" ? `inset(0 0 0 ${value})`
-            : orient === "press" ? `inset(${(from * 48).toFixed(2)}% ${(from * 43).toFixed(2)}%)`
+            : orient === "press" ? `inset(${(from * 50).toFixed(2)}% ${(from * 50).toFixed(2)}%)`
             : `inset(0 0 ${value} 0)`;
           frame.style.transform = `translate3d(${(direction.way * (from * 5 - past * 2)).toFixed(3)}%, ${((from * 5 - past * 3) * (compact ? .62 : 1)).toFixed(3)}%, ${(-wing * 52).toFixed(2)}px) rotateY(${(direction.angle * d * (compact ? .51 : 1)).toFixed(2)}deg) rotateX(${(direction.pitch * d).toFixed(2)}deg) scale(${(1 - wing * .025).toFixed(4)})`;
           frame.style.setProperty("--recit-crop", `${(d * 4).toFixed(3)}%`);

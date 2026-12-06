@@ -1,7 +1,20 @@
+/* The proofs' score (--recit, Epreuve.tsx) is written on the elements that read it, and stays there: registered as not
+   inherited, it re-styles the reader alone at each frame of the scrub, never what the reader holds (6 Dec.: Digital's
+   devices hold 320 elements). Outside the scrub a reader takes .5, as recits.css gives the proof; a pseudo-element that
+   reads it takes its element's. A browser without @property inherits it as before. */
+@property --recit { syntax:"<number>"; inherits:false; initial-value:.5; }
+.epreuve-regie__photo picture::after, .archives-visibilite ol::after { --recit:inherit; }
+
 .epreuve {
   width:min(calc(100% - 2 * var(--margin)),1200px);
   margin:0 auto clamp(3.5rem,8vw,8rem); color:var(--ink);
   --epreuve-gap:clamp(1.7rem,5vw,5.25rem);
+}
+/* Grands écrans (6 déc., « les blancs ») : au-delà de 1600 px, l’étude du stand se pose sur la grille de la page ;
+   ses planches viennent de sources de 1 600 px. Lieux et Lancements gardent 1 200 px : leurs photographies font
+   720 px et perdraient leur netteté au-delà. (La grande coupe de Salons suit : ambiances.css.) */
+@media (min-width:1600px) {
+  .epreuve--stand { width:min(calc(100% - 2 * var(--margin)), var(--content)); }
 }
 .epreuve h2 { max-width:19ch; font:400 clamp(2.35rem,5.3vw,5.3rem)/1 var(--font-serif); letter-spacing:-.042em; margin:.2em 0 0; text-wrap:balance; scroll-margin-top:calc(var(--head-safe) + 1rem); }
 .epreuve h3 { font:400 clamp(1.5rem,2.7vw,2.8rem)/1.07 var(--font-serif); margin:0; text-wrap:balance; }
@@ -11,6 +24,9 @@
 .epreuve figure > picture, .epreuve-vues__plate picture { display:block; }
 .epreuve img { display:block; width:100%; height:auto; background:var(--paper); }
 .epreuve :is(figcaption,li) p:not(.t-caption) { line-height:1.55; margin-top:.65em; max-width:35ch; }
+/* Salons' views: their figcaption holds a heading and its text, not a caption. In ink and at reading size, like the
+   steps of Lieux (6 Dec.: the site's caption style, 13 px in grey, dimmed the heading « Depuis l’allée » and its text). */
+.epreuve-vues figcaption { color:inherit; font-size:inherit; font-weight:inherit; line-height:inherit; }
 
 /* Stands: each large sheet gives way to another view of the same volume. */
 .epreuve--stand { padding-top:clamp(1.5rem,3vw,3rem); border-top:1px solid var(--line-strong); }
@@ -31,7 +47,7 @@
 .epreuve-parcours { padding:0; margin-top:clamp(2.2rem,5vw,5rem)!important; list-style:none; }
 .epreuve-parcours li { position:relative; margin-left:1rem; padding:0 0 clamp(1.8rem,5vw,4.5rem) 2rem; border-inline-start:1px solid #8e2a2355; }
 .epreuve-parcours li:last-child { padding-bottom:0; border-color:transparent; }
-.epreuve-parcours__point { position:absolute; top:.2em; left:0; display:grid; place-items:center; width:2.05rem; aspect-ratio:1; transform:translateX(-50%); background:var(--porcelain); color:var(--maison); border:1px solid #8e2a2377; font-variant-numeric:tabular-nums; }
+.epreuve-parcours__point { position:absolute; top:.2em; left:0; display:grid; place-items:center; width:2.05rem; aspect-ratio:1; transform:translateX(-50%); background:var(--porcelain); color:var(--maison); border:1px solid #8e2a2377; border-radius:50%; font-variant-numeric:tabular-nums; } /* a waypoint: round, no square corner (6 Dec.) */
 .epreuve-lieux__photo { position:sticky; top:calc(var(--head-safe) + 1.2rem); margin-top:clamp(2rem,6vw,5.5rem)!important; }
 .epreuve-lieux__photo img { aspect-ratio: 1 / 1; object-fit:cover; object-position:46% center; }
 .epreuve-lieux__photo figcaption { padding:1rem 0 0 1rem; border-inline-start:1px solid #8e2a2355; }

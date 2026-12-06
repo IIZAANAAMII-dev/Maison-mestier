@@ -157,7 +157,7 @@
 }
 .gx-prog-bar {
   display: block; width: 100%; height: 100%; background: var(--on-red);
-  transform-origin: 0 50%; transform: scaleX(var(--gx-prog, .125));
+  transform-origin: 0 50%; transform: scaleX(var(--gx-prog, .25));
   transition: transform .55s var(--ease-out);
 }
 .gx-count { margin: 0; color: var(--on-red-2); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
@@ -176,6 +176,8 @@
   position: absolute; left: 0; top: 0; height: 1.5px; width: 0; background: var(--on-red); border-radius: 1px; pointer-events: none;
   transition: transform .45s var(--ease-out), width .45s var(--ease-out);
 }
+/* on the home reel the bead and the progress line are written by the turn itself, every frame: no trailing ease */
+.gx[data-gx-shared] .gx-bead, .gx[data-gx-shared] .gx-prog-bar { transition: none; }
 /* the index and the count arrive once the ring has formed (they stay focusable: Tab on a name brings the ring to it) */
 .gx[data-gx="monde"] :is(.gx-side, .gx-chips) { opacity: 0; transform: translate3d(0, 8px, 0); transition: opacity var(--t-ui) var(--ease-ui), transform .6s var(--ease-out); }
 .gx[data-gx="monde"][data-gx-ring] :is(.gx-side, .gx-chips), .gx[data-gx="monde"] :is(.gx-side, .gx-chips):has(:focus-visible) { opacity: 1; transform: none; }
@@ -184,7 +186,7 @@
 .gx[data-gx-drag] .gx-stage { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .gx[data-gx-drag] :is(a, button) { pointer-events: none; }
 
-/* 1024–1279: the index in its three family groups (two lines, right-aligned) */
+/* 768–1279: the index of the four ateliers, right-aligned */
 @media (min-width: 768px) and (max-width: 1279px) {
   .gx[data-gx="monde"] .gx-index { flex-direction: column; align-items: flex-end; gap: 0; }
   .gx[data-gx="monde"] .gx-fam { gap: 0 18px; }
@@ -267,14 +269,19 @@
   .gx[data-gx="monde"] .gx-room-n { display: inline; }
   .gx[data-gx="monde"] .gx-room-line { margin-top: 12px; max-width: none; font-size: 17px; line-height: 1.4; text-wrap: balance; }
   .gx[data-gx="monde"] .gx-room-go { margin-top: 24px; }
+  /* the four chips fit from 360 px wide, centred (jury, 6 Dec: at 390 px the row scrolled to centre « Lieux » and
+     cut « Salons » into « alons »); narrower, the row scrolls and its edges fade (data-deborde, Galerie.tsx) */
   .gx[data-gx="monde"] .gx-chips {
-    display: flex; gap: 8px; margin: 0; padding: 2px 0 4px;
+    display: flex; gap: 6px; margin: 0; padding: 2px 0 4px; justify-content: safe center;
     overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  .gx[data-gx="monde"] .gx-chips[data-deborde] {
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
     mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
   }
   .gx-chips::-webkit-scrollbar { display: none; }
-  .gx-chip { flex: none; height: 44px; border: 0; background: transparent; color: var(--on-red); box-shadow: inset 0 0 0 1px var(--line-red-strong); font: inherit; font-size: 15px; font-weight: 500; }
+  .gx-chip { flex: none; height: 44px; border: 0; background: transparent; color: var(--on-red); box-shadow: inset 0 0 0 1px var(--line-red-strong); font: inherit; font-size: 14px; font-weight: 500; }
+  .gx .gx-chip { padding-inline: 12px; }
   .gx-chip::before { inset: 0; }
   .gx-chip[aria-current="true"] { background: var(--on-red); color: var(--ink); box-shadow: none; }
   .gx-chip:focus-visible { outline: 2px solid var(--on-red); outline-offset: 2px; }
@@ -462,6 +469,38 @@
 }
 .gx-arrival-head { display: none; }
 .gx[data-gx-shared] .gx-head { visibility: hidden; }
+/* (5 Dec, « pas d'étape Salons ») On the home the film lands its last view on the first card's rest in the formed
+   ring (--gx-rest-*, Galerie.tsx from the world's lens): the door, its slot and the phone's frame are that rect (no
+   offers bar): the walk in through the wall's lacquered opening starts on the film's last frame and the ring forms
+   around the picture. (6 Dec, « des blancs ») While the card settles, the arrival head frames it: thread and title
+   above, the four ateliers' line below (--gx-arrival: in as the card settles, out as the room forms). */
+.gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] :is(.gx-dock--l, .gx-door, .gx-folio-frame) {
+  left: var(--gx-rest-x); right: auto; top: var(--gx-rest-y); width: var(--gx-rest-w);
+}
+/* (its own layers, drawn from the first frame at an opacity no screen shows: its big type rasterised in the film's
+   flight cost 120–180 ms frames; now only opacity and transforms move, on the compositor) */
+.gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-head {
+  inset: 0; width: auto; text-align: center; opacity: max(var(--gx-arrival, 0), .002); will-change: opacity;
+}
+.gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-top {
+  position: absolute; left: var(--margin); right: var(--margin);
+  bottom: calc(100% - var(--gx-rest-y) + clamp(18px, 2.8svh, 34px));
+  translate: 0 calc((1 - var(--gx-arrival, 0)) * 14px); will-change: translate;
+}
+.gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-top .gx-title { font-size: clamp(36px, 4.2vw, 80px); }
+/* (in ink: the line reads ≥ 4.5 : 1 from two thirds of its fade on, measured; the grey stayed under 3 : 1 there) */
+.gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-head :is(.gx-thread, .gx-lead) { color: var(--ink); }
+.gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-head .gx-lead {
+  position: absolute; left: 50%; width: min(40em, calc(100% - 2 * var(--margin))); max-width: none; margin: 0;
+  top: calc(var(--gx-rest-y) + var(--gx-rest-h) + clamp(20px, 3svh, 36px));
+  translate: -50% calc((1 - var(--gx-arrival, 0)) * -10px); text-wrap: balance; will-change: translate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-top { translate: none; }
+  .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-head .gx-lead { translate: -50% 0; }
+}
+.gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-offres { visibility: hidden; }
+.gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-browse { display: none !important; }
 .gx[data-gx-shared] .gx-arrival-head {
   position:absolute; z-index:4; display:block; left:var(--margin); top:max(calc(var(--head-safe) + 60px), calc(var(--gx-door-top) - 48px));
   width:min(42cqw,620px); pointer-events:none; opacity:var(--gx-introduction,0);

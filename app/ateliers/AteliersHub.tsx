@@ -7,30 +7,36 @@ import { windowViews } from "./[slug]/data";
 import { MQ, isRouteRunning, useMotion } from "../../lib/motion";
 import { Pill, TextLink, UiIcon } from "../../components/global/ui";
 import { Crumbs, useArrival } from "../_salles/Salle";
+import { ambianceOf } from "./ambiances";
 import "./hub.css";
 
 const ALL = offres.map(o => o.slug);
 // Chaque rangée montre la photo qui ouvre la page de l’atelier (sa couverture) : le clic la fait grandir, puis
 // elle se cale dans ce même cadre à l’arrivée (lib/motion/photo). Sa légende dit ce qu’elle est.
 const COVERS = Object.fromEntries(ALL.map(slug => [slug, windowViews(slug, 1)[0]]));
+// Une phrase par atelier, celle de la carte Trello « La règle retenue · Index des ateliers » (1er décembre 2026),
+// mot pour mot. Plus de ligne de livrable (retour client du 6 décembre 2026 : aucune carte n’en promet).
 const doors = {
-  "stands-salons": {
-    situation: "Vous exposez sur un salon.",
-    delivery: "Un plan coté et une vue 3D du stand à valider avant fabrication.",
-  },
-  digital: {
-    situation: "Vous créez un site ou une application.",
-    delivery: "Un prototype à tester avec votre équipe, puis une interface reliée à vos outils métier.",
-  },
-  ephemere: {
-    situation: "Vous ouvrez une boutique ou repensez un showroom.",
-    delivery: "Un plan du parcours de visite, de la façade au comptoir.",
-  },
-  evenement: {
-    situation: "Vous présentez un produit à la presse ou à vos clients.",
-    delivery: "Un conducteur qui cale l’accueil, les démonstrations et les prises de parole.",
-  },
-} satisfies Record<(typeof offres)[number]["slug"], { situation: string; delivery: string }>;
+  "stands-salons": "Du dossier exposant au dernier contact relancé.",
+  digital: "Sites, boutiques en ligne et applications reliés à vos outils, et trouvés sur Google comme dans les IA.",
+  ephemere: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel, ou un pop-up de quelques semaines.",
+  evenement: "Soirées, lancements de produit et relations presse.",
+} satisfies Record<(typeof offres)[number]["slug"], string>;
+
+/*
+ * « La pile » (5 déc. 2026) : la fenêtre du hub est une pile de tirages. L’atelier lu (survol, focus ou défilement) se
+ * pose à plat sur le dessus ; les autres restent dessous, un peu de travers, comme des épreuves posées sur une
+ * table. Le tirage du dessus est toujours droit : c’est lui qui s’envole vers la page de l’atelier (lib/motion/photo).
+ * Chaque nom porte le petit geste de son atelier quand il est lu : une cote (Salons), un curseur (Digital), une arche
+ * qui s’éclaire (Lieux), la poursuite de laiton (Lancements). « Dans chaque projet » : les quatre fils se rejoignent
+ * en un point, la personne qui suit tout.
+ */
+const PILE = [
+  { rot: -2.2, dx: -12, dy: 8 },
+  { rot: 1.9, dx: 10, dy: -6 },
+  { rot: -1.1, dx: -6, dy: -10 },
+  { rot: 2.6, dx: 12, dy: 10 },
+];
 
 export default function AteliersHub() {
   const root = useRef<HTMLElement>(null);
@@ -46,19 +52,22 @@ export default function AteliersHub() {
     const capName = q("[data-cap-name]")[0];
     const capLine = q("[data-cap-line]")[0];
     const capLink = q<HTMLAnchorElement>(".hub-cap a")[0];
+    const capCount = q("[data-cap-count]")[0];
     const aside = q(".hub-aside")[0];
     if (!index || !win || !views.length) return;
 
-    /* ── The window: one view at a time ───────────────────────────────────────────────────────── */
-    // Start from a clean, known state (a remount or a route can leave a view half-wiped): view 0, nothing moving.
+    /* ── The window: a pile of prints, the one read lies flat on top ─────────────────────────────────── */
+    // Start from a clean, known state (a remount or a route can leave a print half-laid): print 0 on top, nothing moving.
+    let z = views.length + 1;
     const reset = () => {
       gsap.killTweensOf(views);
+      z = views.length + 1;
       views.forEach((v, k) => {
         v.toggleAttribute("data-on", k === 0);
-        v.style.zIndex = k === 0 ? "2" : "0";
+        v.style.zIndex = k === 0 ? String(z) : String(views.length - k);
         gsap.set(v, { clearProps: "transform,opacity,clipPath" });
       });
-      links.forEach((a, k) => a.toggleAttribute("data-active", k === 0));
+      links.forEach((a, k) => { a.toggleAttribute("data-active", k === 0); a.parentElement?.toggleAttribute("data-active", k === 0); });
       win.removeAttribute("data-changing");
     };
     reset();
@@ -72,38 +81,36 @@ export default function AteliersHub() {
       if (!img) return;
       const go = () => {
         if (!live || requested !== i || !img.naturalWidth) return;
-        const prev = views[current], dir = i > current ? 1 : -1;
+        const prev = views[current];
         const { slug, label } = offres[i];
         current = i;
         gsap.killTweensOf(views);
         win.setAttribute("data-changing", "");
-        views.forEach(v => {
-          gsap.set(v, { clearProps: "transform,opacity,clipPath" });
-          v.style.zIndex = v === next ? "2" : v === prev ? "1" : "0";
-          v.toggleAttribute("data-on", v === next || v === prev);
-        });
-        // While two photographs share the frame, keep the old link and mark
-        // the frame busy. Each row remains independently clickable.
+        views.forEach(v => { if (v !== next) gsap.set(v, { clearProps: "transform,opacity" }); });
+        // the print we leave slides back to its place in the pile (CSS transition); the new one comes on top
+        prev.removeAttribute("data-on");
+        next.setAttribute("data-on", "");
+        next.style.zIndex = String(++z);
+        // the row’s own gesture plays at once; the caption follows when the print has landed
+        // (the row carries the mark too: a :has() on the link would make every change re-style the whole page)
+        links.forEach((a, k) => { a.toggleAttribute("data-active", k === i); a.parentElement?.toggleAttribute("data-active", k === i); });
+        // While a print is landing, keep the old link and mark the frame busy. Each row remains independently clickable.
         const settle = () => {
-          prev.removeAttribute("data-on");
           win.href = atelierPath(slug);
           win.removeAttribute("data-changing");
           if (capLink) { capLink.href = atelierPath(slug); capLink.setAttribute("aria-label", "Ouvrir l’atelier " + label); }
           if (capName) capName.textContent = label;
           if (capLine) capLine.textContent = COVERS[slug].caption;
-          links.forEach((a, k) => a.toggleAttribute("data-active", k === i));
-          gsap.set([next, prev], { clearProps: "transform,opacity,clipPath" });
+          if (capCount) capCount.textContent = "0" + (i + 1) + " / 04";
+          gsap.set(next, { clearProps: "transform,opacity" });
         };
         if (reduce) { settle(); return; }
-        gsap.to(prev, { yPercent: -3 * dir, scale: .978, duration: .52, ease: "mm-out", overwrite: true });
-        gsap.fromTo(next, {
-          yPercent: 6 * dir, rotationX: -4 * dir, scale: 1.035,
-          clipPath: dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)",
-        }, {
-          yPercent: 0, rotationX: 0, scale: 1, clipPath: "inset(0% 0% 0% 0%)",
-          duration: .52, ease: "mm-out", force3D: true, overwrite: true,
-          onComplete: settle,
+        // laid from a hand’s height: a little larger, at its pile angle doubled, then flat on the others
+        const { rot } = PILE[i] ?? PILE[0];
+        gsap.fromTo(next, { y: -34, x: rot * 6, rotation: rot * 2.2, scale: 1.045 }, {
+          y: 0, x: 0, rotation: 0, scale: 1, duration: .66, ease: "mm-out", force3D: true, overwrite: "auto", onComplete: settle,
         });
+        gsap.fromTo(next, { opacity: 0 }, { opacity: 1, duration: .22, ease: "mm-ui", overwrite: "auto" });
       };
       if (img.complete) go();
       else { img.loading = "eager"; img.decode().then(go, go); }
@@ -212,12 +219,11 @@ export default function AteliersHub() {
         <nav className="hub-index" aria-label="Les quatre ateliers">
           <ul className="hub-rows" role="list">
             {offres.map(({ slug, label }, i) => {
-              return <li key={slug} className="hub-row">
-                <a className="hub-link" href={atelierPath(slug)} data-active={i === 0 ? "" : undefined}>
+              return <li key={slug} className="hub-row" data-active={i === 0 ? "" : undefined}>
+                <a className="hub-link" href={atelierPath(slug)} data-active={i === 0 ? "" : undefined} data-amb={ambianceOf(slug)}>
                   <span className="t-caption hub-number" aria-hidden="true">0{i + 1} / 04</span>
-                  <span className="t-index hub-name">{label}</span>
-                  <span className="t-body hub-situation">{doors[slug].situation}</span>
-                  <span className="t-ui hub-delivery">{doors[slug].delivery}</span>
+                  <span className="t-index hub-name">{label}<i className="hub-sig" aria-hidden="true" /></span>
+                  <span className="t-body hub-situation">{doors[slug]}</span>
                   <span className="hub-go" aria-hidden="true"><UiIcon name="suite" size={20} /></span>
                   <span className="hub-thumb sq" aria-hidden="true">
                     <img src={COVERS[slug].webpM} alt="" width={192} height={192} loading="eager" decoding="async" style={{ objectFit: "cover" }}
@@ -234,7 +240,9 @@ export default function AteliersHub() {
             <a className="hub-window sq" href={atelierPath(ALL[0])} tabIndex={-1} aria-hidden="true" data-cursor-label="Ouvrir l’atelier">
               {ALL.map((slug, i) => {
                 const pic = COVERS[slug];
-                return <div key={slug} className="hub-view" data-on={i === 0 ? "" : undefined} style={{ zIndex: i === 0 ? 2 : 0 }}>
+                const p = PILE[i] ?? PILE[0];
+                return <div key={slug} className="hub-view sq" data-on={i === 0 ? "" : undefined}
+                  style={{ zIndex: i === 0 ? ALL.length + 1 : ALL.length - i, ["--rot" as string]: p.rot + "deg", ["--dx" as string]: p.dx + "px", ["--dy" as string]: p.dy + "px" }}>
                   <picture>
                     <source media="(max-width: 767px)" srcSet={pic.webpM} />
                     <img src={pic.webp} alt="" width={pic.width} height={pic.height}
@@ -245,6 +253,7 @@ export default function AteliersHub() {
             </a>
             <div className="hub-cap">
               <p className="hub-cap__text">
+                <span className="t-caption hub-cap__count" data-cap-count="" aria-hidden="true">01 / 04</span>
                 <span className="t-caption hub-cap__name" data-cap-name="">{offres[0].label}</span>
                 <span className="t-caption hub-cap__line" data-cap-line="">{COVERS[ALL[0]].caption}</span>
               </p>
@@ -255,37 +264,33 @@ export default function AteliersHub() {
       </div>
     </section>
 
-    <section className="hub-compagnons" data-hour="jour" aria-labelledby="hub-compagnons-title">
-      <div className="salle-grid hub-compagnons__grid">
-        <h2 className="t-index" id="hub-compagnons-title">Autour du projet.</h2>
-        <nav aria-label="Autres savoir-faire de la Maison">
-          <ul role="list">
-            <li><TextLink href={atelierPath("identite")} kind="go">Identité visuelle</TextLink></li>
-            <li><TextLink href={atelierPath("contenu")} kind="go">Photo et film</TextLink></li>
-            <li><TextLink href={atelierPath("visibilite")} kind="go">Visibilité</TextLink></li>
-            <li><TextLink href={atelierPath("intendance")} kind="go">Intendance</TextLink></li>
-          </ul>
-        </nav>
-      </div>
-    </section>
-
+    {/* The common base of every project, in the words of the Trello card « La règle retenue · Index des ateliers »
+        (the former savoir-faire are no longer ateliers: the brand and the coordination come with every project) */}
     <section className="hub-parcours" data-hour="jour" aria-labelledby="hub-parcours-title">
       <div className="salle-grid hub-parcours__grid">
         <div className="hub-parcours__intro">
-          <h2 className="t-index" id="hub-parcours-title">Ce qui relie les ateliers.</h2>
-          <p className="t-body">Sur une façade, une invitation ou un écran, on reconnaît <TextLink href={path("/marque/")}>votre marque</TextLink>. Une interlocutrice coordonne les équipes et tient le calendrier.</p>
+          <h2 className="t-index" id="hub-parcours-title">Dans chaque projet.</h2>
+          <p className="t-body">Et dans chaque projet, <TextLink href={path("/marque/")}>votre marque</TextLink>&#8239;: identité, images, réputation.</p>
+          <p className="t-body"><TextLink href={path("/comment-nous-travaillons/")}>Avec une seule personne qui suit tout.</TextLink></p>
         </div>
-        <div className="hub-parcours__example">
-          <h3 className="t-title">Par exemple, pour ouvrir un showroom</h3>
-          <ol className="hub-parcours__steps" role="list">
-            <li><strong>Lieux</strong><span>Dessiner le parcours jusqu’à la démonstration.</span></li>
-            <li><strong>Digital</strong><span>Mettre en ligne les créneaux de visite.</span></li>
-            <li><strong>Lancements</strong><span>Préparer l’accueil des invités le soir de l’ouverture.</span></li>
-          </ol>
-        </div>
+        <figure className="hub-fils" aria-hidden="true">
+          <svg viewBox="0 0 640 280" focusable="false">
+            {offres.map(({ slug, label }, i) => {
+              const y = 40 + i * 66;
+              return <g key={slug} className="hub-fil" style={{ ["--i" as string]: i }}>
+                <text x="0" y={y + 4}>{label}</text>
+                <path d={`M130 ${y}C276 ${y} 334 139 452 139`} pathLength={1} />
+              </g>;
+            })}
+            <path className="hub-fil__suite" d="M452 139H632" pathLength={1} />
+            <circle className="hub-fil__point" cx="452" cy="139" r="5.5" />
+            <path className="hub-fil__fin" d="M632 131V147" />
+          </svg>
+        </figure>
         <div className="hub-parcours__actions">
-          <Pill variant="ink" icon="fleche" sceau href={path("/projet/")} data-brief-open="" aria-haspopup="dialog">Parlons de votre projet</Pill>
-          <TextLink kind="go" href={path("/comment-nous-travaillons/")}>Découvrir notre méthode</TextLink>
+          {/* the page’s last call, in Cachet like every other page’s (jury, 6 Dec: ink here, Cachet on /marque/) */}
+          <Pill variant="red" icon="fleche" sceau href={path("/projet/")} data-brief-open="" aria-haspopup="dialog">Écrire à la Maison</Pill>
+          <TextLink kind="go" href={path("/comment-nous-travaillons/")}>Comment nous travaillons</TextLink>
         </div>
       </div>
     </section>

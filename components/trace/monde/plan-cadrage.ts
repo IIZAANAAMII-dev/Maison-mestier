@@ -1,6 +1,12 @@
 import { STAND_VUES } from "../../dessins/geometrie-stand";
+import { offres } from "../../../lib/offres";
 
 export type FramePlan = { exit: number; plan: number; studyEntry: number };
+
+/** The three prints of « Nos essentiels », in reading order: the carousel's last card first (its photograph flies and
+ *  becomes the first print: the raccord), then Digital and Lieux. Three distinct ateliers of the four (lib/offres.ts),
+ *  read by both renderers: the notes and their DOM prints (Essentiels.tsx), the world's sheets (galerie.ts). */
+export const PLAN_PRINTS: readonly string[] = [offres[offres.length - 1].slug, "digital", "ephemere"];
 
 /** Keep the last reading print visible during a cold handoff; let the physical
  * movement of the two sections, not a timer, provide the graceful substitute. */
@@ -26,6 +32,8 @@ export function foldedFloor() {
 }
 let latestCard: PlanRect | null = null;
 export function rememberPlanCard(card: PlanRect | null) { latestCard = card; }
+/** The ring's last card as the world drew it on its last frame (null before the world has drawn the exit). */
+export function latestPlanCard() { return latestCard; }
 export function measurePlanPlate(el: Element, stage: DOMRect): PlanRect {
   const r = el.getBoundingClientRect();
   return { x: r.x - stage.x, y: r.y - stage.y, w: r.width, h: r.height };
@@ -61,7 +69,9 @@ export function planCursor(progress: number, withStudy = true) {
  * starts there instead of showing a new image or introducing another pin. */
 export function planFrame(width: number, height: number, exit = 1, card = latestCard): PlanRect {
   const phone = width < 768;
-  const restW = Math.min(width * (phone ? .74 : .43), height * (phone ? .47 : .74));
+  // (« des blancs », 6 Dec: on wide screens such as 1874 × 996 the height cap held the print at 39 % of the width in
+  // an empty field; it now keeps the same 43 % share as at 1440 × 900 up to a 1.9 : 1 screen)
+  const restW = Math.min(width * (phone ? .74 : .43), height * (phone ? .47 : .82));
   const sourceW = Math.min(width * (phone ? .76 : .43), height * .59);
   const source = card && card.w > 4 ? card : {
     x: (width - sourceW) / 2, y: height * .51 - sourceW / 3, w: sourceW, h: sourceW / 1.5,

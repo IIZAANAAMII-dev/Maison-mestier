@@ -1,0 +1,210 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════
+   Marque · « L'empreinte » (owner: pages intérieures, 5 Dec. 2026). The identity as an impression on paper:
+   the title is pressed blind, then a roller inks it; the house M stands beside it dry-embossed, under a raking
+   light that follows the pointer (the scroll on touch screens); each paragraph takes its ink as it comes; the
+   identity's four proofs (the card's four supports, in its order) are laid on the table as the text is read.
+   Everything else is still. Moved by marque.ts. Reduced motion, no script: inked, embossed, the proofs laid.
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════ */
+@property --marque-presse { syntax: "<number>"; inherits: true; initial-value: 1; }
+
+[data-dossier="marque"] {
+  --marque-papier: var(--porcelain);
+  --marque-encre: var(--ink-brand);
+  /* the ink rolled over a block: opaque on the left, the faint blind impression on the right */
+  --marque-rouleau: linear-gradient(90deg, #000 45%, rgb(0 0 0 / .1) 55%);
+}
+
+/* ── The header: the title over its blind impression; the M, then the lead, in the other column ───────── */
+[data-dossier="marque"] .repere-frontispice { grid-row: 2 / span 2; }
+[data-dossier="marque"] .repere-signe { grid-column: 2; grid-row: 2; justify-self: start; align-self: end; }
+[data-dossier="marque"] .repere-chapeau { grid-row: 3; }
+.marque-gaufrage { display: block; width: clamp(150px, 13vw, 200px); --emboss-face: var(--marque-papier); }
+/* the bevel in the M's own units (1 938 wide): about 2 px of light at this size, pressed in by --marque-presse */
+.marque-gaufrage .mmg-m--gaufrage { display: block; --emboss-d: calc(21px * var(--marque-presse)); }
+
+[data-dossier="marque"] .repere-titre::before {
+  content: attr(data-titre) / "";
+  position: absolute; inset: 0; pointer-events: none;
+  color: var(--marque-papier);
+  text-shadow: -1px -1px 1px rgb(21 24 31 / .2), 1px 1px 0 rgb(255 255 255 / .95);
+}
+[data-dossier="marque"] .repere-titre__encre { position: relative; color: var(--marque-encre); }
+
+/* ── The text: two blocks around the proofs; on desktop the proofs hold in the first column ───────────── */
+[data-dossier="marque"] .repere-corps > .repere-texte:first-child { grid-row: 1; }
+[data-dossier="marque"] .repere-corps > .repere-texte:last-child { grid-row: 2; }
+[data-dossier="marque"] [data-encre] {
+  -webkit-mask-image: var(--marque-rouleau); mask-image: var(--marque-rouleau);
+  -webkit-mask-size: 250% 140%; mask-size: 250% 140%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: 100% 50%; mask-position: 100% 50%;
+}
+
+/* ── The proofs: a stand partition seen from afar, a phone, an invitation card, an embroidered garment ── */
+.marque-epreuves {
+  grid-column: 1; grid-row: 1 / span 2; align-self: start;
+  position: sticky; top: calc(var(--head) + var(--s-7));
+  padding-right: var(--s-6);
+}
+.marque-table { position: relative; container-type: inline-size; aspect-ratio: 10 / 8.6; max-width: 620px; }
+.marque-epreuve {
+  position: absolute; left: var(--x); top: var(--y); width: var(--w);
+  transform: rotate(var(--r));
+}
+.marque-epreuve[data-support="cloison"]   { --x: 0%;  --y: 1%;  --w: 69%; --r: -1.2deg; z-index: 1; }
+.marque-epreuve[data-support="telephone"] { --x: 74%; --y: 5%;  --w: 21%; --r: 2.6deg; z-index: 2; }
+.marque-epreuve[data-support="carton"]    { --x: 9%;  --y: 50%; --w: 37%; --r: -3.6deg; z-index: 3; }
+.marque-epreuve[data-support="broderie"]  { --x: 51%; --y: 55%; --w: 33%; --r: 2.2deg; z-index: 4; }
+/* every support has the house's rounded corners (6 Dec.): its radius tokens × --k, continuous where supported; the
+   variable is --rs and not --r, which turns the proofs here */
+.marque-support {
+  position: relative; overflow: hidden; border-radius: calc(var(--rs, var(--r-xs)) * var(--k));
+  box-shadow: 0 1px 1px rgb(21 24 31 / .10), 0 12px 26px -14px rgb(21 24 31 / .42);
+}
+@supports (corner-shape: superellipse(1.8)) { .marque-support, .marque-ecran, .marque-comptoir { corner-shape: superellipse(1.8); } }
+.marque-nom {
+  display: inline-block; font-family: var(--font-serif); font-weight: 400; line-height: 1; letter-spacing: -.015em;
+  white-space: nowrap; color: var(--marque-encre);
+}
+/* the identity's constant: the same short red rule under the name, on every support */
+.marque-nom::after { content: ""; display: block; width: 1.4em; height: max(1px, .07em); margin: .34em auto 0; background: var(--maison); }
+
+/* the partition: the wall in ink, the name large, the counter in front, the floor */
+.marque-epreuve[data-support="cloison"] .marque-support { --rs: var(--r-s); aspect-ratio: 16 / 10; background: var(--marque-encre); }
+.marque-epreuve[data-support="cloison"] .marque-support::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 20%; background: #DCD5C8; }
+.marque-panneau { position: absolute; left: 0; right: 0; top: 17%; text-align: center; }
+.marque-panneau .marque-nom { font-size: 5.6cqw; color: var(--ivory); }
+.marque-comptoir {
+  position: absolute; left: 35%; width: 30%; bottom: 11%; height: 25%; border-radius: calc(var(--r-xs) * var(--k));
+  background: linear-gradient(#F4EFE6, #E6DFD2);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / .5), 0 6px 10px -6px rgb(0 0 0 / .45);
+}
+.marque-comptoir::before { content: ""; position: absolute; left: -3%; right: -3%; top: -1.2cqw; height: 1.2cqw; border-radius: var(--r-xs); background: #2A3142; }
+
+/* the phone: its frame, the name in its bar, a picture, three lines */
+.marque-epreuve[data-support="telephone"] .marque-support {
+  --rs: var(--r-s); aspect-ratio: 9 / 19; padding: 1cqw; background: #15181F;
+}
+.marque-ecran {
+  display: flex; flex-direction: column; gap: 1.5cqw; height: 100%; padding: 3cqw 1.8cqw 2cqw;
+  border-radius: calc((var(--rs) - 1cqw) * var(--k)); background: var(--paper); overflow: hidden; /* concentric with the frame */
+}
+.marque-barre { text-align: center; }
+.marque-barre .marque-nom { font-size: 2.3cqw; }
+.marque-visuel { flex: 1 1 auto; max-height: 52%; border-radius: calc(var(--r-xs) * var(--k) / 2); background: radial-gradient(120% 90% at 30% 20%, #3A4258, var(--marque-encre) 70%); }
+.marque-lignes { display: grid; gap: 1.1cqw; }
+.marque-lignes i { display: block; height: .7cqw; border-radius: 1px; background: rgb(21 24 31 / .14); }
+.marque-lignes i:nth-child(2) { width: 82%; }
+.marque-lignes i:nth-child(3) { width: 64%; }
+
+/* the invitation card: laid paper, the name, two lines */
+.marque-epreuve[data-support="carton"] .marque-support {
+  --rs: var(--r-xs); aspect-ratio: 10 / 7; display: grid; place-content: center; justify-items: center; gap: 2.4cqw;
+  background:
+    repeating-linear-gradient(90deg, rgb(28 35 51 / .045) 0 1px, transparent 1px 2.6cqw),
+    linear-gradient(160deg, #FBF8F2, #F1ECE2);
+}
+.marque-epreuve[data-support="carton"] .marque-nom { font-size: 3.9cqw; }
+.marque-epreuve[data-support="carton"] .marque-lignes { width: 15cqw; justify-items: center; }
+.marque-epreuve[data-support="carton"] .marque-lignes i { width: 100%; }
+.marque-epreuve[data-support="carton"] .marque-lignes i:nth-child(2) { width: 70%; }
+
+/* the garment: a linen swatch, the name embroidered in ink in its stitched patch */
+.marque-epreuve[data-support="broderie"] .marque-support {
+  --rs: var(--r-xs); aspect-ratio: 1; display: grid; place-items: center;
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / .16) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(21 24 31 / .06) 0 1px, transparent 1px 3px),
+    linear-gradient(150deg, #DDD3C2, #CFC4B1);
+}
+.marque-ecusson {
+  padding: 2.6cqw 3.2cqw 2.2cqw; border-radius: calc(var(--r-xs) * var(--k));
+  border: 1px dashed rgb(28 35 51 / .5);
+  box-shadow: 0 0 0 .7cqw rgb(255 255 255 / .18), inset 0 0 0 .7cqw rgb(255 255 255 / .12);
+}
+.marque-ecusson .marque-nom {
+  font-size: 3.6cqw;
+  text-shadow: 0 1px 0 rgb(255 255 255 / .35), 0 -1px 0 rgb(0 0 0 / .18);
+}
+
+.marque-compte {
+  margin: var(--s-4) 0 0; font: 500 13px/1 var(--font-sans); letter-spacing: .06em;
+  font-variant-numeric: tabular-nums; color: var(--text-2);
+}
+.marque-compte__n { color: var(--ink); }
+
+/* Laid as the text is read (marque.ts arms data-pile): each proof comes down onto the table and settles, and lifts
+   off again when the reader goes back up. */
+.marque-epreuves[data-pile] .marque-epreuve {
+  transition: transform .95s var(--ease-sheet), opacity .4s var(--ease-ui);
+}
+.marque-epreuves[data-pile="instant"] .marque-epreuve[data-pose][data-support] { transition: none; }
+.marque-epreuves[data-pile] .marque-epreuve[data-pose="non"] {
+  opacity: 0;
+  transform: translate3d(1.5cqw, -6cqw, 0) rotate(calc(var(--r) * 2.6)) scale(1.06);
+  transition: transform .5s var(--ease-in), opacity .3s linear .15s;
+}
+/* Before the script, on a desktop (marque.ts lays the proofs as the text is read): the proofs wait off the table and
+   the count waits, so the four proofs of the server page are not shown only to be lifted off when the script takes
+   over (6 Dec.: shown for .7 s, then gone, at 1280, 1440 and 1874); those already read come down as it starts.
+   Without scripts or with reduced motion, and on phones (laid on entry), the table stays as it is. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (min-width: 768px) {
+  main[data-dossier="marque"]:not([data-ambiance]) .marque-epreuve {
+    opacity: 0;
+    transform: translate3d(1.5cqw, -6cqw, 0) rotate(calc(var(--r) * 2.6)) scale(1.06);
+  }
+  main[data-dossier="marque"]:not([data-ambiance]) .marque-compte__n { visibility: hidden; }
+}
+
+/* ── The call and the ateliers ─────────────────────────────────────────────────────────────────────────── */
+[data-dossier="marque"] .repere-suite[data-vu="non"]::before { transform: scaleX(0); }
+[data-dossier="marque"] .repere-suite[data-vu="oui"]::before { transition: transform 1.4s var(--ease-in-out) .1s; }
+/* the ateliers' links: the label is pressed into the paper as the line comes under it */
+[data-dossier="marque"] .repere-offres .link-go__label { transition: transform var(--t-hover) var(--ease-ui), text-shadow var(--t-hover) var(--ease-ui); }
+@media (hover: hover) {
+  [data-dossier="marque"] .repere-offres .link-go:hover .link-go__label { transform: translateY(1px); text-shadow: 0 1px 0 rgb(255 255 255 / .95), 0 -.5px 0 rgb(21 24 31 / .18); }
+}
+[data-dossier="marque"] .repere-offres .link-go:focus-visible .link-go__label { transform: translateY(1px); text-shadow: 0 1px 0 rgb(255 255 255 / .95), 0 -.5px 0 rgb(21 24 31 / .18); }
+
+/* ── Entrances ──────────────────────────────────────────────────────────────────────────────────────────── */
+@keyframes marque-rouleau { from { -webkit-mask-position: 100% 50%; mask-position: 100% 50%; } to { -webkit-mask-position: 0% 50%; mask-position: 0% 50%; } }
+@keyframes marque-foule { from { opacity: 0; } }
+@keyframes marque-relief { from { --marque-presse: 0; } }
+@keyframes marque-trait { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  /* the blind impression first, the M rising out of the paper, then the roller over the title and the lead */
+  [data-dossier="marque"] .repere-titre::before { animation: marque-foule .9s var(--ease-out) .1s both; }
+  [data-dossier="marque"] .marque-gaufrage { animation: marque-relief 2.6s var(--ease-out) .2s both; }
+  [data-dossier="marque"] .repere-titre__encre {
+    -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent 55%); mask-image: linear-gradient(90deg, #000 45%, transparent 55%);
+    -webkit-mask-size: 250% 140%; mask-size: 250% 140%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    animation: marque-rouleau 1.5s var(--ease-in-out) .8s both;
+  }
+  [data-dossier="marque"] .repere-chapeau {
+    -webkit-mask-image: var(--marque-rouleau); mask-image: var(--marque-rouleau);
+    -webkit-mask-size: 250% 140%; mask-size: 250% 140%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    animation: marque-rouleau 1.4s var(--ease-in-out) 1.45s both;
+  }
+  [data-dossier="marque"] .repere-entete::after { animation: marque-trait 1.3s var(--ease-in-out) 1.9s both; }
+  [data-dossier="marque"] [data-encre="pose"] { animation: marque-rouleau 1.35s var(--ease-in-out) both; }
+}
+
+/* ── Large screens (6 Dec., « les blancs »): from 1600 px the table takes its whole column; the proofs, set in
+   its own units, grow with it ─────────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 1600px) {
+  .marque-table { max-width: none; }
+}
+
+/* ── Tablets and phones: the M heads the page like a letterhead; the proofs come after their paragraph ─── */
+@media (max-width: 799px) {
+  [data-dossier="marque"] .repere-signe { grid-column: 1; grid-row: 2; align-self: start; }
+  [data-dossier="marque"] .repere-frontispice { grid-row: 3; }
+  [data-dossier="marque"] .repere-chapeau { grid-row: 4; }
+  .marque-gaufrage { width: 112px; }
+  .marque-gaufrage .mmg-m--gaufrage { --emboss-d: calc(30px * var(--marque-presse)); }
+  [data-dossier="marque"] .repere-corps > .repere-texte:is(:first-child, :last-child) { grid-row: auto; }
+  .marque-epreuves { grid-row: auto; position: static; padding: 0; }
+  .marque-table { max-width: none; }
+  /* the phone is 72 px wide here: the smaller token keeps it a phone */
+  .marque-epreuve[data-support="telephone"] .marque-support { --rs: var(--r-xs); }
+}

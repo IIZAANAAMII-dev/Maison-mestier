@@ -32,7 +32,7 @@ import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { CAMERAS, overscan, type Shot } from "../hero/stand-v4";
-import { MONDE_GLSL, textureFromImage, type Monde, type MondeRect, type MondeShot, type Quality } from "./monde";
+import { MONDE_GLSL, textureFromBitmap, type Monde, type MondeRect, type MondeShot, type Quality } from "./monde";
 import { FRONT_DIR, PLATE_GEO, SCORE, frontS, sv, surveyAt, span, type Survey } from "./score";
 export { FRONT_DEG, frontS, frontT } from "./score";
 
@@ -46,6 +46,10 @@ export type ReleveInput = {
   rect: MondeRect;
   /** pointer drift, CSS px at the reference depth (0 on touch) */
   drift: [number, number];
+  /** the pointer's lens on the survey: x, y in stage css px and its presence 0 → 1 (absent on touch) */
+  ptr?: [number, number, number];
+  /** the scroll's speed, 0 → 1: the points stir with it and settle */
+  stir?: number;
   /** right edge of the copy column (desktop) in px: big sprites dim to ≤ .2 on its left; 0 on phones */
   copyRight: number;
   /** px from the top under which nothing of the survey may streak (the header and its air) */
@@ -148,8 +152,10 @@ uniform float uCond, uCondA, uPenY;
 uniform sampler2D uPlate2;
 uniform float uHasPlate2, uBuildE, uBuildA;
 uniform float uPx, uRef, uHi, uSeed, uShimmer, uBokeh;
-uniform float uHalo, uRip, uDense;
+uniform float uHalo, uRip, uDense, uLift, uCap;
 uniform vec2 uDrift, uRes;
+uniform vec3 uPtr;
+uniform float uStir;
 uniform float uCopyX, uTopY;
 in float aPart;
 #ifdef STAND
@@ -193,7 +199,9 @@ void main() {
   // smooth uniform dissolve from photograph into points (no diagonal scan cut)
   float appear = smoothstep(0.0, 0.72, uFront - r1 * 0.28);
   float lifted = smoothstep(0.0, 1.0, uFront);
-  p += n * (.015 + .045 * r3) * lifted;                                 // gentle lift along the normal
+  // (desktop, client review 5 Dec: « des particules fines et nettes qui épousent le stand »: the lift stays within
+  // a few millimetres, uLift .2; phones keep their airier shell)
+  p += n * (.015 + .045 * r3) * lifted * uLift;                         // gentle lift along the normal
   float glow = 0.;
   float shade = .42 + .58 * max(dot(n, normalize(vec3(-.26, .74, .62))), 0.);
   bool lacquer = (aPart > 8.5 && aPart < 10.5) || (aPart > 2.5 && aPart < 3.5);
@@ -280,7 +288,7 @@ void main() {
 #ifdef HALO
   css = min(css, 18.);
 #else
-  css = min(css, 6.);
+  css = min(css, uCap);
 #endif
   gl_PointSize = max(css * uMondeDpr, 1.);
   float big = smoothstep(5., 18., css);
@@ -288,6 +296,21 @@ void main() {
   a = min(a, mix(1., .35 * clamp(sqrt(14. / css), .45, 1.), big));
   vec2 ndc = clip.xy / clip.w;
   float sx = (ndc.x * .5 + .5) * uRes.x, sy = (.5 - ndc.y * .5) * uRes.y;
+  // (6 Dec, « jouer avec les hologrammes ») the pointer is a lens of light on the survey: within ~2 σ (σ 120 css px)
+  // the points part a little away from it (≤ 9 px, the near ones more) and warm up; the scroll's speed stirs them
+  // (≤ 5 px, each along its own direction) and they settle with it. Nothing on touch, nothing in a still page.
+  float lens = 0.;
+  if (uPtr.z > .001) {
+    vec2 dp = vec2(sx, sy) - uPtr.xy;
+    float rr = dot(dp, dp);
+    lens = uPtr.z * exp(-rr / 28800.);
+    vec2 push = dp * inversesqrt(max(rr, 1.)) * lens * 9. * clamp(uRef / dist, .6, 1.4);
+    clip.xy += vec2(push.x, -push.y) * 2. / uRes * clip.w;
+  }
+  if (uStir > .001) clip.xy += (vec2(r1, r3) * 2. - 1.) * uStir * 10. / uRes * clip.w;
+  gl_Position = clip;
+  a *= 1. + .9 * lens;
+  col = mix(col, WARM, .5 * lens);
   // never loud behind the copy: a soft edge (no vertical step in the bokeh), and already as the lens comes close
   float inCopy = 1. - smoothstep(uCopyX - 48., uCopyX + 72., sx);
   a = min(a, mix(1., mix(1., .2, big), inCopy));
@@ -311,10 +334,20 @@ const POINT_FS = /* glsl */`
 precision highp float;
 ${MONDE_GLSL.pars}
 in vec3 vCol; in float vA; in float vFog; in float vWave;
-uniform float uHolo;
+uniform float uHolo, uCrisp;
 out vec4 outColor;
 ${MONDE_GLSL.fragment}
 ${MONDE_GLSL.holo}
+// the same finish as mondeHoloPoint with a sharper rim: full ink to .37 of the radius, gone at .5 (round, never a square)
+vec4 holoCrisp(vec2 pc, vec3 c, float va, float fog, float holo, float wave) {
+  float a = smoothstep(.5, .37, length(pc - .5)) * va;
+  if (a < .003) return vec4(0.);
+  float line = step(.5, fract(gl_FragCoord.y / (4. * uMondeDpr)));
+  a *= 1. - .04 * holo * line;
+  float rim = (pc.x - .5) * 2.;
+  vec3 col = c * vec3(1. + .16 * rim * holo * (.5 + wave), 1., 1. - .16 * rim * holo * (.5 + wave));
+  return mondeOut(col, a, fog);
+}
 void main() {
 #ifdef HALO
   // a gaussian of light, added to what is there (rgb only: the night under it is the page's own ground)
@@ -324,7 +357,8 @@ void main() {
   return;
 #endif
   // the hologram's finish, on the points only (monde.ts MONDE_GLSL.holo, shared with the gallery)
-  vec4 o = mondeHoloPoint(gl_PointCoord, vCol, vA, vFog, uHolo, vWave);
+  // desktop: a crisper rim (the soft band .3 → .5 of the radius becomes .37 → .5), the same finish otherwise
+  vec4 o = uCrisp > .5 ? holoCrisp(gl_PointCoord, vCol, vA, vFog, uHolo, vWave) : mondeHoloPoint(gl_PointCoord, vCol, vA, vFog, uHolo, vWave);
   if (o.a <= 0.) discard;
   outColor = o;
 }`;
@@ -450,7 +484,10 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     uPlate2: { value: null as THREE.Texture | null }, uHasPlate2: { value: 0 }, uBuildE: { value: 2 }, uBuildA: { value: 0 }, uHolo: { value: 0 },
     uRef: { value: 26.7 }, uHi: { value: 1.6 }, uShimmer: { value: 0 }, uBokeh: { value: 0 },
     uHalo: { value: 0 }, uRip: { value: 0 }, uDense: { value: 1 },
+    // desktop: fine and sharp points on the stand's own surfaces (phones keep their size and their bloom)
+    uLift: { value: phone ? 1 : 0.2 }, uCap: { value: phone ? 6 : 3.0 }, uCrisp: { value: phone ? 0 : 1 },
     uDrift: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(1, 1) }, uCopyX: { value: 0 }, uTopY: { value: 0 },
+    uPtr: { value: new THREE.Vector3() }, uStir: { value: 0 },
   };
   const pointMat = (define: string, px: number, seed: number) => new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: POINT_VS, fragmentShader: POINT_FS,
@@ -475,7 +512,7 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     gS.setAttribute("position", new THREE.BufferAttribute(sv_.cloudPos, 3));
     gS.setAttribute("aNor", new THREE.BufferAttribute(sv_.cloudNor, 3, true));
     gS.setAttribute("aPart", new THREE.BufferAttribute(Float32Array.from(sv_.cloudPart), 1));
-    const mS = pointMat("STAND", phone ? 2.0 : 1.85, 0);
+    const mS = pointMat("STAND", phone ? 2.0 : 1.45, 0);
     const stand = new THREE.Points(gS, mS); stand.frustumCulled = false; stand.renderOrder = 3;
     // the hologram's bloom: the same cloud drawn once more as wide additive halos, one point in five (one in ten
     // on phones). The cloud is shuffled (any prefix is uniform), so the halo has its own geometry over the same
@@ -571,7 +608,8 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     G.cond.geometry.setDrawRange(0, Math.floor(G.nCond * q.points));
     // fewer points are each a little larger (the same light on screen); the bloom is a luxury of level 0
     U.uDense.value = 1 / Math.sqrt(Math.max(0.25, q.points));
-    haloOn = q.level === 0;
+    // (the bloom is a phone's luxury now: on a desktop it blurred the stand into large soft dots)
+    haloOn = q.level === 0 && phone;
   }
 
   let haloOn = true;
@@ -582,9 +620,11 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     build(data);
     if (opts.plate) {
       if (!opts.plate.complete || !opts.plate.naturalWidth) await opts.plate.decode().catch(() => {});
-      const tex = textureFromImage(opts.plate, phone ? 960 : 1280, renderer);
+      // (decoded off the main thread: textureFromBitmap)
+      const tex = await textureFromBitmap(opts.plate, phone ? 960 : 1280, renderer);
       const g = built();
-      if (tex && g) { g.tex = tex; U.uPlate.value = tex; U.uHasPlate.value = 1; }
+      if (tex && (disposed || !g)) tex.dispose();
+      else if (tex && g) { g.tex = tex; U.uPlate.value = tex; U.uHasPlate.value = 1; renderer.initTexture(tex); }
     }
     if (disposed || !built()) return;
     if (pendingBuild) setBuildPlate(pendingBuild);
@@ -592,12 +632,21 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     isReady = true;
   })();
 
+  let buildLoading = false;
   function setBuildPlate(img: HTMLImageElement) {
     const g = built();
     if (!g) { pendingBuild = img; return; }
-    if (g.tex2 || disposed || !img.complete || !img.naturalWidth) return;
-    const tex = textureFromImage(img, phone ? 960 : 1280, renderer);
-    if (tex) { g.tex2 = tex; U.uPlate2.value = tex; U.uHasPlate2.value = 1; }
+    if (g.tex2 || buildLoading || disposed || !img.complete || !img.naturalWidth) return;
+    buildLoading = true;
+    // (decoded off the main thread, then uploaded now, while the visitor reads: never in the middle of the glide to
+    // « Faire vivre », where its first use used to cost the frames of a texture upload and its mipmaps)
+    void textureFromBitmap(img, phone ? 960 : 1280, renderer).then(tex => {
+      buildLoading = false;
+      const g2 = built();
+      if (!tex) return;
+      if (disposed || !g2 || g2.tex2) { tex.dispose(); return; }
+      g2.tex2 = tex; U.uPlate2.value = tex; U.uHasPlate2.value = 1; renderer.initTexture(tex);
+    });
   }
 
   const removeLayer = monde.addLayer("releve", {
@@ -666,6 +715,8 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     U.uCopyX.value = inp.copyRight;
     U.uTopY.value = inp.topFade;
     U.uDrift.value.set((inp.drift[0] * 2) / W, (-inp.drift[1] * 2) / H);
+    U.uPtr.value.set(inp.ptr?.[0] ?? 0, inp.ptr?.[1] ?? 0, inp.ptr?.[2] ?? 0);
+    U.uStir.value = inp.stir ?? 0;
 
     G.stand.visible = (u.front > 0 && U.uStandA.value > 0) || U.uBuildA.value > 0;
     G.halo.visible = U.uHalo.value > 0.004 && U.uStandA.value > 0 && U.uBuildA.value <= 0;

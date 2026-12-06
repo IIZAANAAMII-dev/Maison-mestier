@@ -60,12 +60,7 @@ const CARACTERES: Row[] = [
   },
 ];
 
-const OUTILS: Row[] = [
-  { name: "Next.js", by: "Vercel · licence MIT", links: [{ label: "Site", href: "https://nextjs.org/" }] },
-  { name: "React", by: "Meta · licence MIT", links: [{ label: "Site", href: "https://react.dev/" }] },
-  { name: "GSAP", by: "GreenSock · licence standard sans frais", links: [{ label: "Lire la licence", href: "https://gsap.com/standard-license" }] },
-  { name: "three.js", by: "mrdoob et les auteurs de three.js · licence MIT", links: [{ label: "Site", href: "https://threejs.org/" }] },
-];
+// (no « Outils » group: the Trello rule « Ce qui reste hors du site » keeps the site’s tech stack off the site)
 
 function Group({ id, title, rows }: { id: string; title: string; rows: Row[] }) {
   return <section className="credits-group" aria-labelledby={id}>
@@ -103,6 +98,5 @@ export default function Reperages() {
     </header>
     <Group id="credits-references" title="Références" rows={REFERENCES} />
     <Group id="credits-caracteres" title="Caractères" rows={CARACTERES} />
-    <Group id="credits-outils" title="Outils" rows={OUTILS} />
   </main>;
 }

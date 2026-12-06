@@ -1,0 +1,136 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════
+   Industrie, santé, hardware et software · « L'éclaté » (owner: pages intérieures, 5 Dec. 2026). Precision,
+   night and brass: the title comes in under a scanning line, a graduated scale is laid under it; then the page's
+   one ground of ink switches on like a monitor, the founder's words come up line after line, and beside them a
+   device drawn at the line comes apart layer by layer as the band passes, going below the surface the quote
+   speaks of. The four ateliers get their crop marks on hover and focus. Moved by industrie.ts. Reduced motion,
+   no script: everything in place, the device exploded.
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════ */
+[data-dossier="industrie-sante-hardware-software"] {
+  --laiton: #B08D57;
+  --laiton-texte: #7C5E33;   /* brass deepened for small marks on porcelain */
+  --laiton-nuit: #C9A774;    /* brass lifted for the ink band */
+}
+
+/* ── The header: the scale under the title (a millimetre and a centimetre graduation on one rule) ──────── */
+[data-dossier="industrie-sante-hardware-software"] .repere-entete::after {
+  height: 11px; bottom: 0; background:
+    linear-gradient(rgb(21 24 31 / .34), rgb(21 24 31 / .34)) 0 100% / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, rgb(21 24 31 / .42) 0 1px, transparent 1px 80px) 0 100% / 100% 11px no-repeat,
+    repeating-linear-gradient(90deg, rgb(21 24 31 / .3) 0 1px, transparent 1px 40px) 0 100% / 100% 7px no-repeat,
+    repeating-linear-gradient(90deg, rgb(21 24 31 / .2) 0 1px, transparent 1px 8px) 0 100% / 100% 4px no-repeat;
+}
+[data-dossier="industrie-sante-hardware-software"] .repere-titre::after {
+  content: ""; position: absolute; inset: -.08em 0 auto; height: 100%; pointer-events: none; opacity: 0;
+  background: linear-gradient(var(--laiton), var(--laiton)) 0 0 / 100% 1px no-repeat;
+}
+
+/* ── The ink band: the quote, the exploded device ──────────────────────────────────────────────────────── */
+.industrie-planche {
+  grid-column: 1 / -1; position: relative;
+  margin-inline: calc(-1 * var(--margin)); padding: var(--s-10) var(--margin);
+  display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); gap: var(--s-7) var(--s-9); align-items: center;
+  background: var(--ink-brand);
+}
+/* four brass registration corners, inside the band's margins */
+.industrie-planche::before {
+  content: ""; position: absolute; inset: var(--s-6) calc(var(--margin) / 2); pointer-events: none; --c: rgb(201 167 116 / .55);
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / 14px 1px no-repeat, linear-gradient(var(--c), var(--c)) 0 0 / 1px 14px no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 14px 1px no-repeat, linear-gradient(var(--c), var(--c)) 100% 0 / 1px 14px no-repeat,
+    linear-gradient(var(--c), var(--c)) 0 100% / 14px 1px no-repeat, linear-gradient(var(--c), var(--c)) 0 100% / 1px 14px no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 14px 1px no-repeat, linear-gradient(var(--c), var(--c)) 100% 100% / 1px 14px no-repeat;
+}
+.industrie-planche .repere-citation { grid-column: 1; grid-row: 1; max-width: 25em; border-left-color: rgb(201 167 116 / .45); }
+.industrie-planche .repere-citation p { color: var(--on-dark); }
+.industrie-planche .repere-citation figcaption { color: var(--laiton-nuit); }
+/* large screens (6 Dec., « les blancs »): from 1600 px the quote takes its half of the band, set larger as it goes */
+@media (min-width: 1600px) {
+  .industrie-planche .repere-citation { max-width: 38em; }
+  .industrie-planche .repere-citation p { font-size: clamp(2.05rem, 2.56vw - .51rem, 2.6rem); }
+}
+/* the device grows with the screen from 1536 px (430 px below), to hold its half of the band (6 Dec.) */
+.industrie-eclate { grid-column: 2; grid-row: 1; justify-self: center; width: min(100%, clamp(430px, 28vw, 620px)); --eclate: 1; }
+.industrie-eclate svg { display: block; width: 100%; height: auto; overflow: visible; }
+.industrie-eclate path { fill: none; stroke: rgb(237 230 216 / .9); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.industrie-eclate .eclate-fin { stroke: rgb(237 230 216 / .5); }
+.industrie-eclate .eclate-dessus { fill: rgb(28 35 51 / .84); }
+.industrie-eclate .eclate-face { fill: rgb(237 230 216 / .05); stroke: rgb(237 230 216 / .9); }
+.industrie-eclate .eclate-verre { fill: rgb(40 48 68 / .55); }
+.industrie-eclate .eclate-laiton { stroke: var(--laiton-nuit); }
+/* exploded at --eclate 1, closed in its case at 0 (industrie.ts scrubs it) */
+.industrie-eclate .eclate-plaque { transform: translateY(calc(var(--d) * (1 - var(--eclate)) * 1px)); }
+.industrie-eclate .eclate-axes path {
+  stroke: var(--laiton-nuit); stroke-dasharray: 2 5; opacity: .8;
+  transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--eclate));
+}
+
+/* ── The text and the ateliers: crop marks on hover and focus ──────────────────────────────────────────── */
+[data-dossier="industrie-sante-hardware-software"] .repere-corps { row-gap: var(--s-9); }
+[data-dossier="industrie-sante-hardware-software"] .repere-selon .link { position: relative; }
+[data-dossier="industrie-sante-hardware-software"] .repere-selon .link::before,
+[data-dossier="industrie-sante-hardware-software"] .repere-selon .link::after {
+  content: ""; position: absolute; width: 7px; height: 7px; pointer-events: none; opacity: 0;
+  border: 0 solid var(--laiton-texte);
+  transition: opacity var(--t-hover) var(--ease-ui), transform var(--t-ui) var(--ease-out);
+}
+[data-dossier="industrie-sante-hardware-software"] .repere-selon .link::before { left: -6px; top: -3px; border-width: 1px 0 0 1px; transform: translate(-4px, -4px); }
+[data-dossier="industrie-sante-hardware-software"] .repere-selon .link::after { right: -6px; bottom: -3px; border-width: 0 1px 1px 0; transform: translate(4px, 4px); }
+@media (hover: hover) {
+  [data-dossier="industrie-sante-hardware-software"] .repere-selon .link:hover::before,
+  [data-dossier="industrie-sante-hardware-software"] .repere-selon .link:hover::after { opacity: 1; transform: none; }
+}
+[data-dossier="industrie-sante-hardware-software"] .repere-selon .link:focus-visible::before,
+[data-dossier="industrie-sante-hardware-software"] .repere-selon .link:focus-visible::after { opacity: 1; transform: none; }
+
+/* the rule over the call: the same scale, laid when the call comes */
+[data-dossier="industrie-sante-hardware-software"] .repere-suite::before {
+  height: 11px; top: -10px; background:
+    linear-gradient(rgb(21 24 31 / .34), rgb(21 24 31 / .34)) 0 100% / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, rgb(21 24 31 / .42) 0 1px, transparent 1px 80px) 0 100% / 100% 11px no-repeat,
+    repeating-linear-gradient(90deg, rgb(21 24 31 / .2) 0 1px, transparent 1px 8px) 0 100% / 100% 4px no-repeat;
+}
+[data-dossier="industrie-sante-hardware-software"] .repere-suite[data-vu="non"]::before { clip-path: inset(0 100% 0 0); }
+[data-dossier="industrie-sante-hardware-software"] .repere-suite[data-vu="oui"]::before { transition: clip-path 1.4s cubic-bezier(.65, 0, .35, 1); clip-path: inset(0 0 0 0); }
+
+/* Armed by industrie.ts below the first view: the band waits switched off, the quote and the paragraphs wait
+   under their scanning line. */
+.industrie-planche[data-scene="attente"] { clip-path: inset(50% 50% 50% 50% round var(--r-s)); }
+.industrie-planche[data-scene="attente"] .repere-citation { clip-path: inset(0 0 100% 0); }
+[data-dossier="industrie-sante-hardware-software"] [data-balayage="attente"] { clip-path: inset(-6% -2% 100% -2%); }
+
+/* ── Entrances ──────────────────────────────────────────────────────────────────────────────────────────── */
+@keyframes industrie-balayage { from { clip-path: inset(-12% -4% 112% -4%); } to { clip-path: inset(-12% -4% -12% -4%); } }
+@keyframes industrie-ligne { 0% { opacity: 1; transform: translateY(0); } 88% { opacity: 1; } 100% { opacity: 0; transform: translateY(100%); } }
+@keyframes industrie-regle { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes industrie-pose { from { opacity: 0; transform: translateY(10px); } }
+/* a monitor switched on: a line across the band, then the picture opens from it (rounded while it is narrower than
+   the screen, square once it is full bleed) */
+@keyframes industrie-allumage {
+  0% { clip-path: inset(50% 50% 50% 50% round var(--r-s)); }
+  38% { clip-path: inset(calc(50% - 1px) 0 calc(50% - 1px) 0 round 1px); }
+  100% { clip-path: inset(0 0 0 0 round 0px); }
+}
+@keyframes industrie-citation { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -8% 0); } }
+@media (prefers-reduced-motion: no-preference) {
+  [data-dossier="industrie-sante-hardware-software"] .repere-titre__encre { animation: industrie-balayage 1.35s cubic-bezier(.65, 0, .35, 1) .2s both; }
+  [data-dossier="industrie-sante-hardware-software"] .repere-titre::after { animation: industrie-ligne 1.35s cubic-bezier(.65, 0, .35, 1) .2s both; }
+  [data-dossier="industrie-sante-hardware-software"] .repere-chapeau { animation: industrie-pose .9s var(--ease-out) 1.05s both; }
+  [data-dossier="industrie-sante-hardware-software"] .repere-entete::after { animation: industrie-regle 1.5s cubic-bezier(.65, 0, .35, 1) 1.15s both; }
+  .industrie-planche[data-scene="joue"] { animation: industrie-allumage 1.15s cubic-bezier(.65, 0, .35, 1) both; }
+  .industrie-planche[data-scene="joue"] .repere-citation { animation: industrie-citation 1.5s cubic-bezier(.65, 0, .35, 1) .85s both; }
+  [data-dossier="industrie-sante-hardware-software"] [data-balayage="joue"] { animation: industrie-balayage 1.1s cubic-bezier(.65, 0, .35, 1) both; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 800px) {
+  /* on desktop the band is in the first view: it switches on once the scale is laid (industrie.ts arms it instead
+     when it is still below the fold) */
+  .industrie-planche:not([data-scene]) { animation: industrie-allumage 1.15s cubic-bezier(.65, 0, .35, 1) 1.9s both; }
+  .industrie-planche:not([data-scene]) .repere-citation { animation: industrie-citation 1.5s cubic-bezier(.65, 0, .35, 1) 2.75s both; }
+}
+
+/* ── Tablets and phones: the band in one column, the device under the quote ─────────────────────────────── */
+@media (max-width: 799px) {
+  .industrie-planche { grid-template-columns: minmax(0, 1fr); padding-block: var(--s-9); }
+  .industrie-eclate { grid-column: 1; grid-row: 2; width: min(100%, 300px); }
+  .industrie-planche::before { inset: var(--s-4) calc(var(--margin) / 2); }
+}

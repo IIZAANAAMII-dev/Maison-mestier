@@ -1,0 +1,212 @@
+/* « La Maison » (Presentation.tsx, PresentationMotion.tsx): the paper sheet after the stand. Papier & Encre: a laid
+   paper (vergé), ink text, paper cards, ink drawings; the one red thing is the lacquered ribbon of the portique
+   (presentation/ruban-gl.ts), laced through the sheet from chapter to chapter. In flow everywhere (no script, reduced
+   motion, no WebGL, short windows); on the animated home it is laid over the sticky stage and rises with the scroll
+   (bottom of this file). Everything that moves is gated by [data-pr-anim] (set by the script, never in reduced
+   motion): without it the sheet is whole and still. */
+.presentation {
+  /* the ribbon's width: the route (presentation/route.ts) and the room kept for it read the same value */
+  --pr-w: 36px;
+  /* an atelier not being read: 4.1:1 on the sheet */
+  --pr-dim: #74767C;
+  position: relative; isolation: isolate; color: var(--ink);
+  background-color: var(--porcelain);
+  /* vergé: the chain lines and the laid lines of the paper, barely there */
+  background-image:
+    repeating-linear-gradient(90deg, rgb(21 24 31 / .02) 0 1px, transparent 1px 136px),
+    repeating-linear-gradient(0deg, rgb(21 24 31 / .012) 0 1px, transparent 1px 5px);
+  padding-block: calc(var(--head-safe, 96px) + var(--s-4)) var(--s-9);
+}
+.presentation-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); }
+
+/* the ribbon: a canvas the size of the screen (moved by the script), or its still drawing the size of the sheet */
+.pr-ruban { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; contain: strict; }
+.pr-ruban > canvas { position: absolute; left: 0; top: 0; width: 100%; display: block; }
+.pr-ruban > svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
+
+/* ── chapters ─────────────────────────────────────────────────────────────────────────────────────────────── */
+.pr-chapitre { position: relative; padding-block: clamp(64px, 11svh, 136px); }
+.pr-chapitre:first-child { padding-top: clamp(8px, 2svh, 24px); }
+/* the fold between two chapters: a crease in the sheet (its hairline, its lit lip, a soft shade) */
+.pr-chapitre + .pr-chapitre::before {
+  content: ""; position: absolute; top: 0; left: calc(-1 * var(--margin)); right: calc(-1 * var(--margin)); height: 18px;
+  background: linear-gradient(180deg, rgb(21 24 31 / .1) 0 1px, rgb(255 255 255 / .8) 1px 2px, rgb(21 24 31 / .035) 2px, transparent 18px);
+  transform-origin: 0 0; pointer-events: none;
+}
+.pr-k {
+  display: flex; align-items: baseline; gap: .8em; margin: 0 0 clamp(24px, 4svh, 44px); padding-block: 2px;
+  overflow: hidden; color: var(--text-2); letter-spacing: .06em; text-transform: uppercase;
+}
+.pr-k__n { color: var(--ink); font-variant-numeric: tabular-nums; }
+.pr-k > span { display: inline-block; }
+
+/* paper cards: a lighter sheet laid on the page (the ribbon passes under them) */
+.pr-carte {
+  position: relative; background: var(--paper); border-radius: 3px;
+  box-shadow: 0 1px 0 rgb(21 24 31 / .05), 0 1px 3px rgb(21 24 31 / .05), 0 26px 50px -34px rgb(21 24 31 / .42);
+}
+
+/* 01 · the founder's words, inked under the reading; who we are and why */
+.pr-citation {
+  margin: 0; width: min(100%, 1040px);
+  padding: clamp(28px, 4.6vw, 76px) clamp(22px, 5.4vw, 84px) clamp(26px, 4vw, 60px);
+}
+.pr-citation blockquote { margin: 0; }
+.pr-citation p {
+  margin: 0; font-family: var(--font-serif); font-style: italic; font-weight: 400;
+  font-size: clamp(1.65rem, 1rem + 2.35vw, 3.1rem); line-height: 1.13; letter-spacing: -.018em; color: var(--ink);
+  text-wrap: pretty;
+}
+.pr-citation figcaption { display: flex; align-items: center; gap: 14px; margin-top: var(--s-5); color: var(--text-2); }
+.pr-citation figcaption::before { content: ""; width: 28px; height: 1px; background: currentColor; opacity: .5; }
+.pr-deux { display: grid; gap: var(--s-6); margin-top: clamp(64px, 10svh, 120px); }
+.pr-texte { margin: 0; max-width: 34em; font-weight: 400; color: var(--ink); }
+.pr-approche { margin: 0; max-width: 36em; color: var(--text-2); }
+
+/* 02 · one scene per atelier: its name, its line, its picture inside the ribbon's shape */
+.pr-scenes { list-style: none; margin: 0; padding: 0; display: grid; row-gap: clamp(96px, 16svh, 176px); }
+.pr-scene { --p: 1; position: relative; display: grid; align-items: center; }
+.pr-atelier { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; row-gap: 14px; column-gap: var(--s-4);
+  padding-block: 6px; color: var(--ink); text-decoration: none; }
+/* the whole scene opens the atelier (the picture lets the click through) */
+.pr-atelier::after { content: ""; position: absolute; inset: -12px; }
+.pr-n { grid-column: 1 / -1; color: var(--text-2); font-variant-numeric: tabular-nums; letter-spacing: .06em; transition: color .5s var(--ease-ui, ease); }
+.pr-n__total { color: var(--text-3); }
+.pr-nom {
+  grid-column: 1; font-family: var(--font-serif); font-weight: 400; font-size: clamp(2.7rem, 1.3rem + 4.6vw, 6rem);
+  line-height: .92; letter-spacing: -.035em; color: var(--ink);
+  transition: color .6s var(--ease-ui, ease), transform .8s cubic-bezier(.2, .7, .1, 1);
+}
+.pr-fleche { grid-column: 2; grid-row: 2; align-self: end; font-size: clamp(1.4rem, 1rem + 1vw, 2rem); line-height: 1; color: var(--ink);
+  transition: opacity .45s var(--ease-ui, ease), transform .7s cubic-bezier(.2, .7, .1, 1); }
+.pr-ligne { grid-column: 1 / -1; max-width: 27em; color: var(--text-2); }
+.pr-atelier:focus-visible { outline: 2px solid var(--ink); outline-offset: 10px; border-radius: 6px; }
+
+.pr-vue { position: relative; margin: 0; pointer-events: none; }
+.pr-vue__cadre { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 14px; background: var(--ivory); }
+.pr-vue__cadre img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pr-vue__cap {
+  position: absolute; left: 12px; bottom: 12px; margin: 0; padding: 5px 9px 4px; border-radius: 6px;
+  background: rgb(252 251 248 / .92); color: var(--text-2); font-size: 12px; line-height: 1.2;
+}
+/* the picture's frame follows the trade: a screen's tight corners, a doorway's arch */
+.pr-scene[data-forme="ecran"] .pr-vue__cadre { border-radius: 8px; }
+.pr-scene[data-forme="arche"] .pr-vue__cadre { border-radius: 50% 50% 12px 12px / 75% 75% 12px 12px; }
+
+.pr-socle { margin: clamp(88px, 14svh, 160px) 0 0; max-width: 38em; color: var(--ink); }
+.pr-univers { margin: var(--s-4) 0 0; display: grid; gap: var(--s-2); color: var(--text-2); }
+
+/* 03 · two true stories, each on its card with its ink drawing */
+.pr-histoires { display: grid; gap: calc(var(--pr-w) * 4.6); }
+.pr-histoire { display: flex; flex-direction: column; gap: var(--s-5); padding: clamp(22px, 3vw, 44px); }
+.pr-dessin { margin: 0; }
+.pr-dessin__svg { display: block; width: 100%; max-width: 360px; height: auto; overflow: visible; }
+.pr-histoire__texte {
+  margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(1.3rem, 1.05rem + .9vw, 1.8rem);
+  line-height: 1.26; letter-spacing: -.01em; color: var(--ink); text-wrap: pretty; max-width: 24em;
+}
+.pr-histoire__lien { align-self: flex-start; margin-top: auto; }
+/* the drawings (presentation/Dessins.tsx): the drawing ink, hairlines; shown whole and still by default */
+.pr-d { fill: none; stroke: var(--encre, #1A1714); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.pr-d--fin { stroke-width: 1; opacity: .5; }
+.pr-d--sol { stroke-width: 1; opacity: .32; }
+.pr-d--trop { stroke-dasharray: 2 3; opacity: .4; }
+.pr-d--lien { stroke-width: 1.6; }
+.pr-aiguille { transform-box: view-box; transform-origin: 262px 66px; transform: rotate(60deg); }
+.pr-port { fill: var(--encre, #1A1714); }
+.pr-d-flux { fill: var(--encre, #1A1714); transform: translateX(34px); }
+.pr-d-label { font: 500 11px/1 var(--font-sans); fill: var(--text-2); letter-spacing: .02em; }
+
+/* 04 · the name (the ribbon signs the M), then the team */
+.pr-mestier { display: grid; gap: var(--s-6); align-items: center; }
+.pr-m-zone { width: min(100%, 360px); aspect-ratio: 1942 / 1515.12; }
+.pr-m { display: block; width: 100%; height: 100%; fill: var(--maison); }
+/* with the live ribbon, the M waits debossed in the paper: the ribbon is the one that signs it */
+[data-pr-gl] .pr-m { fill: rgb(21 24 31 / .05); filter: drop-shadow(0 1px 0 rgb(255 255 255 / .9)); }
+.pr-mestier__texte {
+  margin: 0; max-width: 26em; font-family: var(--font-serif); font-size: clamp(1.3rem, 1.05rem + .9vw, 1.75rem);
+  line-height: 1.3; color: var(--ink); text-wrap: pretty;
+}
+.pr-mot { font-style: italic; font-weight: 400; }
+.pr-equipe { margin: clamp(48px, 8svh, 96px) 0 0; max-width: 40em; color: var(--text-2); }
+
+/* ── in motion (the script sets [data-pr-anim] on the sheet; never in reduced motion) ─────────────────────────── */
+[data-pr-anim] .pr-chapitre + .pr-chapitre::before { transform: scaleX(0); transition: transform 1.6s cubic-bezier(.65, 0, .2, 1); }
+[data-pr-anim] .pr-chapitre[data-in]::before { transform: none; }
+[data-pr-anim] .pr-k > span { transform: translateY(115%); transition: transform 1s cubic-bezier(.2, .7, .1, 1); }
+[data-pr-anim] .pr-k > span + span { transition-delay: .09s; }
+[data-pr-anim] [data-in] > .pr-k > span { transform: none; }
+/* the atelier being read (reading line, pointer, keyboard) stands out; the others step back */
+[data-pr-anim] .pr-scene:not([data-active]) .pr-nom { color: var(--pr-dim); }
+[data-pr-anim] .pr-scene[data-active] .pr-nom { transform: translateX(10px); }
+[data-pr-anim] .pr-scene:not([data-active]) .pr-fleche { opacity: 0; transform: translateX(-14px); }
+[data-pr-anim] .pr-scene:not([data-active]) .pr-n { color: var(--text-3); }
+[data-pr-anim] .pr-atelier:focus-visible .pr-nom { color: var(--ink); }
+/* each picture opens with its trade, scrubbed by the scroll (--p, 0 → 1): the stand rises from its floor, the screen
+   lights from its middle line, the doors part, the launch comes up under a spotlight */
+[data-pr-anim] .pr-vue__cadre img { transform: scale(calc(1.1 - .1 * var(--p))); }
+[data-pr-anim] [data-forme="portique"] .pr-vue__cadre img { clip-path: inset(calc(100% - var(--p) * 100%) 0 0 0); }
+[data-pr-anim] [data-forme="ecran"] .pr-vue__cadre img { clip-path: inset(calc(50% - var(--p) * 50%) 0 calc(50% - var(--p) * 50%) 0); }
+[data-pr-anim] [data-forme="arche"] .pr-vue__cadre img { clip-path: inset(0 calc(50% - var(--p) * 50%)); }
+[data-pr-anim] [data-forme="inauguration"] .pr-vue__cadre img { clip-path: circle(calc(var(--p) * 76%) at 50% 44%); }
+[data-pr-anim] .pr-vue__cap { opacity: clamp(0, var(--p) * 3 - 2, 1); }
+/* the drawings are drawn as their story is read (--k, 0 → 1, on the card) */
+[data-pr-anim] .pr-histoire { --k: 0; }
+[data-pr-anim] .pr-histoire .pr-d:not(.pr-d--trop) {
+  stroke-dasharray: 1 1; stroke-dashoffset: calc(1 - clamp(0, (var(--k) - var(--a, 0)) / var(--b, .5), 1));
+}
+[data-pr-anim] [data-pr-t="cadran"] { --a: .1; --b: .35; }
+[data-pr-anim] [data-pr-arc] { --a: .45; --b: .4; }
+[data-pr-anim] [data-pr-lien] { --a: .5; --b: .32; }
+[data-pr-anim] [data-pr-trop] { stroke-dasharray: none; opacity: calc(1 - .6 * clamp(0, (var(--k) - .45) / .35, 1)); }
+[data-pr-anim] .pr-aiguille { transform: rotate(calc(60deg * clamp(0, (var(--k) - .45) / .4, 1))); }
+[data-pr-anim] .pr-port { fill-opacity: clamp(0, (var(--k) - .82) / .15, 1); }
+[data-pr-anim] .pr-d-flux { transform: translateX(calc(68px * clamp(0, (var(--k) - .82) / .18, 1))); opacity: clamp(0, (var(--k) - .8) * 10, 1); }
+
+/* rise in, step back (PresentationMotion sets data-rise, so without script everything simply stands) */
+[data-rise] { opacity: 0; transform: translate3d(0, 28px, 0); transition: opacity .9s var(--ease-ui, ease), transform 1.1s cubic-bezier(.2, .7, .1, 1); }
+[data-rise][data-in] { opacity: 1; transform: none; }
+
+@media (min-width: 1024px) {
+  .pr-deux { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(40px, 5vw, 96px); align-items: start; }
+  .pr-scene { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); }
+  .pr-atelier { grid-column: 1 / span 6; grid-row: 1; }
+  .pr-vue { grid-column: 7 / span 6; grid-row: 1; justify-self: center; width: min(100% - 2 * var(--pr-w) - 24px, 540px); }
+  .pr-scene:nth-child(even) .pr-atelier { grid-column: 7 / span 6; }
+  .pr-scene:nth-child(even) .pr-vue { grid-column: 1 / span 6; }
+  .pr-histoires { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(112px, 9.5vw, 150px); }
+  .pr-mestier { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(48px, 6vw, 112px); }
+  .pr-equipe { margin-left: calc(5 / 12 * 100% + clamp(48px, 6vw, 112px) * 7 / 12); }
+}
+@media (max-width: 1023px) {
+  .presentation { --pr-w: 26px; }
+  .pr-scene { row-gap: calc(var(--pr-w) * 2.2); }
+  .pr-vue { justify-self: center; width: min(100% - 2 * var(--pr-w) - 24px, 560px); }
+}
+@media (max-width: 767px) {
+  .presentation { --pr-w: 18px; padding-block: calc(var(--head-safe, 88px) + var(--s-2)) var(--s-8); }
+  .pr-scenes { row-gap: 104px; }
+  .pr-vue { width: calc(100% - 2 * var(--pr-w) - 20px); }
+  .pr-fleche { display: none; }
+  .pr-m-zone { width: min(100%, 250px); margin-left: calc(var(--pr-w) * .6); }
+  .pr-histoires { gap: calc(var(--pr-w) * 5.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-rise] { opacity: 1; transform: none; transition: none; }
+  .pr-nom, .pr-fleche, .pr-n { transition: none; }
+}
+@media (forced-colors: active) {
+  .pr-ruban { display: none; }
+  .presentation .pr-m { fill: CanvasText; filter: none; }
+}
+@media print { .pr-ruban { display: none; } }
+
+/* The animated home (homeReel.ts): the sheet waits under the first screen, inside the sticky stage, and rises at the
+   speed of the scroll (the reel's own playhead, never a timed animation: it reverses exactly). While it covers the
+   stand the film moves on underneath; it leaves upward and uncovers the survey. */
+.home-reel[data-reel] #presentation {
+  position: absolute; z-index: 6; inset-inline: 0; top: 100%; min-height: 100svh;
+  transform: translate3d(0, calc(-1 * var(--reel-played, 0px)), 0);
+  box-shadow: 0 -18px 48px -30px rgb(0 0 0 / .45);
+}
+.home-reel[data-reel][data-reel-landed] #presentation { visibility: hidden; }

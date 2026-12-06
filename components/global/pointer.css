@@ -1,20 +1,128 @@
-/* The cursor label (direction §3.2): one glass-dark pill that follows the native cursor over media cards.
-   The holder is placed by PointerFX (translate3d, lerp .18); the pill inside fades and scales (.32 s). */
-.mm-cursor-label {
-  position: fixed; left: 0; top: 0; z-index: var(--z-cursor);
-  pointer-events: none; user-select: none;
-  transform: translate3d(-400px, -400px, 0);
-  will-change: transform;
+/* ════════════════════════════════════════════════════════════════════
+   « Le curseur » · Papier & Encre (components/global/curseur/pointeur.ts). Owner: curseur.
+   An ink point under the pointer and a fine ring that follows it; the ring opens and takes the house tint over
+   what answers a click, the point thins into a caret over running text, a declared word (data-cursor-label)
+   becomes a small pill. Fine pointers only; the native cursor is hidden only while ours is drawn, and is kept on
+   text fields, embedded documents and modal dialogs. Each part is placed by translate3d (JS) and changes state
+   by transform and opacity (CSS): nothing here triggers layout.
+   ════════════════════════════════════════════════════════════════════ */
+
+.mm-curseur { display: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  /* the native cursor yields only to a drawn cursor (html[data-curseur="on"], set on the first mouse move) */
+  html[data-curseur="on"],
+  html[data-curseur="on"] :not(:is(textarea, select, iframe,
+    [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) *,
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="color"], [type="file"]),
+    dialog:modal, dialog:modal *)) { cursor: none !important; }
+
+  .mm-curseur {
+    /* ink on paper (the default ground) */
+    --c-point: var(--ink-brand);
+    --c-halo: rgb(243 240 234 / .7);
+    --c-anneau: rgb(28 35 51 / .34);
+    --c-action: var(--maison);
+    --c-voile: rgb(142 42 35 / .07);
+    --c-pastille: var(--ink-brand);
+    --c-mot: #F3F0EA;
+    display: block; position: fixed; inset: 0 auto auto 0; width: 0; height: 0;
+    z-index: calc(var(--z-intro) + 5);          /* above the intro plate and the route sheet, below the skip link */
+    pointer-events: none; user-select: none;
+    contain: layout style;
+  }
+  /* vergé on night, Laiton where night answers (Nuit & Laiton), vergé on the lacquer */
+  .mm-curseur[data-sol="sombre"] {
+    --c-point: #F3F0EA; --c-halo: rgb(14 14 16 / .45); --c-anneau: rgb(243 240 234 / .38);
+    --c-action: #B08D57; --c-voile: rgb(176 141 87 / .1); --c-pastille: #F3F0EA; --c-mot: var(--ink-brand);
+  }
+  .mm-curseur[data-sol="laque"] {
+    --c-point: #F3F0EA; --c-halo: rgb(40 6 4 / .4); --c-anneau: rgb(243 240 234 / .42);
+    --c-action: #F3F0EA; --c-voile: rgb(243 240 234 / .1); --c-pastille: #F3F0EA; --c-mot: var(--maison);
+  }
+
+  .mm-curseur__point, .mm-curseur__anneau, .mm-curseur__etiquette, .mm-curseur__trace {
+    position: absolute; left: 0; top: 0; width: 0; height: 0;
+    transform: translate3d(-200px, -200px, 0);
+    will-change: transform;
+  }
+  .mm-curseur__point > i, .mm-curseur__anneau > i, .mm-curseur__trace > i, .mm-curseur__etiquette > span {
+    position: absolute; display: block;
+    opacity: 0;
+    transition: transform .42s var(--ease-out), opacity .24s var(--ease-ui),
+      background-color .3s var(--ease-ui), border-color .3s var(--ease-ui), color .3s var(--ease-ui), box-shadow .3s var(--ease-ui);
+  }
+
+  /* the point: 7 px of ink with a hairline of the opposite ground, legible on a photograph */
+  .mm-curseur__point > i {
+    left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 3.5px;
+    background: var(--c-point);
+    box-shadow: 0 0 0 1px var(--c-halo);
+    transform: scale(1);
+  }
+  /* the ring: drawn at its open size (56 px, 1 px) and closed by scale, so the line thins as it closes */
+  .mm-curseur__anneau > i {
+    left: -28px; top: -28px; width: 56px; height: 56px; border-radius: 50%;
+    border: 1px solid var(--c-anneau);
+    background: transparent;
+    transform: scale(.52);
+  }
+  /* the impression of a click: once, from the point, a ring of ink that spreads and dries (.5 s, played by
+     pointeur.ts with the Web Animations API, so nothing is re-laid out to restart it) */
+  .mm-curseur__trace > i {
+    left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid var(--c-action);
+    transition: none;
+  }
+
+  /* the word: a pill centred on the pointer */
+  .mm-curseur__etiquette > span {
+    left: 0; top: 0; height: 34px; padding: 0 15px; border-radius: 999px;
+    display: inline-flex; align-items: center; white-space: nowrap;
+    font: 500 13px/1 var(--font-sans); letter-spacing: .005em;
+    color: var(--c-mot); background: var(--c-pastille);
+    box-shadow: 0 10px 26px -12px rgb(14 14 16 / .45);
+    transform: translate(-50%, -50%) scale(.42);
+  }
+
+  /* ── visible once a mouse has moved over the page ── */
+  .mm-curseur[data-vu] .mm-curseur__point > i { opacity: 1; }
+  .mm-curseur[data-vu] .mm-curseur__anneau > i { opacity: 1; }
+
+  /* action: the ring opens around the point and takes the tint; the point stays, smaller, at the exact spot */
+  .mm-curseur[data-etat="action"] .mm-curseur__anneau > i { transform: scale(1); border-color: var(--c-action); background: var(--c-voile); }
+  .mm-curseur[data-etat="action"] .mm-curseur__point > i { transform: scale(.72); }
+
+  /* a filled control (a pill): its own hover speaks; the ring closes into the point, which takes the fill's ink */
+  .mm-curseur[data-etat="action"][data-plein] .mm-curseur__anneau > i { transform: scale(.16); opacity: 0; }
+  .mm-curseur[data-etat="action"][data-plein] .mm-curseur__point > i { transform: scale(1.12); }
+  /* a pill (a filled control the size of a button): the point melts into it, never on its label (jury, 6 Dec:
+     « Votre projet » read « Votre•projet ») */
+  .mm-curseur[data-etat="action"][data-plein="pilule"] .mm-curseur__point > i { transform: scale(.3); opacity: 0; }
+
+  /* text: the point becomes a caret as tall as the line; the ring withdraws into it */
+  .mm-curseur[data-etat="texte"] .mm-curseur__point > i { transform: scale(.26, calc(var(--caret, 20) / 7)); }
+  .mm-curseur[data-etat="texte"] .mm-curseur__anneau > i { transform: scale(.2); opacity: 0; }
+
+  /* a declared word: the ring widens and dissolves into the pill, the point goes under it */
+  .mm-curseur[data-vu][data-etat="etiquette"] .mm-curseur__etiquette > span { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  .mm-curseur[data-etat="etiquette"] .mm-curseur__anneau > i { transform: scale(1.25); opacity: 0; }
+  .mm-curseur[data-etat="etiquette"] .mm-curseur__point > i { transform: scale(0); opacity: 0; }
+
+  /* over a field, in a modal dialog: ours withdraws, the native cursor is there */
+  .mm-curseur[data-etat="cache"] :is(.mm-curseur__point, .mm-curseur__anneau) > i { transform: scale(.3); opacity: 0; }
+
+  /* pressed: the ring closes a little on the point (the hand presses the paper) */
+  .mm-curseur[data-presse] .mm-curseur__anneau > i { transform: scale(.42); transition-duration: .16s, .16s, .3s, .3s, .3s, .3s; }
+  .mm-curseur[data-presse][data-etat="action"] .mm-curseur__anneau > i { transform: scale(.84); }
+  .mm-curseur[data-presse][data-etat="etiquette"] .mm-curseur__etiquette > span { transform: translate(-50%, -50%) scale(.94); transition-duration: .16s; }
 }
-.mm-cursor-label__pill {
-  display: inline-flex; align-items: center; height: 36px; padding: 0 16px;
-  margin: 16px 0 0 14px;               /* below and right of the pointer tip, never under it */
-  border-radius: var(--r-pill);
-  font-family: var(--font-sans); font-size: 14px; font-weight: 500; letter-spacing: -.01em; line-height: 1; white-space: nowrap;
-  transform-origin: 0 0; transform: scale(.92);
-  opacity: 0; visibility: hidden;
+
+/* touch screens and print: never */
+@media (hover: none), (pointer: coarse) { .mm-curseur { display: none !important; } }
+@media print { .mm-curseur { display: none !important; } }
+/* reduced motion: no trail (pointeur.ts), no impression, states change at once */
+@media (prefers-reduced-motion: reduce) {
+  .mm-curseur__trace { display: none; }
+  .mm-curseur :is(i, span) { transition: none !important; }
 }
-@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
-  .mm-cursor-label { display: none; }
-}
-@media print { .mm-cursor-label { display: none; } }

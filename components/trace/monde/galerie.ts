@@ -22,6 +22,7 @@
 // but the dust, at 30 fps for ≤ 25 s after the last input (README « At rest »).
 import * as THREE from "three";
 import { mountPlanScene } from "./essentiels";
+import { PLAN_PRINTS } from "./plan-cadrage";
 import type { Monde, MondeShot, Quality } from "./monde";
 import { CARD_FS, CARD_VS, DOOR_FS, DUST_FS, DUST_VS, FLOOR_FS, FS_VS, POINT_FS, POINT_VS } from "./galerie-shaders";
 import { createViscous } from "./galerie-visqueux";
@@ -29,6 +30,7 @@ import { STAND_VUES } from "../../dessins/geometrie-stand";
 
 /* ── Types ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
+/** One atelier of the ring (the home passes the four offers, lib/offres.ts, in their order). */
 export type GalerieCardSrc = {
   slug: string;
   /** The photograph (3:2), drawn into the atlas and, at full resolution, as the front card's hero. */
@@ -40,7 +42,7 @@ export type GRect = { x: number; y: number; w: number; h: number };
 
 /** One frame of the score (Galerie.tsx writes it from the scroll). */
 export type GalerieFrame = {
-  /** −entry … 0 the door becomes the ring; 0 … 7 the ateliers at the front; 7 … 7 + exit the flood. */
+  /** −entry … 0 the door becomes the ring; 0 … n − 1 the n ateliers (`cards`) at the front; then + exit, the flood. */
   u: number;
   /** 0 → 1 over the entry. */
   entry: number;
@@ -83,7 +85,7 @@ export type Galerie = {
   readonly ready: Promise<void>;
   readonly isReady: boolean;
   draw(f: GalerieFrame): void;
-  /** The card under a stage point (0–7 photographs, 8–15 drawings), or −1. */
+  /** The card under a stage point (0–7 photographs, 8–15 drawings), or −1. Place k shows atelier k mod n. */
   pick(x: number, y: number): number;
   /** The card's rect on the stage if it lay flat where it is (CSS px), with its corner radius. */
   cardRect(id: number): (GRect & { r: number }) | null;
@@ -98,6 +100,10 @@ export type Galerie = {
 
 /* ── The ring ──────────────────────────────────────────────────────────────────────────────────────────────── */
 
+/** The ring's places (45° apart: the front card and its two developed neighbours). The ateliers (`opts.cards`, the four
+ *  offers) go round it twice: place k shows atelier k mod n, so the ring stays full and the last atelier stands on the
+ *  first one's left. The visit turns through the n ateliers only (places 0 … n − 1): the exit's print leaves from
+ *  place n − 1, the last atelier. */
 const N = 8;
 const STEP = (Math.PI * 2) / N;
 type RingSpec = { rP: number; wP: number; rD: number; wD: number; liftD: number; floorGap: number };
@@ -154,12 +160,13 @@ function samplePlinth(count: number) {
   return samples;
 }
 
-type Card = { id: number; kind: 0 | 1; k: number; alpha: number; r: number; y: number; w: number; h: number };
+/** `k`: the card's place on the ring; `tile`: its atelier (the atlas tile, the depth's pivot and gain, the hero). */
+type Card = { id: number; kind: 0 | 1; k: number; tile: number; alpha: number; r: number; y: number; w: number; h: number };
 type Ring = { spec: RingSpec; cards: Card[]; top: number };
-function ringOf(spec: RingSpec): Ring {
+function ringOf(spec: RingSpec, count: number): Ring {
   const cards: Card[] = [
-    ...Array.from({ length: N }, (_, k) => { const w = spec.wP * SP[k], h = w / 1.5; return { id: k, kind: 0 as const, k, alpha: k * STEP, r: spec.rP, y: YP[k] + h / 2, w, h }; }),
-    ...Array.from({ length: N }, (_, k) => { const w = spec.wD * SD[k], h = w / 1.5; return { id: N + k, kind: 1 as const, k, alpha: k * STEP + STEP / 2, r: spec.rD, y: spec.liftD + YD[k] + h / 2, w, h }; }),
+    ...Array.from({ length: N }, (_, k) => { const w = spec.wP * SP[k], h = w / 1.5; return { id: k, kind: 0 as const, k, tile: k % count, alpha: k * STEP, r: spec.rP, y: YP[k] + h / 2, w, h }; }),
+    ...Array.from({ length: N }, (_, k) => { const w = spec.wD * SD[k], h = w / 1.5; return { id: N + k, kind: 1 as const, k, tile: k % count, alpha: k * STEP + STEP / 2, r: spec.rD, y: spec.liftD + YD[k] + h / 2, w, h }; }),
   ];
   // (the front row's top: the lifted drawings stand a row further in, so on screen they rise less than the front
   // photograph even where their tops are higher)
@@ -177,21 +184,22 @@ const glide = (t: number) => { // cubic-bezier(.45, 0, .2, 1): mm-glide
   return 3 * u * u * (1 - u) + u ** 3;
 };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export const detent = (u: number) => {
-  const c = Math.min(N - 1, Math.max(0, u));
-  const k = Math.min(N - 2, Math.floor(c));
+/** The turn under the scroll: it rests on each atelier, 0 … `last`. */
+export const detent = (u: number, last = N - 1) => {
+  const c = Math.min(last, Math.max(0, u));
+  const k = Math.max(0, Math.min(last - 1, Math.floor(c)));
   return k + smooth(0.1, 0.9, c - k);
 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = (x: number, to: number, dt: number, tau: number) => { const n = x + (to - x) * (1 - Math.exp(-dt / tau)); return Math.abs(to - n) < 1e-4 ? to : n; };
 
-/* ── Atlas: eight 3:2 tiles in two columns (padded, so the lens's mip levels never bleed) ─────────────────────── */
+/* ── Atlas: one 3:2 tile per atelier, in two columns (padded, so the lens's mip levels never bleed) ──────────── */
 
 type AtlasSpec = { tileW: number; tileH: number; pad: number; W: number; H: number };
-const atlasSpec = (phone: boolean): AtlasSpec => {
+const atlasSpec = (phone: boolean, count: number): AtlasSpec => {
   const W = phone ? 960 : 1280, pad = 8;
   const tileW = W / 2 - 2 * pad, tileH = Math.round(tileW / 1.5);
-  return { tileW, tileH, pad, W, H: 4 * (tileH + 2 * pad) };
+  return { tileW, tileH, pad, W, H: Math.max(1, Math.ceil(count / 2)) * (tileH + 2 * pad) };
 };
 
 async function loadImage(url: string, signal?: AbortSignal): Promise<HTMLImageElement | null> {
@@ -246,9 +254,11 @@ function drawTile(ctx: CanvasRenderingContext2D, spec: AtlasSpec, k: number, img
   ctx.drawImage(img, sx, sy, sw, sh, x, y, spec.tileW, spec.tileH);
 }
 
-/** The depth maps (public/galerie/profondeur, assets.md §1.4): one atlas of 312 × 208 cells and a JSON of pivots. */
-type DepthCard = { pivot: number; gain: number; cap: number };
-type DepthSet = { img: HTMLImageElement | null; cards: Record<string, DepthCard> };
+/** The depth maps (public/galerie/profondeur, assets.md §1.4): one atlas of 312 × 208 cells and a JSON of pivots.
+ *  The bake writes its cards in its atlas order (art/galerie/profondeur.py: cell c at column c mod 2, row ⌊c / 2⌋), which
+ *  is not the ring's: every card finds its own cell by its slug (`cell`, the JSON's key order). */
+type DepthCard = { pivot: number; gain: number; cap: number; cell: number };
+type DepthSet = { img: HTMLImageElement; cards: Record<string, DepthCard>; cellW: number; cellH: number };
 async function loadDepth(base: string | undefined, phone: boolean, signal?: AbortSignal): Promise<DepthSet | null> {
   if (!base) return null;
   try {
@@ -258,9 +268,12 @@ async function loadDepth(base: string | undefined, phone: boolean, signal?: Abor
     const file = (phone ? j.atlas?.m : j.atlas?.l) ?? j.atlas?.l;
     if (!file) return null;
     const img = await loadImage(base + file, signal);
+    if (!img) return null;
+    const entries = Object.entries(j.cards ?? {});
     const cards: Record<string, DepthCard> = {};
-    for (const [slug, c] of Object.entries(j.cards ?? {})) cards[slug] = { pivot: (phone ? c.pivotM : undefined) ?? c.pivot ?? 0.5, gain: c.gain ?? 1, cap: c.cap ?? 0.015 };
-    return img ? { img, cards } : null;
+    entries.forEach(([slug, c], cell) => { cards[slug] = { pivot: (phone ? c.pivotM : undefined) ?? c.pivot ?? 0.5, gain: c.gain ?? 1, cap: c.cap ?? 0.015, cell }; });
+    const rows = Math.max(1, Math.ceil(entries.length / 2));
+    return { img, cards, cellW: img.naturalWidth / 2, cellH: img.naturalHeight / rows };
   } catch { return null; }
 }
 
@@ -290,6 +303,17 @@ function ringShot(W: number, H: number, box: GRect, phone: boolean, ring: Ring):
   return { D, E, sx: (2 * cx) / W - 1, sy: 1 - (2 * ty) / H, span: (F * top) / (D - rP) + rise, F };
 }
 
+/** The first card, flat, at its rest in the formed ring (stage px; level lens of `place`: a point at depth d projects
+ *  at F/d, the target at the shift). The film lands its last view there and the door is that rect: the walk in keeps
+ *  the picture in place while the wall's opening passes and the ring forms around it (5 Dec: no « Salons » stop). */
+export function frontRest(W: number, H: number, box: GRect, phone: boolean, count: number): GRect {
+  const ring = ringOf(phone ? RING_PHONE : RING_DESK, Math.max(1, Math.min(N, count)));
+  const fit = ringShot(W, H, box, phone, ring), c0 = ring.cards[0], k = fit.F / (fit.D - c0.r);
+  const w = c0.w * k, h = c0.h * k;
+  const cy = ((1 - fit.sy) * H) / 2 + (fit.E - c0.y) * k - (fit.F * fit.E) / fit.D;
+  return { x: ((1 + fit.sx) * W) / 2 - w / 2, y: cy - h / 2, w, h };
+}
+
 /* ── The stage ─────────────────────────────────────────────────────────────────────────────────────────────── */
 
 type Opts = {
@@ -308,12 +332,14 @@ const blend = { transparent: true, premultipliedAlpha: true, blending: THREE.Cus
 
 export function mountGalerie(monde: Monde, opts: Opts): Galerie {
   const { phone } = opts;
-  const ring = ringOf(phone ? RING_PHONE : RING_DESK), CARDS = ring.cards, RING = ring.spec;
+  // the ateliers (the atlas' tiles) and the last one the visit turns to (the exit's print leaves from its card)
+  const count = Math.max(1, Math.min(N, opts.cards.length)), LAST = count - 1;
+  const ring = ringOf(phone ? RING_PHONE : RING_DESK, count), CARDS = ring.cards, RING = ring.spec;
   const renderer = monde.renderer;
   const root = new THREE.Group();
   root.name = "galerie";
   const relief = opts.shared ? mountPlanScene(THREE, root) : null;
-  const spec = atlasSpec(phone);
+  const spec = atlasSpec(phone, count);
   const photoCv = makeCanvas(spec, "#EDE6D8");
   const drawCv = makeCanvas(spec, "#FCFBF8");
   const drawTex = new THREE.CanvasTexture(drawCv.canvas);
@@ -525,15 +551,16 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     for (const [j, r] of heroCache) if (j !== k && j !== heroShown && heroCache.size > 2) { monde.releaseTexture(r.url); heroCache.delete(j); }
     monde.invalidate();
   }
-  // per card: the depth's pivot and gain (gain 0: flat, until the maps land)
-  const pivot = new Float32Array(N), gain = new Float32Array(N);
+  // per atelier (tile): the depth's pivot and gain (gain 0: flat, until the maps land)
+  const pivot = new Float32Array(count), gain = new Float32Array(count);
+  const sources = opts.cards.slice(0, count);
 
   const ready = (async () => {
-    const photoJobs = opts.cards.map((c, k) => loadImage(c.photo, opts.signal).then(img => {
+    const photoJobs = sources.map((c, k) => loadImage(c.photo, opts.signal).then(img => {
       if (!img || disposed) return;
       drawTile(photoCv.ctx, spec, k, img, { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight });
     }));
-    const drawJobs = opts.cards.map((c, k) => loadDrawing(c.drawing, opts.signal).then(img => {
+    const drawJobs = sources.map((c, k) => loadDrawing(c.drawing, opts.signal).then(img => {
       if (!img || disposed) return;
       drawTile(drawCv.ctx, spec, k, img, { x: 0, y: 0, w: img.width || 1200, h: img.height || 800 }, "#FCFBF8");
       drawTex.needsUpdate = true; monde.invalidate();
@@ -547,13 +574,14 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     // premultiplication would destroy the colours), rows flipped so the tiles' v runs up as on a canvas texture
     const rgb = photoCv.ctx.getImageData(0, 0, spec.W, spec.H).data;
     let zz: Uint8ClampedArray | null = null;
-    if (dset?.img) {
+    if (dset) {
       const z = makeCanvas(spec, "#000");
-      const cw = dset.img.naturalWidth / 2, ch = dset.img.naturalHeight / 4;
-      opts.cards.forEach((c, k) => {
+      const cw = dset.cellW, ch = dset.cellH;
+      sources.forEach((c, k) => {
+        // the card's own map, wherever the bake put it (never the cell of the same index)
         const d = dset.cards[c.slug];
         if (!d) return;
-        drawTile(z.ctx, spec, k, dset.img!, { x: (k % 2) * cw, y: Math.floor(k / 2) * ch, w: cw, h: ch });
+        drawTile(z.ctx, spec, k, dset.img, { x: (d.cell % 2) * cw, y: Math.floor(d.cell / 2) * ch, w: cw, h: ch });
         pivot[k] = d.pivot; gain[k] = d.gain * (d.cap / 0.015);
       });
       zz = z.ctx.getImageData(0, 0, spec.W, spec.H).data;
@@ -585,12 +613,32 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
         (index % 2) * atlas.z + pad.x, 1 - Math.floor(index / 2) * atlas.w - pad.y - atlas.y,
         atlas.x, atlas.y,
       );
-      const lastCardTile = tile(N - 1);
+      // The raccord: the last atelier's card is the first print; then the chapter's other prints, by slug (PLAN_PRINTS,
+      // the same three as the DOM prints of Essentiels.tsx).
+      const lastCardTile = tile(CARDS[LAST].tile);
       relief.setCardPhoto(tex, lastCardTile);
-      const following = ["digital", "evenement"].map(slug => tile(opts.cards.findIndex(card => card.slug === slug)));
+      const following = PLAN_PRINTS.slice(1).map(slug => sources.findIndex(card => card.slug === slug)).filter(k => k >= 0).map(tile);
       relief.setPlanPhotos(tex, [lastCardTile, ...following]);
     }
     renderer.compile(root, monde.camera);
+    // (both atlases go up to the GPU here, at the idle mount, with their mip levels: their first draw, in the walk
+    // into the ring, used to upload them)
+    renderer.initTexture(tex); renderer.initTexture(drawTex);
+    // One draw of every part into a 1 × 1 target: the first use of their programs (link status, uniforms: 9 ms on
+    // the ring's first frame, 6 Dec) happens here at the idle mount. Same program keys as the canvas (linear output,
+    // no tone mapping); hidden and culled parts are drawn too, then given back their flags.
+    const shown: THREE.Object3D[] = [], culled: THREE.Object3D[] = [];
+    root.traverse(o => {
+      if (!o.visible) { shown.push(o); o.visible = true; }
+      if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; }
+    });
+    const warmRT = new THREE.WebGLRenderTarget(1, 1), before = renderer.getRenderTarget();
+    try { renderer.setRenderTarget(warmRT); renderer.render(root, monde.camera); }
+    finally {
+      renderer.setRenderTarget(before); warmRT.dispose();
+      for (const o of shown) o.visible = false;
+      for (const o of culled) o.frustumCulled = true;
+    }
     isReady = true;
     monde.invalidate();
   })();
@@ -649,10 +697,12 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
 
     /* the camera: one way. In: forward through the door (one ease for the eye, its rise, the lens and card 0's
        distance). Visit: constant. Out: the eye rises and looks down, z constant. */
-    const t = f.door ? glide(span(e, 0, 0.9)) : 1;
+    // (home, 6 Dec « sans temps mort »: the film's flight ends at rest on this very card, so the walk sets off at speed
+    // and settles, instead of a second slow start at the hand-off)
+    const t = !f.door ? 1 : opts.shared ? 1 - Math.pow(1 - span(e, 0, 0.9), 2.2) : glide(span(e, 0, 0.9));
     // Let the second print emerge while the last tile still belongs to the room.
     // Until the handoff is complete, keep both renderers on its level camera.
-    const print = relief ? smooth(N - 1.55, N - 1, f.u) : 0;
+    const print = relief ? smooth(LAST - 0.55, LAST, f.u) : 0;
     U.uPrint.value = print;
     const away = glide(span(x, relief ? .26 : .1, 1));
     const Z0 = fit.D + WALK;
@@ -662,8 +712,15 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       d0 = (F * c0.w) / f.door.w;
       eyeZ = lerp(Z0, fit.D, t); eyeY = lerp(EY0, fit.E, t);
       c0R = eyeZ - lerp(d0, fit.D - RING.rP, t); c0Y = lerp(EY0, c0.y, t);
-      const sx0 = (2 * (f.door.x + f.door.w / 2)) / W - 1, sy0 = 1 - (2 * (f.door.y + f.door.h / 2)) / H;
-      shot = { eye: [0, eyeY, eyeZ], target: [0, lerp(EY0, 0, t), lerp(Z0 - d0, 0, t)], fov: FOV, sx: lerp(sx0, fit.sx, t), sy: lerp(sy0, fit.sy, t), lv: 1 };
+      const sx0 = (2 * (f.door.x + f.door.w / 2)) / W - 1;
+      // (5 Dec) The card's own centre goes straight from the door's to its rest: the vertical shift absorbs what the
+      // level eye's rise does to it (a lerp of the target's shift lifted it ~35 px mid-walk, then set it back). Same
+      // shot at both ends; with the door at the card's rest (the home) the picture holds still while the room forms.
+      const tY = lerp(EY0, 0, t), tZ = lerp(Z0 - d0, 0, t);
+      const below = F * ((eyeY - c0Y) / (eyeZ - c0R) - (eyeY - tY) / (eyeZ - tZ));
+      const restCy = ((1 - fit.sy) * H) / 2 + F * ((fit.E - c0.y) / (fit.D - c0.r) - fit.E / fit.D);
+      const cy = lerp(f.door.y + f.door.h / 2, restCy, t);
+      shot = { eye: [0, eyeY, eyeZ], target: [0, tY, tZ], fov: FOV, sx: lerp(sx0, fit.sx, t), sy: 1 - (2 * (cy - below)) / H, lv: 1 };
     } else {
       // out: the eye rises a little and looks down (z constant: never a round trip) while the ring becomes points
       // during the visit (away ≈ 0), subtle damped camera parallax answers the pointer across the stage
@@ -686,12 +743,12 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     const gk = 1 - Math.exp(-dt / 0.09);
     grab += ((f.grab ? 1 : 0) - grab) * gk;
     if (Math.abs((f.grab ? 1 : 0) - grab) > 0.004) anim = true; else grab = f.grab ? 1 : 0;
-    const uc = Math.min(N - 1, Math.max(0, f.u));
-    rhoTo = -STEP * lerp(detent(f.u), uc, grab) - STEP * 0.6 * away - STEP * 0.5 * clamp01(f.out ?? 0);
+    const uc = Math.min(LAST, Math.max(0, f.u));
+    rhoTo = -STEP * lerp(detent(f.u, LAST), uc, grab) - STEP * 0.6 * away - STEP * 0.5 * clamp01(f.out ?? 0);
     const now = performance.now();
     // A cut from the plan back to its source must recover the actual last
     // photograph on the first rendered frame. Ordinary drags keep their spring.
-    const backToCard = !!relief && previousExit > .35 && x < .012 && Math.abs(f.u - (N - 1)) < .012;
+    const backToCard = !!relief && previousExit > .35 && x < .012 && Math.abs(f.u - LAST) < .012;
     previousExit = x;
     const reset = rhoAt < 0 || now - rhoAt > 400 || entering || backToCard;
     if (reset) rho = rhoMid = rhoTo;
@@ -716,7 +773,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     if (Math.abs(L - flowSent) > 0.01 || (L === 0 && flowSent !== 0)) { flowSent = L; opts.onFlow?.(L); }
 
     /* the light of the day (spec §5.2): moves only with the visit (the ring's lagged u) and the eye's one-way arc */
-    const ul = clamp01(-rho / STEP / (N - 1));
+    const ul = clamp01(-rho / STEP / Math.max(1, LAST));
     const az = Math.atan2(0.404, 0.897) + (6 * Math.PI / 180) * ul;           // +12° of the table − 6° of the arc
     const el = lerp(-0.184, -0.15, ul), hz = Math.sqrt(1 - el * el);
     U.uSun.value.set(hz * Math.sin(az), el, hz * Math.cos(az));
@@ -732,7 +789,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     openK = ok;
     for (const cd of CARDS) {
       const i = cd.id;
-      theta[i] = wrap(cd.alpha + rho) * (i === N - 1 ? 1 - print : 1);
+      theta[i] = wrap(cd.alpha + rho) * (i === LAST ? 1 - print : 1);
       rr[i] = cd.r; yy[i] = cd.y;
       const ang = Math.abs(theta[i]);
       let dv = 1 - span(ang, DEV.a0, DEV.a1), ca = 1;
@@ -761,7 +818,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       tap[i] = nt;
       pres[i] = i === f.gone || cd.kind ? 0 : 1 - 0.05 * tap[i];
       shade[i] = i === f.gone || cd.kind ? 0 : ca * (0.3 + 0.7 * dv) * (i === 0 && f.door ? smooth(0.3, 0.8, e) : 1);
-      if (relief && i === N - 1) {
+      if (relief && i === LAST) {
         // The curved sheet now paints these same pixels. Leave the original
         // points alive to trace the hinge and then the outline of the stand.
         // Keep the backing photograph opaque until the print above it is
@@ -774,7 +831,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       const np = ease(press[i], want, dt, 0.07);
       if (np !== press[i]) anim = true;
       press[i] = np;
-      bend[i] = bb * (1 - press[i]) * (i === N - 1 ? 1 - print : 1);
+      bend[i] = bb * (1 - press[i]) * (i === LAST ? 1 - print : 1);
       zoom[i] = lerp(1, lerp(0.935, 0.965, smooth(1.2, 0, ang)), bend[i]);
       rim[i] = i === 0 && f.door ? 0.8 * smooth(0.3, 0.8, e) * (1 - press[i]) : lerp(0.3, 0.8, develop) * (1 - press[i]);
     }
@@ -792,7 +849,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     U.uDrag.value.set(dragNow, 0);
     for (let i = 0; i < 16; i++) {
       const reach = Math.max(1, eyeZ - CARDS[i].r);
-      const want = ((i === hovered ? 0.044 * reach : 0) - 0.015 * reach * tap[i]) * (i === N - 1 ? 1 - print : 1);
+      const want = ((i === hovered ? 0.044 * reach : 0) - 0.015 * reach * tap[i]) * (i === LAST ? 1 - print : 1);
       const nl = ease(lift[i], want, dt, 0.16);
       if (nl !== lift[i]) anim = true;
       lift[i] = nl;
@@ -804,7 +861,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     }
 
     /* the front card's hero: the full-resolution picture fades in over the atlas tile (.35 s) */
-    const act = Math.max(0, Math.min(N - 1, f.active));
+    const act = Math.max(0, Math.min(LAST, f.active));
     if (act !== heroWant) { heroWant = act; void hero(act); }
     const wantTex = heroCache.get(heroWant)?.tex ?? null;
     if (wantTex && heroShown !== heroWant) {
@@ -826,17 +883,17 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       const cd = CARDS[i];
       const [cols, rows] = cd.kind ? lat.d : lat.p;
       C[j * 4] = theta[i]; C[j * 4 + 1] = rr[i]; C[j * 4 + 2] = yy[i]; C[j * 4 + 3] = cd.kind;
-      S[j * 4] = cd.w; S[j * 4 + 1] = cd.h; S[j * 4 + 2] = cd.k; S[j * 4 + 3] = pres[i];
+      S[j * 4] = cd.w; S[j * 4 + 1] = cd.h; S[j * 4 + 2] = cd.tile; S[j * 4 + 3] = pres[i];
       X[j * 4] = bend[i]; X[j * 4 + 1] = lift[i]; X[j * 4 + 2] = sweep[i]; X[j * 4 + 3] = zoom[i];
       Vv[j * 4] = wave[i]; Vv[j * 4 + 1] = side[i]; Vv[j * 4 + 2] = cols; Vv[j * 4 + 3] = rows;
-      P[j * 4] = hov[i]; P[j * 4 + 1] = cd.kind ? 0 : pivot[cd.k]; P[j * 4 + 2] = cd.kind ? 0 : gain[cd.k]; P[j * 4 + 3] = rim[i];
+      P[j * 4] = hov[i]; P[j * 4 + 1] = cd.kind ? 0 : pivot[cd.tile]; P[j * 4 + 2] = cd.kind ? 0 : gain[cd.tile]; P[j * 4 + 3] = rim[i];
     });
     aCard.needsUpdate = aSize.needsUpdate = aFx.needsUpdate = aDev.needsUpdate = aPar.needsUpdate = true;
     const liftAmp = DEV.lift * (1 + 1.4 * away);
     for (const cd of CARDS) {
       const i = cd.id, o = i * 4;
       cA[o] = theta[i]; cA[o + 1] = rr[i] + lift[i]; cA[o + 2] = yy[i]; cA[o + 3] = cd.kind;
-      cB[o] = cd.w; cB[o + 1] = cd.h; cB[o + 2] = cd.k; cB[o + 3] = wave[i];
+      cB[o] = cd.w; cB[o + 1] = cd.h; cB[o + 2] = cd.tile; cB[o + 3] = wave[i];
       cC[o] = side[i]; cC[o + 1] = cloudA[i]; cC[o + 2] = liftAmp; cC[o + 3] = (cd.kind ? lat.d : lat.p)[0];
     }
 
@@ -858,7 +915,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       // The right/front card at its detent, before the exit moves the camera.
       // This lens is level: a point at depth D − rP projects at F/(D − rP).
       // Recompute from the score so fast jumps and reverse visits agree.
-      const lastCard = CARDS[N - 1];
+      const lastCard = CARDS[LAST];
       const pxPerUnit = F / (fit.D - lastCard.r);
       const width = lastCard.w * pxPerUnit, height = lastCard.h * pxPerUnit;
       const centerY = (1 - fit.sy) * H / 2 + (fit.E - lastCard.y) * pxPerUnit - F * fit.E / fit.D;
@@ -886,7 +943,8 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     MU.uFogColor.value.copy(U.uFogColor.value); MU.uFogNear.value = U.uFogNear.value; MU.uFogFar.value = U.uFogFar.value; MU.uFogOn.value = 1;
 
     /* the bam: exposure +6 % as the reveal's edges leave the frame (gone by e .47) */
-    U.uExposure.value = 1 + 0.06 * smooth(0.33, 0.4, e) * (1 - smooth(0.4, 0.47, e));
+    // (on the walk's own clock: the edges leave when the eye passes the wall, whichever ease drives it)
+    U.uExposure.value = 1 + 0.06 * (f.door ? smooth(0.25, 0.38, t) * (1 - smooth(0.38, 0.52, t)) : smooth(0.33, 0.4, e) * (1 - smooth(0.4, 0.47, e)));
 
     /* the floor: the track's tide (in), its flood (out); the window's light, the reflections, the contact shadows */
     if (x === 0 && !entering) {

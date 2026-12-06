@@ -323,6 +323,15 @@ html[data-vt="fade"] .cahier-docs__label[data-doc="cookies"] { view-transition-n
 .cahier-sheet__group { margin-top: var(--s-5); color: var(--text-2); }
 .cahier-sheet__docs { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
 
+/* ════════════════════════════════════════════════════════════════════ Large screens (6 Dec., « les blancs »)
+   From 1600 px the index and the text move one column in (2–4 and 5–11): the reading stands in the middle of the
+   page under its hanging title, set at 18 px in the same measure (31 em). */
+@media (min-width: 1600px) {
+  .cahier-toc { grid-column: 2 / span 3; }
+  .cahier-text { grid-column: 5 / span 7; }
+  .cahier-article__body { font-size: 18px; }
+}
+
 /* ════════════════════════════════════════════════════════════════════ Tablets and phones */
 @media (max-width: 1023px) {
   .cahier-toc { display: none; }

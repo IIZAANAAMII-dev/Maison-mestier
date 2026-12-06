@@ -2,13 +2,15 @@
 
 import { useRef } from "react";
 import { DESSINS_ATELIERS, DESSINS_ETUDES, type Pilote } from "../../../components/dessins";
-import { atelierPath, carnetAteliers, path, studies } from "../../../lib/maison";
+import { atelierPath, path, studies } from "../../../lib/maison";
 import { offres } from "../../../lib/offres";
 import { atelierPlate, studyPath } from "../../../lib/pavillon";
+import { crumbOf, reperes } from "../../../lib/reperes";
 import { Media } from "../../../components/graphics";
 import { Pill, TextLink } from "../../../components/global/ui";
 import { EASE, ScrollTrigger, coverFit, gsap, insetFromRect, lerpRect, useMotion } from "../../../lib/motion";
 import { ETUDE_ORDER, etudeImage, notes, type EtudeSlug } from "./data";
+import { atelierView } from "../../ateliers/[slug]/data";
 import EtudeRecit from "./EtudeRecit";
 
 /*
@@ -34,9 +36,9 @@ import EtudeRecit from "./EtudeRecit";
  */
 
 const NNBSP = " ";
-/** The atelier’s own invitation (ateliers.json « cta »), French typography applied (’, U+202F before ; : ! ?). */
-const ctaOf = (slug: string) => (carnetAteliers.find(a => a.slug === slug)?.cta ?? "")
-  .replace(/'/g, "’").replace(/[   ]*([;:!?])/g, NNBSP + "$1");
+/** The atelier’s own invitation: the call of its page, word for word from its Trello card (app/ateliers/[slug]/data.ts;
+ *  6 Dec. 2026: ateliers.json had drifted from the card for Lancements). */
+const ctaOf = (slug: string) => atelierView(slug)?.cta ?? "";
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const glide = (t: number) => (gsap.parseEase(EASE.glide) as (v: number) => number)(clamp01(t));
 
@@ -84,8 +86,11 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
   const shared = "tirage-" + slug;
   const note = notes[slug];
   const offer = offres.find(o => o.slug === item.workshop);
-  const discipline = offer?.label ?? atelierPlate[item.workshop]?.name ?? "Identité de marque";
-  const disciplineHref = atelierPath(item.workshop);
+  // Only the four offers are ateliers (Trello, 1 Dec 2026). The printed identity belongs to the common ground,
+  // « votre marque » (/marque/): the old /ateliers/identite/ is no page any more (Vercel only redirects it).
+  const marque = reperes.find(r => r.slug === "marque")!;
+  const discipline = offer?.label ?? crumbOf(marque);
+  const disciplineHref = offer ? atelierPath(item.workshop) : path("/marque/");
   const door = doorOf(index);
   const Croquis = DESSINS_ETUDES[slug];
   const DessinAtelier = DESSINS_ATELIERS[item.workshop];
@@ -203,10 +208,16 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
         scrim.style.opacity = clamp01((p - 0.7) / 0.2).toFixed(3);
         show(p >= 0.86);
         if (open) {
-          const rect = lerpRect(card, new DOMRect(0, 0, W, H), e);
-          const rad = R * (1 - e);
+          // (jury, 6 Dec: square corners and a 2–7 px rim at the end of the opening) The window reaches full bleed a
+          // little before the end of the glide, whose long tail kept a thin rim for a quarter of the scroll; the image’s
+          // zoom keeps the whole curve. The radius follows the widest margin the window still leaves, never less than
+          // twice it, so the window stays visibly rounded until it is full bleed.
+          const er = Math.min(1, e / 0.985);
+          const rect = lerpRect(card, new DOMRect(0, 0, W, H), er);
+          const m = Math.max(0, rect.left, rect.top, W - rect.right, H - rect.bottom);
+          const rad = Math.min(R, Math.max(R * (1 - er), 2 * m));
           const z = ZOOM + (1 - ZOOM) * e;
-          win.style.clipPath = e >= 0.9999 ? "inset(0px round 0px)" : insetFromRect(rect, rad, W, H);
+          win.style.clipPath = er >= 0.9999 ? "inset(0px round 0px)" : insetFromRect(rect, rad, W, H);
           const fit = coverFit(w0, h0, rect);
           const s = fit.scale * z;
           img.style.transform = `translate3d(${(rect.left + (rect.width - w0 * s) / 2).toFixed(2)}px, ${(rect.top + (rect.height - h0 * s) / 2).toFixed(2)}px, 0) scale(${s.toFixed(5)})`;
@@ -270,8 +281,8 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
               {/* The same cartel as the gallery’s (design §5.1): a hairline and stacked labels, no panel. */}
               <dl className="etude-cartel">
                 <div><dt className="t-caption">Matières</dt><dd className="t-ui">{item.material}</dd></div>
-                <div><dt className="t-caption">Atelier</dt><dd className="t-ui"><a className="link" href={disciplineHref}>{discipline}</a></dd></div>
-                <div><dt className="t-caption">Statut</dt><dd className="t-ui">Étude de création du <a className="link" href={path("/laboratoire/")}>Laboratoire de Maison Mestier</a></dd></div>
+                <div><dt className="t-caption">{offer ? "Atelier" : "Dans chaque projet"}</dt><dd className="t-ui"><a className="link" href={disciplineHref}>{discipline}</a></dd></div>
+                <div><dt className="t-caption">Statut</dt><dd className="t-ui">Étude de création de Maison Mestier</dd></div>
               </dl>
               {/* E4 + E5: the study’s sketch (its labels are the materials), then its atelier’s drawing. */}
               <div className="etude-releve" data-vue="etude" data-atelier={DessinAtelier ? "" : undefined}>
@@ -287,9 +298,9 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
           <section className="etude-action" aria-label="Parler d’un projet">
             <p className="t-index etude-action__line">{offer ? ctaOf(item.workshop) : "Quel support souhaitez-vous imprimer, et pour quelle occasion ?"}</p>
             <div className="etude-action__row">
-              <Pill variant="red" icon="fleche" sceau href={path("/projet/?atelier=" + item.workshop)} magnetic
-                data-brief-open="" data-brief-atelier={item.workshop} aria-haspopup="dialog">{note.action}</Pill>
-              <TextLink kind="go" href={disciplineHref}>{"Voir l’atelier " + discipline}</TextLink>
+              <Pill variant="red" icon="fleche" sceau href={path("/projet/" + (offer ? "?atelier=" + item.workshop : ""))} magnetic
+                data-brief-open="" data-brief-atelier={offer ? item.workshop : undefined} aria-haspopup="dialog">{note.action}</Pill>
+              <TextLink kind="go" href={disciplineHref}>{offer ? "Voir l’atelier " + discipline : marque.label}</TextLink>
             </div>
           </section>
         </div>

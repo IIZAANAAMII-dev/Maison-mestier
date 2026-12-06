@@ -1,26 +1,29 @@
 import { path } from "../../lib/maison";
 import { routeMetadata } from "../../lib/seo";
-import { ACompleter } from "../../components/graphics";
-import { Facts, LegalPage, Missing } from "../../components/legal/LegalPage";
+import { studioEmail } from "../../lib/pavillon";
+import { Facts, LegalPage } from "../../components/legal/LegalPage";
 import type { LegalArticle } from "../../components/legal/cahier";
 
 // « Confidentialité » (direction §4.17, §8 G-1). Owner: cahier.
 // It describes the code as it is: the brief never reaches a server (it opens the visitor’s mail client), the
 // draft lives in sessionStorage until the tab closes, no cookie, no audience tool, fonts served by the site.
-// Rights, contacts, durations and providers are « À compléter ». Draft to be reviewed by a lawyer.
+// The controller, the retention period, the rights and the contact are the Trello card « Texte de la page
+// /mentions-legales » (27 Nov 2026): NEXORA STRATEGY, 3 years, discutons@. To be reviewed by the chartered
+// accountant or a lawyer before going live (Trello « Mentions légales et conditions d'utilisation (montage) »).
 const LEAD = "Ce que ce site fait de vos données, et ce qu’il ne fait pas.";
 
 export const metadata = routeMetadata("/confidentialite/"); // noindex until identityComplete() (lib/seo)
+
+const mail = <a href={"mailto:" + studioEmail} className="nh">{studioEmail}</a>;
 
 const articles: LegalArticle[] = [
   {
     id: "responsable", title: "Qui est responsable", short: "Responsable",
     body: <>
-      <p>Le responsable du traitement des données personnelles est Maison Mestier.</p>
+      <p>Maison Mestier est une marque de NEXORA STRATEGY, qui traite vos données comme responsable de traitement.</p>
       <Facts label="Responsable du traitement" rows={[
-        ["Raison sociale et siège", <Missing key="a" field="Raison sociale et adresse du siège"/>],
-        ["Contact pour vos données", <Missing key="a" field="Adresse e-mail ou postale dédiée aux données personnelles"/>],
-        ["Délégué à la protection des données", <Missing key="a" field="Nom et contact du délégué, s’il en a été désigné un"/>],
+        ["Raison sociale et siège", "NEXORA STRATEGY, 772 chemin de Carrière (VC 129), 83500 La Seyne-sur-Mer"],
+        ["Contact pour vos données", mail],
       ]}/>
     </>,
   },
@@ -51,40 +54,23 @@ const articles: LegalArticle[] = [
       <p>Le message que vous envoyez arrive dans la messagerie de Maison Mestier. Il contient ce que vous avez choisi d’y écrire&#8239;:
         en général votre nom, votre adresse e-mail et la description de votre projet.</p>
       <Facts label="Traitement des messages" rows={[
-        ["Finalité", "Répondre à votre demande, préparer un devis et suivre votre projet."],
-        ["Base légale", "Les mesures précontractuelles prises à votre demande, puis l’exécution du contrat (article 6.1.b du RGPD)."],
-        ["Destinataires", "Les personnes de Maison Mestier chargées de votre projet."],
-        ["Prestataire de messagerie", <Missing key="a" field="Prestataire de messagerie de la Maison"/>],
-        ["Durée de conservation", <Missing key="a" field="Durée de conservation des messages et des devis"/>],
+        ["Finalité", "Répondre à votre demande, uniquement."],
+        ["Destinataires", "Les personnes de Maison Mestier chargées de votre projet. Vos données ne sont jamais transmises à des tiers."],
+        ["Durée de conservation", "3 ans après votre dernier échange avec nous."],
       ]}/>
     </>,
   },
   {
     id: "hebergement", title: "Hébergement et journaux techniques", short: "Hébergement",
-    body: <p>Comme tout site, celui-ci est servi par un hébergeur, <ACompleter field="Nom et adresse de l’hébergeur"/>. Pour la
-      sécurité du service, l’hébergeur peut enregistrer des journaux techniques (adresse IP, date et page demandée), conservés
-      pendant <ACompleter field="Durée de conservation des journaux"/>.</p>,
-  },
-  {
-    id: "transferts", title: "Transferts hors de l’Union européenne", short: "Transferts hors UE",
-    body: <p><ACompleter field="Transferts éventuels hors de l’Union européenne (hébergeur, messagerie) et garanties applicables"/></p>,
+    body: <p>Comme tout site, celui-ci est servi par un hébergeur, Vercel Inc. (États-Unis, voir les <a href={path("/mentions-legales/#hebergement")}>mentions
+      légales</a>). Pour la sécurité du service, l’hébergeur peut enregistrer des journaux techniques (adresse IP, date et page demandée).</p>,
   },
   {
     id: "vos-droits", title: "Vos droits",
     body: <>
-      <p>Vous disposez d’un droit d’accès, de rectification et d’effacement de vos données, d’un droit à la limitation du traitement,
-        d’un droit d’opposition et d’un droit à la portabilité (articles 15 à 21 du RGPD). Vous pouvez aussi définir des directives
-        sur le sort de vos données après votre décès.</p>
-      <p>Pour exercer ces droits&#8239;: <ACompleter field="Adresse de contact pour exercer vos droits"/>. Une réponse vous est apportée
-        dans un délai d’un mois.</p>
-      <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL
-        (<a href="https://www.cnil.fr/" rel="noopener">cnil.fr</a>).</p>
+      <p>Vous pouvez à tout moment demander à accéder à vos données, à les corriger ou à les supprimer en écrivant à {mail}. Si vous
+        n’obtenez pas de réponse, vous pouvez porter réclamation auprès de la CNIL (<a href="https://www.cnil.fr/" rel="noopener">cnil.fr</a>).</p>
     </>,
-  },
-  {
-    id: "mise-a-jour", title: "Mise à jour",
-    body: <p>Cette page décrit le site tel qu’il est aujourd’hui. Elle change dès qu’un outil ou un service est ajouté, et la note
-      sur les cookies vous le signale.</p>,
   },
 ];
 

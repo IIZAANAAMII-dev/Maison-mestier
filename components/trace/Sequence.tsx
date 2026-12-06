@@ -6,6 +6,8 @@ import { Annotation, Icon } from "../graphics";
 import { Pill, TextLink } from "../global/ui";
 import { atelierPath, path } from "../../lib/maison";
 import { offres } from "../../lib/offres";
+import { studioEmail } from "../../lib/pavillon";
+import Presentation from "./Presentation";
 import BootScript from "../global/BootScript";
 import SequenceMotion, { PlanDuStand } from "./SequenceMotion";
 import { ANCHORS_RELEVE, sv } from "./monde/score";
@@ -135,13 +137,20 @@ export default function Sequence() {
   }
   // the film's first intertitle (§9.16), small, with the hero's copy: « Acte I · Le seuil » (the acts that follow are
   // named on the letterbox's credit line, components/trace/passages)
+  // The first screen says who the Maison is, what it does and how to reach it (texts of the Trello card « Accueil »,
+  // 1 Dec. 2026: the signature, the first words of its opening paragraph, « Votre projet », « Écrire à la Maison »).
   const hero = <>
-    <p className="seuil-acte"><span className="seuil-in seuil-in--0">Maison de marketing &amp; événementiel 360</span></p>
-    <p className="seuil-lead t-lead"><span className="seuil-in">On part de votre métier pour concevoir votre présence sur le terrain et vos parcours numériques.</span></p>
+    {/* (shown only where the masthead's signature is not: a phone on its side, sequence.css) */}
+    <p className="seuil-acte"><span className="seuil-in seuil-in--0">Maison Mestier · Maison de marketing &amp; événementiel 360</span></p>
+    <p className="seuil-lead t-lead"><span className="seuil-in">On monte vos stands, on développe vos sites et vos applications, on ouvre vos lieux et on lance vos produits.</span></p>
     <div className="seuil-actions">
-      <span className="seuil-in seuil-in--1"><Pill variant="on-dark" href="#projet" magnetic className="seuil-cta">Parlons projet</Pill></span>
+      <span className="seuil-in seuil-in--1"><Pill variant="on-dark" href="#projet" magnetic className="seuil-cta">Votre projet</Pill></span>
       <nav className="seuil-offres" aria-label="Nos quatre ateliers">{offres.map(({ slug, label }) => <TextLink key={slug} href={atelierPath(slug)} className="seuil-link">{label}</TextLink>)}</nav>
     </div>
+    <p className="seuil-contact t-caption"><span className="seuil-in seuil-in--2">
+      <a className="seuil-contact__link" href={"mailto:" + studioEmail}>Écrire à la Maison</a>
+      <span className="seuil-contact__mail">{studioEmail}</span>
+    </span></p>
   </>;
   // « Un projet, trois gestes. » (§9.8): each gesture opens with a line of the thread (§9.9).
   const gestures: { n: string; thread: string; title: string; text: string; link?: ReactNode }[] = [
@@ -150,8 +159,7 @@ export default function Sequence() {
     { n: "02", thread: "Puis vient le premier trait.", title: "Donner forme.",
       text: "Un signe, un lieu, une expérience. On dessine votre identité, puis on la décline du carton d’invitation au stand et à l’écran." },
     { n: "03", thread: "Le jour J, tout est en place.", title: "Faire vivre.",
-      text: "Du premier dessin au dernier détail sur place, une interlocutrice coordonne la réalisation. Vous la gardez du début à la fin.",
-      link: <TextLink kind="go" href={atelierPath("stands-salons")}>Découvrir l’atelier Salons</TextLink> },
+      text: "Du premier dessin au dernier détail sur place, une interlocutrice coordonne la réalisation. Vous la gardez du début à la fin." },
   ];
   const gesture = (g: (typeof gestures)[number], heading: "h3" | "p" = "h3") => <>
     <p className="t-caption seuil-thread">{g.thread}</p>
@@ -160,7 +168,7 @@ export default function Sequence() {
     {g.link && <p className="seuil-step-go">{g.link}</p>}
   </>;
   const titleText = "Un projet, trois gestes.";
-  const lead = "Du premier croquis au jour J, une seule maison dessine, fabrique et suit votre projet.";
+  const lead = "Du premier croquis au jour J, une seule maison dessine et suit votre projet.";
   // the hour of the room behind the header, in flow, for the light watcher (the film forces it on the exact frame)
   const hourAt = (p: number) => ({ "--at": p } as CSSProperties);
   const stillSrc = (name: string, fb: string) => {
@@ -189,10 +197,14 @@ export default function Sequence() {
             <div className="seuil-plane seuil-plane--fond" suppressHydrationWarning><div className="seuil-drift" suppressHydrationWarning><div className="seuil-frame seuil-frame--fond">
               <Plate name="rouge-fond" first className="seuil-plate seuil-plate--rouge"/>
               {ok.jour && <Plate name="jour-fond" className="seuil-plate seuil-plate--jour"/>}
-              <i className="seuil-fold-glow" aria-hidden="true"/>
             </div></div></div>
+            {/* the fold's warm edge, in the stage's own px over the room: one static gradient the film only moves */}
+            <i className="seuil-fold-glow" aria-hidden="true"/>
             {/* P−2 · the masthead, behind the stand: the portique crown covers 12–20 % of its letters */}
             <div className="seuil-plane seuil-plane--mast" suppressHydrationWarning><div className="seuil-drift" suppressHydrationWarning><div className="seuil-frame">
+              {/* the logo's signature above the title (Trello « Accueil »: « la petite ligne du haut », not a title),
+                  with the house's name: who the Maison is, on the first screen, clear of the stand */}
+              <p className="seuil-signature t-hero"><span>Maison Mestier · Maison de marketing &amp; événementiel 360</span></p>
               <h1 className="seuil-h1 t-hero" id="seuil-titre"><span className="ln"><span>L’art du</span></span> <span className="ln"><span>bien fait.</span></span></h1>
             </div></div></div>
             {/* P−1 · the stand: photographed, scanned (the world draws its points over this plane), drawn, built, turning */}
@@ -205,6 +217,9 @@ export default function Sequence() {
                 {ok.trait && <Plate name="trait" className="seuil-plate seuil-plate--trait-nuit"/>}
                 {ok.trait && <Plate name="trait" className="seuil-plate seuil-plate--trait"/>}
                 {ok.bati && <Plate name="bati-sujet" className="seuil-plate seuil-plate--bati"/>}
+                {/* « Le jour J, tout est en place »: once built, the stand's lights come on (a warm light, the film's
+                    own; inside the lights' box, so it follows the stand where phones move it) */}
+                <i className="seuil-allume" aria-hidden="true"/>
               </div>
               {/* the lacquer catches the light while the hero holds (§9.9) */}
               {has("laque-l.webp") && <div className="seuil-sheen" aria-hidden="true"><i/></div>}
@@ -258,7 +273,7 @@ export default function Sequence() {
           <div className="seuil-column">
             <div className="seuil-gestes">
               <ol aria-label="Les trois gestes">
-                {gestures.map((g, i) => <li key={g.n} className="t-index" data-g={i}><span className="sr-only">Geste </span>{g.n}<span className="sr-only"> : {g.title}</span></li>)}
+                {gestures.map((g, i) => <li key={g.n} className="t-index" data-g={i}><span className="sr-only">Geste </span><span className="seuil-n"><span>{g.n}</span></span><span className="sr-only"> : {g.title}</span></li>)}
               </ol>
             </div>
             <div className="seuil-steps">
@@ -269,6 +284,10 @@ export default function Sequence() {
         <p className="seuil-shortcut"><TextLink kind="go" href="#ateliers">Aller aux ateliers</TextLink></p>
       </div>
     </div>
+
+    {/* « La Maison » (first scroll): who the Maison is, « Mestier », the four ateliers. In flow right after the first
+        screen; on the animated home the reel lays it over the stage (Presentation.tsx, presentation.css). */}
+    <Presentation/>
 
     {/* The designed stills, in flow (reduced motion, no script): the hero above, then the method in three stills,
         one per gesture: points (the survey), traits (the drawing and its cotes), matière (the built stand) */}

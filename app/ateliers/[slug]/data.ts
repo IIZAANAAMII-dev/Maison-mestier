@@ -25,85 +25,125 @@ const savoirFaire: Partial<Record<string, SavoirFaire>> = {
 export function contexteMetier(slug: string) { return savoirFaire[slug]; }
 
 /**
- * « Sur le terrain » : une histoire vraie du dossier Trello (cahier du 1er décembre 2026), racontée sans citation,
- * sans photo, sans logo ni nom de client, et attribuée comme le dossier l'attribue (jamais durcie en « réalisation
- * de la Maison » quand le dossier ne le dit pas). Les autres offres n'en ont pas tant qu'aucun récit n'est validé.
+ * « Sur le terrain » : une histoire vraie du dossier Trello (cartes du 1er décembre 2026), racontée avec les mots du
+ * dossier, sans photo, sans logo ni nom de client, et attribuée comme le dossier l'attribue (jamais durcie en
+ * « réalisation de la Maison » quand le dossier ne le dit pas). Les autres offres n'en ont pas tant qu'aucun récit
+ * n'est validé. Pas de morale ajoutée en fin de récit (règles d'écriture du Trello : « pas de chute »).
  */
-export type Recit = { lieu: string; titre: string; texte: string; lecon: string; credit: string };
+export type Recit = { lieu: string; titre: string; texte: string; lecon?: string; credit?: string };
+/** La citation de la page, mot pour mot (carte Trello de l'atelier, version validée), signée par la Maison. */
+export type Citation = { texte: string; auteur: string };
 type Edition = {
   label: string; h1: string; intro: string; argument: string; cta: string; image: string; alt: string;
   steps: [string, string][];
   related: (OfferSlug | "marque")[];
   recit?: Recit;
+  citation?: Citation;
+  /** « Emplacement réalisation » du Trello : tant qu'aucune réalisation n'est publiable. */
+  references?: string;
 };
 const isOffer = (slug: string): slug is OfferSlug => offerOrder.some(offer => offer === slug);
 
 const editions: Record<OfferSlug, Edition> = {
+  // Texte validé « Stand de salon sur mesure » (carte Trello « Page 1 · Salons », 1er décembre 2026), découpé dans
+  // la structure de la page sans changer les mots ; les intertitres des étapes sont de simples repères. La Maison
+  // parle en son nom (retour client du 6 décembre 2026) : la citation est signée « Maison Mestier » et « on est sur
+  // place » remplace le prénom. Les deux questions sont celles de la carte, mot pour mot ; leurs délais (six et trois
+  // mois) et le stand modulaire restent cochés « À valider » sur le Trello.
   "stands-salons": {
     label: "Salons", h1: "Stand de salon sur mesure", image: "salons", alt: "Mise en situation d’un stand de salon.",
-    argument: "Depuis l’allée, quel produit donne envie de s’arrêter ? Sur le stand, où peut-on l’essayer et en parler au calme ?",
-    intro: "On choisit le salon et l’emplacement en fonction des visiteurs que vous voulez rencontrer. Avec vos équipes, on trace le parcours entre l’allée, la démonstration et la table de rendez-vous.",
+    argument: "Un salon dure trois jours, et pour beaucoup de nos clients, c’est une bonne partie du budget de l’année. On prend en charge tout ce qui l’entoure, pour que votre équipe n’ait plus qu’à faire ses rendez-vous.",
+    intro: "Avant de parler du stand, on vous pose des questions sur ce que vous vendez et sur les gens qui viendront vous voir. Le dessin part de là.",
     cta: "Dites-nous sur quel salon vous exposez, et quand.",
+    citation: {
+      texte: "Sur un salon, le plus important, c’est l’organisation. Il faut anticiper ce qui va coincer alors que tout est réglé, et avoir un plan A, mais aussi un B, un C et un D. Quand un imprévu arrive quand même, on trouve une solution dans le temps le plus court.",
+      auteur: "Maison Mestier",
+    },
     steps: [
-      ["Implanter", "Sur le plan coté, on place le produit à montrer, l’espace pour le manipuler et les branchements. On garde un passage libre autour de la démonstration."],
-      ["Valider en 3D", "Vous voyez le stand à hauteur de visiteur. On vérifie la lecture de l’enseigne depuis l’allée et on choisit les matières avec le partenaire menuisier."],
-      ["Monter", "On prépare le dossier exposant et on cale la livraison et le montage sur les créneaux de l’organisateur. Sur place, on vérifie les accès et la démonstration avec votre équipe."],
-      ["Préparer la relance", "Si l’organisateur fournit une badgeuse, on prépare la collecte. Votre équipe commerciale décide qui reprend chaque contact et quelle suite donner au rendez-vous."],
+      ["Le stand en 3D", "Notre équipe modélise ensuite le stand en 3D. Vous en faites le tour à l’écran avant que la moindre pièce soit fabriquée. On dessine aussi le mobilier, que notre standiste partenaire fabrique dans sa menuiserie en région parisienne. Si vous voulez voir les pièces avant leur départ, vous pouvez y passer."],
+      ["Le dossier et le montage", "Le dossier exposant, le règlement technique, les commandes d’électricité et les badges, c’est pour nous, et on est sur place à chaque montage."],
+      ["Les contacts", "Après le salon, ce qui compte, ce sont les contacts. Les badges sont scannés avec le lecteur de l’organisateur. Quand c’est possible, on y ajoute des questions sur vos produits, en plus du nom et de la société. Sinon, votre équipe remplit une fiche imprimée à vos couleurs à chaque échange. La semaine suivante, les contacts sont relancés et vous recevez la liste des rendez-vous obtenus."],
+      ["Avant et après le salon", "Si vous le souhaitez, on prépare aussi les invitations, les publications avant le salon et une campagne vers les entreprises que vous voulez voir passer. Le stand est photographié et filmé, et ces images servent ensuite pendant des mois."],
+      ["Un premier salon à l’étranger", "Pour un premier salon à l’étranger, on conseille souvent le pavillon France, monté avec la Chambre de commerce. Les démarches sont plus simples et c’est moins cher qu’un stand isolé, même si vous avez déjà une antenne sur place."],
     ],
     related: ["digital", "evenement", "marque"],
     recit: {
       lieu: "Euronaval",
-      titre: "Une console de stand, redimensionnée sur place en deux heures.",
-      texte: "Sur le salon, une console du stand a dû changer de dimensions. Elle a été reprise sur place, en deux heures.",
-      lecon: "Un stand se dessine sur plan, puis se règle dans le hall : c’est pour cela qu’on vérifie sur place les accès et la démonstration avec votre équipe.",
-      credit: "Intervention menée par Nexora.",
+      titre: "Une console arrivée à la mauvaise taille, reprise sur place en deux heures.",
+      texte: "Sur Euronaval, il a fallu des semaines de papiers, puis un montage sur des créneaux très serrés. Le jour J, une console est arrivée à la mauvaise taille. Notre standiste l’a reprise sur place en deux heures, et le stand a ouvert à l’heure.",
+      // (carte « À confirmer » : Euronaval a été mené sous Nexora Strategy, dont Maison Mestier est née)
+      credit: "Salon mené sous Nexora Strategy, dont Maison Mestier est née.",
     },
+    references: "Références présentées en rendez-vous.",
   },
+  // Texte validé « Création de sites, applications et référencement » (carte « Page 2 · Digital », 1er décembre 2026),
+  // découpé comme Salons sans changer les mots. « Ce qu’on fait » est la dernière phrase du premier paragraphe de la
+  // carte, seule (retour client du 6 décembre 2026 : l’intro doit se lire d’une traite ; plus d’étape qui la répète).
+  // Le site relié au stock est raconté dans « Sur le terrain », sous les étapes : l’étape 01 dit donc « Pour un
+  // client », et « outils standards » reprend le mot de la carte « Page · La Maison » à la place de « solutions »
+  // (règles d’écriture). L’appel reprend la fin de la carte (« envoyez-nous l’adresse du vôtre, on vous dira ce
+  // qu’on y voit »).
   digital: {
     label: "Digital", h1: "Création de sites, applications et référencement", image: "digital", alt: "Mise en situation du travail sur une interface numérique.",
-    argument: "Demander un devis, commander une pièce ou retrouver un dossier : l’écran change avec le geste à accomplir.",
-    intro: "On suit l’une de ces demandes avec la personne qui la traite. On repère l’information qui manque au client et celle que votre équipe doit encore recopier. C’est à cet endroit que commence le prototype.",
-    cta: "Envoyez-nous l’URL de votre site.",
+    argument: "Quand on découvre le site d’un client, on voit souvent les mêmes choses : des erreurs dans le parcours des visiteurs, des mentions obligatoires absentes ou fausses, une direction artistique qui ne lui ressemble pas, une interface qui ne fonctionne pas.",
+    intro: "On rentre dans votre produit tout en gardant un regard extérieur, presque sous forme d’audit, pour répondre à l’objectif que vous vous fixez avec votre site.",
+    cta: "Envoyez-nous l’adresse de votre site, on vous dira ce qu’on y voit.",
     steps: [
-      ["Suivre une demande", "On regarde comment un visiteur trouve le bon produit et comment sa demande arrive chez vous. Pour un espace client, on part plutôt d’une tâche et des personnes autorisées à l’effectuer."],
-      ["Essayer le prototype", "Dans le site vitrine, on passe d’une fiche à la demande de devis. Dans la boutique, on choisit une variante avant de commander. Dans l’application, on retrouve un dossier et son état."],
-      ["Relier vos outils", "Pour une boutique, on identifie le logiciel qui tient le stock et celui qui reçoit la commande. On vérifie les échanges possibles avant de définir l’intégration."],
-      ["Rendre l’offre trouvable", "Sur les pages publiques, on répond aux questions que les acheteurs posent dans leurs mots. On relie les fiches et les explications utiles, jusqu’à la demande de contact."],
+      ["Conçu en interne", "Le site est ensuite conçu en interne, par notre équipe. Tout ne rentre pas dans des outils standards. Pour un client, on a remplacé un site vieillissant qui s’adressait à tout le monde par plusieurs sites, un par métier."],
+      ["Boutiques et applications", "On fait aussi les boutiques en ligne, les espaces réservés aux distributeurs et les applications, avec la même équipe et un budget validé à chaque étape."],
+      ["Le référencement", "Si on ne vous trouve pas sur Google, c’est souvent que le site a été mal conçu et que certaines pages ne sont pas référencées, que le vocabulaire ne correspond pas à ce que vos clients cherchent, ou qu’il manque des champs et des données que Google et les IA ont besoin de lire. On corrige, puis on suit chaque mois le nombre de demandes reçues et ce qu’elles ont coûté."],
+      ["Avec l’IA", "Vous pouvez évidemment faire un site avec l’IA, si vous souhaitez qu’il ressemble à tout le monde."],
     ],
     related: ["stands-salons", "marque", "ephemere"],
+    // (carte « Page 2 · Digital » : l’histoire telle que le dossier la raconte, sans nommer le client)
     recit: {
       lieu: "Une boutique en ligne",
-      titre: "Une boutique sur mesure, reliée au logiciel de stock du client.",
-      texte: "Le stock vivait dans le logiciel du client, pour lequel aucun connecteur n’existait. La boutique a été construite sur mesure, puis reliée à ce logiciel.",
-      lecon: "C’est pour cela qu’on commence par vos outils : ce qu’ils savent transmettre décide de l’intégration.",
-      credit: "Le client n’est pas nommé.",
+      titre: "Un site marchand relié au logiciel de stock du client.",
+      texte: "L’entreprise avait développé elle-même son logiciel d’achat et sa gestion des stocks, et aucun connecteur n’existait. Notre développeur l’a construit, et le site affiche maintenant les vrais stocks.",
     },
   },
+  // Texte validé « Ouvrir ou rouvrir une boutique, un showroom, un hôtel » (carte « Page 3 · Lieux », 1er décembre
+  // 2026), découpé comme Salons sans changer les mots. Le paragraphe de l’architecte d’intérieur (plans, suivi de
+  // chantier, garanties des entreprises du bâtiment, coordination) reste hors ligne : la checklist « À régler avant de
+  // publier » de la carte (recrutement, assurances) n’est pas cochée. La carte n’a ni citation ni histoire vraie, et le
+  // lien vers la vidéo sur Alix Earle n’est pas fourni.
   ephemere: {
     label: "Lieux", h1: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel", image: "lieux", alt: "Mise en situation d’un espace d’accueil.",
-    argument: "Passer de la rue à une cabine d’essayage, à une démonstration ou à la remise des clés : le lieu se dessine à partir du service.",
-    intro: "Pour une ouverture, on observe le quartier et la clientèle attendue. Pour une réouverture, on demande aussi à l’équipe ce que les habitués viennent retrouver. Ces usages guident le dessin de la façade, de l’accueil et du parcours à l’intérieur.",
+    argument: "Dans les lieux haut de gamme, ce qui rate le plus souvent, c’est le service, qui n’est pas à la hauteur des prétentions du lieu. Pour que ça fonctionne, l’équipe doit être intégrée au projet et impliquée dans la direction artistique qu’on veut donner au lieu. On l’associe dès les premiers choix, et on la forme avant l’ouverture.",
+    intro: "C’est pour ça qu’on aime mener un lieu de A à Z : on peut lui donner une âme, une vie, et mesurer dans le temps ce qu’il devient après l’ouverture.",
     cta: "Dites-nous où vous voulez ouvrir, ou rouvrir, et quand.",
     steps: [
-      ["La façade", "On part du trottoir. Que peut-on reconnaître depuis la rue ? Où voit-on l’entrée ? L’enseigne et la vitrine donnent ces premiers repères."],
-      ["L’accueil", "On place le premier point de contact avec l’équipe. Le visiteur doit pouvoir poser une question, attendre ou poursuivre seul sa découverte."],
-      ["Le service", "On parcourt les lieux avec la personne qui accueille. Où prépare-t-elle une commande, fait-elle essayer un produit ou remet-elle une clé ? On vérifie les allers-retours que cela lui demande."],
-      ["L’ouverture", "On prépare les supports, le calendrier et la prise en main par l’équipe. Pour un pop-up, le démontage et la restitution entrent aussi dans ce calendrier."],
+      ["En dehors de ses murs", "On s’occupe aussi de tout ce qui fait exister le lieu en dehors de ses murs : son identité, son site, sa fiche Google et ses réseaux. Tout est prêt le jour où il ouvre."],
+      ["Les habitués", "Quand un lieu rouvre, il ne faut pas perdre ses habitués. On les engage comme une communauté : on leur montre les coulisses des travaux, on les fait participer à certains choix, et ils sont les premiers invités à la réouverture. Ils deviennent les témoins du nouveau lieu avant même qu’il ouvre."],
+      ["Les pop-up", "On fait aussi des pop-up de quelques semaines. On trouve l’emplacement, on négocie un bail court, et à la fin on rend le lieu en l’état, avec les chiffres de fréquentation et de ventes."],
+      ["La presse et le suivi", "Avant l’ouverture, on s’occupe nous-mêmes de la presse. Après, on suit les résultats avec vous, mois après mois : la fréquentation, les ventes, les avis et ce qui se passe en ligne."],
     ],
     related: ["digital", "marque", "evenement"],
+    // (carte « Page 3 · Lieux » : « Premier lieu à montrer, en attendant : Références présentées en rendez-vous »)
+    references: "Références présentées en rendez-vous.",
   },
+  // Texte validé « Lancements, soirées et relations presse » (carte « Page 4 · Lancements », 1er décembre 2026), découpé
+  // comme Salons sans changer les mots. La soirée où le parc informatique s’est éteint est racontée dans « Sur le
+  // terrain », sans nom de client ni de lieu ; sa première phrase de la carte (« Ça n’empêche pas les imprévus. ») en est
+  // le titre, et rien n’est ajouté après la dernière. La Maison parle en son nom (retour client du 6 décembre 2026) :
+  // la citation de la carte, un souvenir personnel (la première soirée à 18 ans, les études), n’est plus en ligne, et
+  // la presse passe au « on ».
   evenement: {
     label: "Lancements", h1: "Lancements, soirées et relations presse", image: "lancements", alt: "Mise en situation de la préparation d’un lancement.",
-    argument: "Quand un produit se dévoile, le son, la lumière et la prise de parole doivent tomber au même moment.",
-    intro: "On fixe ce que les invités doivent découvrir et à qui ils pourront en parler. Une démonstration pour des acheteurs et une présentation à la presse appellent des lieux, des temps d’échange et des suites différents.",
-    cta: "Donnez-nous la date et le nombre d’invités.",
+    argument: "Avant de chercher un lieu, on se met d’accord avec vous sur ce que la soirée doit apporter : présenter un produit, remercier vos meilleurs clients, faire venir la presse. Selon la réponse, on n’invite pas les mêmes personnes et on ne choisit pas le même endroit.",
+    intro: "On visite ensuite les lieux avec des questions de montage : par où entre le matériel, où est le courant, à quelle heure on peut commencer à installer. Si un très bel endroit ne laisse que deux heures d’installation, on préfère le savoir avant de signer.",
+    cta: "Envoyez-nous la date et le nombre d’invités, et on commence à chercher.",
     steps: [
-      ["Objectif", "On choisit avec vous le public, le message et la personne qui le porte. Le format et le lieu se décident sur cette base."],
-      ["Arrivée", "On déroule le trajet d’un invité de l’invitation à sa place. On organise les accès, le vestiaire et, si la presse est conviée, le temps réservé aux entretiens."],
-      ["Moment clé", "Le conducteur de régie indique qui donne le signal, à quel moment le son baisse et quand le produit apparaît. Accueil, technique et intervenants travaillent sur la même version."],
-      ["Bilan", "On rapproche les présences connues des demandes de suivi. Avec l’équipe commerciale ou presse, on attribue les relances et on rassemble les retombées déjà parues."],
+      ["Le jour J", "Le jour même, on est là du montage au départ du dernier invité. La lumière, le son, le traiteur et l’accueil passent par nous, et l’équipe d’accueil connaît le nom de vos invités importants avant qu’ils arrivent. S’il y a une démonstration ou une régie en direct, tout est installé quand vos équipes techniques arrivent."],
+      ["La presse", "On s’occupe nous-mêmes de la presse : on écrit les communiqués, on appelle les journalistes de votre secteur avant le lancement et on revient vers eux après. Pour la mode et l’art de vivre, on travaille aussi avec des créateurs de contenu."],
+      ["Après la soirée", "Le lendemain, les premières photos sont dans une galerie privée. Dans la semaine, vous recevez le bilan, les retombées presse et les contacts à relancer."],
     ],
     related: ["ephemere", "marque", "stands-salons"],
+    recit: {
+      lieu: "Une soirée",
+      titre: "Ça n’empêche pas les imprévus.",
+      texte: "Lors d’une soirée, des intervenants devaient prendre la parole à distance. En plein milieu, tout le parc informatique s’est éteint d’un coup, et les interventions se sont arrêtées. On a lancé une animation sur place le temps que le technicien trouve la solution. Tout s’est rallumé, et la soirée a repris dans une atmosphère détendue.",
+    },
   },
 };
 
@@ -175,8 +215,9 @@ export function windowViews(slug: string, steps: number): WindowView[] {
   const edition = isOffer(slug) ? editions[slug] : undefined;
   if (edition) {
     const stem = path("/ambiances/maison-mestier-" + edition.image);
+    // (the credits of the mentions légales say what « Mise en situation » pictures are)
     Object.assign(base, { ambiance: true, webp: stem + ".webp", webpM: stem + "-768.webp", width: 1536, height: 1024,
-      alt: edition.alt, caption: "Mise en situation · image générée" });
+      alt: edition.alt, caption: "Mise en situation" });
   }
   if (slug !== "stands-salons") return Array.from({ length: steps }, () => base);
   const trait = standView("trait", "Le stand de la Maison dessiné au trait, coté : un socle de 6,60 m et un portique de 3,14 m.", "Le plan coté", "down", [
@@ -188,70 +229,23 @@ export function windowViews(slug: string, steps: number): WindowView[] {
   const jour = standView("jour", "Le stand monté en studio de jour : le portique laqué, le comptoir d’accueil et le mur d’image.", "Le stand monté", "up", undefined, true);
   const rouge = standView("rouge", "Le même stand le soir, éclairé dans la salle rouge de la Maison.", "Le stand, le soir", "down");
   const back: WindowView = { ...base, wipe: "up" };
-  return [base, trait, jour, rouge, back].slice(0, Math.max(steps, 1));
+  // the window follows the validated text: the stand in its hall (3D), the measured plan (the dossier and the set-up),
+  // the built stand (the contacts), the stand lit (photographed and filmed), then back to the hall
+  const views = [base, trait, jour, rouge, back];
+  return Array.from({ length: Math.max(steps, 1) }, (_, i) => views[Math.min(i, views.length - 1)]);
 }
 
-/** Deliverables are scoped to the service, including temporary and permanent places. */
-const RECEIVE: Record<string, string[]> = {
-  "stands-salons": [
-    "Le plan coté et les vues 3D à valider avant fabrication",
-    "Le dossier exposant et le calendrier de montage",
-    "Après le salon, la liste des contacts recueillis et des suites convenues avec votre équipe",
-  ],
-  evenement: [
-    "Le format retenu, un budget et un calendrier à valider ensemble",
-    "Le conducteur de régie partagé avec les intervenants et les prestataires",
-    "Un bilan des présences et des demandes de suivi à partir des informations recueillies",
-  ],
-  ephemere: [
-    "Le parcours d’accueil et de service dessiné avec votre équipe",
-    "Les repères de façade et de signalétique retenus pour le lieu",
-    "Le calendrier d’ouverture ou de réouverture, avec les dates de montage et de restitution pour un pop-up",
-  ],
-  intendance: [
-    "Le périmètre et le calendrier du projet validé",
-    "Les échéances de décision et les personnes à solliciter",
-    "Les documents de passage de relais retenus avec les partenaires",
-  ],
-  identite: [
-    "Les essais du signe sur les supports retenus",
-    "Les fichiers de production et d’écran convenus",
-    "Les règles de taille, de couleur et d’espacement utiles à votre équipe",
-  ],
-  contenu: [
-    "La liste des vues et des usages à valider avant la prise de vue",
-    "La sélection photo ou le montage prévu dans la proposition",
-    "Les fichiers retenus, dans les formats et au calendrier convenus",
-  ],
-  digital: [
-    "Un prototype du parcours choisi, à essayer avant le développement",
-    "Les écrans et les échanges de données définis avec votre équipe",
-    "La prise en main des contenus, du catalogue ou des comptes selon l’outil livré",
-  ],
-  visibilite: [
-    "Les questions auxquelles vos pages publiques doivent répondre",
-    "Les corrections de contenu, de navigation et d’accès retenues",
-    "Les indicateurs lisibles avec les données dont vous disposez",
-  ],
-};
-
-/** Answers cover a decision a client can make before or during the first conversation. */
+/**
+ * Answers cover a decision a client can make before or during the first conversation. Among the four offers, only
+ * Salons shows questions (carte Trello « Contenu de chaque page », 1er décembre 2026 : « Questions fréquentes
+ * seulement sur Salons ») : les deux de la carte « Page 1 · Salons », mot pour mot. Digital, Lieux et Lancements
+ * n’en ont pas. « Ce que vous recevez » n’existe plus (retour client du 6 décembre 2026 : aucune carte ne liste de
+ * livrables).
+ */
 const FAQ: Record<string, { q: string; a: string }[]> = {
   "stands-salons": [
-    { q: "Que préparer pour le premier échange ?", a: "Le nom du salon et sa date suffisent pour commencer. Si vous les avez, ajoutez le plan de l’emplacement, le règlement exposant et le produit que vous voulez montrer." },
-    { q: "Quand faut-il commencer ?", a: "On part des dates imposées par l’organisateur pour le dossier technique et l’accès au hall. Le temps de validation de la 3D, les matières et les disponibilités du menuisier permettent ensuite de caler le calendrier." },
-    { q: "Faut-il acheter ou louer le stand ?", a: "On regarde combien de fois vous comptez exposer, si les surfaces changent et où les éléments pourront être stockés. On compare ensuite les possibilités et les conditions avec les partenaires." },
-    { q: "Qui prépare le dossier exposant ?", a: "On rassemble avec votre équipe les données demandées par l’organisateur. Le plan, les besoins électriques, les accès et les dates de montage doivent correspondre au règlement du salon." },
-  ],
-  evenement: [
-    { q: "Que préparer pour le premier échange ?", a: "Donnez-nous la date, même provisoire, le nombre d’invités envisagé et ce que vous voulez leur faire découvrir. Si vous avez déjà un lieu ou une contrainte horaire, signalez-le." },
-    { q: "Comment suit-on le budget si le programme évolue ?", a: "On chiffre le format et les prestations retenues. Si le nombre d’invités ou les besoins techniques évoluent, on reprend les postes concernés avec vous avant de confirmer la modification." },
-    { q: "Que peut-on reprendre après la soirée ?", a: "Le bilan rassemble les demandes de suivi et, si la presse était invitée, les publications repérées. Si vous souhaitez des photos ou un film, on définit avant la soirée les formats, les usages et les conditions de diffusion." },
-  ],
-  ephemere: [
-    { q: "Que préparer pour le premier échange ?", a: "Une adresse ou un quartier, le type de lieu et la date visée nous donnent un point de départ. En cas de réouverture, dites-nous ce que votre équipe et vos habitués tiennent à conserver." },
-    { q: "Peut-on travailler dans un lieu qui existe déjà ?", a: "Oui. On parcourt le lieu avec les personnes qui y travaillent. On repère ce qui fonctionne, puis on cale avec elles les changements de signalétique, d’accueil ou de circulation à préparer avant la réouverture." },
-    { q: "Qu’est-ce qui change pour un pop-up ?", a: "La durée d’occupation fixe le temps disponible pour monter, accueillir et démonter. On vérifie les conditions d’accès et de restitution avec le lieu avant d’arrêter le calendrier." },
+    { q: "Combien de temps à l’avance faut-il s’y prendre ?", a: "Environ six mois pour un stand sur mesure, trois au minimum pour un modulaire. Plus tôt, c’est aussi un meilleur emplacement." },
+    { q: "Acheter ou louer ?", a: "Si vous exposez plusieurs fois par an, un stand modulaire réutilisable revient souvent moins cher. Pour un salon unique, on compare les deux avec vous." },
   ],
   intendance: [
     { q: "Qui arbitre une modification ?", a: "Votre interlocutrice rassemble les conséquences sur le budget, les livraisons et le calendrier. Votre équipe valide l’arbitrage avant qu’il soit transmis aux personnes concernées." },
@@ -264,11 +258,6 @@ const FAQ: Record<string, { q: string; a: string }[]> = {
   contenu: [
     { q: "Quand faut-il préparer les images ?", a: "Avant le salon ou le lancement, lorsque l’accès au lieu, les personnes disponibles et les moments de démonstration peuvent encore être organisés." },
     { q: "Quand peut-on publier ?", a: "On fixe avec vous la date de sélection, le temps de validation et la remise des fichiers. Si une image doit partir pendant l’événement, prévenez-nous au moment du cadrage." },
-  ],
-  digital: [
-    { q: "Que préparer pour le premier échange ?", a: "Si vous avez un site, envoyez son adresse et une page où le parcours se complique. Pour une création, décrivez un geste à faciliter et les outils que votre équipe utilise déjà." },
-    { q: "Peut-on conserver notre logiciel de gestion ?", a: "On vérifie quelles informations il peut transmettre ou recevoir, par exemple le stock disponible ou les commandes. On définit avec vous les échanges utiles et ceux qui demandent un développement particulier." },
-    { q: "Où intervient le référencement, y compris dans les réponses des IA ?", a: "On travaille sur les pages ouvertes au public. Des fiches précises, des titres explicites et des liens entre vos contenus aident les moteurs à comprendre votre offre. Les moteurs et les assistants choisissent les sources qu’ils affichent ou citent. Pour un extranet privé, la priorité va aux accès et à la recherche interne." },
   ],
   visibilite: [
     { q: "Peut-on viser une citation dans les réponses des IA ?", a: "On écrit une réponse précise et on la rend accessible sur le site public. Les moteurs et les assistants choisissent eux-mêmes leurs sources et leur ordre d’affichage." },
@@ -319,9 +308,12 @@ export type AtelierView = {
   /** Trois situations d’usage (les quatre offres) : des cas de figure, pas des réalisations. */
   usages: string[];
   steps: { title: string; body: string }[];
-  /** « Sur le terrain » : une histoire vraie, attribuée comme le dossier l’attribue (Salons, Digital). */
+  /** « Sur le terrain » : une histoire vraie, attribuée comme le dossier l’attribue (Salons, Digital, Lancements). */
   recit: Recit | null;
-  receive: string[];
+  /** La citation de la page (Salons), mise en valeur, signée par la Maison. */
+  citation: Citation | null;
+  /** « Références présentées en rendez-vous » tant qu’aucune réalisation n’est publiable. */
+  references: string | null;
   faq: { q: string; a: string }[];
   related: { slug: string; name: string; href: string }[];
   alt: string;
@@ -357,8 +349,10 @@ export function atelierView(slug: string): AtelierView | null {
     action: isOffer(slug) ? decision[slug].action : ACTION[slug] ?? plate.action,
     usages: isOffer(slug) ? decision[slug].usages.map(fr) : [],
     steps: edition?.steps.map(([title, body]) => ({ title: fr(title), body: fr(body) })) ?? item.chapters.map(c => ({ title: fr(c.title), body: fr(c.body) })),
-    recit: recit ? { lieu: fr(recit.lieu), titre: fr(recit.titre), texte: fr(recit.texte), lecon: fr(recit.lecon), credit: fr(recit.credit) } : null,
-    receive: (RECEIVE[slug] ?? []).map(fr),
+    recit: recit ? { lieu: fr(recit.lieu), titre: fr(recit.titre), texte: fr(recit.texte),
+      lecon: recit.lecon ? fr(recit.lecon) : undefined, credit: recit.credit ? fr(recit.credit) : undefined } : null,
+    citation: edition?.citation ? { texte: fr(edition.citation.texte), auteur: edition.citation.auteur } : null,
+    references: edition?.references ?? null,
     faq: (FAQ[slug] ?? []).map(({ q, a }) => ({ q: fr(q), a: fr(a) })),
     related,
     alt: plate.window.alt,

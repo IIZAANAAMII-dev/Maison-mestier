@@ -13,7 +13,7 @@
    · Print: ink on white, no chrome, the numbers inline, URLs after links (app/legal.css).
    · Desktop: one small drawing of what the page says sits beside the lead, in the right columns, and draws itself
      once on arrival (CahierDessin, placement K1, audit #16). The reading column never gets one.
-   Every missing fact is an <ACompleter/>. The draft notice says a lawyer must review the text.
+   The text is the Maison's own (Trello, 27 Nov 2026): no drafting note is shown to visitors.
    ════════════════════════════════════════════════════════════════════ */
 import { Fragment, cloneElement, isValidElement, type ReactNode } from "react";
 import { path } from "../../lib/maison";
@@ -25,7 +25,6 @@ import LegalToc from "./LegalToc";
 import type { PlanDessin } from "../dessins/types";
 import { PLAN_CONSTRUCTION_M } from "../dessins/ConstructionDuM";
 import { PLAN_CAHIER_CONFIDENTIALITE } from "../dessins/CahierConfidentialite";
-import { PLAN_CAHIER_CGV } from "../dessins/CahierCgv";
 import { PLAN_CAHIER_COOKIES } from "../dessins/CahierCookies";
 import "../../app/legal.css";
 
@@ -54,17 +53,19 @@ const NNBSP = " ";
 const DESSIN: Record<CahierSlug, { plan: PlanDessin; informative: boolean }> = {
   "mentions-legales": { plan: PLAN_CONSTRUCTION_M, informative: false },
   confidentialite: { plan: PLAN_CAHIER_CONFIDENTIALITE, informative: true },
-  cgv: { plan: PLAN_CAHIER_CGV, informative: true },
   cookies: { plan: PLAN_CAHIER_COOKIES, informative: false },
 };
 
-export function LegalPage({ slug, title, lead, articles, draft }: {
+export function LegalPage({ slug, title, lead, articles, draft, updated }: {
   slug: CahierSlug;
   title: string;
   lead: string;
   articles: LegalArticle[];
-  /** The notice above article 1 (default: the lawyer review notice). */
+  /** An optional notice above article 1. None by default: the published text is the Maison's own (Trello « Texte de
+   *  la page /mentions-legales », 27 Nov 2026), and no drafting note is shown to visitors. */
   draft?: ReactNode;
+  /** The date of the last update, once the Maison gives it (e.g. « 27 novembre 2026 »). Omitted: no line. */
+  updated?: string;
 }) {
   const index = articles.map(a => ({ id: a.id, title: a.short ?? a.title }));
   const dessin = DESSIN[slug];
@@ -84,21 +85,16 @@ export function LegalPage({ slug, title, lead, articles, draft }: {
             </li>)}
           </ul>
         </nav>
-        <p className="cahier-updated t-caption">
-          <span className="cahier-updated__label">Dernière mise à jour{NNBSP}:</span>{" "}
-          <ACompleter field="Date de la dernière mise à jour" label="À compléter" hint="La date à laquelle la Maison valide ce texte."/>
-        </p>
+        {updated && <p className="cahier-updated t-caption">
+          <span className="cahier-updated__label">Dernière mise à jour{NNBSP}:</span> {updated}
+        </p>}
       </div>
     </header>
 
     <div className="wrap cahier-body">
       <LegalToc articles={index} current={slug}/>
       <div className="cahier-text" id="cahier-texte">
-        <aside className="cahier-draft" aria-label="Projet de texte">
-          {draft ? keepNames(draft) : <p><strong>Projet de texte.</strong> Il décrit le site tel qu’il est et doit être relu par un avocat,
-            puis complété par Maison Mestier, avant la mise en ligne. Chaque information manquante est signalée{" "}
-            <span className="nh">«{NNBSP}À compléter{NNBSP}»</span>.</p>}
-        </aside>
+        {draft && <aside className="cahier-draft" aria-label="Note">{keepNames(draft)}</aside>}
         {articles.map((a, i) => <section key={a.id} className="cahier-article" id={a.id} aria-labelledby={a.id + "-t"}>
           <p className="cahier-article__n t-caption" aria-hidden="true">Article {i + 1}</p>
           <h2 className="t-title cahier-article__title" id={a.id + "-t"}>

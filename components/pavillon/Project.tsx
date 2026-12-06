@@ -40,7 +40,6 @@ import {
 } from "../../lib/motion";
 import { offres } from "../../lib/offres";
 import { draftKey, selectionKey, briefChange, selectionChange, stored, save } from "./brief-storage";
-import { ATELIER_FAMILIES } from "../../lib/motion/destinations";
 import { Chip, ChipGroup, CopyButton, UiIcon, pillClass } from "../global/ui";
 import type { Pilote } from "../dessins/anime";
 import { GesteEcouter } from "../dessins/GesteEcouter";
@@ -55,16 +54,16 @@ import "./correspondance.css";
 const NNBSP = " ";
 const SUBJECT = "Un projet avec Maison Mestier";
 
-const PRIMARY = offres.map(({ slug, label }) => ({ slug, name: label }));
-const SKILLS = ATELIER_FAMILIES.flatMap(f => f.ateliers).filter(a => !PRIMARY.some(o => o.slug === a.slug));
-const ATELIERS = [...PRIMARY, ...SKILLS];
+// The four ateliers of the Trello only (the brand and the coordination come with every project: they are not chosen)
+const PRIMARY: { slug: string; name: string }[] = offres.map(({ slug, label }) => ({ slug, name: label }));
+const ATELIERS = [...PRIMARY];
 const VALID = new Set(ATELIERS.map(a => a.slug));
 const nameOf = (slug: string) => ATELIERS.find(a => a.slug === slug)?.name ?? slug;
 /** French high punctuation takes a narrow no-break space (U+202F), whatever the source typed. */
 const typo = (t: string) => t.replace(/[ \u00A0]([?!:;])/g, NNBSP + "$1");
 /** Each atelier’s own invitation (ateliers.json `cta`, §9.3 P1): the project prompt when exactly one is ticked. */
 const CTA = new Map(carnetAteliers.map(a => [a.slug, typo(a.cta)]));
-const PROMPT = `Un lieu, une date ou une idée${NNBSP}: deux lignes suffisent.`;
+const PROMPT = `Dites-nous ce que vous préparez, même si ce n’est encore qu’une idée.`;
 const promptFor = (b: Brief) => (!b.unsure && b.slugs.length === 1 && CTA.get(b.slugs[0])) || PROMPT;
 
 /** The three gestures of the house, as the brief’s three steps (§9.14). */
@@ -135,7 +134,7 @@ function useBrief() {
 /* ── Validation (one sentence that says what to fix; on leaving a field, never while typing) ───────── */
 function check(field: Field, value: string): string | null {
   const v = value.trim();
-  if (field === "message") return v ? null : "Écrivez un lieu, une date ou une idée.";
+  if (field === "message") return v ? null : "Écrivez quelques mots, même une simple idée.";
   if (field === "email") {
     if (!v) return null; // the reply can go to the address the message is sent from
     if (!v.includes("@")) return `Ajoutez le «${NNBSP}@${NNBSP}» de votre adresse.`;
@@ -176,7 +175,8 @@ const openMail = (href: string) => {
 async function deliverBrief(b: Brief, body: string) {
   if (!CONTACT_ENDPOINT) {
     openMail(mailto(body));
-    toast("Message préparé. Votre messagerie s’ouvre.");
+    // (nothing tells the page whether a mail client opened: the toast never claims it did)
+    toast("Message préparé. Si votre messagerie ne s’ouvre pas, copiez-le.");
     return;
   }
   try {
@@ -231,6 +231,8 @@ function BriefField({ id, label, labelledBy, helpId, error, ok, multiline, value
   const described = [helpId, error && id + "-error"].filter(Boolean).join(" ") || undefined;
   const common = {
     id, "aria-invalid": error ? true : undefined, "aria-describedby": described, "aria-labelledby": labelledBy,
+    // (the project text is the form's one required field: announced as such, the form keeps its own messages)
+    "aria-required": multiline ? true : undefined,
     className: "brief-input" + (multiline ? " brief-input--area" : ""),
   };
   return <div className="brief-field" data-error={error ? "" : undefined}>
@@ -281,7 +283,6 @@ function BriefSteps({ id, brief, update, errors, setErrors, dirty, onEdit, revea
   const show = (n: Pas) => only === undefined || only === n;
   // the gesture, one caption line above its question (the thread lines’ place, §9.9)
   const geste = (n: Pas) => gestes ? <p className="t-caption brief-step__geste">{gesteLabel(n)}</p> : null;
-  const selectedSkills = SKILLS.filter(a => brief.slugs.includes(a.slug));
   const chip = (a: { slug: string; name: string }) => (
     <Chip key={a.slug} name={id + "-ateliers"} value={a.slug} checked={brief.slugs.includes(a.slug)} onChange={() => toggle(a.slug)}>{a.name}</Chip>
   );
@@ -300,10 +301,6 @@ function BriefSteps({ id, brief, update, errors, setErrors, dirty, onEdit, revea
         {PRIMARY.map(chip)}
         <Chip name={id + "-ateliers"} value="a-definir" checked={brief.unsure} onChange={unsure}>Je ne sais pas encore</Chip>
       </ChipGroup>
-      <details className="brief-skills">
-        <summary>Autres savoir-faire{selectedSkills.length > 0 && <> · {selectedSkills.map(a => a.name).join(", ")}</>}</summary>
-        <ChipGroup label="Autres savoir-faire" className="brief-chips">{SKILLS.map(chip)}</ChipGroup>
-      </details>
     </div>}
     {show(2) && <div className="brief-step" {...r}>
       {geste(2)}
@@ -355,11 +352,10 @@ function Summary({ brief, prepared, message }: { brief: Brief; prepared: boolean
   const project = snippet(brief.message, 120);
   const hasDraft = brief.message.trim().length > 0 || brief.slugs.length > 0 || brief.unsure;
   return <div className="projet-card__body" key="compose">
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-      <p className="projet-card__title" style={{ margin: 0 }}>Votre message</p>
-      <span className="gaufrage-sceau" aria-hidden="true" title="Maison Mestier">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 19V5l8 8.5L20 5v14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
-      </span>
+    {/* the card's head: its title and the house's own M (paths.ts), blind-embossed in a paper seal */}
+    <div className="projet-card__head">
+      <p className="projet-card__title">Votre message</p>
+      <span className="gaufrage-sceau projet-card__sceau" aria-hidden="true"><Monogram state="trait"/></span>
     </div>
     <dl className="projet-card__list">
       <div>
@@ -372,7 +368,7 @@ function Summary({ brief, prepared, message }: { brief: Brief; prepared: boolean
       </div>
       <div>
         <dt>Projet</dt>
-        <dd>{project || <span className="projet-card__empty">Un lieu, une date ou une idée.</span>}</dd>
+        <dd>{project || <span className="projet-card__empty">Ce que vous préparez.</span>}</dd>
       </div>
     </dl>
     <hr className="gaufrage-trait"/>
@@ -890,7 +886,7 @@ export default function Project({ home = false }: { home?: boolean }) {
   const steps = <BriefSteps id={id} brief={brief} update={update} errors={errors} setErrors={setErrors} dirty={dirty}
     onEdit={() => { setPrepared(false); setReviewing(false); }} reveal gestes/>;
 
-  return <section ref={root} id="projet" className="projet sheet-rise lacquer sq" data-section="projet" data-hour="laque"
+  return <section ref={root} id="projet" className={"projet sheet-rise lacquer sq" + (home ? " projet--home" : "")} data-section="projet" data-hour="laque"
     aria-labelledby="projet-title">
     <span id="contact" className="projet-anchor" aria-hidden="true"/>
     {/* the lacquer’s light (§9.17, §9.9): one pool that crosses the room with the scroll and breathes at rest */}
@@ -906,9 +902,12 @@ export default function Project({ home = false }: { home?: boolean }) {
         {/* the thread of the home’s story (§9.9, line 9), small, always just above the title */}
         <p className="t-caption projet-thread">{home ? "Correspondance · Maison Mestier" : "La suite commence par une idée."}</p>
         <h2 id="projet-title" className="t-statement projet-title">
-          {home ? <span className="projet-invitation">Parlons projet</span> : <>Quel est votre projet{NNBSP}?</>}
+          {/* (home: the Accueil card's closing words, 1 Dec 2026, without its call booking, which is not built yet) */}
+          {home ? <span className="projet-invitation">Dites-nous ce que vous préparez.</span> : <>Quel est votre projet{NNBSP}?</>}
         </h2>
-        <p className="t-body projet-lead">Un lieu, une date ou une idée. Trois questions pour écrire à la Maison.</p>
+        <p className="t-body projet-lead">{home
+          ? <>Même si ce n’est encore qu’une idée. Nous vous répondons sous 24 à 48{" "}heures.</>
+          : "Dites-nous ce que vous préparez, même si ce n’est encore qu’une idée. Trois questions pour écrire à la Maison."}</p>
         {/* « L’invitation signée »: the M the pen has just written across the table, now small, in the cachet of
             the one invitation of the room. It writes itself again on hover and keyboard focus. */}
         {/* Touch (reprise iPhone, 4–5 Dec): one tap, one clear sequence, no hover and no jump. The seal sinks under
@@ -918,7 +917,7 @@ export default function Project({ home = false }: { home?: boolean }) {
             scrolling again. A tap while the pen writes or the page glides changes nothing. Mouse and keyboard: their
             hover or focus has already written the M, nothing waits. Reduced motion: no pen, no glide, no stamp, the
             focus at once. */}
-        {home && <a className="projet-lettre-ouvrir" href="#projet-lettre" data-transition="none" onClick={event => {
+        {home && <a className="projet-lettre-ouvrir" href="#projet-lettre" data-transition="none" data-magnetic=".2" onClick={event => {
           const letter = document.getElementById("projet-lettre");
           if (!letter || event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();
@@ -928,7 +927,9 @@ export default function Project({ home = false }: { home?: boolean }) {
           const go = () => {
             if (!letter.isConnected) return;
             // measured when the page moves, not at the tap: a finger may have scrolled while the pen wrote
-            const margin = parseFloat(getComputedStyle(letter).scrollMarginTop) || 0;
+            // (where it lands: the page's scroll-padding, the header's safe area, plus the note's own breath)
+            const margin = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)
+              + (parseFloat(getComputedStyle(letter).scrollMarginTop) || 0);
             const top = letter.getBoundingClientRect().top;
             if (top < margin - 4 || top > innerHeight * .45) letter.scrollIntoView({ behavior: reduce ? "instant" : "smooth", block: "start" });
             if (!reduce) {
@@ -973,15 +974,22 @@ export default function Project({ home = false }: { home?: boolean }) {
         </details>
         <p className="t-caption projet-send__note">La relecture s’ouvre ici. Rien ne part à cette étape.</p>
         <div className="projet-send">
-          <button type="submit" className={pillClass("red", "md", "projet-send__pill")}>
+          {/* one red action at a time: while the letter is read back, « Ouvrir ma messagerie » is the red one */}
+          <button type="submit" className={pillClass(reviewing ? "tint" : "red", "md", "projet-send__pill")}>
             <span className="pill__label">Relire mon message</span>
             <span className="pill__icon pill__icon--go" aria-hidden="true"><UiIcon name="fleche"/></span>
           </button>
           <span className="t-caption projet-send__aide" aria-hidden="true">Trois questions · rien n’est envoyé d’ici</span>
         </div>
-        {reviewing && <section className="projet-relecture" ref={review} tabIndex={-1} aria-labelledby="projet-relecture-title">
-          <h3 id="projet-relecture-title" className="t-title">Votre message, avant envoi.</h3>
-          <p className="t-caption">À : {studioEmail}</p>
+        {/* « Relecture »: the note folded back for a last reading (the envelope, then the letter as written). The
+            cachet waits in its place and is pressed in once the message is prepared: prepared, never « sent ». */}
+        {reviewing && <section className="projet-relecture" ref={review} tabIndex={-1} aria-labelledby="projet-relecture-title"
+          data-cachete={prepared ? "" : undefined}>
+          <div className="projet-relecture__tete">
+            <h3 id="projet-relecture-title" className="t-title">Votre message, avant envoi.</h3>
+            <span className="projet-relecture__cachet" aria-hidden="true"><Monogram state="trait"/></span>
+          </div>
+          <p className="t-caption projet-relecture__meta">À : {studioEmail}<br/>Objet : {SUBJECT}</p>
           <pre className="projet-relecture__message">{message}</pre>
           <div className="projet-relecture__actions">
             {CONTACT_ENDPOINT
@@ -990,7 +998,10 @@ export default function Project({ home = false }: { home?: boolean }) {
                 </button>
               : <a className={pillClass("red", "md")} href={mailto(message)} onClick={() => setPrepared(true)}>Ouvrir ma messagerie</a>}
             <CopyButton text={message} toast="Message copié." size="sm">Copier le message</CopyButton>
+            {!CONTACT_ENDPOINT && <CopyButton text={studioEmail} toast="Adresse copiée." size="sm">Copier l’adresse</CopyButton>}
           </div>
+          {/* (phones too: after the click, the page says what happened, never a silent button) */}
+          {prepared && !CONTACT_ENDPOINT && <p className="t-caption projet-relecture__etat" role="status">Message préparé. Pour envoyer votre e-mail, validez-le dans votre messagerie. Si elle ne s’ouvre pas, copiez le message et l’adresse.</p>}
           <p className="t-caption">{CONTACT_ENDPOINT
             ? "Le bouton d’envoi transmet le message."
             : "Vous pourrez encore le modifier dans votre messagerie avant de l’envoyer."}</p>
@@ -1121,7 +1132,8 @@ export function ProjectDesk({ entries }: { entries: Entry[] }) {
   const onSend = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (!submit(["name", "email"])) { event.preventDefault(); return; }
     setSent(true);
-    toast("Message préparé. Votre messagerie s’ouvre.");
+    // (nothing tells the page whether a mail client opened: the toast never claims it did)
+    toast("Message préparé. Si votre messagerie ne s’ouvre pas, copiez-le.");
     pilotes[2].current?.rejouer();
   };
   const n = brief.unsure ? 0 : brief.slugs.length;

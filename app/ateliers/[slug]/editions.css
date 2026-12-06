@@ -10,10 +10,14 @@
 [data-workshop-edition] .ws-cover__title { margin-top:clamp(.5rem,1vw,1.15rem); }
 [data-workshop-edition] .ws-window::after {
   content:""; position:absolute; z-index:4; inset:.65rem; pointer-events:none; border:1px solid #fff9ea8c;
+  border-radius:max(0px, calc(var(--r) * var(--k) - .65rem));
 }
+/* 6 déc. 2026 (« pas de coins carrés ») : chaque fenêtre garde le rayon du système (--r, .sq) ; ses filets intérieurs
+   le suivent. Les éditions ne remettent plus --r à zéro. */
+@supports (corner-shape: superellipse(1.8)) { [data-workshop-edition] .ws-window::after { corner-shape:superellipse(1.8); } }
 [data-workshop-edition] .ws-window__cap { position:relative; padding-top:.55rem; border-top:1px solid var(--edition-line); }
 [data-workshop-edition="stand"] .ws-window {
-  --r:0px; outline:1px solid var(--edition-line); outline-offset:6px;
+  outline:1px solid var(--edition-line); outline-offset:6px;
 }
 [data-workshop-edition="stand"] .ws-window::after {
   border:0;
@@ -24,14 +28,14 @@
 }
 [data-workshop-edition="stand"] .ws-edition-index { background:repeating-linear-gradient(90deg,transparent 0 15px,var(--edition-line) 15px 16px) top left / 100% 3px no-repeat; }
 [data-workshop-edition="digital"] { --edition-line:rgb(41 48 53 / .28); }
-[data-workshop-edition="digital"] .ws-window { --r:5px; background:#232428; box-shadow:0 18px 40px -24px #15181f70; }
-[data-workshop-edition="digital"] .ws-window::after { inset:0; border:2px solid #25282b; border-top-width:10px; }
+[data-workshop-edition="digital"] .ws-window { --r:var(--r-s); background:#232428; box-shadow:0 18px 40px -24px #15181f70; }
+[data-workshop-edition="digital"] .ws-window::after { inset:0; border:2px solid #25282b; border-top-width:10px; border-radius:calc(var(--r) * var(--k)); }
 [data-workshop-edition="digital"] .ws-edition-index { font-family:var(--font-mono,monospace); background:linear-gradient(90deg,#30363a 2.8rem,transparent 2.8rem) left bottom / 100% 1px no-repeat; padding-bottom:.65rem; }
-[data-workshop-edition="lieux"] .ws-window { --r:0px; box-shadow:0 24px 70px -32px #58433375; }
+[data-workshop-edition="lieux"] .ws-window { --r:var(--r-l); box-shadow:0 24px 70px -32px #58433375; }
 [data-workshop-edition="lieux"] .ws-window::after { inset:0; border:0; border-inline:clamp(5px,.7vw,10px) solid #fbf5eacc; }
 [data-workshop-edition="lieux"] .ws-edition-index { border-top:0; border-inline-start:1px solid var(--maison); padding:0 0 0 .75rem; }
 [data-workshop-edition="launch"] { --edition-line:rgb(65 21 21 / .38); }
-[data-workshop-edition="launch"] .ws-window { --r:0px; outline:1px solid #3a1414; outline-offset:5px; box-shadow:0 30px 60px -21px #3a141482; }
+[data-workshop-edition="launch"] .ws-window { outline:1px solid #3a1414; outline-offset:5px; box-shadow:0 30px 60px -21px #3a141482; }
 [data-workshop-edition="launch"] .ws-window::after { inset:auto 0 0; height:11%; border:0; background:linear-gradient(0deg,#2c10187f,transparent); }
 [data-workshop-edition="launch"] .ws-edition-index { justify-content:space-between; padding-right:.25rem; border-bottom:1px solid var(--edition-line); padding-bottom:.7rem; }
 [data-workshop-edition="launch"] .ws-edition-index b { order:2; }
@@ -46,6 +50,13 @@
   [data-workshop-edition="lieux"] :is(.ws-sticky,.ws-door__link) { width:100%; }
   [data-workshop-edition="launch"] .ws-cover__text { border-inline-start:1px solid var(--edition-line); padding-inline-start:1.25rem; }
   [data-workshop-edition="launch"] .ws-window__cap { text-align:right; }
+}
+/* Grands écrans (6 déc., « les blancs ») : au-delà de 1600 px le seuil reprend les six colonnes des autres ateliers
+   (texte 1–5, fenêtre 7–12) ; l’arche porte seule son identité. Entre 1024 et 1599, la composition centrée reste. */
+@media (min-width:1600px) {
+  [data-workshop-edition="lieux"] > :is(.ws-frame__copy,.ws-faire,.ws-steps,.ws-pair) { grid-column:1 / span 5; }
+  [data-workshop-edition="lieux"] > :is(.ws-aside,.ws-door__aside) { grid-column:7 / span 6; }
+  [data-workshop-edition="lieux"] :is(.ws-sticky,.ws-door__link) { width:var(--win-w); margin-left:auto; }
 }
 @media (max-width:767px) {
   [data-workshop-edition] .ws-cover__text { margin-top:clamp(1.4rem,5vw,2.8rem); }
@@ -163,27 +174,42 @@
 @media (max-width:767px) {
   /* téléphones : une séquence de nuit d’un bord à l’autre, pas une carte posée après un vide */
   .ws-room:has(+ .ws-recits[data-recit="evenement"]) { padding-bottom:var(--s-8); }
-  .ws .epreuve--regie { width:100%; padding:var(--s-8) var(--margin) var(--s-9); margin-bottom:var(--s-8); }
+  .ws .epreuve--regie { width:100%; padding:var(--s-8) var(--margin) var(--s-9); margin-bottom:var(--s-8); --regie-r:0px; }
   .ws-recits[data-recit="evenement"] .epreuve-regie__cues li::before { inset:0 calc(-1 * var(--margin)); }
 }
 .ws .epreuve--regie header > p, .ws .epreuve-regie__cue, .ws .epreuve-regie__who { color:#B08D57; }
 .ws .epreuve-regie__photo figcaption { color:rgb(237 230 216 / .74); }
 .ws .epreuve-regie__photo img { background:#1d2420; outline:1px solid rgb(176 141 87 / .55); outline-offset:5px; }
+/* Les études aussi gardent leurs coins (6 déc. 2026) : les planches du stand, le cadre du seuil (l’arche garde son
+   cintre, ses pieds et le cadre ouvert prennent --r-l), la nuit de la régie et sa photographie. */
+.ws .epreuve-vues__plate { border-radius:calc(var(--r-l) * var(--k)); overflow:hidden; }
+.ws .epreuve-vues__plate::after { border-radius:max(0px, calc(var(--r-l) * var(--k) - .5rem)); }
+.ws .epreuve-lieux__cadre > picture { border-radius:var(--r-l); }
+.ws .epreuve-lieux__cadre[data-anime] > picture {
+  clip-path:inset(var(--seuil-h) var(--seuil-c) 0 var(--seuil-c) round max(var(--seuil-r), var(--r-l)) max(var(--seuil-r), var(--r-l)) var(--r-l) var(--r-l));
+}
+.ws .epreuve-seuil { border-radius:max(var(--seuil-r), var(--r-l)) max(var(--seuil-r), var(--r-l)) var(--r-l) var(--r-l); }
+.ws .epreuve--regie { --regie-r:var(--r-xl); border-radius:calc(var(--regie-r) * var(--k)); }
+.ws .epreuve-regie__photo picture, .ws .epreuve-regie__photo img { border-radius:calc(var(--r-m) * var(--k)); }
+@supports (corner-shape: superellipse(1.8)) {
+  .ws :is(.epreuve-vues__plate, .epreuve--regie, .epreuve-regie__photo picture, .epreuve-regie__photo img) { corner-shape:superellipse(1.8); }
+  .ws .epreuve-vues__plate::after { corner-shape:superellipse(1.8); }
+}
 .ws .epreuve-regie__cues li, .ws .epreuve-regie__cues li:last-child { border-color:rgb(176 141 87 / .34); }
 
 /* 03 · Lieux : le seuil. La fenêtre devient une arche ; elle redevient une feuille droite pour le dessin coté. */
 [data-workshop-edition="lieux"] .ws-window {
-  border-radius:50% 50% 0 0 / 46% 46% 0 0; corner-shape:round;
+  border-radius:50% 50% var(--r-l) var(--r-l) / 46% 46% var(--r-l) var(--r-l); corner-shape:round;
   transition:border-radius .7s var(--ease-out);
 }
-[data-workshop-edition="lieux"] .ws-window:has(.ws-trait[data-on]) { border-radius:0; }
+[data-workshop-edition="lieux"] .ws-window[data-trait] { border-radius:var(--r-l); }
 [data-workshop-edition="lieux"] .ws-window::after {
-  inset:9px 9px 0; border:1px solid #fff9eaa8; border-bottom:0; border-radius:inherit;
+  inset:9px 9px 0; border:1px solid #fff9eaa8; border-bottom:0; border-radius:inherit; corner-shape:round;
 }
 @media (prefers-reduced-motion:no-preference) {
   .ws-room [data-workshop-edition="lieux"] > .ws-aside .ws-window { animation:ws-arche 1.15s var(--ease-out) .12s backwards; }
 }
-@keyframes ws-arche { from { border-radius:0; } }
+@keyframes ws-arche { from { border-radius:var(--r-l); } }
 
 /* 01 · Salons : le calque. Un quadrillage de plan s’efface vers le bas du premier écran. */
 .ws-room[data-room="stand"] { position:relative; isolation:isolate; }
@@ -216,7 +242,7 @@
   /* le cadre de scène en laiton, à l’intérieur de l’image (au-dessus des vues, sous la légende) */
   [data-workshop-edition="launch"] > .ws-aside .ws-window::before {
     content:""; position:absolute; z-index:4; inset:9px; pointer-events:none;
-    border:1px solid rgb(176 141 87 / .62);
+    border:1px solid rgb(176 141 87 / .62); border-radius:max(0px, calc(var(--r) * var(--k) - 9px));
   }
 }
 

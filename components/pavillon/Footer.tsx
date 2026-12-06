@@ -23,7 +23,7 @@ import { useEffect, useId, useRef, type FocusEvent } from "react";
 import { usePathname } from "next/navigation";
 import { basePath, path } from "../../lib/maison";
 import { studioEmail } from "../../lib/pavillon";
-import { EASE, MQ, gsap, isRouteRunning, navigate, prefersReducedMotion, reposLevel, respiration, scrollToTarget, useMotion } from "../../lib/motion";
+import { EASE, MQ, gsap, isRouteRunning, navigate, onScroll, prefersReducedMotion, reposLevel, respiration, scrollToTarget, useMotion } from "../../lib/motion";
 import { offres } from "../../lib/offres";
 import { fold, menuRooms, searchIndex } from "../../lib/motion/destinations";
 // the logo's brush M (graphics/paths.ts LOGO_*), under the names this file has always used
@@ -34,20 +34,19 @@ import {
 import { CopyButton } from "../global/ui";
 import "./correspondance.css";
 
-const ATELIERS = offres.map(({ slug, label }) => ({ href: `/ateliers/${slug}/`, label }));
+// The footer of the Trello (card « Pages sources · Plan du site · Navigation »): the four ateliers and the brand, the
+// two univers, the method, La Maison, the contact, the legal pages (no CGV online: they stay in the quotes).
+const ATELIERS = [...offres.map(({ slug, label }) => ({ href: `/ateliers/${slug}/`, label })), { href: "/marque/", label: "Votre marque" }];
 const VISITER = [
-  { href: "/ateliers/", label: "Les ateliers" },
-  { href: "/marque/", label: "Votre marque" },
-  { href: "/comment-nous-travaillons/", label: "Notre méthode" },
+  { href: "/industrie-sante-hardware-software/", label: "Industrie, santé, hardware et software" },
+  { href: "/luxe-mode-art-de-vivre/", label: "Luxe, mode et art de vivre" },
+  { href: "/comment-nous-travaillons/", label: "Comment nous travaillons" },
   { href: "/la-maison/", label: "La Maison" },
-  { href: "/laboratoire/", label: "Le laboratoire" },
   { href: "/projet/", label: "Votre projet" },
 ];
 const CAHIER = [
   { href: "/mentions-legales/", label: "Mentions légales" },
   { href: "/confidentialite/", label: "Confidentialité" },
-  { href: "/cgv/", label: "CGV", aria: "Conditions générales de vente" },
-  { href: "/cookies/", label: "Cookies" },
 ];
 /** The colophon is one sticky screen only where it fits (the same rule as globals.css « lever »). */
 const STICKY = "(min-width: 768px) and (min-height: 600px)";
@@ -693,45 +692,78 @@ export default function Footer() {
     const sticky = window.matchMedia(STICKY);
     const signe = prefersReducedMotion() ? null : armerSignature(el);
     let shaded: HTMLElement | null = null;
+    let shadow: Animation | null = null;
+    // The lifting sheet’s cast shadow (its ::after: main’s own, or the /projet room’s) fades through one paused Web
+    // Animation, so only that pseudo-element is restyled. Written as --lever-shadow on <main>, an inherited custom
+    // property, it restyled the whole page on each of those frames (≈ 900 elements, 11–32 ms on an atelier page).
+    const fadeShadow = (main: HTMLElement | null, fade: number) => {
+      const host = main && fade < 1 ? main.querySelector<HTMLElement>(":scope > .projet") ?? main : null;
+      if (shaded && shaded !== host) { shadow?.cancel(); shadow = null; shaded.style.removeProperty("--lever-shadow"); shaded = null; }
+      if (!host) return;
+      if (!shaded) {
+        shaded = host;
+        try {
+          shadow = host.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1000, fill: "both", pseudoElement: "::after" });
+          shadow.pause();
+        } catch { shadow = null; } // no animations on pseudo-elements: the custom property, as before
+      }
+      if (shadow) shadow.currentTime = (1 - fade) * 1000;
+      else host.style.setProperty("--lever-shadow", fade.toFixed(3));
+    };
     let first = true;
-    const check = () => {
-      const vh = window.innerHeight;
+    // The geometry is read only when it can change (a resize, late content, a route), never on a scroll frame: the
+    // position comes from the motion ticker's single read of the frame (onScroll). Read here on every scroll event,
+    // it forced a style and layout pass each time (home film, 6 Dec: 306 forced passes, 531 ms over 42 notches).
+    let main: HTMLElement | null = null;
+    let vh = window.innerHeight, mainEnd = 0, markTop = 0, markH = 0, docH = 0;
+    const measure = () => {
+      const y = window.scrollY;
+      vh = window.innerHeight;
+      main = document.querySelector<HTMLElement>("body > main");
+      mainEnd = main ? main.getBoundingClientRect().bottom + y : 0;
+      const r = mark.getBoundingClientRect();
+      markTop = r.top + y;
+      markH = r.height;
+      docH = document.documentElement.scrollHeight;
+    };
+    const check = (y: number) => {
       let lever = 0, seen = false;
       if (sticky.matches) {
-        const main = document.querySelector<HTMLElement>("body > main");
-        const bottom = main ? main.getBoundingClientRect().bottom : 0;
+        const bottom = mainEnd - y;
         el.toggleAttribute("data-asleep", bottom >= vh + 40);
         lever = clamp01(1 - bottom / vh);
         seen = bottom < vh - 8;
         // the lifting page’s cast shadow leaves with it over the last 15 % (no grey band on the last frame)
-        if (main) {
-          const fade = Math.min(1, Math.max(0, bottom / (vh * 0.15)));
-          if (fade < 1) { main.style.setProperty("--lever-shadow", fade.toFixed(3)); shaded = main; }
-          else if (shaded) { shaded.style.removeProperty("--lever-shadow"); shaded = null; }
-        }
+        fadeShadow(main, Math.min(1, Math.max(0, bottom / (vh * 0.15))));
       } else {
+        fadeShadow(null, 1);
         el.removeAttribute("data-asleep");
         // from the M’s top entering the screen to the end of the page (the last line under it included)
-        const r = mark.getBoundingClientRect();
-        const tail = Math.max(0, document.documentElement.scrollHeight - (r.bottom + window.scrollY));
-        lever = clamp01((vh - r.top) / Math.max(1, r.height + tail));
-        seen = r.top < vh && r.bottom > 0;
+        const top = markTop - y;
+        const tail = Math.max(0, docH - (markTop + markH));
+        lever = clamp01((vh - top) / Math.max(1, markH + tail));
+        seen = top < vh && top + markH > 0;
       }
       // a colophon already in view when the page arrives stays signed (no flash of a redrawn M after a route)
       signe?.vers(span(lever, 0.08, 0.92), first || !seen);
       first = false;
     };
-    check();
-    window.addEventListener("scroll", check, { passive: true });
-    window.addEventListener("resize", check);
-    window.addEventListener("mm:curtain-done", check);
-    sticky.addEventListener("change", check);
+    const remeasure = () => { measure(); check(window.scrollY); };
+    remeasure();
+    const offScroll = onScroll(s => check(s.y));
+    const size = new ResizeObserver(remeasure);
+    size.observe(document.body);
+    window.addEventListener("resize", remeasure);
+    window.addEventListener("mm:curtain-done", remeasure);
+    sticky.addEventListener("change", remeasure);
     return () => {
       signe?.destroy();
-      window.removeEventListener("scroll", check);
-      window.removeEventListener("resize", check);
-      window.removeEventListener("mm:curtain-done", check);
-      sticky.removeEventListener("change", check);
+      fadeShadow(null, 1);
+      offScroll();
+      size.disconnect();
+      window.removeEventListener("resize", remeasure);
+      window.removeEventListener("mm:curtain-done", remeasure);
+      sticky.removeEventListener("change", remeasure);
     };
   }, [pathname]);
 
@@ -825,7 +857,8 @@ export default function Footer() {
       </div>
     </div>
     <div className="wrap colophon-base t-micro">
-      <p className="colophon-base__mark">© 2026 Maison Mestier</p>
+      {/* (Trello « Contenu de chaque page » : la marque de Nexora Strategy, les deux départements, la signature) */}
+      <p className="colophon-base__mark">© 2026 Maison Mestier, une marque de Nexora Strategy · Var · Bouches-du-Rhône · L’art du bien fait.</p>
       <ul className="colophon-base__links">
         <li><a className="colophon-small" href={path("/?intro=revoir")}>Revoir l’introduction</a></li>
         <li><button type="button" className="colophon-small" data-consent-open="" aria-haspopup="dialog">Gérer les cookies</button></li>

@@ -75,17 +75,16 @@ export default function ProjetEntree() {
       <div className="pj-axo" aria-hidden="true">
         <StandEnAxonometrie tone="ink" labels={false} decorative progress={0} pilote={axo} />
       </div>
-      <h1 className="t-statement salle-entree__title pj-title" id="projet-page-titre" data-entree="title">Parlons de votre projet.</h1>
+      <h1 className="t-statement salle-entree__title pj-title" id="projet-page-titre" data-entree="title">Votre projet.</h1>
       <p className="t-lead salle-entree__lead pj-lead" data-entree="lead">
-        Un lieu, une date, une idée. Décrivez-nous en deux lignes ce que vous préparez et ce dont vous avez besoin.
+        {/* la fin de la carte Trello « Accueil » (« Dites-nous ce que vous préparez, même si ce n’est encore qu’une
+            idée »), sans prénom ; le délai est celui de la carte « Contenu de chaque page » (6 déc. 2026) */}
+        Dites-nous ce que vous préparez, même si ce n’est encore qu’une idée. On vous répond sous 24 à 48 heures.
       </p>
-      <div className="pj-ecrire gaufrage-papier" data-entree="more" style={{ padding: "20px 24px", borderRadius: "var(--r-l)" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", marginBottom: "6px" }}>
-          <p className="t-caption pj-ecrire__label" style={{ margin: 0 }}>Écrire à la Maison</p>
-          <span className="gaufrage-sceau" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 19V5l8 8.5L20 5v14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          </span>
-        </div>
+      {/* the page's one action, on a sheet of paper: the invitation signed with the house's brush M (the kit's seal),
+          then the address to write to by hand, and its copy */}
+      <div className="pj-ecrire gaufrage-papier sq" data-entree="more">
+        <p className="t-caption pj-ecrire__label">Écrire à la Maison</p>
         <Pill href="#projet-lettre" variant="red" icon="fleche" sceau className="pj-decrire">Décrire mon projet</Pill>
         <a className="link t-ui pj-ecrire__mail" href={`mailto:${studioEmail}?subject=${encodeURIComponent("Un projet avec Maison Mestier")}`}>{local}<wbr />@{domain}</a>
         <noscript>

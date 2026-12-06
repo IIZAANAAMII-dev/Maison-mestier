@@ -160,7 +160,8 @@ float mondeHalo(vec2 pc, float va, float fog) {
 
 /* ── The world ────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-type StageRec = { name: string; el: HTMLElement; active: boolean; at: number; seen: boolean; handle: StageHandle };
+/** w × h: the box's size as its ResizeObserver last reported it (0 until then), so a pick never reads layout. */
+type StageRec = { name: string; el: HTMLElement; active: boolean; at: number; seen: boolean; w: number; h: number; handle: StageHandle };
 type LayerRec = { name: string; stage: string; layer: Layer };
 
 const PHONE = "(max-width: 767px), (pointer: coarse) and (max-width: 1023px)";
@@ -276,7 +277,15 @@ class World implements Monde {
       const v = !!this.cur?.seen;
       if (v !== this.visible) { this.visible = v; this.dirty = true; this.renderedLast = false; }
     }, { rootMargin: "10% 0px 10% 0px" });
-    this.ro = new ResizeObserver(() => this.resize());
+    // Every stage's box is watched from its mount (read here, after layout): the canvas then moves into a box whose
+    // size is already known, never with a layout forced in the middle of a scroll frame (the ring's entry, 6 Dec: 23 ms).
+    this.ro = new ResizeObserver(entries => {
+      for (const e of entries) {
+        const s = this.stages.find(r => r.el === e.target);
+        if (s) { s.w = s.el.clientWidth; s.h = s.el.clientHeight; }
+      }
+      this.resize();
+    });
     gsap.ticker.add(this.tickFn);
   }
 
@@ -302,19 +311,27 @@ class World implements Monde {
   mountStage(el: HTMLElement, name: string): StageHandle {
     window.clearTimeout(this.retireT);
     const existing = this.stages.find(s => s.name === name);
-    if (existing) { if (existing.el !== el) { this.io.unobserve(existing.el); existing.el = el; this.io.observe(el); } return existing.handle; }
+    if (existing) {
+      if (existing.el !== el) {
+        this.io.unobserve(existing.el); this.ro.unobserve(existing.el);
+        existing.el = el; existing.w = existing.h = 0;
+        this.io.observe(el); this.ro.observe(el);
+      }
+      return existing.handle;
+    }
     const world = this;
     const rec: StageRec = {
-      name, el, active: false, at: 0, seen: false,
+      name, el, active: false, at: 0, seen: false, w: 0, h: 0,
       handle: {
         name, get el() { return rec.el; }, get current() { return world.cur === rec; },
         activate() { rec.active = true; rec.at = performance.now(); world.pick(); },
         deactivate() { rec.active = false; world.pick(); },
-        release() { rec.active = false; world.io.unobserve(rec.el); world.stages = world.stages.filter(s => s !== rec); world.pick(); world.retireSoon(); },
+        release() { rec.active = false; world.io.unobserve(rec.el); world.ro.unobserve(rec.el); world.stages = world.stages.filter(s => s !== rec); world.pick(); world.retireSoon(); },
       },
     };
     this.stages.push(rec);
     this.io.observe(el);
+    this.ro.observe(el);
     if (!this.groups.has(name)) { const g = new THREE.Group(); g.name = `stage:${name}`; g.visible = false; this.groups.set(name, g); this.scene.add(g); }
     return rec.handle;
   }
@@ -323,12 +340,10 @@ class World implements Monde {
   private pick() {
     const next = this.stages.filter(s => s.active).sort((a, b) => b.at - a.at)[0] ?? null;
     if (next === this.cur) return;
-    if (this.cur) this.ro.unobserve(this.cur.el);
     this.cur = next;
     this.groups.forEach((g, n) => { g.visible = !!next && n === next.name; });
     if (!next) { this.canvas.style.visibility = "hidden"; this.visible = false; return; }
     if (this.canvas.parentElement !== next.el) next.el.appendChild(this.canvas);
-    this.ro.observe(next.el);
     this.visible = next.seen || isOnScreen(next.el);
     this.resize();
     this.warm = 24; this.slow = Math.max(0, this.slow - 10); this.renderedLast = false;
@@ -344,9 +359,10 @@ class World implements Monde {
   }
 
   private resize() {
-    const el = this.cur?.el;
-    if (!el || this.isFallback) return;
-    const W = Math.max(1, el.clientWidth), H = Math.max(1, el.clientHeight);
+    const cur = this.cur, el = cur?.el;
+    if (!cur || !el || this.isFallback) return;
+    // (the observed size; a box not yet reported is read once)
+    const W = Math.max(1, cur.w || el.clientWidth), H = Math.max(1, cur.h || el.clientHeight);
     const dpr = this.dprFor(W, H);
     if (W === this.size.W && H === this.size.H && dpr === this.size.dpr) return;
     this.size = { W, H, dpr };
@@ -414,7 +430,7 @@ class World implements Monde {
       img.decoding = "async";
       img.src = url;
       try { await img.decode(); } catch { return null; }
-      return textureFromImage(img, maxW, this.renderer);
+      return textureFromBitmap(img, maxW, this.renderer);
     })();
     this.textures.set(url, { tex, refs: 1 });
     if (process.env.NODE_ENV !== "production" && this.textures.size > 4) console.warn(`[monde] ${this.textures.size} textures resident (budget 4, §9.13.4)`);
@@ -554,6 +570,31 @@ function retired(w: World) {
 
 const _t = new THREE.Vector3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
 const isOnScreen = (el: Element) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; };
+
+/** The same texture, decoded and scaled off the main thread (6 Dec): drawn into a canvas, a plate was decoded again on
+ *  the main thread when the canvas was first uploaded (an AVIF of 3168 px: 100–230 ms in one task, during the reader's
+ *  first scroll). A bitmap made from the <img> itself is decoded on the main thread too (Chrome: 1.1 s for two plates
+ *  in development); one made from the file's bytes (the HTTP cache's copy) is decoded on a worker. Flipped at creation
+ *  (WebGL ignores flipY for a bitmap), closed with the texture; the canvas remains the fallback. */
+export async function textureFromBitmap(img: HTMLImageElement, maxW: number, renderer?: THREE.WebGLRenderer) {
+  if (!img.naturalWidth) return null;
+  const w = Math.min(maxW, img.naturalWidth), h = Math.round((w * img.naturalHeight) / img.naturalWidth);
+  let bmp: ImageBitmap;
+  try {
+    const bytes = await (await fetch(img.currentSrc || img.src, { cache: "force-cache" })).blob();
+    bmp = await createImageBitmap(bytes, { resizeWidth: w, resizeHeight: h, resizeQuality: "high", imageOrientation: "flipY", premultiplyAlpha: "none" });
+  } catch { return textureFromImage(img, maxW, renderer); }
+  const t = new THREE.Texture(bmp);
+  t.flipY = false;
+  t.colorSpace = THREE.NoColorSpace;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = Math.min(4, renderer?.capabilities.getMaxAnisotropy() ?? 1);
+  t.needsUpdate = true;
+  t.addEventListener("dispose", () => bmp.close());
+  return t;
+}
 
 /** An image drawn once into a canvas of ≤ maxW px: a texture in the plates' own sRGB numbers, mipmapped. */
 export function textureFromImage(img: HTMLImageElement, maxW: number, renderer?: THREE.WebGLRenderer) {

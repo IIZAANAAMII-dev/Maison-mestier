@@ -39,7 +39,24 @@
   -webkit-user-select: none; user-select: none; -webkit-user-drag: none;
 }
 .seuil-plate img { color: transparent; }
+/* (6 Dec, back to the home: the title stood 0.2–0.5 s on the bare laque, then the stand popped in on one frame: its
+   image decoded again for the screen) The hero's plates arrive in a glide, never in a pop: drawn unseen from the first
+   paint (so decoded and rasterised meanwhile), they come in after a decode's usual time. A plate still loading is held
+   by the film and fades in two frames after its decode (SequenceMotion `arrive`). */
+@keyframes seuil-arrive { from { opacity: .002; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) and (min-height: 501px) {
+  .seuil-plate--rouge:not([data-arrive], [data-arrived]) img { animation: seuil-arrive .45s var(--ease-glide) .12s both; }
+}
+.seuil[data-film] .seuil-plate[data-arrive] img { animation: none; opacity: .002; }
+.seuil .seuil-plate[data-arrive="in"] img { animation: none; opacity: 1; transition: opacity .5s var(--ease-glide); }
 .seuil-lights { position: absolute; inset: 0; isolation: isolate; }
+/* « Faire vivre »: the built stand's lights come on (SequenceMotion: opacity only, its own layer, one static gradient) */
+.seuil-allume {
+  position: absolute; display: block; pointer-events: none; opacity: 0; visibility: hidden;
+  background: radial-gradient(closest-side, rgb(255 228 184 / .68), rgb(255 214 160 / .3) 50%, rgb(255 214 160 / .08) 78%, transparent);
+  mix-blend-mode: screen; will-change: opacity;
+}
+@media (prefers-reduced-motion: reduce) { .seuil-allume { display: none; } }
 
 /* Portrait plates (their own camera, not a crop): from 4:5 down. */
 @media (max-aspect-ratio: 4/5) {
@@ -61,6 +78,25 @@
   padding-bottom: .16em; margin-bottom: -.16em; clip-path: inset(-.45em -.3em -.02em -.3em);
 }
 .seuil-h1 .ln > span { display: inline-block; }
+/* The signature, just above the title's first line (same em as the title for its placement, then its own size). */
+.seuil-signature {
+  position: absolute; left: 0; right: 0; margin: 0; text-align: center; pointer-events: none;
+  top: calc(var(--crown) * 100% + .115em - .705em - (var(--mast-lines) - 1) * .94em);
+}
+.seuil-signature > span {
+  display: block; translate: 0 calc(-100% - .55rem); padding-inline: var(--margin, 20px);
+  font-family: "MM Serif", var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -.005em;
+  font-size: clamp(15px, 1.25vw, 19px); line-height: 1.3; color: rgb(246 239 232 / .88); white-space: normal;
+}
+.seuil-hero .seuil-acte { display: none; }
+@media (max-width: 767px) {
+  .seuil-signature { top: calc(var(--crown) * 100% - .035em - .705em - (var(--mast-lines) - 1) * .94em); }
+  .seuil-signature > span { font-size: 15px; translate: 0 calc(-100% - .35rem); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .seuil:not([data-film]) .seuil-signature { display: none; }
+  .seuil:not([data-film]) .seuil-hero .seuil-acte { display: block; }
+}
 @media (max-width: 767px) {
   .seuil-stage { --mast-lines: 2; }
   .seuil-h1 .ln { display: block; }
@@ -78,9 +114,13 @@
   -webkit-mask-image: radial-gradient(var(--fold-rx) var(--fold-ry) at var(--fold-cx) var(--fold-cy), #000 92.5%, transparent 100%);
   mask-image: radial-gradient(var(--fold-rx) var(--fold-ry) at var(--fold-cx) var(--fold-cy), #000 92.5%, transparent 100%);
 }
+/* (5 Dec) The warm edge is one static band along the fold's arc, in stage px (--glow-*, written on a resize), that the
+   film only translates with the ellipse: redrawn every frame inside the scaled room it cost 680 ms on the fold's first
+   frame and 60 ms on the next ones (the 03 « pas fluide »). */
 .seuil-fold-glow {
-  position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none;
-  background: radial-gradient(var(--fold-rx, 1px) var(--fold-ry, 1px) at var(--fold-cx, 50%) var(--fold-cy, 110%),
+  position: absolute; left: 0; top: 0; width: 100%; height: var(--glow-h, 0px); opacity: 0; visibility: hidden;
+  pointer-events: none; transform-origin: 0 0;
+  background: radial-gradient(var(--glow-rx, 1px) var(--glow-ry, 1px) at var(--glow-cx, 50%) var(--glow-cy, 100%),
     transparent 90%, rgb(255 238 218 / .06) 97%, rgb(255 238 218 / .03) 100%, transparent 102%);
 }
 
@@ -193,6 +233,20 @@
 .seuil-offres { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1em; }
 @media (max-width: 767px) { .seuil-offres { justify-content: center; } }
 .seuil-link { color: var(--on-red); }
+/* how to reach the Maison, on the first screen: « Écrire à la Maison » and the address itself */
+.seuil-contact { margin: var(--s-4) 0 0; color: rgb(246 239 232 / .74); }
+.seuil-contact .seuil-in { flex-wrap: wrap; align-items: baseline; gap: .25em .8em; }
+.seuil-contact__link {
+  color: var(--on-red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em;
+  text-decoration-color: rgb(246 239 232 / .5); transition: text-decoration-color .3s var(--ease-ui, ease);
+}
+.seuil-contact__link:hover, .seuil-contact__link:focus-visible { text-decoration-color: currentColor; }
+.seuil-contact__mail { color: rgb(246 239 232 / .7); font-variant-ligatures: none; }
+@media (max-width: 767px) {
+  .seuil-contact { margin-top: 6px; }
+  .seuil-contact .seuil-in { justify-content: center; }
+  .seuil-contact__link { display: inline-flex; align-items: center; min-height: 44px; }
+}
 .seuil-cue {
   position: absolute; right: var(--margin); bottom: 48px; height: 48px; margin: 0;
   display: flex; align-items: center; color: var(--on-red-2);
@@ -210,15 +264,18 @@ html[data-cookie-note] .seuil-cue { opacity: 0; }
 .seuil-lit { margin: 0; max-width: 16ch; text-wrap: balance; color: var(--on-dark); }
 .seuil-small { margin: 0; max-width: 32ch; color: var(--on-dark-2); text-wrap: balance; }
 .seuil[data-film] :is(.seuil-title, .seuil-step):not([data-ready]) { opacity: 0; }
+/* a gesture not on screen keeps its link out of the Tab order (it used to take the focus under « La Maison ») */
+.seuil[data-film] .seuil-step[data-ready]:not([data-on]) { visibility: hidden; }
 .seuil[data-film] .seuil-title { pointer-events: none; }
 
-/* The column (columns 1–4): 01 · 02 · 03 (no gauge: the stand itself shows the progress), then one gesture at a time. Each line turns ink
+/* The column (columns 1–4): 01 · 02 · 03 over their hairlines, then one gesture at a time. Each line turns ink
    as the day passes behind it ([data-lit], written by the film): never ivory on ivory, never ink on the night. */
 .seuil-column {
   position: absolute; left: var(--margin); bottom: max(14svh, 96px);
   width: max(340px, calc(4 * var(--col) + 3 * var(--gutter)));
   color: var(--on-dark); --focus: var(--on-dark);
-  --c2-day: color-mix(in srgb, var(--ink) 66%, var(--porcelain));
+  /* (6 Dec, contrast measured on the render: 66 % gave 3.3–4.2 : 1 on the day room; 80 % keeps ≥ 4.5 : 1) */
+  --c2-day: color-mix(in srgb, var(--ink) 80%, var(--porcelain));
 }
 .seuil-column :is(.seuil-gestes, .seuil-step > *) { transition: color .3s var(--ease-ui); }
 .seuil-column [data-lit] { color: var(--ink); --focus: var(--maison); }
@@ -227,6 +284,27 @@ html[data-cookie-note] .seuil-cue { opacity: 0; }
 .seuil-gestes ol { display: flex; gap: 28px; align-items: baseline; margin: 0; padding: 0; list-style: none; }
 .seuil-gestes li { font-variant-numeric: tabular-nums lining-nums; opacity: .74; transition: opacity .7s var(--ease-ui); }
 .seuil-gestes li[data-current] { opacity: 1; }
+/* (5 Dec, « mettre en valeur 01, 02, 03 ») In the film the gesture being read stands alone at full ink, the others
+   recede; under each numeral a hairline fills with its gesture's reading (--g, SequenceMotion, scrubbed by the scroll:
+   back up and it empties), over a faint track. Transform only, inside the block's own margin: nothing moves. */
+.seuil[data-film] .seuil-gestes li { position: relative; }
+/* (the gestures not being told stay readable, ≥ 3 : 1 for their large figures on the night and on the day) */
+.seuil[data-film] .seuil-gestes li:not([data-current]) { opacity: .56; }
+.seuil[data-film] .seuil-gestes li::before,
+.seuil[data-film] .seuil-gestes li::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 1.5px;
+  background: currentColor; transform-origin: 0 50%; pointer-events: none;
+}
+.seuil[data-film] .seuil-gestes li::before { opacity: .3; }
+.seuil[data-film] .seuil-gestes li::after { transform: scaleX(var(--g, 0)); will-change: transform; }
+/* (6 Dec, « des entrées des numéros plus soignées ») The gesture that becomes current turns its numeral over: its
+   figures rise into their own line box (a mask the size of the line: nothing else moves), on the copy's own ease. */
+.seuil-n { display: inline-block; vertical-align: top; }
+.seuil[data-film] .seuil-n { overflow: clip; overflow-clip-margin: .1em; padding-bottom: .04em; margin-bottom: -.04em; }
+/* (its own layer from the start: an animation that creates one re-layers the column on its first and last frames) */
+.seuil[data-film] .seuil-n > span { display: inline-block; will-change: transform; }
+.seuil[data-film] .seuil-gestes li[data-current] .seuil-n > span { animation: seuil-n-in .9s var(--ease-out, cubic-bezier(.16, 1, .3, 1)) both; }
+@keyframes seuil-n-in { from { transform: translate3d(0, 105%, 0); } to { transform: none; } }
 .seuil-steps { display: grid; }
 /* §9.19 (line box to line box): the thread sits 14 px above its title (they are one heading); the title 32 px above
    its text; the text 36 px above its action */
@@ -235,7 +313,31 @@ html[data-cookie-note] .seuil-cue { opacity: 0; }
 .seuil-step .seuil-step-p { margin-top: 20px; }
 .seuil-column :is(.seuil-thread, .seuil-step-p) { color: var(--on-dark-2); }
 .seuil-column :is(.seuil-thread, .seuil-step-p)[data-lit] { color: var(--c2-day); }
+/* (6 Dec, « qu'on voie extrêmement bien contraster les textes ») a soft halo of the room's own tone behind each line:
+   where the fold's edge crosses a paragraph, its lines keep their contrast on both sides of the edge */
+.seuil[data-film] .seuil-column :is(.seuil-gestes, .seuil-step > *) { text-shadow: 0 0 16px rgb(10 11 14 / .6), 0 0 4px rgb(10 11 14 / .45); }
+.seuil[data-film] .seuil-column :is(.seuil-gestes, .seuil-step > *)[data-lit] { text-shadow: 0 0 16px rgb(243 240 234 / .92), 0 0 4px rgb(243 240 234 / .75); }
+/* the hero's copy keeps the lacquer room's own shade behind its lines when the stand passes under them (sv 10: 2.3 : 1
+   at worst on the lead without it) */
+.seuil[data-film] .seuil-hero :is(.seuil-acte, .seuil-lead, .seuil-contact, .seuil-offres) { text-shadow: 0 0 1px rgb(40 8 6 / .6), 0 0 4px rgb(40 8 6 / .55), 0 0 10px rgb(40 8 6 / .5), 0 0 22px rgb(40 8 6 / .45); }
+/* (while the fold crosses the column each word takes the tone behind it: SequenceMotion) */
+.seuil[data-film] .seuil-column .mm-w[data-lit] { color: var(--c2-day); text-shadow: 0 0 16px rgb(243 240 234 / .92), 0 0 4px rgb(243 240 234 / .75); }
+.seuil[data-film] .seuil-column .mm-w[data-night] { color: var(--on-dark-2); text-shadow: 0 0 16px rgb(10 11 14 / .6), 0 0 4px rgb(10 11 14 / .45); }
+/* inside the fold's feather ([data-edge]) the room is half day, half night under the word, where neither the
+   paragraph's ink nor its grey reach 4.5 : 1 (2.1–3.6 : 1 measured): the word takes its tone's strongest colour and a
+   close, dense halo of its own ground, as if the light caught it while the day passes */
+.seuil[data-film] .seuil-column .mm-w[data-edge][data-lit] { color: var(--ink); text-shadow: 0 0 1px rgb(243 240 234), 0 0 2px rgb(243 240 234), 0 0 4px rgb(243 240 234 / .9), 0 0 10px rgb(243 240 234 / .6), 0 0 24px rgb(243 240 234 / .35); }
+.seuil[data-film] .seuil-column .mm-w[data-edge][data-night] { color: var(--on-dark); text-shadow: 0 0 1px rgb(10 11 14), 0 0 2px rgb(10 11 14), 0 0 4px rgb(10 11 14 / .9), 0 0 10px rgb(10 11 14 / .6), 0 0 24px rgb(10 11 14 / .35); }
 .seuil-step .t-title { margin-top: 2px; }
+/* (6 Dec, « des blancs » at 1874–1920 px) Past the desktop's 1440 the column's type grows with the screen, as the
+   stand does: the gesture's figures, its title, its line and its thread keep their proportions to the room instead
+   of shrinking into it (identical up to 1440, capped at 1920) */
+@media (min-width: 1441px) {
+  .seuil-column .seuil-gestes li.t-index { font-size: clamp(44px, calc(2.6vw + 6.5px), 56px); }
+  .seuil-column .seuil-step .t-title { font-size: clamp(27px, calc(1.15vw + 10.4px), 33px); }
+  .seuil-column :is(.seuil-step-p, .seuil-step .t-body) { font-size: clamp(17px, calc(.42vw + 11px), 19px); }
+  .seuil-column .seuil-thread { font-size: clamp(13px, calc(.21vw + 10px), 14px); }
+}
 .seuil-step-p { max-width: 36ch; text-wrap: pretty; }
 .seuil-step-go { margin-top: 24px !important; }
 .seuil-step-go .link-go { color: inherit; }
@@ -271,6 +373,14 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 .seuil[data-film] .seuil-stage { position: sticky; top: 0; min-height: 0; }
 .seuil[data-film] .seuil-stills { display: none; }
 .seuil[data-film] :is(.seuil-plate--jour, .seuil-plate--trait, .seuil-plate--trait-nuit, .seuil-plate--bati, .seuil-plane--avant) { opacity: 0; visibility: hidden; }
+/* (5 Dec, « 03 Faire vivre … c'est pas fluide »: 730 ms frames at the fold, 370 ms at the build) The plates whose mask
+   moves every frame (the fold, the build's wipe, the glow, the floor) are layers of their own: a frame of the fold
+   redraws a gradient, never the photograph under it, nor the room's whole plane. A plate the film has loaded but not
+   yet shown is laid out at opacity 0 (SequenceMotion `warm`): it is decoded and rasterised then, not on its first
+   frame on screen. (transform: their raster scale holds while the planes above them scale.) */
+.seuil[data-film] :is(.seuil-plate--jour, .seuil-plate--bati, .seuil-plate--trait, .seuil-plate--trait-nuit, .seuil-fold-glow, .seuil-floor) {
+  will-change: transform, opacity;
+}
 
 /* ── Static mode (reduced motion, no script, a phone on its side): the hero still, then the stills ────── */
 .seuil:not([data-film]) :is(.seuil-sheen, .seuil-title, .seuil-column, .seuil-shortcut, .seuil-plane--avant, .seuil-turn, .seuil-dock, .seuil-annots, .seuil-cue, .seuil-scan, .seuil-floor, .seuil-fold-glow, .seuil-plan) { display: none; }
@@ -295,20 +405,25 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 .seuil-stills-row .seuil-still { grid-column: 5 / span 8; }
 
 /* On a laptop the plinth can cross the opening copy. Let the lead use the
-   width below its left edge, keeping the actions together at the margin. */
-@media (min-width: 1024px) and (max-width: 1536px) and (min-height: 501px) and (max-height: 864px) {
+   width below its left edge, keeping the actions together at the margin.
+   (jury, 6 Dec: up to 1000 px high and 1920 px wide, the 16:10 screens too; at 1440 × 900, 1440 × 960 and
+   1874 × 996 the first line of the lead touched the cream plinth) */
+@media (min-width: 1024px) and (max-width: 1920px) and (min-height: 501px) and (max-height: 1000px) {
   .seuil-hero { bottom: 20px; width: min(50cqw, 660px); max-width: none; }
   .seuil-hero .seuil-acte { margin-bottom: 6px; }
   .seuil-hero .seuil-lead { margin-bottom: 12px; text-wrap: balance; }
   .seuil-cue { bottom: 20px; }
 
-  /* If there is too little space below the stone, read alongside the stand. */
-  @media (min-aspect-ratio: 9/5), (max-height: 620px) {
+  /* If there is too little space below the stone, read alongside the stand (laptops only: on a 1874 × 996
+     screen the plinth reaches the left margin and would cross that column). */
+  @media (max-width: 1536px) and (min-aspect-ratio: 9/5), (max-height: 620px) {
     .seuil-hero, .seuil-cue { bottom: 16px; }
     .seuil-hero :is(.seuil-acte, .seuil-lead) { max-width: 17.4cqw; }
     .seuil-hero .seuil-acte { margin-bottom: 10px; }
     .seuil-hero .seuil-lead {
-      font-size: 19px; text-wrap: pretty; margin-bottom: clamp(56px, 14svh, 104px);
+      /* the plinth corner sinks half as fast as the copy when the window grows: above 722 px the lead climbs
+         faster (1536 × 800: « vos produits » sat on the corner of the plinth) */
+      font-size: 19px; text-wrap: pretty; margin-bottom: clamp(56px, max(14svh, 50svh - 260px), 180px);
     }
   }
 }
@@ -334,8 +449,9 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
   }
   .seuil-lead { font-size: 17px; line-height: 1.38; margin: 0 auto 24px; max-width: 30ch; }
   .seuil-actions { flex-direction: column; gap: 6px; align-items: stretch; }
-  .seuil-in--1 { display: flex; }
-  .seuil-in--1 .pill { width: 100%; --h: 52px; }
+  /* (the kit's pill at its own phone height, its own width: no giant button) */
+  .seuil-in--1 { display: flex; justify-content: center; }
+  .seuil-in--1 .pill { width: auto; }
   .seuil-in--2 { display: flex; justify-content: center; }
   .seuil-link { display: inline-flex; align-items: center; min-height: 44px; }
   .seuil-cue { display: none; }

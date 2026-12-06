@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { carnetAteliers } from "../../../lib/maison";
+import { offres } from "../../../lib/offres";
 import { routeMetadata } from "../../../lib/seo";
 import Atelier from "./Atelier";
 import "../../interieur.css";
 
 type Props = { params: Promise<{ slug: string }> };
 export const dynamicParams = false;
-export const generateStaticParams = () => carnetAteliers.map(({ slug }) => ({ slug }));
+// The four ateliers of the Trello (« 8 ateliers ramenés à 4 », 1 Dec. 2026). Identité, Contenu, Visibilité and
+// L’Intendance are no longer pages of their own: vercel.json redirects them (301) to /marque/, /ateliers/digital/ and
+// /comment-nous-travaillons/, as the card « Pages sources · Plan du site · Navigation » asks.
+export const generateStaticParams = () => offres.map(({ slug }) => ({ slug }));
 
 async function readAtelier(params: Props["params"]) {
   const { slug } = await params;
-  return carnetAteliers.find(item => item.slug === slug) ?? notFound();
+  return (offres.some(o => o.slug === slug) ? carnetAteliers.find(item => item.slug === slug) : undefined) ?? notFound();
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

@@ -81,7 +81,7 @@ function Parcours() {
         <picture><source type="image/avif" srcSet={pic("ephemere", "-b", "avif")}/><img src={pic("ephemere", "-b")} alt="Comptoir rouge au premier plan d’un showroom lumineux." width="720" height="540" loading="lazy" decoding="async"/></picture>
         <span className="epreuve-seuil" aria-hidden="true" />
       </div>
-      <figcaption><span className="t-caption">Mise en situation · image générée</span><p>Le comptoir donne un repère dès l’entrée ; la table d’essai laisse du champ autour du produit.</p></figcaption>
+      <figcaption><span className="t-caption">Mise en situation</span><p>Le comptoir donne un repère dès l’entrée ; la table d’essai laisse du champ autour du produit.</p></figcaption>
     </figure>
   </section>;
 }
@@ -92,13 +92,27 @@ function Regie() {
     <div className="epreuve-regie__score">
       <figure className="epreuve-regie__photo" data-recit-frame>
         <picture><source type="image/avif" srcSet={pic("evenement", "-b", "avif")}/><img src={pic("evenement", "-b")} alt="Tenture rouge et table dans une mise en scène de lancement." width="720" height="540" loading="lazy" decoding="async"/></picture>
-        <figcaption className="t-caption">Mise en situation · image générée</figcaption>
+        <figcaption className="t-caption">Mise en situation</figcaption>
       </figure>
       <ol className="epreuve-regie__cues" aria-label="Les relais pendant un lancement">{cues.map(([when, who, action],i) =>
         <li key={when} data-recit-beat><span aria-hidden="true" className="epreuve-regie__cue t-caption"><i className="epreuve-regie__lampe" />TOP 0{i + 1}</span><div><h3>{when}</h3><p className="t-caption epreuve-regie__who">{who}</p><p>{action}</p></div></li>)}</ol>
     </div>
   </section>;
 }
+
+/* The elements that read the score (--recit: recits.css, scenes.css). The score is written on them alone: written on
+   the whole proof, the inherited variable re-styled every element of it at each frame of the scrub (6 Dec., phone
+   slowed 4×: 69 elements and ~17 ms a frame on Salons, 52 and ~15 ms on Lancements, 31 and ~11 ms on Lieux); and it is
+   registered as not inherited (epreuves.css), so a reader's own content is not re-styled either. A new rule that reads
+   --recit adds its element here; a pseudo-element (::after) takes its element's (epreuves.css, --recit: inherit). */
+const LECTEURS = [
+  ".epreuve-vues__plate img", ".epreuve-repere svg",                     // Salons
+  ".ds-showcase__stage .ds-devices",                                      // Digital
+  ".epreuve-lieux__photo img",                                            // Lieux
+  ".epreuve-regie__photo picture",                                        // Lancements (its veil, ::after)
+  ".archives-identite__relief", ".archives-contenu__film img",            // the archived ateliers
+  ".archives-visibilite figure img", ".archives-visibilite ol", ".archives-intendance figure img",
+].join(", ");
 
 /* A native-scroll score, not a second scroller: one progress signal per proof.
    Text, images and links stay in flow. Only photo planes and ink accents move. */
@@ -109,7 +123,8 @@ export default function Epreuve({ slug, children }: { slug: string; children?: R
     const touch = window.matchMedia("(pointer: coarse)").matches;
     const frames = Array.from(scope.querySelectorAll<HTMLElement>("[data-recit-frame], .ds-showcase__stage"));
     const beats = Array.from(scope.querySelectorAll<HTMLElement>("[data-recit-beat]"));
-    const score = gsap.timeline({ paused: true }).fromTo(scope, { "--recit": 0 }, { "--recit": 1, duration: 1, ease: "none" });
+    const lecteurs = Array.from(scope.querySelectorAll<HTMLElement>(LECTEURS));
+    const score = gsap.timeline({ paused: true }).fromTo(lecteurs.length ? lecteurs : scope, { "--recit": 0 }, { "--recit": 1, duration: 1, ease: "none" });
     frames.forEach(frame => gsap.set(frame, { "--recit-travel": touch ? "5px" : "15px", "--recit-angle": touch ? "2deg" : "6deg" }));
     let bounds: { top: number; bottom: number }[] = [], readingLine = 0;
     let active = -2;
@@ -201,7 +216,7 @@ export default function Epreuve({ slug, children }: { slug: string; children?: R
         local.push(() => { tw.scrollTrigger?.kill(); tw.kill(); cadre.removeAttribute("data-anime"); ["--seuil-c", "--seuil-h", "--seuil-r"].forEach(v => cadre.style.removeProperty(v)); });
       }
     }
-    return () => { st.kill(); score.kill(); local.forEach(f => f()); delete scope.dataset.recitActif; delete scope.dataset.recitAnime; };
+    return () => { st.kill(); score.kill(); lecteurs.forEach(el => el.style.removeProperty("--recit")); local.forEach(f => f()); delete scope.dataset.recitActif; delete scope.dataset.recitAnime; };
   }, [slug]);
   return <div ref={root} className="ws-recits" data-recit={slug}>
     {children ?? (slug === "stands-salons" ? <Stand/> : slug === "ephemere" ? <Parcours/> : slug === "evenement" ? <Regie/> : <Archives slug={slug}/>)}
