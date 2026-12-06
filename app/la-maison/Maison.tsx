@@ -52,14 +52,16 @@ import { personnes } from "./ambiance/personnes";
 import "./maison.css";
 import "./ambiance/personnes.css";
 
-/** The card’s accroche, under the H1. */
-const ACCROCHE = "Maison Mestier n’est pas sortie de nulle part. Elle vient des ventes et des salons pilotés depuis Singapour pour une entreprise du broadcast, de salons montés seule ensuite, puis d’une équipe réunie autour des mêmes exigences.";
+/** The accroche under the H1: the founder’s own words, signed with her name (user, 6 December 2026, evening). The
+ *  signature is the one place, with the legal pages, where the site names her. */
+const ACCROCHE = "Maison Mestier n’est pas sortie de nulle part. Elle vient de mes années dans une entreprise du broadcast, sur les ventes et les salons. Puis de ceux que j’ai montés seule, et enfin d’une équipe réunie autour des mêmes exigences. Sur le stand comme en ligne, une seule image : la vôtre.";
+const SIGNATURE = "Anne-Laure Pageault, fondatrice de Maison Mestier";
 
 /**
  * The Maison’s history, then its two other members as the card names and tells them (the headings are their names).
  * The history is the founder’s own text, sent by the user on 6 December 2026 (evening) in place of the card’s version
- * in the « on »: « je » for the years before the Maison, « on » for the Maison today, and still no name on the visible
- * site. The card’s personal facts (school, first party, the channel, the founder’s own training) stay out (client’s
+ * in the « on »: « je » for the years before the Maison, « on » for the Maison today; the founder is named once, in
+ * the signature of the accroche above. The card’s personal facts (school, first party, the channel, the founder’s own training) stay out (client’s
  * feedback, 6 December 2026), and nothing the founder did before the Maison reads as a client of the Maison. Its title is the card’s own words (« l’histoire
  * d’une maison née sur les salons », its meta description). Strings, never run through fr(): « C!Print » keeps its
  * own « ! ».
@@ -132,7 +134,7 @@ const GESTES = [
     text: "On regarde comment votre produit se vend et qui vient le découvrir. Ensemble, on fixe ce que cette personne doit pouvoir voir, comprendre ou essayer.",
     alt: "Le stand de la Maison vu d’en haut, encore flou, dans un atelier baigné de lumière." },
   { n: "02", title: "Donner forme.", name: "Donner forme", state: "plan-trait",
-    text: "Léa met le parcours en images. Un plan de stand permet de discuter d’une circulation, une maquette de site de tester le chemin jusqu’à la fiche produit.",
+    text: "On met le parcours en images. Un plan de stand permet de discuter d’une circulation, une maquette de site de tester le chemin jusqu’à la fiche produit.",
     alt: "Le même stand dessiné au trait, vu d’en haut : le socle, le portique, le comptoir et le mur d’image." },
   { n: "03", title: "Faire vivre.", name: "Faire vivre", state: "plan-jour-sujet",
     text: "On partage les plans validés avec le menuisier avant le montage. Sur le site, le développeur vérifie que le parcours et ses raccordements fonctionnent avant la mise en ligne.",
@@ -353,7 +355,10 @@ export default function Maison() {
         <h1 className="t-statement lm-title" id="maison-titre" data-entree="title">
           <span className="lm-title__line">La Maison,</span> <span className="lm-title__line">et ceux qui la font</span>
         </h1>
-        <p className="t-lead lm-lead" data-entree="lead">{ACCROCHE}</p>
+        <div className="t-lead lm-lead" data-entree="lead">
+          <p>{ACCROCHE}</p>
+          <p className="t-caption lm-signature">{SIGNATURE}</p>
+        </div>
         <div className="lm-hero__actions" data-entree="more">
           <Pill variant="ink" icon="fleche" sceau href={path("/projet/")} magnetic data-brief-open="" aria-haspopup="dialog">Écrire à la Maison</Pill>
           <TextLink kind="go" href="#ateliers">Voir les ateliers</TextLink>

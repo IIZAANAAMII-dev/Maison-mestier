@@ -47,6 +47,9 @@
 .lm-title { grid-column: 1 / span 7; grid-row: 3; margin: 0; color: var(--ink); }
 @media (min-width: 768px) { .lm-title__line { display: block; white-space: nowrap; } }
 .lm-lead { grid-column: 1 / span 5; grid-row: 4; margin: var(--gap-title) 0 0; max-width: 21em; color: var(--ink); text-wrap: pretty; } /* in ink (6 Dec.) */
+.lm-lead > p { margin: 0; }
+/* the founder signs the accroche (6 Dec. evening) */
+.lm-signature { margin-top: var(--s-4); color: var(--text-2); }
 .lm-hero__actions { grid-column: 1 / span 6; grid-row: 5; margin-top: var(--gap-action); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4) var(--s-6); }
 
 /* ── 2 · Ceux qui la font ─────────────────────────────────────────────────────────────────────────── */

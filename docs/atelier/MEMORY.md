@@ -32,6 +32,7 @@ Ajouter ici uniquement des décisions utiles aux missions suivantes, avec la dat
 - 6 décembre 2026 : sur téléphone, une scène collante de 100svh laisse voir, quand les barres du navigateur se replient, une bande de lvh − svh (56 à 90 px) sous elle. Tout ce qui s’y montre doit être voulu : le fond du ruban suit le pied de la scène (`solOf`, `lib/motion/homeReel.ts`) et « La Maison » déborde dans la bande (`data-spill`). Pour le mesurer, réécrire `Nsvh` en `calc(N * (1vh - 0.9px))` dans les CSS servies : un téléphone émulé sans cela ne montre jamais la bande. Justification : c’était le « gros blanc vers le bas » signalé par l’utilisateur.
 - 6 décembre 2026 : la localisation publique est « entre Provence et Côte d’Azur » (demande de l’utilisateur), même si le brief Trello dit encore Var et Bouches-du-Rhône.
 - 6 décembre 2026 : Vercel construit avec `npm run build -- --webpack` ; vérifier ce build-là avant toute publication, en plus du build par défaut.
+- 6 décembre 2026 (soir) : l’accroche de la page La Maison est le texte d’Anne-Laure, signé « Anne-Laure Pageault, fondatrice de Maison Mestier », et l’histoire qui suit est à la première personne. C’est le seul endroit, avec les pages légales, où le site la nomme ; partout ailleurs, « on » et « la Maison ». Les étapes de la méthode ne nomment pas Léa (« On met le parcours en images »).
 
 ## Cadrage issu du Trello Maison Mestier (consulté le 2 décembre 2026)
 
