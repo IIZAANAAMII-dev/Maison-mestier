@@ -8,6 +8,9 @@ import type { Ambiance } from "./index";
  * rien ne bouge (Atelier.tsx n’appelle pas cette fonction).
  *   salons      la photo, vue à travers quatre panneaux de calque, se découvre quand ils se lèvent l’un après
  *               l’autre ; le filet de l’index se trace comme une cote ; le quadrillage du calque se déroule.
+ *               Les panneaux ne se lèvent qu’à un chargement direct : sous une feuille de route, c’est déjà un papier
+ *               qui se lève sur la photo, et quatre autres derrière lui répétaient le geste en tuiles (jury du 6 déc.
+ *               2026) ; la feuille reste alors la seule levée, la cote et le quadrillage se tracent comme ailleurs.
  *   digital     la grille de la page se pose sur l’encre, la photo se rend de haut en bas derrière une ligne de
  *               balayage (l’écran pas encore rendu reste lisible sous elle), le libellé s’écrit à la machine, un
  *               curseur clignote au bout du titre.
@@ -20,13 +23,14 @@ import type { Ambiance } from "./index";
  * 1,2 s d’un chargement direct (html[data-arrive], où la fenêtre attend déjà dans son premier état). Un script arrivé
  * plus tard laisse la page telle qu’elle est : la fenêtre s’est ouverte seule, par transition CSS (ambiances.css).
  */
-export type EntreeContext = { scope: HTMLElement; flown: boolean; mobile: boolean; early: boolean };
+/** `covered`: a route cover (sheet, panel, view transition) hides the page until it lifts: the cover is a reveal of its own. */
+export type EntreeContext = { scope: HTMLElement; flown: boolean; mobile: boolean; early: boolean; covered: boolean };
 
 /** Lancements: the follow spot's radius, in % of the window's width (ambiances.css draws it): the stage lit when the
  *  sheet leaves, then the whole room (the farthest corner is ≈ 72 % away; the light is whole from 55 % of the ray). */
 const SPOT_START = 18, SPOT_END = 140;
 
-export function entree(ambiance: Ambiance | undefined, tl: gsap.core.Timeline, { scope, flown, mobile, early }: EntreeContext): () => void {
+export function entree(ambiance: Ambiance | undefined, tl: gsap.core.Timeline, { scope, flown, mobile, early, covered }: EntreeContext): () => void {
   if (!ambiance || !early) return () => {};
   const win = scope.querySelector<HTMLElement>(".ws-aside .ws-window");
   const plane = win?.querySelector<HTMLElement>(".ws-window__plane") ?? null;
@@ -39,12 +43,12 @@ export function entree(ambiance: Ambiance | undefined, tl: gsap.core.Timeline, {
   // the reveals keep rounded corners (6 Dec. 2026: no square corner, even mid-entrance): the system’s small radius
   const rs = parseFloat(getComputedStyle(scope).getPropertyValue("--r-s")) || 16;
 
-  if (window_ && ambiance === "salons") {
+  if (window_ && ambiance === "salons" && !covered) {
     const slats = Array.from(veil.querySelectorAll<HTMLElement>("i"));
     touched.push(...slats);
     veil.setAttribute("data-on", "");
     // tracing paper over the photograph, lifted in the order a stand goes up: back wall first (left), the portique
-    // last; from the lift itself, so the sheet leaves on a photograph already there under its calque
+    // last; a direct load only (under a route's sheet, a second paper lifting in four panels repeated the sheet)
     tl.fromTo(slats, { yPercent: 0 }, { yPercent: -101, duration: mobile ? .62 : .74, ease: EASE.inOut, stagger: mobile ? .06 : .075,
       onComplete: () => veil.removeAttribute("data-on") }, 0);
   }

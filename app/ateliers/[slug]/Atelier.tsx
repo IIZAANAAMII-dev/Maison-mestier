@@ -235,7 +235,7 @@ export default function Atelier({ slug }: { slug: string }) {
         if (lead.length) tl.fromTo(lead, { y: 6, opacity: covered ? 0 : .88 }, { y: 0, opacity: 1, duration: .55, ease: EASE.out, stagger: .06, clearProps: "transform,opacity" }, covered ? .22 : .03);
         // the atelier’s own entrance: its window and its rules (panels, render, door, follow spot), only while
         // nothing has been seen as is yet (under a route cover, or within a hard load’s html[data-arrive])
-        undoEntree = entree(ambiance, tl, { scope, flown, mobile, early: covered || html.hasAttribute("data-arrive") });
+        undoEntree = entree(ambiance, tl, { scope, flown, mobile, covered, early: covered || html.hasAttribute("data-arrive") });
         tl.progress(0);
         if (covered) { window.addEventListener("mm:curtain-lift", go, { once: true }); safety = window.setTimeout(go, 2600); }
         else safety = window.setTimeout(go, 40);

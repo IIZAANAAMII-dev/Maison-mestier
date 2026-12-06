@@ -64,7 +64,8 @@ html[data-arrive]:not([data-route]) .ws[data-ambiance="lancements"] .ws-cover .w
 .ws[data-ambiance="salons"] { --amb-trait: color-mix(in srgb, var(--ink) 58%, transparent); }
 
 /* L’entrée : quatre panneaux de calque se lèvent l’un après l’autre ; la photo se lit déjà à travers (jamais un cadre
-   vide quand la feuille de route part) ; les repères du cadre restent par-dessus. */
+   vide) ; les repères du cadre restent par-dessus. À un chargement direct seulement : sous une feuille de route, la
+   feuille est la seule levée (entrees.ts). */
 .ws-veil[data-veil="salons"] i { flex: 1 1 0; align-self: flex-start; height: calc(100% + var(--r-s)); border-radius: 0 0 var(--r-s) var(--r-s); background: rgb(252 251 248 / .8); box-shadow: inset -1px 0 0 var(--line); }
 .ws-veil[data-veil="salons"] i:last-child { box-shadow: none; }
 /* le filet de l’index se trace comme une cote (le trait, puis ses graduations) */
