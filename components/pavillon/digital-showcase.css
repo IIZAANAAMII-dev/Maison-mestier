@@ -287,8 +287,12 @@
 @media (max-width: 767px) {
   .ds-showcase { gap: 32px; padding-block: 96px var(--s-9); }
   .ds-showcase__stage .ds-devices { padding-bottom: 0; }
-  .ds-showcase__stage .ds-devices__browser { display: none; }
-  .ds-showcase__stage .ds-devices__phone { position: relative; width: min(64vw, 260px); margin-inline: auto; }
+  /* « Le même écran, sur un ordinateur et sur un téléphone » (7 Dec. 2026, the jury: on a phone, the computer the
+     sentence names had gone): the browser stands behind the phone, from the column's left edge, a little way down; the
+     phone keeps its size, in front, on the right. What shows of the browser is its left column, where its pointer acts
+     while the fingertip acts on the phone. */
+  .ds-showcase__stage .ds-devices__browser { position: absolute; left: 0; top: 11%; z-index: 0; width: 86%; margin: 0; }
+  .ds-showcase__stage .ds-devices__phone { position: relative; z-index: 1; width: min(64vw, 260px); margin: 0 0 0 auto; }
   .ds-showcase__details { grid-template-columns: 1fr; }
 }
 
@@ -368,6 +372,20 @@
    own scroll. Without a token the page is the still prototype; reduced motion never sets one. */
 .ds-fixed--over { inset: 0; z-index: 2; }
 .ds-fixed--over > .ds-page__inner { position: relative; height: 100%; }
+
+/* « La caméra » (7 Dec. 2026, prototypes-vivants.ts): a 1280-unit page in a 535 px browser prints its text at 6 px, so
+   the browser's screen moves in on what the hand does, then on what the page says back (the toast read at ≈ 11 px), and
+   steps back to the whole page before the hand leaves. The frame clips it; the page's layout and units never change.
+   Tablets and desktops only: on a phone, the phone frame already reads at its own scale. */
+@media (min-width: 768px) { .ds-devices--page .ds-devices__browser { --ds-cam: 1; } }
+.ds-devices--page .ds-screen[data-cam] {
+  transform-origin: 0 0;
+  transform: translate3d(var(--cam-x, 0px), var(--cam-y, 0px), 0) scale(var(--cam-k, 1));
+  transition: transform var(--cam-d, 1200ms) cubic-bezier(.65, 0, .35, 1), opacity var(--t-ui) var(--ease-ui), visibility 0s linear var(--t-ui);
+}
+.ds-devices--page .ds-screen[data-cam][data-on] {
+  transition: transform var(--cam-d, 1200ms) cubic-bezier(.65, 0, .35, 1), opacity var(--t-ui) var(--ease-ui), visibility 0s;
+}
 
 /* the hand: a pointer in the browser, a fingertip on the phone. x and y ease apart, so a move draws a soft arc. */
 .ds-ghost {
