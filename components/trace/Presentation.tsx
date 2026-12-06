@@ -138,7 +138,7 @@ export default function Presentation() {
         {/* l’équipe sans prénom hors de la page La Maison (6 décembre 2026) : les mots de la carte et de l’accroche de
             « Page · La Maison » (« des salons pilotés depuis Singapour… puis une équipe réunie autour des mêmes exigences ») */}
         <p className="t-body pr-equipe" data-pr-rise="">Derrière la Maison, il y a des salons pilotés depuis Singapour pour une
-          entreprise du broadcast, puis une équipe réunie autour des mêmes exigences{N}: notre directrice artistique et un
+          entreprise du broadcast, puis une équipe réunie autour des mêmes exigences{N}: notre chargée de création et un
           développeur web, mobile et 3D, venu de l’UX. Autour d’eux, des partenaires qu’on connaît bien{N}: un standiste qui a sa propre
           menuiserie, une galeriste, un photographe, des ateliers d’impression et de broderie. <a className="link"
           href={path("/la-maison/")}>Faire connaissance</a></p>

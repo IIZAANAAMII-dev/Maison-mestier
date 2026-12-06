@@ -76,7 +76,7 @@ const EQUIPE: { id: string; nom: string; textes: string[] }[] = [
     ],
   },
   {
-    id: "lea", nom: "Léa Nicaise, directrice artistique",
+    id: "lea", nom: "Léa Nicaise, chargée de création",
     textes: [
       "Léa s’est formée au design de mobilier et d’espace à KEDGE, puis à l’École polytechnique de Milan. Elle travaille d’abord en volumes. Sur un stand ou dans un pop-up, elle modélise l’espace en 3D, puis dessine elle-même le comptoir, les présentoirs et les assises, qui partent ensuite à la menuiserie.",
       "Elle signe aussi les identités et le graphisme. Le logo d’une marque, son carton d’invitation et le meuble sur lequel il sera posé sortent donc de la même main.",

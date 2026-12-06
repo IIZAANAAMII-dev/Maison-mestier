@@ -109,7 +109,7 @@ const editions: Record<OfferSlug, Edition> = {
   // 2026), découpé comme Salons sans changer les mots, sauf « cela » à la place de « ça » dans l’argument et l’intro
   // (retour client du 6 décembre 2026, ces deux-là seulement). Du paragraphe de l’architecte d’intérieur, seule la phrase de la
   // 3D et du mobilier est en ligne (étape « Le lieu en 3D ») : elle ne dépend pas du recrutement (carte « À confirmer » :
-  // la directrice artistique fait la 3D ; carte « Page · La Maison » : la menuiserie du standiste partenaire).
+  // la directrice artistique fait la 3D, Léa, « chargée de création » sur le site depuis le 6 déc. 2026 ; carte « Page · La Maison » : la menuiserie du standiste partenaire).
   // L’architecte (plans, suivi de chantier), les garanties des entreprises du bâtiment et la coordination du chantier
   // restent hors ligne : la checklist « À régler avant de publier » de la carte (recrutement, assurances) n’est pas
   // cochée. La carte n’a ni citation ni histoire vraie, et le lien vers la vidéo sur Alix Earle n’est pas fourni.

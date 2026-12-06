@@ -72,7 +72,7 @@ export const SEO: Record<string, Seo> = {
   "/recherches/lentracte/": { title: "L’entracte, étude de scénographie", description: "Une tenture vert sombre s’écarte sur une architecture de papier et de laiton : une étude sur le moment où un lieu devient un rendez-vous." },
   "/recherches/lempreinte/": { title: "L’empreinte, étude d’identité imprimée", description: "Un monogramme gaufré, une matrice de laiton, un papier au grain sensible : une étude d’identité imprimée où la marque se découvre par la matière." },
   "/laboratoire/": { title: "Le laboratoire, la maquette 3D du stand · Maison Mestier", description: "La maquette du stand de la Maison, à tourner du bout des doigts : le portique laqué, le comptoir d’accueil et le mur d’image, en 3D dans le navigateur." },
-  "/la-maison/": { title: "L’équipe et l’histoire de Maison Mestier", description: "L’équipe de Maison Mestier, dont Léa Nicaise, directrice artistique, et les partenaires qui l’entourent : aménagement de stands, menuiserie, impression, broderie, photographie, art contemporain, textile. L’histoire d’une maison née sur les salons." },
+  "/la-maison/": { title: "L’équipe et l’histoire de Maison Mestier", description: "L’équipe de Maison Mestier, dont Léa Nicaise, chargée de création, et les partenaires qui l’entourent : aménagement de stands, menuiserie, impression, broderie, photographie, art contemporain, textile. L’histoire d’une maison née sur les salons." },
   "/projet/": { title: "Votre projet · Maison Mestier", description: "Dites-nous ce que vous préparez, même si ce n’est encore qu’une idée, ou écrivez directement à la Maison. On vous répond sous 24 à 48 heures." },
   "/reperages/": { title: "Crédits et références · Maison Mestier", description: "Les références qui ont nourri le site de Maison Mestier, avec leurs auteurs." },
   "/mentions-legales/": { title: "Mentions légales · Maison Mestier", description: "Ce que la loi demande d’afficher, et qui fait ce site : éditeur, directeur de la publication, hébergeur et contact de Maison Mestier." },
@@ -327,7 +327,7 @@ export function routeGraph(pathname: string, routes: Routes): Node[] {
   } else if ((route === "/la-maison/" || route === "/maison/") && routes.maison === route) {
     graph.push(...withCrumb(pageNode(route, "AboutPage", {
       about: { "@id": ORG }, mainEntity: { "@id": ORG }, mentions: [
-        { "@type": "Person", name: "Léa Nicaise", jobTitle: "Directrice artistique" },
+        { "@type": "Person", name: "Léa Nicaise", jobTitle: "Chargée de création" },
       ],
     }), [["La Maison", route]]));
   } else if (route === "/projet/" && routes.projet) {
