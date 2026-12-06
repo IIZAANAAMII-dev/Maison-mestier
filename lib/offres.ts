@@ -1,6 +1,6 @@
 export const offres = [
-  { slug: "stands-salons", label: "Salons" },
+  { slug: "salons", label: "Salons" },
   { slug: "digital", label: "Digital" },
-  { slug: "ephemere", label: "Lieux" },
-  { slug: "evenement", label: "Lancements" },
+  { slug: "lieux", label: "Lieux" },
+  { slug: "lancements", label: "Lancements" },
 ] as const;

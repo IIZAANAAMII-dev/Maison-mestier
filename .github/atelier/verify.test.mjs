@@ -35,7 +35,7 @@ function rawRequest(port, path, { method = 'GET', headers = {} } = {}) {
 
 test('the verification route list accepts only bounded internal page paths', () => {
   assert.deepEqual(parsePaths(), ['/']);
-  assert.deepEqual(parsePaths('["/", "/ateliers/stands-salons/", "/la-maison"]'), ['/', '/ateliers/stands-salons/', '/la-maison']);
+  assert.deepEqual(parsePaths('["/", "/ateliers/salons/", "/la-maison"]'), ['/', '/ateliers/salons/', '/la-maison']);
   for (const value of ['null', '{}', '[]', '["/","/a","/b","/c"]', '["https://example.com"]', '["//example.com"]', '["/../"]', '["/%2e%2e/"]', '["/a?x=1"]', '["/a//b"]', '["/a b"]', '[5]']) {
     assert.throws(() => parsePaths(value));
   }
@@ -406,8 +406,8 @@ test('real browser navigation checks reject changed URLs whose UI is still block
     <div id="sommaire" role="dialog" aria-label="Menu" hidden><a href="/#ateliers">Huit ateliers</a><input value="private-field-must-not-appear"></div>
     <main><h1>Maison Mestier</h1><section data-section="ateliers" data-gx="monde" hidden>
       <h3 id="atelier-name">Stands de salon</h3><div class="gx-canvas"><canvas width="180" height="100"></canvas></div>
-      <a class="gx-hit" data-on href="/ateliers/stands-salons/" aria-label="Carte Stands de salon"></a>
-      <div class="gx-room" data-on aria-hidden="false" aria-labelledby="atelier-name"><p class="gx-room-go"><a href="/ateliers/stands-salons/">Ouvrir l’atelier</a></p></div>
+      <a class="gx-hit" data-on href="/ateliers/salons/" aria-label="Carte Stands de salon"></a>
+      <div class="gx-room" data-on aria-hidden="false" aria-labelledby="atelier-name"><p class="gx-room-go"><a href="/ateliers/salons/">Ouvrir l’atelier</a></p></div>
     </section></main><script>
       const bug = new URL(location.href).searchParams.get('bug');
       const toggle = document.querySelector('button'), dialog = document.querySelector('#sommaire'), main = document.querySelector('main');
@@ -431,8 +431,8 @@ test('real browser navigation checks reject changed URLs whose UI is still block
         }, bug === 'slow' ? 450 : 25);
       };
     </script>`);
-  await mkdir(join(exported, 'ateliers/stands-salons'), { recursive: true });
-  await writeFile(join(exported, 'ateliers/stands-salons/index.html'), `${common}<main>
+  await mkdir(join(exported, 'ateliers/salons'), { recursive: true });
+  await writeFile(join(exported, 'ateliers/salons/index.html'), `${common}<main>
     <nav aria-label="Fil d’Ariane"><a href="/ateliers/">Les ateliers</a></nav><h1>Stands de salon</h1></main>
     <script>const stuck = new URL(location.href).searchParams.has('cover'); document.querySelector('main a').onclick = event => {
       event.preventDefault(); history.pushState(null,'','/ateliers/'); document.querySelector('h1').textContent = 'Huit ateliers.';
@@ -455,7 +455,7 @@ test('real browser navigation checks reject changed URLs whose UI is still block
   };
   await t.test('accepts actual usable gallery and breadcrumb arrivals', async () => {
     assert.equal((await check('/', 'home')).passed, true);
-    assert.equal((await check('/ateliers/stands-salons/', 'breadcrumb')).passed, true);
+    assert.equal((await check('/ateliers/salons/', 'breadcrumb')).passed, true);
   });
   await t.test('accepts intentional header retreat only when pointer recall restores the controls', async () => {
     assert.equal((await check('/?bug=auto-hide', 'home')).passed, true);
@@ -475,7 +475,7 @@ test('real browser navigation checks reject changed URLs whose UI is still block
     }
   });
   await t.test('rejects a route whose covering panel remains after the URL and heading change', async () => {
-    const result = await check('/ateliers/stands-salons/?cover=1', 'breadcrumb');
+    const result = await check('/ateliers/salons/?cover=1', 'breadcrumb');
     assert.equal(result.passed, false);
     assert.match(result.detail, /mm-route__panel/);
   });

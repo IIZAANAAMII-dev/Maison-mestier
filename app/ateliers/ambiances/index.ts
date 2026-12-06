@@ -6,15 +6,15 @@
  *   lancements  la soirée    : la poursuite, le rideau, le flash discret de la presse
  * Le gabarit (Atelier.tsx) reste commun ; chaque ambiance pose ses coutures entre les sections (Seam), son entrée
  * (entrees.ts), ses battements (marques « data-amb » posées par installAmbiance) et ses styles (ambiances.css).
- * Les anciennes et les futures adresses d’une offre mènent à la même ambiance.
+ * Les anciennes adresses des offres (stands-salons, ephemere, evenement) redirigent vers les nouvelles (vercel.json).
  */
 export type Ambiance = "salons" | "digital" | "lieux" | "lancements";
 
 const BY_SLUG: Record<string, Ambiance> = {
-  "stands-salons": "salons", salons: "salons",
+  salons: "salons",
   digital: "digital",
-  ephemere: "lieux", lieux: "lieux",
-  evenement: "lancements", lancements: "lancements",
+  lieux: "lieux",
+  lancements: "lancements",
 };
 
 export const ambianceOf = (slug: string): Ambiance | undefined => BY_SLUG[slug];

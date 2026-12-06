@@ -160,22 +160,22 @@
 }
 /* Le conducteur suit la FAQ sans le grand blanc d’avant (une distance de chapitre de 160 px + la marge de la carte) :
    la nuit arrive à --s-8 / --s-9, avec un peu de lumière de rampe en haut de la séquence. */
-.ws-room:has(+ .ws-recits[data-recit="evenement"]) { padding-bottom:var(--s-9); }
+.ws-room:has(+ .ws-recits[data-recit="lancements"]) { padding-bottom:var(--s-9); }
 .ws .epreuve--regie { background:radial-gradient(120% 34% at 50% 0, rgb(176 141 87 / .1), transparent 74%), #141A17; color:#EDE6D8; }
 /* « La poursuite » : le projecteur de régie se pose sur le top en cours de lecture (data-recit-actif, Epreuve.tsx) et
    le quitte quand on remonte. Opacité seulement ; rien en mouvement réduit (la liste reste entière et lisible). */
-.ws-recits[data-recit="evenement"] .epreuve-regie__cues li { position:relative; isolation:isolate; }
-.ws-recits[data-recit="evenement"] .epreuve-regie__cues li::before {
+.ws-recits[data-recit="lancements"] .epreuve-regie__cues li { position:relative; isolation:isolate; }
+.ws-recits[data-recit="lancements"] .epreuve-regie__cues li::before {
   content:""; position:absolute; z-index:-1; inset:0 -1.2rem; pointer-events:none;
   background:radial-gradient(60% 88% at 12% 34%, rgb(176 141 87 / .18), transparent 72%);
   opacity:var(--recit-active,0); transition:opacity .7s var(--ease-out);
 }
-@media (prefers-reduced-motion:reduce) { .ws-recits[data-recit="evenement"] .epreuve-regie__cues li::before { display:none; } }
+@media (prefers-reduced-motion:reduce) { .ws-recits[data-recit="lancements"] .epreuve-regie__cues li::before { display:none; } }
 @media (max-width:767px) {
   /* téléphones : une séquence de nuit d’un bord à l’autre, pas une carte posée après un vide */
-  .ws-room:has(+ .ws-recits[data-recit="evenement"]) { padding-bottom:var(--s-8); }
+  .ws-room:has(+ .ws-recits[data-recit="lancements"]) { padding-bottom:var(--s-8); }
   .ws .epreuve--regie { width:100%; padding:var(--s-8) var(--margin) var(--s-9); margin-bottom:var(--s-8); --regie-r:0px; }
-  .ws-recits[data-recit="evenement"] .epreuve-regie__cues li::before { inset:0 calc(-1 * var(--margin)); }
+  .ws-recits[data-recit="lancements"] .epreuve-regie__cues li::before { inset:0 calc(-1 * var(--margin)); }
 }
 .ws .epreuve--regie header > p, .ws .epreuve-regie__cue, .ws .epreuve-regie__who { color:#B08D57; }
 .ws .epreuve-regie__photo figcaption { color:rgb(237 230 216 / .74); }

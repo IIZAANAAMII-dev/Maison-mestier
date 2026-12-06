@@ -77,9 +77,9 @@ type D = ComponentType<DessinProps>;
 
 /** One drawing per atelier, by the slug of lib/ateliers.json. */
 export const DESSINS_ATELIERS: Readonly<Record<string, D>> = {
-  "stands-salons": AtelierStands,
-  evenement: AtelierEvenement,
-  ephemere: AtelierEphemere,
+  salons: AtelierStands,
+  lancements: AtelierEvenement,
+  lieux: AtelierEphemere,
   intendance: AtelierIntendance,
   identite: AtelierIdentite,
   contenu: AtelierContenu,

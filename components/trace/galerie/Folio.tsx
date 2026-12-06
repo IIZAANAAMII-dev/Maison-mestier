@@ -1,5 +1,6 @@
 import { homeCardY, readHomeReel, subscribeHomeReel, usesHomeReel } from "../../../lib/motion/homeReel";
 import { scrollToTarget } from "../../../lib/motion/scroll";
+import { gxWriter } from "./lecteurs";
 import { STAND_VUES } from "../../dessins/geometrie-stand";
 import { atelierPath, path } from "../../../lib/maison";
 import { atelierAction, atelierPlate, atelierThread } from "../../../lib/pavillon";
@@ -286,11 +287,13 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
     rail.scrollTo({ left: saved * stride, behavior: "instant" });
     update();
   }
+  // the two values the ring's rules also read, on their readers only (lecteurs.ts); the folio's own stay on the section
+  const gxv = gxWriter(scope);
   if (shared) {
     const present = (pose: NonNullable<ReturnType<typeof readHomeReel>>) => {
       const intro = Math.max(0, Math.min(1, (pose.transfer - .22) / .48)) * (1 - Math.max(0, Math.min(1, (pose.entry - .14) / .31)));
-      scope.style.setProperty("--gx-introduction", intro.toFixed(3));
-      scope.style.setProperty("--gx-ground-in", Math.max(0, Math.min(1, (pose.transfer - .12) / .65)).toFixed(3));
+      gxv("--gx-introduction", intro.toFixed(3));
+      gxv("--gx-ground-in", Math.max(0, Math.min(1, (pose.transfer - .12) / .65)).toFixed(3));
       scope.style.setProperty("--gx-flat-floor", Math.max(0, Math.min(1, (pose.transfer - .12) / .23)).toFixed(3));
       scope.style.setProperty("--gx-flat-in", Math.max(0, Math.min(1, (pose.transfer - .7) / .3)).toFixed(3));
       scope.style.setProperty("--gx-flat-exit", Math.max(0, Math.min(1, pose.exit)).toFixed(3));
@@ -319,7 +322,8 @@ export function mountFolio(scope: HTMLElement, initialIndex?: number) {
   return () => {
     releaseReel?.();
     window.clearTimeout(commitTimer);
-    for (const key of ["--gx-flat-in", "--gx-flat-floor", "--gx-flat-exit", "--gx-ground-in", "--gx-introduction"]) scope.style.removeProperty(key);
+    for (const key of ["--gx-flat-in", "--gx-flat-floor", "--gx-flat-exit"]) scope.style.removeProperty(key);
+    gxv.clear();
     scope.removeAttribute("data-gx-handoff");
     events.abort();
     observer.disconnect();

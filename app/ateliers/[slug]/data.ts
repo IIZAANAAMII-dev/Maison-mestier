@@ -10,17 +10,17 @@
 import { atelierPath, carnetAteliers, path } from "../../../lib/maison";
 import { atelierFamilies, atelierPlate } from "../../../lib/pavillon";
 
-const offerOrder = ["stands-salons", "digital", "ephemere", "evenement"] as const;
+const offerOrder = ["salons", "digital", "lieux", "lancements"] as const;
 type OfferSlug = (typeof offerOrder)[number];
 const marque = { name: "Votre marque", route: "/marque/", rubric: "La marque dans chaque projet" };
 const digital = { name: "L’atelier Digital", route: "/ateliers/digital/", rubric: "Dans l’atelier Digital" };
 const methode = { name: "Notre méthode", route: "/comment-nous-travaillons/", rubric: "La coordination du projet" };
 type SavoirFaire = { guide: typeof marque; suivant: OfferSlug; invitation: string };
 const savoirFaire: Partial<Record<string, SavoirFaire>> = {
-  identite: { guide: marque, suivant: "stands-salons", invitation: "Sur quel support votre marque doit-elle être reconnue ?" },
-  contenu: { guide: marque, suivant: "evenement", invitation: "Quel geste ou quel rendez-vous voulez-vous montrer ?" },
+  identite: { guide: marque, suivant: "salons", invitation: "Sur quel support votre marque doit-elle être reconnue ?" },
+  contenu: { guide: marque, suivant: "lancements", invitation: "Quel geste ou quel rendez-vous voulez-vous montrer ?" },
   visibilite: { guide: digital, suivant: "digital", invitation: "Envoyez-nous une page et la question à laquelle elle doit répondre." },
-  intendance: { guide: methode, suivant: "stands-salons", invitation: "Quelles décisions faut-il prendre avant votre prochaine échéance ?" },
+  intendance: { guide: methode, suivant: "salons", invitation: "Quelles décisions faut-il prendre avant votre prochaine échéance ?" },
 };
 export function contexteMetier(slug: string) { return savoirFaire[slug]; }
 
@@ -50,7 +50,7 @@ const editions: Record<OfferSlug, Edition> = {
   // parle en son nom (retour client du 6 décembre 2026) : la citation est signée « Maison Mestier » et « on est sur
   // place » remplace le prénom. Les deux questions sont celles de la carte, mot pour mot ; leurs délais (six et trois
   // mois) et le stand modulaire restent cochés « À valider » sur le Trello.
-  "stands-salons": {
+  salons: {
     label: "Salons", h1: "Stand de salon sur mesure", image: "salons", alt: "Mise en situation d’un stand de salon.",
     argument: "Un salon dure trois jours, et pour beaucoup de nos clients, c’est une bonne partie du budget de l’année. On prend en charge tout ce qui l’entoure, pour que votre équipe n’ait plus qu’à faire ses rendez-vous.",
     intro: "Avant de parler du stand, on vous pose des questions sur ce que vous vendez et sur les gens qui viendront vous voir. Le dessin part de là.",
@@ -66,7 +66,7 @@ const editions: Record<OfferSlug, Edition> = {
       ["Avant et après le salon", "Si vous le souhaitez, on prépare aussi les invitations, les publications avant le salon et une campagne vers les entreprises que vous voulez voir passer. Le stand est photographié et filmé, et ces images servent ensuite pendant des mois."],
       ["Un premier salon à l’étranger", "Pour un premier salon à l’étranger, on conseille souvent le pavillon France, monté avec la Chambre de commerce. Les démarches sont plus simples et c’est moins cher qu’un stand isolé, même si vous avez déjà une antenne sur place."],
     ],
-    related: ["digital", "evenement", "marque"],
+    related: ["digital", "lancements", "marque"],
     recit: {
       lieu: "Euronaval",
       titre: "Une console arrivée à la mauvaise taille, reprise sur place en deux heures.",
@@ -94,7 +94,7 @@ const editions: Record<OfferSlug, Edition> = {
       ["Le référencement", "Si on ne vous trouve pas sur Google, c’est souvent que le site a été mal conçu et que certaines pages ne sont pas référencées, que le vocabulaire ne correspond pas à ce que vos clients cherchent, ou qu’il manque des champs et des données que Google et les IA ont besoin de lire. On corrige, puis on suit chaque mois le nombre de demandes reçues et ce qu’elles ont coûté."],
       ["Avec l’IA", "Vous pouvez évidemment faire un site avec l’IA, si vous souhaitez qu’il ressemble à tout le monde."],
     ],
-    related: ["stands-salons", "marque", "ephemere"],
+    related: ["salons", "marque", "lieux"],
     // (carte « Page 2 · Digital » : l’histoire telle que le dossier la raconte, sans nommer le client)
     recit: {
       lieu: "Une boutique en ligne",
@@ -103,22 +103,25 @@ const editions: Record<OfferSlug, Edition> = {
     },
   },
   // Texte validé « Ouvrir ou rouvrir une boutique, un showroom, un hôtel » (carte « Page 3 · Lieux », 1er décembre
-  // 2026), découpé comme Salons sans changer les mots. Le paragraphe de l’architecte d’intérieur (plans, suivi de
-  // chantier, garanties des entreprises du bâtiment, coordination) reste hors ligne : la checklist « À régler avant de
-  // publier » de la carte (recrutement, assurances) n’est pas cochée. La carte n’a ni citation ni histoire vraie, et le
-  // lien vers la vidéo sur Alix Earle n’est pas fourni.
-  ephemere: {
+  // 2026), découpé comme Salons sans changer les mots. Du paragraphe de l’architecte d’intérieur, seule la phrase de la
+  // 3D et du mobilier est en ligne (étape « Le lieu en 3D ») : elle ne dépend pas du recrutement (carte « À confirmer » :
+  // la directrice artistique fait la 3D ; carte « Page · La Maison » : la menuiserie du standiste partenaire).
+  // L’architecte (plans, suivi de chantier), les garanties des entreprises du bâtiment et la coordination du chantier
+  // restent hors ligne : la checklist « À régler avant de publier » de la carte (recrutement, assurances) n’est pas
+  // cochée. La carte n’a ni citation ni histoire vraie, et le lien vers la vidéo sur Alix Earle n’est pas fourni.
+  lieux: {
     label: "Lieux", h1: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel", image: "lieux", alt: "Mise en situation d’un espace d’accueil.",
     argument: "Dans les lieux haut de gamme, ce qui rate le plus souvent, c’est le service, qui n’est pas à la hauteur des prétentions du lieu. Pour que ça fonctionne, l’équipe doit être intégrée au projet et impliquée dans la direction artistique qu’on veut donner au lieu. On l’associe dès les premiers choix, et on la forme avant l’ouverture.",
     intro: "C’est pour ça qu’on aime mener un lieu de A à Z : on peut lui donner une âme, une vie, et mesurer dans le temps ce qu’il devient après l’ouverture.",
     cta: "Dites-nous où vous voulez ouvrir, ou rouvrir, et quand.",
     steps: [
+      ["Le lieu en 3D", "Notre équipe modélise le lieu en 3D avant les travaux et dessine le mobilier, que nos partenaires fabriquent en menuiserie."],
       ["En dehors de ses murs", "On s’occupe aussi de tout ce qui fait exister le lieu en dehors de ses murs : son identité, son site, sa fiche Google et ses réseaux. Tout est prêt le jour où il ouvre."],
       ["Les habitués", "Quand un lieu rouvre, il ne faut pas perdre ses habitués. On les engage comme une communauté : on leur montre les coulisses des travaux, on les fait participer à certains choix, et ils sont les premiers invités à la réouverture. Ils deviennent les témoins du nouveau lieu avant même qu’il ouvre."],
       ["Les pop-up", "On fait aussi des pop-up de quelques semaines. On trouve l’emplacement, on négocie un bail court, et à la fin on rend le lieu en l’état, avec les chiffres de fréquentation et de ventes."],
       ["La presse et le suivi", "Avant l’ouverture, on s’occupe nous-mêmes de la presse. Après, on suit les résultats avec vous, mois après mois : la fréquentation, les ventes, les avis et ce qui se passe en ligne."],
     ],
-    related: ["digital", "marque", "evenement"],
+    related: ["digital", "marque", "lancements"],
     // (carte « Page 3 · Lieux » : « Premier lieu à montrer, en attendant : Références présentées en rendez-vous »)
     references: "Références présentées en rendez-vous.",
   },
@@ -128,7 +131,7 @@ const editions: Record<OfferSlug, Edition> = {
   // le titre, et rien n’est ajouté après la dernière. La Maison parle en son nom (retour client du 6 décembre 2026) :
   // la citation de la carte, un souvenir personnel (la première soirée à 18 ans, les études), n’est plus en ligne, et
   // la presse passe au « on ».
-  evenement: {
+  lancements: {
     label: "Lancements", h1: "Lancements, soirées et relations presse", image: "lancements", alt: "Mise en situation de la préparation d’un lancement.",
     argument: "Avant de chercher un lieu, on se met d’accord avec vous sur ce que la soirée doit apporter : présenter un produit, remercier vos meilleurs clients, faire venir la presse. Selon la réponse, on n’invite pas les mêmes personnes et on ne choisit pas le même endroit.",
     intro: "On visite ensuite les lieux avec des questions de montage : par où entre le matériel, où est le courant, à quelle heure on peut commencer à installer. Si un très bel endroit ne laisse que deux heures d’installation, on préfère le savoir avant de signer.",
@@ -138,7 +141,7 @@ const editions: Record<OfferSlug, Edition> = {
       ["La presse", "On s’occupe nous-mêmes de la presse : on écrit les communiqués, on appelle les journalistes de votre secteur avant le lancement et on revient vers eux après. Pour la mode et l’art de vivre, on travaille aussi avec des créateurs de contenu."],
       ["Après la soirée", "Le lendemain, les premières photos sont dans une galerie privée. Dans la semaine, vous recevez le bilan, les retombées presse et les contacts à relancer."],
     ],
-    related: ["ephemere", "marque", "stands-salons"],
+    related: ["lieux", "marque", "salons"],
     recit: {
       lieu: "Une soirée",
       titre: "Ça n’empêche pas les imprévus.",
@@ -153,10 +156,10 @@ const editions: Record<OfferSlug, Edition> = {
  * rien n’y est attribué à un client, aucun résultat, aucun chiffre.
  */
 const decision: Record<OfferSlug, { action: string; usages: [string, string, string] }> = {
-  "stands-salons": { action: "Parler de mon salon", usages: ["Vous exposez pour la première fois.", "Vous changez de stand ou d’emplacement.", "Vous voulez préparer la relance avant l’ouverture."] },
+  salons: { action: "Parler de mon salon", usages: ["Vous exposez pour la première fois.", "Vous changez de stand ou d’emplacement.", "Vous voulez préparer la relance avant l’ouverture."] },
   digital: { action: "Montrer mon site", usages: ["Votre site ne dit plus ce que vous vendez.", "Les commandes arrivent encore par e-mail.", "Votre équipe recopie d’un outil à l’autre."] },
-  ephemere: { action: "Parler de mon lieu", usages: ["Vous ouvrez une première boutique.", "Vous rouvrez après des travaux.", "Vous installez un pop-up pour quelques semaines."] },
-  evenement: { action: "Donner ma date", usages: ["Vous dévoilez un produit.", "Vous recevez la presse.", "Vous réunissez vos clients pour une soirée."] },
+  lieux: { action: "Parler de mon lieu", usages: ["Vous ouvrez une première boutique.", "Vous rouvrez après des travaux.", "Vous installez un pop-up pour quelques semaines."] },
+  lancements: { action: "Donner ma date", usages: ["Vous dévoilez un produit.", "Vous recevez la presse.", "Vous réunissez vos clients pour une soirée."] },
 };
 
 export type AtelierSlug = string;
@@ -172,7 +175,9 @@ export function fr(text: string) {
     .replace(/[ \u00a0\u202f]*»/g, NNBSP + "»");
 }
 
-export const pic = (slug: string, suffix: string, ext: "webp" | "avif" = "webp") => path(`/interieurs/${slug}${suffix}.${ext}`);
+/** The files of public/interieurs/ keep the stems of the offers' former addresses (new slugs on 6 Dec. 2026, same files). */
+const STEM: Record<string, string> = { salons: "stands-salons", lieux: "ephemere", lancements: "evenement" };
+export const pic = (slug: string, suffix: string, ext: "webp" | "avif" = "webp") => path(`/interieurs/${STEM[slug] ?? slug}${suffix}.${ext}`);
 
 /** The two details of the photographs (phones): a portrait (4:5) and a landscape (4:3). Decorative. */
 export function details(slug: string): { a: Size; b: Size } {
@@ -194,11 +199,20 @@ export type WindowView = {
 
 const STAND_FRAME: Size = [2650, 1767];
 export const standFrame = STAND_FRAME;
+// (6 Dec 2026, « la même revient plusieurs fois ») The window’s stand has its own cameras (public/seuil/vues), not the
+// home’s view under the red arch: from above, drawn then built (one camera, so the matter develops on its drawing),
+// and the evening seen from below, in the Maison’s red room.
+const vue = (stem: string) => path("/seuil/vues/" + stem);
 const standView = (name: string, alt: string, caption: string, wipe: "down" | "up", cotes?: WindowView["cotes"], points?: boolean): WindowView => ({
-  webp: pic("stands-salons", "-" + name), avif: pic("stands-salons", "-" + name, "avif"),
-  webpM: pic("stands-salons", "-" + name + "-m"), avifM: pic("stands-salons", "-" + name + "-m", "avif"),
+  webp: vue(name + ".webp"), avif: vue(name + ".avif"),
+  webpM: vue(name + "-m.webp"), avifM: vue(name + "-m.avif"),
   width: 1600, height: 1067, alt: fr(alt), caption, wipe, cotes, points,
 });
+
+/** An offer’s « mise en situation », without its extension (WebP only, with a 768 px copy for phones). */
+const ambiance = (image: string) => "/ambiances/maison-mestier-" + image;
+/** The picture an offer’s page opens on (public path, before basePath): its « mise en situation ». The sitemap lists it. */
+export const openingPicture = (slug: string) => isOffer(slug) ? ambiance(editions[slug].image) + ".webp" : undefined;
 
 /**
  * The window’s views, one per step (index = step). Every atelier opens on its plate picture. Stands de salon
@@ -214,20 +228,20 @@ export function windowViews(slug: string, steps: number): WindowView[] {
   };
   const edition = isOffer(slug) ? editions[slug] : undefined;
   if (edition) {
-    const stem = path("/ambiances/maison-mestier-" + edition.image);
+    const stem = path(ambiance(edition.image));
     // (the credits of the mentions légales say what « Mise en situation » pictures are)
     Object.assign(base, { ambiance: true, webp: stem + ".webp", webpM: stem + "-768.webp", width: 1536, height: 1024,
       alt: edition.alt, caption: "Mise en situation" });
   }
-  if (slug !== "stands-salons") return Array.from({ length: steps }, () => base);
-  const trait = standView("trait", "Le stand de la Maison dessiné au trait, coté : un socle de 6,60 m et un portique de 3,14 m.", "Le plan coté", "down", [
-    // lookdev’s measures (annotations-l.json), moved into the view’s crop by tools/views.py
-    { from: [294.7, 1248.8], to: [1840.8, 1415.9], label: "6,60\u00a0m", side: "below" },
-    { from: [513.7, 1197.0], to: [513.7, 429.5], label: "3,14\u00a0m", side: "left" },
+  if (slug !== "salons") return Array.from({ length: steps }, () => base);
+  const trait = standView("survol-trait-fenetre", "Le stand de la Maison dessiné au trait, vu d’en haut, coté : un socle de 6,60 m et un portique de 3,14 m.", "Le plan coté", "down", [
+    // the model’s measures (socle 6,60 m, portique 3,14 m), projected by the render’s camera into the view’s frame
+    { from: [948.9, 1543.2], to: [2281.1, 974.7], label: "6,60\u00a0m", side: "below" },
+    { from: [567.9, 1116.5], to: [567.9, 342.9], label: "3,14\u00a0m", side: "left" },
   ]);
   // after the plan, the built stand: the drawing becomes matter (points → matière, the house’s reveal)
-  const jour = standView("jour", "Le stand monté en studio de jour : le portique laqué, le comptoir d’accueil et le mur d’image.", "Le stand monté", "up", undefined, true);
-  const rouge = standView("rouge", "Le même stand le soir, éclairé dans la salle rouge de la Maison.", "Le stand, le soir", "down");
+  const jour = standView("survol-jour-fenetre", "Le stand monté en studio de jour, vu d’en haut : le portique laqué, le comptoir d’accueil cannelé et le mur d’image au monogramme, sur leur socle de pierre claire.", "Le stand monté", "up", undefined, true);
+  const rouge = standView("portique-rouge-fenetre", "Le même stand le soir, dans la salle rouge de la Maison, vu d’en bas : le portique laqué au-dessus du mur d’image au monogramme et du comptoir d’accueil cannelé.", "Le stand, le soir", "down");
   const back: WindowView = { ...base, wipe: "up" };
   // the window follows the validated text: the stand in its hall (3D), the measured plan (the dossier and the set-up),
   // the built stand (the contacts), the stand lit (photographed and filmed), then back to the hall
@@ -243,7 +257,7 @@ export function windowViews(slug: string, steps: number): WindowView[] {
  * livrables).
  */
 const FAQ: Record<string, { q: string; a: string }[]> = {
-  "stands-salons": [
+  salons: [
     { q: "Combien de temps à l’avance faut-il s’y prendre ?", a: "Environ six mois pour un stand sur mesure, trois au minimum pour un modulaire. Plus tôt, c’est aussi un meilleur emplacement." },
     { q: "Acheter ou louer ?", a: "Si vous exposez plusieurs fois par an, un stand modulaire réutilisable revient souvent moins cher. Pour un salon unique, on compare les deux avec vous." },
   ],
@@ -270,9 +284,9 @@ const FAQ: Record<string, { q: string; a: string }[]> = {
  * I1): what the drawing is, in plain words, in the style of the stand’s « Le plan coté » (nouveau, to validate).
  */
 const TRAIT_CAPTION: Record<string, string> = {
-  "stands-salons": "Le stand dans son hall",
-  evenement: "Le plan de la soirée",
-  ephemere: "La boutique, côté rue",
+  salons: "Le stand dans son hall",
+  lancements: "Le plan de la soirée",
+  lieux: "La boutique, côté rue",
   intendance: "Le parcours du stand",
   identite: "Le monogramme et sa grille",
   contenu: "Le storyboard",
@@ -283,7 +297,7 @@ export const traitCaption = (slug: string) => TRAIT_CAPTION[slug] ?? "";
 
 /** The one action’s label (§9.7: « Parler de mon projet de stand »; the others say their own project). */
 const ACTION: Record<string, string> = {
-  "stands-salons": "Parler de mon projet de stand",
+  salons: "Parler de mon projet de stand",
 };
 
 /**
@@ -292,7 +306,7 @@ const ACTION: Record<string, string> = {
  * (« Votre projet »), in the brief dialog it is sent from the lacquer, and on an atelier page the same invitation
  * sits on the same ground. Remove a slug here and its action returns to porcelain, with the red pill.
  */
-const LAQUE = new Set(["stands-salons", "evenement", "ephemere", "intendance", "identite", "contenu", "digital", "visibilite"]);
+const LAQUE = new Set(["salons", "lancements", "lieux", "intendance", "identite", "contenu", "digital", "visibilite"]);
 
 export type AtelierView = {
   slug: string;

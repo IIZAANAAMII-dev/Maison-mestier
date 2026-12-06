@@ -19,8 +19,9 @@ import { studioEmail } from "../../lib/pavillon";
 import { CopyButton, Pill } from "../../components/global/ui";
 import { Crumbs, useArrival } from "../_salles/Salle";
 
-const PLATES = path("/seuil/v4/");
-/** A plate of the stand (public/seuil/v4): the portrait render (its own camera, not a crop) fills the window.
+const PLATES = path("/seuil/vues/");
+/** A plate of the stand (public/seuil/vues, 6 Dec 2026): the stand seen from below, under its portique, a camera of
+ *  its own (the home shows the stand under the red arch). The portrait render (not a crop) fills the window.
  *  Lazy: phones never show the window, so they never fetch it. */
 function Plate({ name, w, h }: { name: string; w: number; h: number }) {
   return <picture>
@@ -94,8 +95,8 @@ export default function ProjetEntree() {
         <CopyButton text={studioEmail} toast="Adresse copiée." size="sm" className="pj-ecrire__copy">Copier l’adresse</CopyButton>
       </div>
       <figure className="pj-window sq" data-depth-frame="" data-holo="" aria-hidden="true">
-        <span className="pj-window__plane" data-depth="-2"><Plate name="jour-fond" w={1264} h={2734} /></span>
-        <span className="pj-window__plane" data-depth="-1"><Plate name="trait" w={1460} h={3160} /></span>
+        <span className="pj-window__plane" data-depth="-2"><Plate name="portique-jour-fond" w={1264} h={2734} /></span>
+        <span className="pj-window__plane" data-depth="-1"><Plate name="portique-trait" w={1460} h={3160} /></span>
       </figure>
     </div>
   </section>;

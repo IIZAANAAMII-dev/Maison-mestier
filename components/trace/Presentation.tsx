@@ -20,23 +20,23 @@ import "./presentation.css";
  * le ruban est un décor (aria-hidden). Sans script : une section ordinaire, entière, sans ruban.
  */
 const LIGNES: Record<string, string> = {
-  "stands-salons": "du dossier exposant au dernier contact relancé.",
+  salons: "du dossier exposant au dernier contact relancé.",
   digital: "des sites et des applications reliés à vos outils, qu’on trouve sur Google comme dans les IA.",
-  ephemere: "ouvrir ou rouvrir une boutique, un showroom, un hôtel, ou un pop-up de quelques semaines.",
-  evenement: "soirées, lancements de produit et relations presse.",
+  lieux: "ouvrir ou rouvrir une boutique, un showroom, un hôtel, ou un pop-up de quelques semaines.",
+  lancements: "soirées, lancements de produit et relations presse.",
 };
 /** Each atelier's own picture (the same « mise en situation » as its page). */
 const VUES: Record<string, { stem: string; alt: string }> = {
-  "stands-salons": { stem: "salons", alt: "Mise en situation d’un stand de salon." },
+  salons: { stem: "salons", alt: "Mise en situation d’un stand de salon." },
   digital: { stem: "digital", alt: "Mise en situation du travail sur une interface numérique." },
-  ephemere: { stem: "lieux", alt: "Mise en situation d’un espace d’accueil." },
-  evenement: { stem: "lancements", alt: "Mise en situation de la préparation d’un lancement." },
+  lieux: { stem: "lieux", alt: "Mise en situation d’un espace d’accueil." },
+  lancements: { stem: "lancements", alt: "Mise en situation de la préparation d’un lancement." },
 };
 /** The shape the ribbon takes round each atelier's picture (presentation/route.ts), and the way the picture opens
  *  (presentation.css): the stand's portique rises, the screen lights from its middle line, the arch opens like a
  *  door, the launch is a ribbon stretched across, under a spotlight. */
 const FORMES: Record<string, "portique" | "ecran" | "arche" | "inauguration"> = {
-  "stands-salons": "portique", digital: "ecran", ephemere: "arche", evenement: "inauguration",
+  salons: "portique", digital: "ecran", lieux: "arche", lancements: "inauguration",
 };
 const N = " ";
 const vue = (slug: string, w: 768 | 1536) => path(`/ambiances/maison-mestier-${VUES[slug].stem}${w === 768 ? "-768" : ""}.webp`);
@@ -112,7 +112,7 @@ export default function Presentation() {
             <div className="pr-dessin"><DessinConsole/></div>
             <p className="pr-histoire__texte">Sur Euronaval, une console est arrivée à la mauvaise taille le jour du montage.
               Notre standiste l’a reprise sur place en deux heures, et le stand a ouvert à l’heure.</p>
-            <a className="link pr-histoire__lien t-ui" href={atelierPath("stands-salons")}>Salons <span aria-hidden="true">→</span></a>
+            <a className="link pr-histoire__lien t-ui" href={atelierPath("salons")}>Salons <span aria-hidden="true">→</span></a>
           </article>
           <article className="pr-histoire pr-carte" data-pr-carte="" data-pr-histoire="">
             <div className="pr-dessin"><DessinStock/></div>

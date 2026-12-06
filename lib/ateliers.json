@@ -1,6 +1,6 @@
 [
   {
-    "slug": "stands-salons",
+    "slug": "salons",
     "name": "Stands & Salons",
     "summary": "Votre stand, du dossier exposant au dernier contact relancé.",
     "image": "atelier",
@@ -39,7 +39,7 @@
     ]
   },
   {
-    "slug": "evenement",
+    "slug": "lancements",
     "name": "Événement",
     "summary": "Lancements, soirées clients et conventions, conçus pour être mesurés.",
     "image": "entracte",
@@ -173,7 +173,7 @@
     ]
   },
   {
-    "slug": "ephemere",
+    "slug": "lieux",
     "name": "Éphémère",
     "summary": "Pop-up, corners et boutiques temporaires, du bail au démontage.",
     "image": "atelier",

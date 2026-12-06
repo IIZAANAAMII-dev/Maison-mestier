@@ -65,9 +65,14 @@ export async function mountRubanGL(host: HTMLElement, route: Route, opts: { phon
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   host.append(canvas);
+  // The context first, as the world does (monde/monde.ts): a browser without WebGL2 falls back to the drawn ribbon
+  // quietly, where three would write three console errors before throwing (6 Dec. 2026, no-GPU check).
+  const attrs: WebGLContextAttributes = { alpha: true, antialias: true, premultipliedAlpha: true, stencil: false, powerPreference: "high-performance" };
+  const context = canvas.getContext("webgl2", attrs);
+  if (!context) { canvas.remove(); throw new Error("WebGL2 refused"); }
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, stencil: false, powerPreference: "high-performance" });
+    renderer = new T.WebGLRenderer({ canvas, context, ...attrs });
   } catch (e) {
     canvas.remove();
     throw e;

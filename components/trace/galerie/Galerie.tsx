@@ -43,6 +43,7 @@ import { Pill } from "../../global/ui";
 import type { Monde, StageHandle } from "../monde/monde";
 import type { Galerie as GL, GRect } from "../monde/galerie";
 import { Folio, mountFolio } from "./Folio";
+import { gxWriter } from "./lecteurs";
 import "./galerie.css";
 
 /** The carousel: the four ateliers of the Trello, in its order (Salons → Digital → Lieux → Lancements; the hero's stand
@@ -56,8 +57,8 @@ const threadOf = (k: number) => atelierThread(ORDER[k]);
 /** The index's one group (its caption shows under the flat strip): the name lib/pavillon.ts gives the four. */
 const FAMILY = atelierFamilies.find(f => f.slugs.includes(ORDER[0]))?.name ?? "Les quatre ateliers";
 const DESSIN: Record<string, string> = {
-  "stands-salons": "/dessins/atelier-stands.svg", digital: "/dessins/atelier-digital.svg",
-  ephemere: "/dessins/atelier-ephemere.svg", evenement: "/dessins/atelier-evenement.svg",
+  salons: "/dessins/atelier-stands.svg", digital: "/dessins/atelier-digital.svg",
+  lieux: "/dessins/atelier-ephemere.svg", lancements: "/dessins/atelier-evenement.svg",
 };
 /** The score, in svh of scroll (spec §3): the entry (the door becomes the ring), one step per atelier, the exit. */
 const SCORE = { desk: { entry: 90, step: 28, exit: 60 }, phone: { entry: 48, step: 21, exit: 48 } } as const;
@@ -96,6 +97,8 @@ function dockClip(): Box | null {
 function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     const $ = <T extends Element = HTMLElement>(s: string) => scope.querySelector(s) as T | null;
     const $$ = <T extends Element = HTMLElement>(s: string) => Array.from(scope.querySelectorAll<T>(s) as NodeListOf<T>);
+    // the per-frame values, on their readers only (lecteurs.ts: on the section they restyled its 263 descendants)
+    const gxv = gxWriter(scope);
     const track = $(".gx-track")!, stage = $(".gx-stage")!, canvasBox = $(".gx-canvas")!;
     const doorEl = $<HTMLAnchorElement>(".gx-door")!, doorImg = doorEl.querySelector("img")!, doorSrc = doorEl.querySelector("source");
     const head = $(".gx-head")!, band = $(".gx-band")!, noms = $(".gx-noms")!;
@@ -187,7 +190,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
         scope.setAttribute("data-gx-ring-door", "");
         door = rest;
       }
-      if (gl && glReady) scope.style.setProperty("--gx-pied", gl.horizon(W, H, box).toFixed(1) + "px");
+      if (gl && glReady) gxv("--gx-pied", gl.horizon(W, H, box).toFixed(1) + "px");
       const bar = document.querySelector<HTMLElement>(".cine .cine-bar--bas");
       barH = bar ? bar.offsetHeight : 0;
       barClear = Math.max(0, stageH - band.offsetTop - band.offsetHeight - (phone ? 8 : 24));
@@ -384,7 +387,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
         countN.textContent = String(k + 1);
         if (prev >= 0 && !reduce) gsap.fromTo(countN, { yPercent: k > prev ? 100 : -100 }, { yPercent: 0, duration: 0.45, ease: "mm-out", overwrite: true });
       }
-      scope.style.setProperty("--gx-prog", ((k + 1) / N).toFixed(4));
+      gxv("--gx-prog", ((k + 1) / N).toFixed(4));
       placeBead();
       const chip = chips[k];
       const row = chip?.parentElement;
@@ -527,7 +530,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
           syncName();
           if (Math.abs(L) > 0.1 && stage.hasAttribute("data-cursor-label")) stage.removeAttribute("data-cursor-label");
         },
-        onHorizon: y => scope.style.setProperty("--gx-pied", y.toFixed(1) + "px"),
+        onHorizon: y => gxv("--gx-pied", y.toFixed(1) + "px"),
       });
       gl.ready.then(() => {
         if (ctrl.signal.aborted || dead) return;
@@ -561,7 +564,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     cleanups.push(onMondeState(s => { if (s === "off" || s === "fallback") toPlat(); }));
 
     /* ── One frame of the score ─────────────────────────────────────────────────────────────────────────── */
-    let moving = false, lastSig = "", groundOn = false, lastTurn = 0, lastTurnT = 0, arrivalAt = "", leadAt = "";
+    let moving = false, lastSig = "", groundOn = false, lastTurn = 0, lastTurnT = 0;
     let cineLevel = 0;
     const barEase = gsap.parseEase("mm-in-out") as (v: number) => number;
     on(window, "mm:cinema", e => {
@@ -580,18 +583,18 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
         const canSeeRoom = drawing() && scope.hasAttribute("data-gx-camera");
         const introduction = clamp01((reel.transfer - .26) / .28) *
           (canSeeRoom ? 1 - clamp01((st.e - .22) / .32) : 1);
-        scope.style.setProperty("--gx-introduction", introduction.toFixed(3));
+        gxv("--gx-introduction", introduction.toFixed(3));
         // (6 Dec, « des blancs ») the head that frames the landing card on the ring door: in once the card has
         // nearly settled (never over its moving edge), out as the room forms around it
         const room = canSeeRoom ? 1 - clamp01((st.e - .22) / .32) : 1;
         const arrival = (clamp01((reel.transfer - .64) / .22) * room).toFixed(3);
-        if (arrival !== arrivalAt) { arrivalAt = arrival; scope.style.setProperty("--gx-arrival", arrival); }
+        gxv("--gx-arrival", arrival);
         // (6 Dec, a phone's lower half bare for 160 px of scroll while the card flies) the four ateliers' line under the
         // card's rest needs no such wait: the flying card never reaches it (its foot stays ≥ 18 px above, measured at
         // 390 × 844), so it comes in with the flight, once the film's own copy has gone (galerie.css, phones only)
         const lead = (clamp01((reel.transfer - .19) / .2) * room).toFixed(3);
-        if (lead !== leadAt) { leadAt = lead; scope.style.setProperty("--gx-arrival-lead", lead); }
-        scope.style.setProperty("--gx-ground-in", clamp01((reel.transfer - .12) / .65).toFixed(3));
+        gxv("--gx-arrival-lead", lead);
+        gxv("--gx-ground-in", clamp01((reel.transfer - .12) / .65).toFixed(3));
         scope.toggleAttribute("data-gx-handoff", reel.transfer < 1);
         scope.toggleAttribute("data-gx-opening", !canSeeRoom || (st.e < .54 && st.x === 0));
         head.style.opacity = "";
@@ -622,7 +625,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       // the index's bead and progress line follow the turn itself, card by card
       if (shared && Math.abs(turnAt - beadAt) > .002) {
         placeBead(turnAt);
-        scope.style.setProperty("--gx-prog", ((turnAt + 1) / N).toFixed(4));
+        gxv("--gx-prog", ((turnAt + 1) / N).toFixed(4));
       }
       // the header over the sage the world paints before « Nos essentiels » shows: the essentials say their own ground
       const ground = false;
@@ -633,9 +636,9 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       if (sig !== lastSig) {
         lastSig = sig;
         if (scope.dataset.gxPhase !== phase) scope.dataset.gxPhase = phase;
-        scope.style.setProperty("--gx-entry", st.e.toFixed(3));
-        scope.style.setProperty("--gx-exit", st.x.toFixed(3));
-        scope.style.setProperty("--gx-out", st.out.toFixed(3));
+        gxv("--gx-entry", st.e.toFixed(3));
+        gxv("--gx-exit", st.x.toFixed(3));
+        // (--gx-out: no rule reads it; it travels in the event below only)
         window.dispatchEvent(new CustomEvent("mm:galerie", { detail: { mode, phase, entry: st.e, exit: st.x, out: st.out, u: st.u, active: st.active, liquid: flowL } }));
       }
       const canReplaceDoor = !shared || (reel?.transfer === 1 && scope.hasAttribute("data-gx-camera"));
@@ -1032,7 +1035,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       doorEl.removeAttribute("data-docking"); doorEl.removeAttribute("data-away");
       stage.removeAttribute("data-cursor-label");
       scope.removeAttribute("data-gx-ready"); scope.removeAttribute("data-gx-ring");
-      for (const v of ["--gx-entry", "--gx-exit", "--gx-out", "--gx-pied", "--gx-introduction", "--gx-ground-in"]) scope.style.removeProperty(v);
+      gxv.clear();
       head.style.removeProperty("opacity");
       delete scope.dataset.gx; delete scope.dataset.gxPhase;
     };

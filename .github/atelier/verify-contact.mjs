@@ -24,7 +24,7 @@ export function contactDom({ mode = 'open', context = false } = {}) {
     && document.querySelectorAll('dialog[open]').length === 0 && locks.length === 0
     && !document.querySelector('main[inert], footer[inert]');
   const contextVisible = !context || [...(dialog?.querySelectorAll('h2,h3,p,span,a,button') || [])].some(element => {
-    if (!/stands de salon/iu.test(element.textContent || '') || !visible(element)) return false;
+    if (!/salon/iu.test(element.textContent || '') || !visible(element)) return false;
     const rect = element.getBoundingClientRect();
     return rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth;
   });
@@ -75,19 +75,20 @@ export async function inspectContactJourneys(browser, origin, resultDir, report,
       page = await context.newPage();
       page.setDefaultTimeout(TIMEOUT);
       page.on('pageerror', error => { if (errors.length < 8) errors.push(error.message.slice(0, 400)); });
-      await ready(page, origin, '/');
+      // On the home, « Écrire » leads to its « Votre projet » chapter (/#projet), by design: the dialog opens from La Maison.
+      await ready(page, origin, '/la-maison/');
       const opener = mobile ? page.locator('#sommaire .mm-sommaire__write')
         : page.getByRole('banner').getByRole('link', { name: 'Écrire', exact: true });
       if (mobile) {
         await page.locator('button[data-menu-toggle]').click();
         await page.locator('#sommaire[data-state="open"]').waitFor({ state: 'visible' });
       }
-      const homeUrl = page.url();
+      const startUrl = page.url();
       await opener.click();
       await waitState(page, 'open');
-      if (page.url() !== homeUrl) throw new Error('L’ouverture du contact change l’URL de l’accueil.');
+      if (page.url() !== startUrl) throw new Error('L’ouverture du contact change l’URL de la page.');
       await page.locator('#brief-message').click({ trial: true });
-      pass('ouverture depuis l’accueil', 'Un seul dialogue de contact, focus à l’intérieur ; menu retiré, page conservée.');
+      pass('ouverture depuis La Maison', 'Un seul dialogue de contact, focus à l’intérieur ; menu retiré, page conservée.');
       const dialog = page.locator('#bureau-correspondance');
       await takeScreenshot(page, resultDir, report, `contact-${slug}-ouverture`, `Contact ${name} · ouverture depuis ${mobile ? 'le menu' : 'Écrire'}`);
       await dialog.getByRole('button', { name: 'Continuer', exact: true }).click();
@@ -105,23 +106,23 @@ export async function inspectContactJourneys(browser, origin, resultDir, report,
       await page.locator(returnSelector).click({ trial: true });
       pass('fermeture et retour du focus', 'Échap retire réellement le panneau, libère les verrous et rend le focus au déclencheur disponible.');
 
-      await ready(page, origin, '/ateliers/stands-salons/');
+      await ready(page, origin, '/ateliers/salons/');
       const detailUrl = page.url();
-      const detailOpener = page.locator('[data-brief-open][data-brief-atelier="stands-salons"]').first();
+      const detailOpener = page.locator('[data-brief-open][data-brief-atelier="salons"]:visible').first();
       await detailOpener.click();
       await waitState(page, 'open', true);
       if (page.url() !== detailUrl) throw new Error('L’ouverture du contact quitte ou modifie l’URL de la fiche.');
       await page.locator('#brief-message').click({ trial: true });
       if (await page.locator('#brief-message').inputValue() !== DRAFT) throw new Error('Le brouillon a été perdu après fermeture ou navigation vers la fiche.');
-      pass('contexte et brouillon', 'Stands de salon est visible dès l’ouverture depuis sa fiche ; le brouillon de l’accueil est conservé.');
+      pass('contexte et brouillon', 'Salons est visible dès l’ouverture depuis sa fiche ; le brouillon commencé sur La Maison est conservé.');
       await takeScreenshot(page, resultDir, report, `contact-${slug}-contexte`, `Contact ${name} · atelier sélectionné et brouillon conservé`);
       await dialog.getByRole('button', { name: 'Continuer', exact: true }).click();
-      const choice = dialog.getByRole('checkbox', { name: 'Stands de salon', exact: true });
+      const choice = dialog.getByRole('checkbox', { name: 'Salons', exact: true });
       await choice.waitFor({ state: 'attached' });
       if (!await choice.isChecked()) throw new Error('L’atelier de la fiche n’est pas sélectionné.');
-      await choice.uncheck();
+      await choice.uncheck({ force: true }); // (the 1 px box lies under its chip, which takes the pointer)
       if (await choice.isChecked()) throw new Error('Le choix d’atelier ne peut pas être modifié.');
-      await choice.check();
+      await choice.check({ force: true });
       pass('choix modifiable', 'L’atelier présélectionné peut être retiré puis ajouté à nouveau.');
       await dialog.getByRole('button', { name: 'Préparer le message', exact: true }).click();
       await page.locator('#brief-name').fill('Test Atelier');
@@ -133,7 +134,7 @@ export async function inspectContactJourneys(browser, origin, resultDir, report,
       await page.waitForFunction(() => document.querySelector('#brief-email')?.getAttribute('aria-invalid') !== 'true', undefined, { timeout: TIMEOUT });
       pass('validation de l’adresse', 'Une adresse invalide est signalée après sortie du champ ; l’erreur disparaît après correction.');
       const href = await dialog.getByRole('link', { name: 'Ouvrir ma messagerie', exact: true }).getAttribute('href');
-      pass('relecture sans envoi', inspectPreparedMail(href, [DRAFT, 'Stands de salon', 'Test Atelier', 'test@example.com']));
+      pass('relecture sans envoi', inspectPreparedMail(href, [DRAFT, 'Salons', 'Test Atelier', 'test@example.com']));
       await takeScreenshot(page, resultDir, report, `contact-${slug}-relecture`, `Contact ${name} · relecture, coordonnées synthétiques, aucun envoi`);
       await page.keyboard.press('Escape');
       await waitState(page, 'closed');

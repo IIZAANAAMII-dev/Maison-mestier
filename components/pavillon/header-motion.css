@@ -377,17 +377,17 @@ html[data-intro="playing"] .mm-head__capsule { opacity: 0; transition: none; }
 .mm-row__signe { position: relative; flex: none; width: 16px; height: 12px; margin-right: 2px; color: var(--maison); opacity: .35;
   transition: opacity var(--t-hover) var(--ease-ui); }
 .mm-row__signe::before { content: ""; position: absolute; box-sizing: border-box; }
-.mm-row__signe[data-signe="stands-salons"]::before { left: 0; right: 0; top: 2px; height: 8px; border-inline: 1px solid currentColor;
+.mm-row__signe[data-signe="salons"]::before { left: 0; right: 0; top: 2px; height: 8px; border-inline: 1px solid currentColor;
   background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat; transform-origin: 0 50%; }
 .mm-row__signe[data-signe="digital"]::before { left: 7px; top: -1px; width: 2px; height: 14px; background: currentColor; }
-.mm-row__signe[data-signe="ephemere"]::before { left: 2px; right: 2px; top: 0; bottom: 0; border: 1px solid currentColor; border-bottom: 0; border-radius: 6px 6px 0 0; }
-.mm-row__signe[data-signe="evenement"]::before { left: 4px; top: 2px; width: 8px; height: 8px; border-radius: 50%; background: #B08D57; }
+.mm-row__signe[data-signe="lieux"]::before { left: 2px; right: 2px; top: 0; bottom: 0; border: 1px solid currentColor; border-bottom: 0; border-radius: 6px 6px 0 0; }
+.mm-row__signe[data-signe="lancements"]::before { left: 4px; top: 2px; width: 8px; height: 8px; border-radius: 50%; background: #B08D57; }
 :is(.mm-row[data-hot], .mm-row:focus-visible, .mm-row[aria-current]) .mm-row__signe { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .mm-row[data-hot] .mm-row__signe[data-signe="stands-salons"]::before, .mm-row:focus-visible .mm-row__signe[data-signe="stands-salons"]::before { animation: mm-signe-cote .5s var(--ease-out) both; }
+  .mm-row[data-hot] .mm-row__signe[data-signe="salons"]::before, .mm-row:focus-visible .mm-row__signe[data-signe="salons"]::before { animation: mm-signe-cote .5s var(--ease-out) both; }
   .mm-row[data-hot] .mm-row__signe[data-signe="digital"]::before, .mm-row:focus-visible .mm-row__signe[data-signe="digital"]::before { animation: mm-signe-curseur .8s steps(1, end) 2 both; }
-  .mm-row[data-hot] .mm-row__signe[data-signe="ephemere"]::before, .mm-row:focus-visible .mm-row__signe[data-signe="ephemere"]::before { animation: mm-signe-seuil .55s var(--ease-out) both; }
-  .mm-row[data-hot] .mm-row__signe[data-signe="evenement"]::before, .mm-row:focus-visible .mm-row__signe[data-signe="evenement"]::before { animation: mm-signe-top 1.2s ease-out both; }
+  .mm-row[data-hot] .mm-row__signe[data-signe="lieux"]::before, .mm-row:focus-visible .mm-row__signe[data-signe="lieux"]::before { animation: mm-signe-seuil .55s var(--ease-out) both; }
+  .mm-row[data-hot] .mm-row__signe[data-signe="lancements"]::before, .mm-row:focus-visible .mm-row__signe[data-signe="lancements"]::before { animation: mm-signe-top 1.2s ease-out both; }
 }
 @keyframes mm-signe-cote { from { transform: scaleX(.25); } to { transform: none; } }
 @keyframes mm-signe-curseur { 50% { opacity: 0; } }

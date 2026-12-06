@@ -3,6 +3,7 @@ import type { HomeStop } from "./homeSnap";
 import { offres } from "../offres";
 import { landingOf, setWheelScale } from "./scroll";
 import { forceHeaderGround } from "./route";
+import { horsSelection } from "./hors-selection";
 
 /** The ring's cards on the home: the four ateliers of the Trello (Salons, Digital, Lieux, Lancements). */
 const RING = offres.length;
@@ -320,6 +321,7 @@ export function mountHomeReel(root: HTMLElement) {
   function collectPlayed() {
     played = Array.from(stage.querySelectorAll<HTMLElement>(
       ":scope > #ateliers, :scope > #essentiels, .reel-room, #carrousel, .seuil-anchor, .seuil-hour, #presentation"));
+    horsSelection(played);
     playedValue = "";
   }
   function paint() {

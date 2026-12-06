@@ -630,7 +630,7 @@ function usePerdu(pathname: string) {
       if (img || prefersReducedMotion()) return;
       const phone = window.matchMedia(MQ.mobile).matches;
       const pic = document.createElement("picture");
-      const src = (ext: string) => path(`/seuil/v4/jour-sujet-${phone ? "p" : "l"}.${ext}`);
+      const src = (ext: string) => path(`/seuil/vues/plan-jour-sujet-${phone ? "p" : "l"}.${ext}`);
       const avif = document.createElement("source");
       avif.type = "image/avif"; avif.srcset = src("avif");
       img = document.createElement("img");

@@ -16,7 +16,7 @@ export const metadata = routeMetadata("/laboratoire/");
 // cover’s rect (columns 7–12) so the R2 morph lands without moving. The card’s lacquer is the page’s one red: the
 // plan stays in ink.
 export default function Laboratoire() {
-  const stands = atelierPlate["stands-salons"];
+  const stands = atelierPlate.salons;
   return <main id="contenu" tabIndex={-1} className="lab">
     <ModelViewer />
     <nav className="lab-studies" aria-labelledby="lab-studies-title">
@@ -37,20 +37,20 @@ export default function Laboratoire() {
         <h2 className="t-index lab-next__name">L’atelier Salons</h2>
         <p className="t-ui lab-next__delivery">{stands.delivery}</p>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px 24px", marginTop: "20px" }}>
-          <Pill variant="red" icon="fleche" href={path("/projet/?atelier=stands-salons")} magnetic data-brief-open="" data-brief-atelier="stands-salons" aria-haspopup="dialog">
+          <Pill variant="red" icon="fleche" href={path("/projet/?atelier=salons")} magnetic data-brief-open="" data-brief-atelier="salons" aria-haspopup="dialog">
             Parler d’un stand
           </Pill>
-          <TextLink kind="go" href={atelierPath("stands-salons")} className="lab-next__go">Découvrir l’atelier</TextLink>
+          <TextLink kind="go" href={atelierPath("salons")} className="lab-next__go">Découvrir l’atelier</TextLink>
         </div>
       </div>
       <div className="lab-next__plan">
         <StandEnPlan tone="ink" />
       </div>
-      <a className="lab-next__card" href={atelierPath("stands-salons")} tabIndex={-1} aria-hidden="true">
+      <a className="lab-next__card" href={atelierPath("salons")} tabIndex={-1} aria-hidden="true">
         <Media src={path(stands.window.webp)} avif={path(stands.window.avif)} srcMobile={path(stands.windowMobile.webp)}
           avifMobile={path(stands.windowMobile.avif)} width={stands.window.width} height={stands.window.height}
           mobileWidth={stands.windowMobile.width} mobileHeight={stands.windowMobile.height}
-          alt="" sizes="(max-width: 767px) 90vw, 44vw" shared="atelier-stands-salons" label="Ouvrir l’atelier" />
+          alt="" sizes="(max-width: 767px) 90vw, 44vw" shared="atelier-salons" label="Ouvrir l’atelier" />
       </a>
     </nav>
   </main>;

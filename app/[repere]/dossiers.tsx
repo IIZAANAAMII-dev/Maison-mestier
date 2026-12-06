@@ -148,14 +148,14 @@ export const dossiers = {
     Signe: GaufrageM,
     entree: "bloc",
     appel: "Montrez-nous votre logo actuel. On vous dira franchement ce qu’on en pense.",
-    liens: ["digital", "stands-salons", "evenement"],
+    liens: ["digital", "salons", "lancements"],
   },
   "comment-nous-travaillons": {
     chapeau: "On travaille comme une extension de vos équipes. Une seule personne suit votre projet du premier rendez-vous au bilan. Elle connaît votre marque et vos contraintes, et elle parle elle-même au standiste, au développeur ou au traiteur : vous n’avez pas à répéter la même chose à chacun.",
     Texte: Methode,
     entree: "mots",
     appel: "Listez vos projets de l’année, même en vrac. On vous propose une façon de les mener ensemble.",
-    liens: ["stands-salons", "digital", "ephemere", "evenement"],
+    liens: ["salons", "digital", "lieux", "lancements"],
   },
   "industrie-sante-hardware-software": {
     chapeau: "On travaille dans cet univers depuis plusieurs années : d’abord dans une entreprise de logiciels pour le broadcast, puis pour des clients du software comme du hardware, dans la santé, la défense, l’image et la tech.",

@@ -6,7 +6,7 @@ export type FramePlan = { exit: number; plan: number; studyEntry: number };
 /** The three prints of « Nos essentiels », in reading order: the carousel's last card first (its photograph flies and
  *  becomes the first print: the raccord), then Digital and Lieux. Three distinct ateliers of the four (lib/offres.ts),
  *  read by both renderers: the notes and their DOM prints (Essentiels.tsx), the world's sheets (galerie.ts). */
-export const PLAN_PRINTS: readonly string[] = [offres[offres.length - 1].slug, "digital", "ephemere"];
+export const PLAN_PRINTS: readonly string[] = [offres[offres.length - 1].slug, "digital", "lieux"];
 
 /** Keep the last reading print visible during a cold handoff; let the physical
  * movement of the two sections, not a timer, provide the graceful substitute. */

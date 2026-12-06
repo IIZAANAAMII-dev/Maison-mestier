@@ -415,7 +415,11 @@
 .gx[data-gx-shared] :is(.gx-track,.gx-dock--l) { translate: none; }
 .gx[data-gx-shared][data-gx="monde"] .gx-track, .gx[data-gx-shared] .gx-track { height: 100%; }
 .gx[data-gx-shared] .gx-head { top: max(calc(var(--head-safe) + 60px),calc(var(--gx-door-top) - 48px)); }
+/* (6 Dec, coût par image) written on .gx-stage for this ::before only (lecteurs.ts): not inherited, so the stage's own
+   subtree is not restyled on each frame of the arrival; the ::before takes it from the stage explicitly */
+@property --gx-ground-in { syntax: "<number>"; inherits: false; initial-value: 0; }
 .gx[data-gx-shared] .gx-stage::before {
+  --gx-ground-in: inherit;
   content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background: var(--porcelain);
   mask-image: linear-gradient(to top, #000 calc(110% * var(--gx-ground-in,0) - 10%), transparent calc(110% * var(--gx-ground-in,0)));

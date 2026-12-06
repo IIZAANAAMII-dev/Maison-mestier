@@ -68,10 +68,10 @@ const glide = (t: number) => (gsap.parseEase(EASE.glide) as (v: number) => numbe
  * a picture already in view when first met is simply there. Returns its cleanup.
  */
 const proofLinks: Partial<Record<string, [string, string]>> = {
-  "stands-salons": ["#epreuve-titre", "Voir le plan du stand"],
+  salons: ["#epreuve-titre", "Voir le plan du stand"],
   digital: ["#prototypes", "Explorer les prototypes"],
-  ephemere: ["#epreuve-titre", "Suivre le parcours en showroom"],
-  evenement: ["#epreuve-titre", "Lire le conducteur de régie"],
+  lieux: ["#epreuve-titre", "Suivre le parcours en showroom"],
+  lancements: ["#epreuve-titre", "Lire le conducteur de régie"],
   identite: ["#epreuve-titre", "Voir l’épreuve de support"],
   contenu: ["#epreuve-titre", "Voir la planche de prise de vue"],
   visibilite: ["#epreuve-titre", "Ouvrir le carnet de recherche"],
@@ -84,10 +84,10 @@ const proofLinks: Partial<Record<string, [string, string]>> = {
 // Only the four ateliers are numbered (01–04, the brief's order). The four savoir-faire pages keep their edition but
 // read « En appui » instead of 05–08: they explain a part of a project, not a fifth to eighth atelier (audit A3).
 const atelierEditions: Partial<Record<string, { key: string; number?: string; title: string; dark?: boolean }>> = {
-  "stands-salons": { key: "stand", number: "01", title: "Plan d’implantation" },
+  salons: { key: "stand", number: "01", title: "Plan d’implantation" },
   digital: { key: "digital", number: "02", title: "Laboratoire d’écrans", dark: true },
-  ephemere: { key: "lieux", number: "03", title: "Le passage du seuil" },
-  evenement: { key: "launch", number: "04", title: "Avant le top départ", dark: true },
+  lieux: { key: "lieux", number: "03", title: "Le passage du seuil" },
+  lancements: { key: "launch", number: "04", title: "Avant le top départ", dark: true },
   identite: { key: "print", title: "Papier, signe, relief" },
   contenu: { key: "film", title: "Deux côtés du cadre" },
   visibilite: { key: "search", title: "Carnet de recherche" },
@@ -416,7 +416,7 @@ export default function Atelier({ slug }: { slug: string }) {
       // a .2 s breath, so the step completes once the visitor has stopped (§9.11, R4); .64 s going back (leaving
       // ≈ 1.4 × faster). Never through React state.
       if (layer && svg) {
-        const stands = slug === "stands-salons";
+        const stands = slug === "salons";
         const rows = qa(".ws-pair--faq");
         const n = steps.length, R = rows.length;
         // the drawing from step 02 (Stands de salon: with the questions’ chapter; a one-step page: at once)
@@ -561,7 +561,7 @@ export default function Atelier({ slug }: { slug: string }) {
 
   /* Phones: the pictures that the window shows beside the steps on larger screens, in the flow. */
   const mobileView = (i: number) => {
-    if (slug === "stands-salons") {
+    if (slug === "salons") {
       const k = viewOf[i];
       if (k <= 0 || viewOf.indexOf(k) !== i) return null;
       const v = unique[k];

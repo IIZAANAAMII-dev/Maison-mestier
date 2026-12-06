@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { DESSINS_ATELIERS, DESSINS_ETUDES, type Pilote } from "../../../components/dessins";
 import { atelierPath, path, studies } from "../../../lib/maison";
 import { offres } from "../../../lib/offres";
-import { atelierPlate, studyPath } from "../../../lib/pavillon";
+import { studyPath } from "../../../lib/pavillon";
 import { crumbOf, reperes } from "../../../lib/reperes";
 import { Media } from "../../../components/graphics";
 import { Pill, TextLink } from "../../../components/global/ui";
@@ -68,14 +68,14 @@ function doorOf(index: number): Door {
       width: 2560, height: 1920, mobileWidth: 1170, mobileHeight: 1950,
     };
   }
-  // The last study leads to the ateliers: their window’s first view (the stand docked as « Stands de salon »).
-  const stands = atelierPlate["stands-salons"];
+  // The last study leads to the ateliers: a detail of the stand, its reception counter up close (6 Dec 2026,
+  // public/seuil/vues), since the whole stand is already the home’s film and gallery. No shared morph lands here.
+  const vue = (ext: "webp" | "avif", m = "") => path(`/seuil/vues/cannelures-jour-fenetre${m}.${ext}`);
   return {
-    href: path("/ateliers/"), kind: "ateliers", label: "Voir les ateliers", title: "Les ateliers", alt: stands.window.alt,
-    src: path(stands.window.webp), avif: path(stands.window.avif),
-    srcMobile: path(stands.windowMobile.webp), avifMobile: path(stands.windowMobile.avif),
-    width: stands.window.width, height: stands.window.height,
-    mobileWidth: stands.windowMobile.width, mobileHeight: stands.windowMobile.height,
+    href: path("/ateliers/"), kind: "ateliers", label: "Voir les ateliers", title: "Les ateliers",
+    alt: "Le comptoir d’accueil du stand de la Maison vu de près : ses cannelures, son plateau rouge et le monogramme.",
+    src: vue("webp"), avif: vue("avif"), srcMobile: vue("webp", "-m"), avifMobile: vue("avif", "-m"),
+    width: 1600, height: 1067, mobileWidth: 1050, mobileHeight: 700,
   };
 }
 

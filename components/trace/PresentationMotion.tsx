@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { litWords, whenIntroDone } from "../../lib/motion";
 import { readHomeReel, subscribeHomeReel } from "../../lib/motion/homeReel";
+import { horsSelection } from "../../lib/motion/hors-selection";
 import { mondeCapable } from "./monde/gate";
 import { buildRoute, measureLayout, rectIn, type Rect, type Route } from "./presentation/route";
 import type { RubanGL } from "./presentation/ruban-gl";
@@ -51,6 +52,7 @@ function start(root: HTMLElement, host: HTMLElement, anim: boolean) {
   const lit = anim && quote ? litWords(quote) : null;
   const scenes = Array.from(root.querySelectorAll<HTMLElement>("[data-pr-scene]"));
   const stories = Array.from(root.querySelectorAll<HTMLElement>("[data-pr-histoire]"));
+  if (anim) horsSelection([...scenes, ...stories]); // (written every frame: lib/motion/hors-selection.ts)
   if (anim) root.setAttribute("data-pr-anim", "");
   const rise = anim ? Array.from(root.querySelectorAll<HTMLElement>("[data-pr-rise], [data-pr-chapitre]")) : [];
   const io = new IntersectionObserver(entries => {

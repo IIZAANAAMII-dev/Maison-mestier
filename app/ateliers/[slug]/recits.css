@@ -10,17 +10,17 @@
   background:linear-gradient(90deg, currentColor 0 7%, transparent 7% 100%); opacity:.24;
 }
 .ws-recits[data-recit-anime] .epreuve-vues__plate { overflow:hidden; }
-.ws-recits[data-recit-anime][data-recit="stands-salons"] .epreuve-vues__plate img {
+.ws-recits[data-recit-anime][data-recit="salons"] .epreuve-vues__plate img {
   transform:scale(calc(1.02 + var(--recit) * .04));
   clip-path:none; animation:none;
 }
 .ws-recits[data-recit-anime][data-recit="digital"] .ds-showcase__stage .ds-devices {
   transform:perspective(1150px) rotateY(calc(var(--recit-angle) * (.5 - var(--recit)))) translateY(calc(var(--recit-travel) * (.45 - var(--recit))));
 }
-.ws-recits[data-recit-anime][data-recit="ephemere"] .epreuve-lieux__photo picture { overflow:hidden; }
-.ws-recits[data-recit-anime][data-recit="ephemere"] .epreuve-lieux__photo img { transform:scale(calc(1.02 + var(--recit) * .12)); }
-.ws-recits[data-recit="evenement"] .epreuve-regie__photo picture { position:relative; overflow:hidden; }
-.ws-recits[data-recit="evenement"] .epreuve-regie__photo picture::after {
+.ws-recits[data-recit-anime][data-recit="lieux"] .epreuve-lieux__photo picture { overflow:hidden; }
+.ws-recits[data-recit-anime][data-recit="lieux"] .epreuve-lieux__photo img { transform:scale(calc(1.02 + var(--recit) * .12)); }
+.ws-recits[data-recit="lancements"] .epreuve-regie__photo picture { position:relative; overflow:hidden; }
+.ws-recits[data-recit="lancements"] .epreuve-regie__photo picture::after {
   content:""; position:absolute; inset:0; pointer-events:none; opacity:calc(.58 - var(--recit) * .48);
   background:radial-gradient(ellipse at 62% 40%,transparent 15%,#101210ad 90%);
 }

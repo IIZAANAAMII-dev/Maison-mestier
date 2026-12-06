@@ -28,7 +28,7 @@ const PHONE = "(max-width: 767px)";
 function Plate({ name, alt, width, height, pWidth, pHeight, eager }: {
   name: string; alt: string; width: number; height: number; pWidth: number; pHeight: number; eager?: boolean;
 }) {
-  const src = (orient: "l" | "p", ext: "avif" | "webp") => path(`/seuil/v4/${name}-${orient}.${ext}`);
+  const src = (orient: "l" | "p", ext: "avif" | "webp") => path(`/seuil/vues/${name}-${orient}.${ext}`);
   return <picture>
     <source media={PHONE} type="image/avif" srcSet={src("p", "avif")} width={pWidth} height={pHeight}/>
     <source media={PHONE} type="image/webp" srcSet={src("p", "webp")} width={pWidth} height={pHeight}/>
@@ -44,12 +44,12 @@ export default function NotFound() {
     <div className="perdu-stage" aria-hidden="true">
       <div className="perdu-fond-frame" data-depth-frame="">
         <div className="perdu-fond" data-depth="-2">
-          <Plate name="jour-fond" alt="" width={3168} height={1980} pWidth={1264} pHeight={2734} eager/>
+          <Plate name="plan-jour-fond" alt="" width={3168} height={1980} pWidth={1264} pHeight={2734} eager/>
         </div>
       </div>
       <div className="perdu-trait" data-depth="-1">
         <div className="perdu-trait__in" data-reveal="image">
-          <Plate name="trait" alt="" width={3600} height={2250} pWidth={1460} pHeight={3160} eager/>
+          <Plate name="plan-trait" alt="" width={3600} height={2250} pWidth={1460} pHeight={3160} eager/>
           {/* the stand as points that cannot settle into form (§9.14), surveyed on the plate above */}
           <PerduPoints/>
           {/* the jour stand, same camera: built over the drawing as the visitor leaves (filled on intent) */}

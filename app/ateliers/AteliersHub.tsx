@@ -17,10 +17,10 @@ const COVERS = Object.fromEntries(ALL.map(slug => [slug, windowViews(slug, 1)[0]
 // Une phrase par atelier, celle de la carte Trello « La règle retenue · Index des ateliers » (1er décembre 2026),
 // mot pour mot. Plus de ligne de livrable (retour client du 6 décembre 2026 : aucune carte n’en promet).
 const doors = {
-  "stands-salons": "Du dossier exposant au dernier contact relancé.",
+  salons: "Du dossier exposant au dernier contact relancé.",
   digital: "Sites, boutiques en ligne et applications reliés à vos outils, et trouvés sur Google comme dans les IA.",
-  ephemere: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel, ou un pop-up de quelques semaines.",
-  evenement: "Soirées, lancements de produit et relations presse.",
+  lieux: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel, ou un pop-up de quelques semaines.",
+  lancements: "Soirées, lancements de produit et relations presse.",
 } satisfies Record<(typeof offres)[number]["slug"], string>;
 
 /*

@@ -59,8 +59,8 @@ function Stand() {
   return <section className="epreuve epreuve--stand" aria-labelledby="epreuve-titre">
     <header><p className="t-caption">Étude de la Maison · Plan, volume, lumière</p><h2 id="epreuve-titre">Un même stand, trois lectures.</h2></header>
     <div className="epreuve-vues">{plans.map(({ view, tag, title, alt, text }, i) => <figure key={view} data-recit-beat>
-      <div className="epreuve-vues__plate" data-recit-frame><picture><source type="image/avif" srcSet={pic("stands-salons", "-" + view + "-m", "avif") + " 1050w, " + pic("stands-salons", "-" + view, "avif") + " 1600w"} sizes="(min-width: 768px) 57vw, 92vw"/>
-        <img src={pic("stands-salons", "-" + view + "-m")} alt={alt} width="1600" height="1067" loading="lazy" decoding="async"/></picture><Repere i={i} /></div>
+      <div className="epreuve-vues__plate" data-recit-frame><picture><source type="image/avif" srcSet={pic("salons", "-" + view + "-m", "avif") + " 1050w, " + pic("salons", "-" + view, "avif") + " 1600w"} sizes="(min-width: 768px) 57vw, 92vw"/>
+        <img src={pic("salons", "-" + view + "-m")} alt={alt} width="1600" height="1067" loading="lazy" decoding="async"/></picture><Repere i={i} /></div>
       <figcaption><p className="t-caption epreuve-key"><b aria-hidden="true">0{i + 1}</b>{tag}</p><h3>{title}</h3><p>{text}</p></figcaption>
     </figure>)}</div>
   </section>;
@@ -78,7 +78,7 @@ function Parcours() {
       {/* « Le seuil » : le signe de l’atelier (une arche qui monte du sol) à l’échelle de la photo. On voit d’abord le
           showroom par l’embrasure d’une porte ; elle s’élargit pendant le parcours, et l’arche ouverte devient le cadre. */}
       <div className="epreuve-lieux__cadre">
-        <picture><source type="image/avif" srcSet={pic("ephemere", "-b", "avif")}/><img src={pic("ephemere", "-b")} alt="Comptoir rouge au premier plan d’un showroom lumineux." width="720" height="540" loading="lazy" decoding="async"/></picture>
+        <picture><source type="image/avif" srcSet={pic("lieux", "-b", "avif")}/><img src={pic("lieux", "-b")} alt="Comptoir rouge au premier plan d’un showroom lumineux." width="720" height="540" loading="lazy" decoding="async"/></picture>
         <span className="epreuve-seuil" aria-hidden="true" />
       </div>
       <figcaption><span className="t-caption">Mise en situation</span><p>Le comptoir donne un repère dès l’entrée ; la table d’essai laisse du champ autour du produit.</p></figcaption>
@@ -91,7 +91,7 @@ function Regie() {
     <header><p className="t-caption">Extrait illustratif · conducteur</p><h2 id="epreuve-titre">Qui donne le départ&nbsp;?</h2></header>
     <div className="epreuve-regie__score">
       <figure className="epreuve-regie__photo" data-recit-frame>
-        <picture><source type="image/avif" srcSet={pic("evenement", "-b", "avif")}/><img src={pic("evenement", "-b")} alt="Tenture rouge et table dans une mise en scène de lancement." width="720" height="540" loading="lazy" decoding="async"/></picture>
+        <picture><source type="image/avif" srcSet={pic("lancements", "-b", "avif")}/><img src={pic("lancements", "-b")} alt="Tenture rouge et table dans une mise en scène de lancement." width="720" height="540" loading="lazy" decoding="async"/></picture>
         <figcaption className="t-caption">Mise en situation</figcaption>
       </figure>
       <ol className="epreuve-regie__cues" aria-label="Les relais pendant un lancement">{cues.map(([when, who, action],i) =>
@@ -156,7 +156,7 @@ export default function Epreuve({ slug, children }: { slug: string; children?: R
     /* Salons · « Le repère qui survit » : dans chaque vue, le sommet arrive de la position qu’il avait dans la vue
        précédente et tourne autour du comptoir jusqu’à la sienne (interpolation polaire : il orbite, il ne traverse
        pas l’image). La première vue tire ses rayons depuis le comptoir lui-même. Sous la lecture, sans épinglage. */
-    if (slug === "stands-salons") {
+    if (slug === "salons") {
       const [cx, cy] = REPERE.cible;
       const polar = (s: readonly [number, number]) => ({ a: Math.atan2(s[1] - cy, s[0] - cx), r: Math.hypot(s[0] - cx, s[1] - cy) });
       Array.from(scope.querySelectorAll<HTMLElement>(".epreuve-vues__plate")).forEach((plate, i) => {
@@ -192,7 +192,7 @@ export default function Epreuve({ slug, children }: { slug: string; children?: R
        plein cintre), qui s’élargit et s’aplatit jusqu’au cadre entier. Le filet rouge suit le bord de l’arche : ouvert,
        il reste comme le cadre de la photo. À côté du parcours (≥ 768 px) l’ouverture suit les trois étapes ; sur
        téléphone, l’entrée de la photo dans l’écran. */
-    if (slug === "ephemere") {
+    if (slug === "lieux") {
       const cadre = scope.querySelector<HTMLElement>(".epreuve-lieux__cadre");
       const list = scope.querySelector<HTMLElement>(".epreuve-parcours");
       if (cadre && list) {
@@ -219,6 +219,6 @@ export default function Epreuve({ slug, children }: { slug: string; children?: R
     return () => { st.kill(); score.kill(); lecteurs.forEach(el => el.style.removeProperty("--recit")); local.forEach(f => f()); delete scope.dataset.recitActif; delete scope.dataset.recitAnime; };
   }, [slug]);
   return <div ref={root} className="ws-recits" data-recit={slug}>
-    {children ?? (slug === "stands-salons" ? <Stand/> : slug === "ephemere" ? <Parcours/> : slug === "evenement" ? <Regie/> : <Archives slug={slug}/>)}
+    {children ?? (slug === "salons" ? <Stand/> : slug === "lieux" ? <Parcours/> : slug === "lancements" ? <Regie/> : <Archives slug={slug}/>)}
   </div>;
 }

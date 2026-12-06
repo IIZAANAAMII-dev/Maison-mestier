@@ -68,8 +68,8 @@ const PAPERS: Record<string, readonly [number, number, number]> = {
   "jour|tall": [242, 238, 230], "jour|wide": [242, 238, 231], "laque|tall": [138, 41, 35], "laque|wide": [137, 41, 35],
   "matieres|tall": [241, 237, 229], "matin|tall": [238, 231, 222], "trait|tall": [242, 238, 230], "bati|tall": [242, 238, 230],
   "galerie|tall": [58, 25, 21], "empreinte|tall": [229, 224, 215], "identite|tall": [214, 207, 194], "entracte|tall": [17, 17, 14],
-  "atelier-stands-salons|tall": [222, 203, 184], "atelier-digital|tall": [224, 215, 204],
-  "atelier-ephemere|tall": [211, 200, 188], "atelier-evenement|tall": [44, 17, 14],
+  "atelier-salons|tall": [222, 203, 184], "atelier-digital|tall": [224, 215, 204],
+  "atelier-lieux|tall": [211, 200, 188], "atelier-lancements|tall": [44, 17, 14],
 };
 export function paperOf(comp: string, mode: Mode): readonly [number, number, number] | null {
   return PAPERS[comp + "|" + mode] ?? PAPERS[comp + (mode === "wide" ? "|tall" : "|wide")] ?? null;

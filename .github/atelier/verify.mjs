@@ -753,7 +753,7 @@ async function inspectNavigationJourney(browser, origin, kind, resultDir, report
   // This wide desktop reproduces the reported viewport; normal 1440px/mobile checks remain.
   const context = await browser.newContext({ viewport: { width: 1920, height: 855 }, deviceScaleFactor: 1,
     locale: 'fr-FR', reducedMotion: 'no-preference', serviceWorkers: 'block' });
-  const label = `Bureau 1920×855 · ${kind === 'home' ? '/' : '/ateliers/stands-salons/'}`;
+  const label = `Bureau 1920×855 · ${kind === 'home' ? '/' : '/ateliers/salons/'}`;
   const pageErrors = [];
   let page;
   try {
@@ -767,7 +767,7 @@ async function inspectNavigationJourney(browser, origin, kind, resultDir, report
     page = await context.newPage();
     page.setDefaultTimeout(8000);
     page.on('pageerror', error => { if (pageErrors.length < 12) pageErrors.push(error.message.slice(0, 500)); });
-    const response = await page.goto(`${origin}${kind === 'home' ? '/' : '/ateliers/stands-salons/'}`, { waitUntil: 'load', timeout: 30_000 });
+    const response = await page.goto(`${origin}${kind === 'home' ? '/' : '/ateliers/salons/'}`, { waitUntil: 'load', timeout: 30_000 });
     if (response?.status() !== 200) throw new Error(`Page de départ indisponible (HTTP ${response?.status() ?? 'absent'}).`);
     await page.waitForTimeout(1800);
     const skip = page.locator('button.trait-skip');

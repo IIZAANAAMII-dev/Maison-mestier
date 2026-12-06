@@ -16,13 +16,13 @@ import "./essentiels.css";
 const notes = [
   { photo: PLAN_PRINTS[0], title: "Partir de l’intention",
     detail: "Que cherche la personne qui vous découvre ? On le note avant de dessiner le premier écran ou l’entrée du stand : ce qu’elle doit voir, puis le chemin qu’elle peut suivre.",
-    offers: [{ name: "Salons", slug: "stands-salons" }, { name: "Digital", slug: "digital" }] },
+    offers: [{ name: "Salons", slug: "salons" }, { name: "Digital", slug: "digital" }] },
   { photo: PLAN_PRINTS[1], title: "Montrer le produit",
     detail: "Sur le stand, on choisit le détail qui se lit de loin. Sur le site, on le montre de près, avec les vues et les informations utiles pour choisir.",
     offers: [{ name: "Digital", slug: "digital" }] },
   { photo: PLAN_PRINTS[2], title: "Préparer l’ouverture",
     detail: "Qui accueille les invités ? Qui lance la présentation ? La feuille de régie donne à chacun son horaire, son emplacement et son rôle.",
-    offers: [{ name: "Lancements", slug: "evenement" }] },
+    offers: [{ name: "Lancements", slug: "lancements" }] },
 ];
 
 /*

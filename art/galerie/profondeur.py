@@ -34,7 +34,7 @@ src = open(os.path.join(REPO, "lib", "pavillon.ts"), encoding="utf-8").read()
 art_of = dict((s, a) for a, s in re.findall(r'plate\("([\w-]+)",\s*"([\w-]+)"', src))
 def pictures(slug):
     l = m = "/metiers/v4/" + art_of[slug] + ".webp"
-    if slug == "stands-salons":                      # the dock renders (the « Replier » hand-off)
+    if slug == "salons":                             # the dock renders (the « Replier » hand-off)
         l = re.search(r'stands\.window\s*=\s*\{\s*webp:\s*"([^"]+)"', src).group(1)
         m = re.search(r'stands\.windowMobile\s*=\s*\{\s*webp:\s*"([^"]+)"', src).group(1)
     return l, m

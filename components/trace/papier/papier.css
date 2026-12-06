@@ -83,8 +83,13 @@
 .pp-repere { flex: none; width: 14px; height: 14px; color: rgb(28 35 51 / .45); }
 @media (max-width: 767px) { .pp-cartouche { font-size: 10px; letter-spacing: .1em; gap: 8px; } }
 
-/* a page, mounted on the strip */
-.pp-feuille { position: relative; box-shadow: 0 1px 2px rgb(28 35 51 / .06), 0 12px 26px -14px rgb(28 35 51 / .18); }
+/* a page, mounted on the strip. Rounded like the screen it passes under (6 Dec, the user's choice: « les garder
+   arrondis »): the same corner as the screen's hole (--pp-r), so a page that fills the screen meets its corners.
+   overflow: clip, not hidden: no scroll box, so the pages' sticky bars (.ds-fixed) still stick to the viewport. */
+.pp-feuille {
+  position: relative; border-radius: var(--pp-r); overflow: clip;
+  box-shadow: 0 1px 2px rgb(28 35 51 / .06), 0 12px 26px -14px rgb(28 35 51 / .18);
+}
 /* The last proof stays under the screen: its top sticks to the screen’s top, and it reaches the foot of the viewport,
    so the paper under the frame is still its own while the passage plays (its sidebar’s ink goes down with it). */
 .pp-feuille[data-feuille="app"] {

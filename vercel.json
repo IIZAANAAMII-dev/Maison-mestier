@@ -86,6 +86,46 @@
       "permanent": true
     },
     {
+      "source": "/ateliers/stands-salons",
+      "destination": "/ateliers/salons/",
+      "permanent": true
+    },
+    {
+      "source": "/ateliers/stands-salons/",
+      "destination": "/ateliers/salons/",
+      "permanent": true
+    },
+    {
+      "source": "/ateliers/evenement",
+      "destination": "/ateliers/lancements/",
+      "permanent": true
+    },
+    {
+      "source": "/ateliers/evenement/",
+      "destination": "/ateliers/lancements/",
+      "permanent": true
+    },
+    {
+      "source": "/ateliers/ephemere",
+      "destination": "/ateliers/lieux/",
+      "permanent": true
+    },
+    {
+      "source": "/ateliers/ephemere/",
+      "destination": "/ateliers/lieux/",
+      "permanent": true
+    },
+    {
+      "source": "/contact",
+      "destination": "/projet/",
+      "permanent": true
+    },
+    {
+      "source": "/contact/",
+      "destination": "/projet/",
+      "permanent": true
+    },
+    {
       "source": "/cgv",
       "destination": "/mentions-legales/",
       "permanent": true

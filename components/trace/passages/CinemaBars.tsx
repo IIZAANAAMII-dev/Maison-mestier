@@ -28,6 +28,7 @@
  * the bars; the acts exist as real headings in the content.
  */
 import { readHomeReel, subscribeHomeReel } from "../../../lib/motion/homeReel";
+import { horsSelection } from "../../../lib/motion/hors-selection";
 import { useEffect, useRef } from "react";
 import { MQ, gsap, prefersReducedMotion } from "../../../lib/motion";
 import { UiIcon } from "../../global/ui/icon";
@@ -52,6 +53,10 @@ export default function CinemaBars() {
     const titre = el.querySelector<HTMLElement>(".cine-titre")!;
     const cartonN = el.querySelector<HTMLElement>(".cine-carton i")!, cartonT = el.querySelector<HTMLElement>(".cine-carton span")!;
     const bar = el.querySelector<HTMLElement>(".cine-progress i")!;
+    // --cine on the two bars that read it (cinema.css), not on the box: there it restyled its whole content on every
+    // frame of a bar's travel (6 Dec, coût par image)
+    const bars = Array.from(el.querySelectorAll<HTMLElement>(".cine-bar--haut, .cine-bar--bas"));
+    horsSelection(bars);
     const link = el.querySelector<HTMLAnchorElement>(".cine-link")!;
     const linkLabel = link.querySelector<HTMLElement>(".link-go__label")!;
     const reduce = prefersReducedMotion();
@@ -64,7 +69,7 @@ export default function CinemaBars() {
       const key = Math.round(v * 1000);
       if (key === drawn) return;
       drawn = key;
-      el.style.setProperty("--cine", v.toFixed(4));
+      for (const b of bars) b.style.setProperty("--cine", v.toFixed(4));
       el.toggleAttribute("data-on", v > 0.001);
       // the credit line is read once the bar is nearly in; the link is reachable only then
       const lit = v > 0.82;

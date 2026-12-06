@@ -59,9 +59,9 @@ export const SEO: Record<string, Seo> = {
   "/industrie-sante-hardware-software/": { title: "Stands, sites et lancements pour l’industrie, la santé, le hardware et le software · Maison Mestier", description: "Stands de salon, sites, lieux et lancements pour les entreprises de la santé, de la défense, du hardware et du software. Une maison qui connaît vos produits, vos salons et vos partenaires." },
   "/luxe-mode-art-de-vivre/": { title: "Lancements, pop-up, showrooms et sites pour le luxe, la mode et l’art de vivre · Maison Mestier", description: "Journées presse, showrooms, pop-up, boutiques en ligne, packaging et art contemporain pour les marques de mode, de luxe et d’art de vivre." },
   "/ateliers/": { title: "Salons, digital, lieux et lancements", description: "Comparez quatre ateliers pour exposer sur un salon, créer un service en ligne, ouvrir un lieu ou préparer un lancement." },
-  "/ateliers/stands-salons/": { title: "Stand de salon sur mesure, en France et à l’étranger · Maison Mestier", description: "Conception, fabrication et montage de stands sur mesure, en France et à l’étranger. Du dossier exposant au suivi des contacts, avec notre équipe sur chaque montage." },
-  "/ateliers/evenement/": { title: "Lancements, soirées et relations presse · Maison Mestier", description: "Lancements de produit, soirées clients, conventions et relations presse, pour les marques techniques comme pour le luxe et la mode. De l’idée au bilan." },
-  "/ateliers/ephemere/": { title: "Ouvrir ou rénover une boutique, un showroom, un hôtel, un pop-up · Maison Mestier", description: "Boutiques, showrooms, hôtels et restaurants haut de gamme, ouverts ou rénovés de A à Z, et pop-up stores. Identité, site, équipe formée, presse et suivi des résultats." },
+  "/ateliers/salons/": { title: "Stand de salon sur mesure, en France et à l’étranger · Maison Mestier", description: "Conception, fabrication et montage de stands sur mesure, en France et à l’étranger. Du dossier exposant au suivi des contacts, avec notre équipe sur chaque montage." },
+  "/ateliers/lancements/": { title: "Lancements, soirées et relations presse · Maison Mestier", description: "Lancements de produit, soirées clients, conventions et relations presse, pour les marques techniques comme pour le luxe et la mode. De l’idée au bilan." },
+  "/ateliers/lieux/": { title: "Ouvrir ou rénover une boutique, un showroom, un hôtel, un pop-up · Maison Mestier", description: "Boutiques, showrooms, hôtels et restaurants haut de gamme, ouverts ou rénovés de A à Z, et pop-up stores. Identité, site, équipe formée, presse et suivi des résultats." },
   "/ateliers/intendance/": { title: "Coordination de vos ateliers et calendrier de projet", description: "Une interlocutrice pour préparer vos décisions, le calendrier et les passages entre équipes. Découvrez la méthode de Maison Mestier pour un atelier ou plusieurs." },
   "/ateliers/identite/": { title: "Identité visuelle, du carton d’invitation à l’écran", description: "Du carton d’invitation au stand et au site, découvrez comment la Maison décline votre identité et prépare les fichiers avec les partenaires du projet." },
   "/ateliers/contenu/": { title: "Photo et film pour votre projet de marque", description: "Préparer les prises de vue d’un stand, d’un produit ou d’un lancement avec les partenaires image. Les formats, les usages et les dates se décident avant le tournage." },
@@ -96,7 +96,7 @@ export const isIndexable = (route: string) =>
 const nbsp = " ";
 const atelierName = (slug: string) => atelierPlate[slug]?.name ?? slug;
 const CARD_ALT: Record<string, string> = {
-  accueil: `Le stand de la Maison dans son studio rouge, sous le titre «${nbsp}Faire impression.${nbsp}»`,
+  accueil: `Le stand de la Maison dans son studio rouge, sous le titre «${nbsp}L’art du bien fait.${nbsp}»`,
   ateliers: "Quatre ateliers Maison Mestier : Salons, Digital, Lieux et Lancements.",
   recherches: "Trois études. La maquette de papier du portique sur son socle de pierre, Maison Mestier",
   laboratoire: `Le laboratoire de Maison Mestier${nbsp}: la maquette du stand dans son studio de jour`,
@@ -250,7 +250,7 @@ const serviceNode = (slug: string): Node => {
   });
 };
 const faqNode = (slug: string): Node | null => {
-  if (slug !== "stands-salons") return null;
+  if (slug !== "salons") return null;
   const view = atelierView(slug);
   if (!view?.faq?.length) return null;
   return {
@@ -268,11 +268,12 @@ const studyId = (slug: string) => siteUrl(`/recherches/${slug}/`) + "#etude";
 const studyNode = (slug: string): Node | null => {
   const s = studies.find(x => x.slug === slug);
   if (!s) return null;
+  const guide = contexteMetier(s.workshop)?.guide; // a former atelier (identite…) now lives on its guide page, as in Etude.tsx
   return clean({
     "@type": "CreativeWork", "@id": studyId(slug), name: s.name, description: s.intro, url: siteUrl(`/recherches/${slug}/`),
     genre: plates.find(p => p.slug === slug)?.category, material: s.material, inLanguage: "fr-FR",
     image: cardImage("etude-" + slug).url, creator: { "@id": ORG }, publisher: { "@id": ORG },
-    about: { "@id": serviceId(s.workshop) }, mainEntityOfPage: { "@id": siteUrl(`/recherches/${slug}/`) + "#page" },
+    about: { "@id": guide ? siteUrl(guide.route) + "#page" : serviceId(s.workshop) }, mainEntityOfPage: { "@id": siteUrl(`/recherches/${slug}/`) + "#page" },
   });
 };
 
@@ -322,7 +323,7 @@ export function routeGraph(pathname: string, routes: Routes): Node[] {
     const study = studyNode(b);
     if (study) graph.push(study);
   } else if (route === "/laboratoire/") {
-    graph.push(...withCrumb(pageNode(route, "WebPage", { about: { "@id": serviceId("stands-salons") } }), [["Le laboratoire", route]]));
+    graph.push(...withCrumb(pageNode(route, "WebPage", { about: { "@id": serviceId("salons") } }), [["Le laboratoire", route]]));
   } else if ((route === "/la-maison/" || route === "/maison/") && routes.maison === route) {
     graph.push(...withCrumb(pageNode(route, "AboutPage", {
       about: { "@id": ORG }, mainEntity: { "@id": ORG }, mentions: [

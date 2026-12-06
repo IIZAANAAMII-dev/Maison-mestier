@@ -9,8 +9,9 @@
 // public/og/icon-192.png, icon-512.png, icon-maskable-512.png, app/favicon.ico (16 + 32 + 48).
 // Engine: Satori + resvg as bundled in next (next/og), and sharp; both already installed. Fonts: static instances
 // of our own OFL files (Newsreader 300 opsz 72, Inter 500 opsz 24), made with fontTools into a temp folder
-// (python3 -m pip install fonttools brotli). Data: lib/maison.ts and lib/pavillon.ts, transpiled on the fly, so
-// names, delivery lines and alts are the site’s own. The card names and alts are declared in lib/seo.ts.
+// (python3 -m pip install fonttools brotli; on Windows: python -m pip install fonttools brotli). Data: lib/maison.ts
+// and lib/pavillon.ts, transpiled on the fly, so names, delivery lines and alts are the site’s own; the home’s title
+// is read from its <h1> (components/trace/Sequence.tsx). The card names and alts are declared in lib/seo.ts.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -33,7 +34,7 @@ const want = (name) => !only.length || only.includes(name);
 for (const f of ["maison", "pavillon", "offres"]) {
   const src = readFileSync(join(ROOT, "lib", f + ".ts"), "utf8");
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } })
-    .outputText.replace(/require\("\.\/(maison|pavillon)"\)/g, 'require("./$1.cjs")');
+    .outputText.replace(/require\("\.\/(maison|pavillon|offres)"\)/g, 'require("./$1.cjs")');
   writeFileSync(join(TMP, f + ".cjs"), js);
 }
 copyFileSync(join(ROOT, "lib/ateliers.json"), join(TMP, "ateliers.json"));
@@ -43,7 +44,10 @@ const ORDER = atelierFamilies.flatMap(f => f.slugs);
 const { offres } = require(join(TMP, "offres.cjs"));
 
 /* ── Fonts: static instances of our variable OFL files ───────────────────────────────────────────────── */
-execFileSync("python3", ["-c", `
+// The first Python that has fontTools: python3 elsewhere; on Windows python or the py launcher first (« python3 » is
+// often only the Microsoft Store alias there, which fails).
+const PYTHONS = process.platform === "win32" ? ["python", "py", "python3"] : ["python3", "python"];
+const INSTANCER = `
 import sys
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
@@ -52,7 +56,13 @@ for name, axes, dest in [("newsreader-roman-latin", {"wght": 300, "opsz": 72}, "
     f = instancer.instantiateVariableFont(TTFont(src + "/" + name + ".woff2"), axes)
     f.flavor = None
     f.save(out + "/" + dest)
-`, join(ROOT, "app/fonts/maison"), TMP]);
+`;
+const pythonErrors = [];
+const instanced = PYTHONS.some(py => {
+  try { execFileSync(py, ["-c", INSTANCER, join(ROOT, "app/fonts/maison"), TMP], { stdio: ["ignore", "pipe", "pipe"] }); return true; }
+  catch (error) { pythonErrors.push(`${py}: ${String(error.stderr || error.message).trim().split("\n").pop()}`); return false; }
+});
+if (!instanced) throw new Error("No Python with fontTools (python3 -m pip install fonttools brotli):\n  " + pythonErrors.join("\n  "));
 const fonts = [
   { name: "MM Serif", data: readFileSync(join(TMP, "serif.ttf")), weight: 300, style: "normal" },
   { name: "MM Sans", data: readFileSync(join(TMP, "sans.ttf")), weight: 500, style: "normal" },
@@ -135,8 +145,16 @@ async function save(name, el) {
 
 /* ══ A · Le seuil (the home and the default card): the hero still itself ══════════════════════════════
    The red studio’s two plates (fond P−3, sujet P−1) with the masthead between them, so the portique crown
-   covers the foot of « Faire impression. » exactly as on the site (sequence.css: the line box top sits at
-   crown + .115 em − .705 em, 300 plate px on a 1440 screen). Plate space is 3168 × 1980. */
+   covers the foot of the home’s title exactly as on the site (sequence.css: the line box top sits at
+   crown + .115 em − .705 em, 300 plate px on a 1440 screen). Plate space is 3168 × 1980. The title is the text
+   of the home’s <h1 id="seuil-titre"> (components/trace/Sequence.tsx), on one line as on a desktop screen. */
+function heroTitle() {
+  const h1 = readFileSync(join(ROOT, "components/trace/Sequence.tsx"), "utf8").match(/<h1\b[^>]*\bid="seuil-titre"[^>]*>([\s\S]*?)<\/h1>/)?.[1];
+  if (!h1) throw new Error("components/trace/Sequence.tsx: no <h1 id=\"seuil-titre\"> for the accueil card");
+  const text = h1.replace(/\{"([^"]*)"\}/g, "$1").replace(/<[^>]*>/g, "");
+  if (/[{}]/.test(text)) throw new Error("the home’s <h1> holds an expression: the accueil card cannot read its text");
+  return text.replace(/&nbsp;/g, NBSP).replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+}
 if (want("accueil")) {
   const A = JSON.parse(readFileSync(pub("seuil/v4/annotations-l.json"), "utf8"));
   const [FW, FH] = A.frame, crown = A.crownTop / FH;
@@ -156,7 +174,7 @@ if (want("accueil")) {
   await save("accueil", h("div", { width: W, height: H, display: "flex", position: "relative", background: C.lacquerLow },
     img(fond, { position: "absolute", left: 0, top: 0, width: W, height: H }),
     h("div", { position: "absolute", left: 0, top: Math.round((lineTop - y0) * k), width: W, display: "flex", justifyContent: "center",
-      ...serif(s, C.onRed, { letterSpacing: -0.028 * s, whiteSpace: "nowrap" }) }, "Faire impression."),
+      ...serif(s, C.onRed, { letterSpacing: -0.028 * s, whiteSpace: "nowrap" }) }, heroTitle()),
     img(sujet, { position: "absolute", left: 0, top: 0, width: W, height: H }),
     // signed at the foot, like a print: at the top it would crowd the masthead
     h("div", { position: "absolute", left: X, bottom: 46, display: "flex" }, sign("red")),
@@ -171,7 +189,8 @@ function porcelainWindow(win, title, line, { titleSize = 64 } = {}) {
     h("div", { position: "absolute", left: X, top: WIN.y, display: "flex" }, sign("ink")),
     h("div", { position: "absolute", left: X, top: 0, height: WIN.y + WIN.h, width: COL, display: "flex", flexDirection: "column", justifyContent: "flex-end" },
       h("div", { ...serif(titleSize, C.ink), textWrap: "balance", lineHeight: 1.02 }, title),
-      line ? h("div", { ...sans(22, C.text2), marginTop: 18, textWrap: "balance" }, line) : null),
+      // a compound (« e-commerce », « pop-up ») never breaks at its hyphen: U+2011, which the sans (Inter) has
+      line ? h("div", { ...sans(22, C.text2), marginTop: 18, textWrap: "balance" }, line.replace(/(\p{L})-(\p{L})/gu, "$1‑$2")) : null),
     img(win, { position: "absolute", left: WIN.x, top: WIN.y, width: WIN.w, height: WIN.h }),
   );
 }
@@ -233,7 +252,8 @@ if (want("recherches")) {
     h("div", { position: "absolute", left: X, top: y0, display: "flex" }, sign("ivory")),
     h("div", { position: "absolute", left: X, top: 0, height: y0 + chh, width: x0 - X - 56, display: "flex", flexDirection: "column", justifyContent: "flex-end" },
       h("div", { ...serif(72, C.onDark) }, "Trois études."),
-      h("div", { ...sans(22, C.onDark2), marginTop: 18 }, "Une empreinte, une architecture, une mise en scène.")),
+      // the first sentence of the page’s chapeau (app/recherches/EtudesHub.tsx)
+      h("div", { ...sans(22, C.onDark2), marginTop: 18 }, "Ces recherches internes de la Maison posent trois questions.")),
     ...cards.map((c, i) => h("div", { position: "absolute", left: x0 + i * (cw + gap), top: y0, width: cw, height: chh, display: "flex" },
       img(c, { width: cw, height: chh }))),
   ));
@@ -288,7 +308,8 @@ if (want("projet")) await save("projet", h("div", { width: W, height: H, display
   h("div", { position: "absolute", left: X, top: 52, display: "flex" }, sign("red")),
   h("div", { position: "absolute", left: X, bottom: 56, width: W - 2 * X, display: "flex", flexDirection: "column" },
     h("div", { ...serif(104, C.onRed) }, `Quel est votre projet${NBSP}?`),
-    h("div", { ...sans(23, "rgba(246,239,232,.80)"), marginTop: 22 }, "Choisissez vos ateliers, décrivez votre projet en deux lignes."))));
+    // the first sentence of the page’s lead (app/projet/ProjetEntree.tsx) and of its description (lib/seo.ts)
+    h("div", { ...sans(23, "rgba(246,239,232,.80)"), marginTop: 22 }, "Dites-nous ce que vous préparez, même si ce n’est encore qu’une idée."))));
 
 /* ══ F · Le cahier (legal pages, credits, 404): porcelain, the title, its lead, nothing else ════════════ */
 const CAHIER = [

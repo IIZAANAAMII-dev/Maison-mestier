@@ -58,8 +58,9 @@ const ACCROCHE = "Maison Mestier n’est pas sortie de nulle part. Elle vient de
 /**
  * The Maison’s history, then its two other members as the card names and tells them (the headings are their names).
  * The history keeps the card’s facts only (the broadcast years in Singapore, the badge questionnaires, Nexora
- * Strategy and its salons, the finance, the build-up day), in the « on »; the personal ones (school, first party,
- * the channel) are left out (client’s feedback, 6 December 2026). Its title is the card’s own words (« l’histoire
+ * Strategy and its salons, the build-up day), in the « on »; the personal ones (school, first party, the channel, the
+ * founder’s own training) are left out (client’s feedback, 6 December 2026), and nothing the founder did before the
+ * Maison reads as a client of the Maison (the broadcast years were a job). Its title is the card’s own words (« l’histoire
  * d’une maison née sur les salons », its meta description). Strings, never run through fr(): « C!Print » keeps its
  * own « ! ».
  */
@@ -67,9 +68,9 @@ const EQUIPE: { id: string; nom: string; textes: string[] }[] = [
   {
     id: "histoire", nom: "Une maison née sur les salons",
     textes: [
-      "Une entreprise du broadcast nous a confié ses ventes en Asie, depuis Singapour. On pilotait aussi ses salons et ses événements, dont l’IBC à Amsterdam et BroadcastAsia à Singapour. C’est de là que viennent les questionnaires sur la badgeuse et les fiches de rendez-vous : on a été de l’autre côté du stand, on sait ce qu’une équipe commerciale a besoin de savoir en rentrant d’un salon.",
-      "Puis on a créé Nexora Strategy, et c’est avec elle qu’on a monté nos premiers salons et nos premières soirées pour des clients : le JFR, SantExpo, Euronaval, C!Print, le Salon de la Photo, les Tech Days. Maison Mestier est née de Nexora, avec une équipe et beaucoup plus de métiers. Nexora se consacre désormais au conseil, à l’audit et à la formation.",
-      "On est aussi formés à la finance et à la comptabilité analytique. Quand on vous propose un salon ou un site, on sait vous dire ce qu’il coûte vraiment et ce qu’il doit rapporter. Et on est toujours sur place le jour du montage.",
+      "Au départ, il y a une entreprise du broadcast : ses ventes en Asie, pilotées depuis Singapour, et ses salons et ses événements, dont l’IBC à Amsterdam et BroadcastAsia à Singapour. C’est de là que viennent les questionnaires sur la badgeuse et les fiches de rendez-vous : on a été de l’autre côté du stand, on sait ce qu’une équipe commerciale a besoin de savoir en rentrant d’un salon.",
+      "Vient ensuite Nexora Strategy. C’est sous ce nom qu’ont été montés les premiers salons et les premières soirées pour des clients : le JFR, SantExpo, Euronaval, C!Print, le Salon de la Photo, les Tech Days. Maison Mestier est née de Nexora, avec une équipe et beaucoup plus de métiers. Nexora se consacre désormais au conseil, à l’audit et à la formation.",
+      "Quand on vous propose un salon ou un site, on sait aussi vous dire ce qu’il coûte vraiment et ce qu’il doit rapporter. Et on est toujours sur place le jour du montage.",
     ],
   },
   {
@@ -112,41 +113,46 @@ const PARTENAIRES: { id: string; texte: ReactNode }[] = [
   { id: "broderie", texte: <><strong>Un atelier de broderie</strong>, pour les tenues d’équipe et les pièces de lancement.</> },
   { id: "textile", texte: <><strong>Une créatrice textile.</strong> Elle a lancé sa propre marque et possède sa presse. Formée au graphisme, elle dessine avec nous les tenues d’équipe et les pièces de lancement.</> },
   { id: "renfort", texte: <><strong>Des équipes de renfort</strong>, en développement comme en production, quand un projet grossit.</> },
-  { id: "techniciens", texte: <><strong>Des techniciens</strong> lumière, son et vidéo, que nous choisissons selon le lieu et le projet.</> },
+  { id: "techniciens", texte: <><strong>Des techniciens</strong> lumière, son et vidéo, qu’on choisit selon le lieu et le projet.</> },
 ];
 
 /** Each atelier in one line, as the card « Accueil » says it (1 December 2026). */
 const DESCRIPTION_OFFRE: Record<(typeof offres)[number]["slug"], string> = {
-  "stands-salons": "Du dossier exposant au dernier contact relancé.",
+  salons: "Du dossier exposant au dernier contact relancé.",
   digital: "Des sites et des applications reliés à vos outils, qu’on trouve sur Google comme dans les IA.",
-  ephemere: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel, ou un pop-up de quelques semaines.",
-  evenement: "Soirées, lancements de produit et relations presse.",
+  lieux: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel, ou un pop-up de quelques semaines.",
+  lancements: "Soirées, lancements de produit et relations presse.",
 };
 
 // « Un projet, trois gestes. » (§9.8.1, the Maison’s earlier site, word for word). Each gesture is a state of the
-// same stand, seen from the same camera: out of focus (the conversation), drawn, then built in daylight.
+// same stand, seen from the same camera: out of focus (the conversation), drawn, then built in daylight. That camera
+// looks down on the stand (6 Dec 2026, public/seuil/vues/plan-*): the home already shows it under the red arch.
 const GESTES = [
-  { n: "01", title: "Écouter.", name: "Écouter", state: "flou-sujet",
+  { n: "01", title: "Écouter.", name: "Écouter", state: "plan-flou-sujet",
     text: "On regarde comment votre produit se vend et qui vient le découvrir. Ensemble, on fixe ce que cette personne doit pouvoir voir, comprendre ou essayer.",
-    alt: "Le stand de la Maison, encore flou, dans un atelier baigné de lumière." },
-  { n: "02", title: "Donner forme.", name: "Donner forme", state: "trait",
+    alt: "Le stand de la Maison vu d’en haut, encore flou, dans un atelier baigné de lumière." },
+  { n: "02", title: "Donner forme.", name: "Donner forme", state: "plan-trait",
     text: "Léa met le parcours en images. Un plan de stand permet de discuter d’une circulation, une maquette de site de tester le chemin jusqu’à la fiche produit.",
-    alt: "Le même stand dessiné au trait : le portique, le comptoir et le mur d’image." },
-  { n: "03", title: "Faire vivre.", name: "Faire vivre", state: "jour-sujet",
+    alt: "Le même stand dessiné au trait, vu d’en haut : le socle, le portique, le comptoir et le mur d’image." },
+  { n: "03", title: "Faire vivre.", name: "Faire vivre", state: "plan-jour-sujet",
     text: "On partage les plans validés avec le menuisier avant le montage. Sur le site, le développeur vérifie que le parcours et ses raccordements fonctionnent avant la mise en ligne.",
-    alt: "Le rendu du stand : un portique en laque rouge, un comptoir d’accueil et un mur d’image sur une estrade ivoire." },
+    alt: "Le rendu du stand vu d’en haut : le portique laqué, le comptoir d’accueil cannelé et le mur d’image au monogramme, sur leur socle de pierre claire." },
 ];
 
-const PLATES = path("/seuil/v4/");
+// (6 Dec 2026, « la même revient plusieurs fois ») The Maison has its own views of the stand, rendered from the home’s
+// scene (public/seuil/vues): from the aisle at a visitor’s height for the hero, from above for the gestures.
+const PLATES = path("/seuil/vues/");
 const SIZES: Record<string, { l: [number, number]; p: [number, number] }> = {
-  "jour-fond": { l: [3168, 1980], p: [1264, 2734] },
-  "jour-sujet": { l: [3600, 2250], p: [1460, 3160] },
-  "flou-sujet": { l: [3600, 2250], p: [1460, 3160] },
-  trait: { l: [3600, 2250], p: [1460, 3160] },
+  "allee-jour-fond": { l: [3168, 1980], p: [1264, 2734] },
+  "allee-jour-sujet": { l: [3600, 2250], p: [1460, 3160] },
+  "plan-jour-fond": { l: [3168, 1980], p: [1264, 2734] },
+  "plan-jour-sujet": { l: [3600, 2250], p: [1460, 3160] },
+  "plan-flou-sujet": { l: [3600, 2250], p: [1460, 3160] },
+  "plan-trait": { l: [3600, 2250], p: [1460, 3160] },
 };
 
 /**
- * One plate of the stand (public/seuil/v4): AVIF then WebP, a portrait render of the same scene (its own camera,
+ * One plate of the stand (public/seuil/vues): AVIF then WebP, a portrait render of the same scene (its own camera,
  * never a crop) when `portrait` matches. Fond and sujet share one geometry, so stacked with the same object-fit
  * and object-position they register exactly.
  */
@@ -331,12 +337,12 @@ export default function Maison() {
     {/* 1 · L’entrée: the stand in daylight. Planes: fond P−2, sujet P−1 (the engine moves them, anchored at the top:
         the first frame is the designed still); text on P0. The room’s floor fades into the page’s porcelain. */}
     <section className="lm-hero" data-hour="jour" aria-labelledby="maison-titre" data-depth-scene="pointer" data-depth-anchor="top"
-      style={{ "--laque-l": `url(${PLATES}laque-l.webp)`, "--laque-p": `url(${PLATES}laque-p.webp)` } as CSSProperties}>
+      style={{ "--laque-l": `url(${PLATES}allee-laque-l.webp)`, "--laque-p": `url(${PLATES}allee-laque-p.webp)` } as CSSProperties}>
       <div className="lm-hero__room" aria-hidden="true">
-        <div className="lm-hero__plane" data-depth="-2"><Plate name="jour-fond" portrait={HERO_PORTRAIT} eager /></div>
+        <div className="lm-hero__plane" data-depth="-2"><Plate name="allee-jour-fond" portrait={HERO_PORTRAIT} eager /></div>
         <div className="lm-hero__plane" data-depth="-1">
           <div className="lm-hero__stand">
-            <Plate name="jour-sujet" portrait={HERO_PORTRAIT} eager />
+            <Plate name="allee-jour-sujet" portrait={HERO_PORTRAIT} eager />
             <span className="lm-sheen"><i /></span>
           </div>
         </div>
@@ -363,7 +369,8 @@ export default function Maison() {
         <figure className="lm-qui__figure">
           <Media src={path("/metiers/v4/intendance.webp")} avif width={1080} height={720} depth={-1} overscan={10}
             alt={atelierPlate.intendance.alt} sizes="(max-width: 767px) 90vw, 40vw" />
-          <figcaption className="t-caption">{atelierPlate.intendance.caption}</figcaption>
+          {/* a synthetic image: captioned « Mise en situation » as everywhere else (the mentions légales say what they are) */}
+          <figcaption className="t-caption">Mise en situation · {atelierPlate.intendance.caption}</figcaption>
         </figure>
         <p className="t-lead lm-lit lm-qui__lieu">On est basés dans le Var et dans les Bouches-du-Rhône, et on travaille partout en France et à l’étranger.</p>
         <div className="lm-equipe">
@@ -407,7 +414,7 @@ export default function Maison() {
           {GESTES.map((g, i) => <li key={g.n} className="lm-geste" data-active={i === 0 ? "" : undefined}>
             {/* Phones (and the reading order): each gesture keeps its own still */}
             <figure className="lm-geste__still lm-window sq" data-depth-frame="">
-              <span className="lm-window__plane" data-depth="-2"><Plate name="jour-fond" portrait={WINDOW_PORTRAIT} /></span>
+              <span className="lm-window__plane" data-depth="-2"><Plate name="plan-jour-fond" portrait={WINDOW_PORTRAIT} /></span>
               <span className="lm-window__plane" data-depth="-1"><Plate name={g.state} portrait={WINDOW_PORTRAIT} alt={g.alt} /></span>
             </figure>
             <span className="lm-geste__signe" aria-hidden="true">
@@ -421,7 +428,7 @@ export default function Maison() {
         {/* Desktop: one window that stays; the gesture on the reading line sets its state */}
         <div className="lm-stage" data-step="0" aria-hidden="true">
           <figure className="lm-window lm-stage__window sq" data-depth-frame="">
-            <span className="lm-window__plane" data-depth="-2"><Plate name="jour-fond" portrait={WINDOW_PORTRAIT} /></span>
+            <span className="lm-window__plane" data-depth="-2"><Plate name="plan-jour-fond" portrait={WINDOW_PORTRAIT} /></span>
             <span className="lm-window__plane" data-depth="-1">
               {GESTES.map((g, i) => <span key={g.n} className="lm-window__state" data-k={i}><Plate name={g.state} portrait={WINDOW_PORTRAIT} /></span>)}
             </span>

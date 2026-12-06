@@ -8,7 +8,7 @@ the shaders or CSS, so no noise, normal, environment or gradient texture exists 
 
 | File | Size | What |
 |---|---|---|
-| `atlas-l.webp` | 13 716 B | 624 × 832, 2 columns × 4 rows of unpadded 312 × 208 cells (3:2); card k (order of `atelierFamilies`: stands-salons, evenement, ephemere, intendance, identite, contenu, digital, visibilite) at column k mod 2, row ⌊k / 2⌋. The desktop pictures (`atelierPlate[slug].window`). Gray in RGB, no alpha, white = near, 0 … 255 used fully except `digital` (64 … 217). |
+| `atlas-l.webp` | 13 716 B | 624 × 832, 2 columns × 4 rows of unpadded 312 × 208 cells (3:2); card k (order of `sujets.json`, which is the key order of `profondeur.json`: salons, lancements, lieux, intendance, identite, contenu, digital, visibilite) at column k mod 2, row ⌊k / 2⌋. The desktop pictures (`atelierPlate[slug].window`). Gray in RGB, no alpha, white = near, 0 … 255 used fully except `digital` (64 … 217). |
 | `atlas-m.webp` | 13 802 B | the same for the phone pictures (`windowMobile`). Only card 0 differs (`dock-m` is another camera than `dock-l`); the seven other cells are the same maps. |
 | `profondeur.json` | 508 B | `{ version, atlas: { l, m }, cell: [312, 208], cards: { <slug>: { pivot, gain, cap, pivotM? } } }`. `pivotM` (card 0 only) is the pivot of the phone map. |
 
@@ -17,7 +17,7 @@ the shaders or CSS, so no noise, normal, environment or gradient texture exists 
 - `profondeur.py`: the bake (below). `encode.cjs`: the WebP encoder (repository's `sharp`).
 - `sujets.json`: per picture the subject box (its median depth = the pivot), gain and cap.
 - `digital-plans.svg`: the hand-made planes of « Sites et applications ».
-- `<slug>-z.png` (and `stands-salons-m-z.png`): 16-bit, 756 × 504, plane removed, normalised, before the cell resize and blur.
+- `<slug>-z.png` (and `salons-m-z.png`): 16-bit, 756 × 504, plane removed, normalised, before the cell resize and blur.
 - `atlas-l.png`, `atlas-m.png`: lossless 8-bit masters of the atlases.
 - `profondeur-revue.jpg`: the review sheet (photo · map with subject box · |+cap − −cap| × 4).
 

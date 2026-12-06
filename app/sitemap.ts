@@ -2,7 +2,7 @@ import { reperes } from "../lib/reperes";
 import type { MetadataRoute } from "next";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { atelierPlate } from "../lib/pavillon";
+import { openingPicture } from "./ateliers/[slug]/data";
 import { isIndexable, siteUrl, studyOrder } from "../lib/seo";
 import { offres } from "../lib/offres";
 
@@ -18,8 +18,8 @@ export const dynamic = "force-static";
 // The last real change of each page’s content (Europe/Paris). Update with the copy or the pictures, never with
 // a deploy: a lastmod that moves on every build is ignored.
 const UPDATED = {
-  home: "2026-12-05", ateliers: "2026-12-05", etudes: "2026-12-03",
-  maison: "2026-12-05", projet: "2026-12-05", cahier: "2026-12-05",
+  home: "2026-12-05", ateliers: "2026-12-06", etudes: "2026-12-03",
+  maison: "2026-12-06", projet: "2026-12-06", cahier: "2026-12-05",
 };
 
 const root = process.cwd();
@@ -33,8 +33,10 @@ const at = (route: string, lastModified: string, priority: number, changeFrequen
 });
 
 const STUDY_FILE: Record<string, string> = { "le-portique": "portique", lentracte: "entracte", lempreinte: "empreinte" };
-/** The picture an atelier page shows: its window, the same 3:2 view as the home (« La fenêtre reste »). */
-const windowOf = (slug: string) => atelierPlate[slug]?.window?.webp ?? `/metiers/v4/${slug}.webp`;
+/** The pictures an offer page shows (6 Dec. 2026): the « mise en situation » it opens on and, for Salons, the house’s
+    own stand seen from above (its second step). */
+const picturesOf = (slug: string) => [openingPicture(slug), slug === "salons" ? "/seuil/vues/survol-jour-fenetre.webp" : undefined]
+  .filter((f): f is string => Boolean(f));
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const maison = page("la-maison") ? "/la-maison/" : page("maison") ? "/maison/" : null;
@@ -42,8 +44,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...reperes.map(r => at("/" + r.slug + "/", "2026-12-03", 0.6, "monthly")),
     at("/", UPDATED.home, 1, "monthly", ["/og/accueil.jpg", "/seuil/v4/rouge-sujet-l.webp"]),
     ...(page("ateliers") ? [at("/ateliers/", UPDATED.ateliers, 0.8, "monthly", ["/og/ateliers.jpg"])] : []),
-    ...offres.map(({ slug }) => at(`/ateliers/${slug}/`, UPDATED.ateliers, slug === "stands-salons" ? 0.9 : 0.8, "monthly",
-      [windowOf(slug)])),
+    ...offres.map(({ slug }) => at(`/ateliers/${slug}/`, UPDATED.ateliers, slug === "salons" ? 0.9 : 0.8, "monthly",
+      picturesOf(slug))),
     ...(page("recherches") ? [at("/recherches/", UPDATED.etudes, 0.6, "yearly", ["/og/recherches.jpg"])] : []),
     ...studyOrder.map(s => at(`/recherches/${s.slug}/`, UPDATED.etudes, 0.6, "yearly", [`/images/v4/${STUDY_FILE[s.slug]}.webp`])),
     ...(maison ? [at(maison, UPDATED.maison, 0.6, "yearly")] : []),

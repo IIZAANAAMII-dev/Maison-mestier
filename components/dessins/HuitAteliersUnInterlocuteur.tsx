@@ -13,20 +13,20 @@ const C: Pt = [300, 200];
 const RX = 150, RY = 135;
 /** Angles (degrees, clockwise from +x) by slug: the four places above, the two pairs below. */
 const ANGLES: Record<string, number> = {
-  "stands-salons": 205, evenement: 245, ephemere: 295, intendance: 335,
+  salons: 205, lancements: 245, lieux: 295, intendance: 335,
   identite: 155, contenu: 120, digital: 60, visibilite: 25,
 };
 
 /** Each atelier's mark, about 32 units across, centred on (x, y): its drawing in miniature. */
 const MARQUES: Record<string, (x: number, y: number) => string> = {
   // the stand from the front: the plinth, the portique's rounded frame, the image wall and the counter
-  "stands-salons": (x, y) => rect(x - 16, y + 8, 32, 4, 1.5) + `M${x - 13} ${y + 8}V${y - 7}Q${x - 13} ${y - 12} ${x - 8} ${y - 12}H${x + 8}Q${x + 13} ${y - 12} ${x + 13} ${y - 7}V${y + 8}`
+  salons: (x, y) => rect(x - 16, y + 8, 32, 4, 1.5) + `M${x - 13} ${y + 8}V${y - 7}Q${x - 13} ${y - 12} ${x - 8} ${y - 12}H${x + 8}Q${x + 13} ${y - 12} ${x + 13} ${y - 7}V${y + 8}`
     + rect(x - 7, y - 6, 14, 8, 1) + rect(x - 5, y + 3, 10, 5, 1),
-  evenement: (x, y) => cercle(x, y, 6.5) + [0, 60, 120, 180, 240, 300].map(a => {
+  lancements: (x, y) => cercle(x, y, 6.5) + [0, 60, 120, 180, 240, 300].map(a => {
     const r = (a * Math.PI) / 180;
     return cercle(x + Math.cos(r) * 11.5, y + Math.sin(r) * 11.5, 2.4);
   }).join(""),
-  ephemere: (x, y) => rect(x - 15, y - 12, 30, 24, 2) + ligne([x - 15, y - 5], [x + 15, y - 5]) + rect(x - 11, y - 1, 10, 8, 1) + rect(x + 3, y - 1, 8, 13, 1),
+  lieux: (x, y) => rect(x - 15, y - 12, 30, 24, 2) + ligne([x - 15, y - 5], [x + 15, y - 5]) + rect(x - 11, y - 1, 10, 8, 1) + rect(x + 3, y - 1, 8, 13, 1),
   intendance: (x, y) => courbe([[x - 15, y + 8], [x - 6, y - 5], [x + 4, y + 4], [x + 15, y - 8]]) + cercle(x - 15, y + 8, 2.2) + cercle(x + 15, y - 8, 2.2),
   identite: (x, y) => mDans(x, y, 20).trait,
   contenu: (x, y) => rect(x - 16, y - 7, 9.5, 14, 1.5) + rect(x - 4.75, y - 7, 9.5, 14, 1.5) + rect(x + 6.5, y - 7, 9.5, 14, 1.5),

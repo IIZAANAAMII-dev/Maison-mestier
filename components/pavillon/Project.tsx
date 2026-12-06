@@ -58,6 +58,10 @@ const SUBJECT = "Un projet avec Maison Mestier";
 const PRIMARY: { slug: string; name: string }[] = offres.map(({ slug, label }) => ({ slug, name: label }));
 const ATELIERS = [...PRIMARY];
 const VALID = new Set(ATELIERS.map(a => a.slug));
+// The offers' slugs before 6 Dec 2026 (vercel.json redirects their pages): a selection saved in this tab or an old
+// « ?atelier= » link keeps its atelier.
+const ALIAS: Record<string, string> = { "stands-salons": "salons", evenement: "lancements", ephemere: "lieux" };
+const canon = <T extends string | null>(slug: T): T => (slug && ALIAS[slug] ? ALIAS[slug] : slug) as T;
 const nameOf = (slug: string) => ATELIERS.find(a => a.slug === slug)?.name ?? slug;
 /** French high punctuation takes a narrow no-break space (U+202F), whatever the source typed. */
 const typo = (t: string) => t.replace(/[ \u00A0]([?!:;])/g, NNBSP + "$1");
@@ -88,7 +92,7 @@ function selected(): string[] {
 function readBrief(): Brief {
   const d = stored<Partial<Draft> & { slugs?: unknown }>(draftKey, {});
   const text = (v: unknown) => (typeof v === "string" ? v : "");
-  const slugs = selected().filter(s => VALID.has(s));
+  const slugs = [...new Set(selected().map(canon))].filter(s => VALID.has(s));
   return { message: text(d.message), name: text(d.name), email: text(d.email), unsure: d.unsure === true && !slugs.length, slugs };
 }
 function writeBrief(b: Brief, source: string, slugsChanged: boolean) {
@@ -678,7 +682,7 @@ export default function Project({ home = false }: { home?: boolean }) {
   const message = compose(brief);
   // ?atelier=<slug>#projet (an atelier page, a link from elsewhere): that atelier is ticked.
   useEffect(() => {
-    const atelier = new URL(location.href).searchParams.get("atelier");
+    const atelier = canon(new URL(location.href).searchParams.get("atelier"));
     if (!atelier || !VALID.has(atelier)) return;
     const b = readBrief();
     if (!b.slugs.includes(atelier)) update({ slugs: [...b.slugs, atelier], unsure: false });
@@ -1049,7 +1053,8 @@ export function ProjectDesk({ entries }: { entries: Entry[] }) {
   // Openers: [data-brief-open] anywhere (data-brief-atelier pre-selects), « /#projet » links that declare a
   // dialog off the home, and the window event mm:brief-open { atelier }.
   useEffect(() => {
-    const open = (atelier: string | null, trigger: HTMLElement | null) => {
+    const open = (asked: string | null, trigger: HTMLElement | null) => {
+      const atelier = canon(asked);
       if (atelier && VALID.has(atelier)) {
         const b = readBrief();
         if (!b.slugs.includes(atelier)) update({ slugs: [...b.slugs, atelier], unsure: false });
@@ -1083,6 +1088,7 @@ export function ProjectDesk({ entries }: { entries: Entry[] }) {
         atelier = new URL(el.href, location.href).searchParams.get("atelier");
       }
       event.preventDefault();
+      atelier = canon(atelier);
       // On the home the red room is the brief: go there, with the atelier ticked.
       const room = location.pathname === homePath() ? document.getElementById("projet") : null;
       if (room) {

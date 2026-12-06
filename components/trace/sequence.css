@@ -551,7 +551,9 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 @media (max-width: 767px) and (max-aspect-ratio: 4/5) {
   .seuil-plane--sujet .seuil-plate--rouge { translate: none; }
   .seuil[data-film] + .gx { margin-top: -100svh; }
-  .seuil[data-film] + .gx > :is(.gx-offres, .gx-track) { translate: 0 var(--gx-arrival, 0px); }
+  /* (the film's own hand-over only, SequenceMotion: on the home's shared ring --gx-arrival is a 0–1 value of the
+     arrival's head, written on its readers, lecteurs.ts) */
+  .seuil[data-film] + .gx:not([data-gx-shared]) > :is(.gx-offres, .gx-track) { translate: 0 var(--gx-arrival, 0px); }
   /* The contracting window keeps its own paper. The outer sheet must already
      expose the real navigation, captions and their hit targets behind it. */
   .seuil[data-film][data-replier] { background: transparent; pointer-events: none; }

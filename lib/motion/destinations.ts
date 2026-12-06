@@ -16,7 +16,7 @@ export type PageKind = "accueil" | "atelier" | "ateliers" | "etude" | "etudes" |
  *  `dark` in app/ateliers/[slug]/Atelier.tsx atelierEditions), and the repère whose first screen is the night
  *  (app/[repere]/dossiers.tsx, the industrie planche): they arrive on the night, so the header takes its night tone
  *  from the first frame instead of flipping after hydration, and the arrival ground is not porcelain under a dark cover. */
-const NIGHT_COVERS = new Set(["digital", "evenement"]);
+const NIGHT_COVERS = new Set(["digital", "lancements"]);
 const NIGHT_REPERES = new Set(["industrie-sante-hardware-software"]);
 
 export type Destination = {
@@ -141,9 +141,9 @@ export type Comp = { tall: Plate; wide: Plate; red?: boolean };
 
 const STAND_TALL: [number, number, number, number] = [117, 975, 1147, 1596]; // annotations-p.json standBox (fond px)
 const STAND_WIDE: [number, number, number, number] = [678, 567, 2543, 1559]; // annotations-l.json standBox
-const stand = (back: string, subject: string): Comp => ({
-  tall: { layers: [{ role: "back", src: `/seuil/v4/${back}-p` }, { role: "subject", src: `/seuil/v4/${subject}-p` }], size: [1264, 2734], box: STAND_TALL, at: [0.5, 0.55] },
-  wide: { layers: [{ role: "back", src: `/seuil/v4/${back}-l` }, { role: "subject", src: `/seuil/v4/${subject}-l` }], size: [3168, 1980], box: STAND_WIDE, at: [0.5, 0.55] },
+const stand = (back: string, subject: string, base = "/seuil/v4/", tall = STAND_TALL, wide = STAND_WIDE): Comp => ({
+  tall: { layers: [{ role: "back", src: `${base}${back}-p` }, { role: "subject", src: `${base}${subject}-p` }], size: [1264, 2734], box: tall, at: [0.5, 0.55] },
+  wide: { layers: [{ role: "back", src: `${base}${back}-l` }, { role: "subject", src: `${base}${subject}-l` }], size: [3168, 1980], box: wide, at: [0.5, 0.55] },
 });
 const photo = (src: string, size: [number, number], at: [number, number] = [0.5, 0.5]): Comp => {
   const plate: Plate = { layers: [{ role: "flat", src }], size, at };
@@ -155,7 +155,9 @@ export const MENU_COMPS = {
   rouge: stand("rouge-fond", "rouge-sujet"),
   trait: stand("jour-fond", "trait"),
   bati: stand("jour-fond", "bati-sujet"),
-  jour: stand("jour-fond", "jour-sujet"),
+  /** The opening of La Maison (6 Dec 2026): the stand seen from the aisle at a visitor’s height (public/seuil/vues),
+   *  its boxes measured on those plates. */
+  maison: stand("allee-jour-fond", "allee-jour-sujet", "/seuil/vues/", [117, 1013, 1147, 1557], [722, 567, 2499, 1559]),
   /** The morning key of the film (kept for a page whose first screen takes it). */
   matin: stand("matin-fond", "matin-sujet"),
   portique: photo("/images/v4/portique", [2560, 1920], [0.5, 0.56]),
@@ -165,17 +167,17 @@ export const MENU_COMPS = {
   matieres: photo("/laboratoire/labo-matieres", [1600, 1000]),
   accueil: photo("/laboratoire/labo-accueil", [1600, 1000]),
   laque: { tall: LAQUE, wide: LAQUE, red: true } as Comp,
-  ...Object.fromEntries(ATELIER_FAMILIES.flatMap(f => f.ateliers).filter(a => a.slug !== "stands-salons")
+  ...Object.fromEntries(ATELIER_FAMILIES.flatMap(f => f.ateliers).filter(a => a.slug !== "salons")
     .map(a => ["atelier-" + a.slug, photo(a.art, a.art.includes("intendance") || a.art.includes("visibilite") ? [1080, 720] : [1280, 853])])),
   // Each destination its own picture (6 Dec.): the opening of the page it leads to. The four offers open on their
   // « mise en situation » (app/ateliers/[slug]/data.ts, WebP only: the extension is given), so the flight lands on the
   // same picture. The hub has another stand in its hall; the home's « Nos ateliers » a picture of its gallery. Pages
   // without a photograph take the cover of the atelier that now leads to them (vercel.json: identité → /marque/,
   // intendance → /comment-nous-travaillons/), or the drawing (industrie) and the stage (luxe) of their univers.
-  "atelier-stands-salons": photo("/ambiances/maison-mestier-salons.webp", [1536, 1024], [0.4, 0.5]),
+  "atelier-salons": photo("/ambiances/maison-mestier-salons.webp", [1536, 1024], [0.4, 0.5]),
   "atelier-digital": photo("/ambiances/maison-mestier-digital.webp", [1536, 1024]),
-  "atelier-ephemere": photo("/ambiances/maison-mestier-lieux.webp", [1536, 1024]),
-  "atelier-evenement": photo("/ambiances/maison-mestier-lancements.webp", [1536, 1024], [0.3, 0.5]),
+  "atelier-lieux": photo("/ambiances/maison-mestier-lieux.webp", [1536, 1024]),
+  "atelier-lancements": photo("/ambiances/maison-mestier-lancements.webp", [1536, 1024], [0.3, 0.5]),
   stands: photo("/metiers/v4/stands", [1280, 853], [0.74, 0.5]),
   galerie: photo("/metiers/v4/evenements", [1280, 853]),
   identite: photo("/interieurs/identite-cover", [2560, 1706]),
@@ -248,7 +250,7 @@ export function menuRooms(built: BuiltPages, onHome: boolean): MenuRoom[] {
       subs: univers.map(r => ({ label: r.label, href: "/" + r.slug + "/", comp: r.slug === univers[0].slug ? "releve" : "entracte", caption: r.intro, kind: "Univers" })) },
     { key: methode.slug, label: methode.label, href: "/" + methode.slug + "/", comp: "intendance", caption: methode.intro, subs: [] },
   ];
-  if (built.maison) rooms.push({ key: "maison", label: "La Maison", href: "/la-maison/", comp: "jour", caption: "Du premier croquis au jour J.", subs: [],
+  if (built.maison) rooms.push({ key: "maison", label: "La Maison", href: "/la-maison/", comp: "maison", caption: "Du premier croquis au jour J.", subs: [],
     note: "Du premier croquis au jour J, une seule maison dessine et suit votre projet." });
   rooms.push({ key: "contact", label: "Votre projet", href: !onHome && built.projet ? "/projet/" : "/#projet", comp: "laque", caption: "Quel est votre projet\u202f?", subs: [],
     note: "Votre messagerie s’ouvre avec le message prêt. Rien n’est envoyé avant votre relecture." });
@@ -257,9 +259,9 @@ export function menuRooms(built: BuiltPages, onHome: boolean): MenuRoom[] {
 
 /** Search vocabulary per atelier: the words of ateliers.json (titles and descriptions), folded. Nothing invented. */
 export const MENU_SYNONYMS: Record<string, string> = {
-  "stands-salons": "salon salons stand stands exposant dossier exposant plan 3d fabrication montage france etranger foire",
-  evenement: "evenement evenements evenementiel soiree soirees lancement lancements convention conventions journee presse invites",
-  ephemere: "pop-up popup pop up boutique ephemere corner corners showroom showrooms grand magasin hotel temporaire",
+  salons: "salon salons stand stands exposant dossier exposant plan 3d fabrication montage france etranger foire",
+  lancements: "evenement evenements evenementiel soiree soirees lancement lancements convention conventions journee presse invites",
+  lieux: "pop-up popup pop up boutique ephemere corner corners showroom showrooms grand magasin hotel temporaire",
   intendance: "intendance logistique coordination chef de projet calendrier budget prestataires retroplanning",
   identite: "identite logo charte marque packaging papeterie imprimes carton invitation plateforme de marque",
   contenu: "photo photographie video film captation interviews montage linkedin instagram reseaux contenus",

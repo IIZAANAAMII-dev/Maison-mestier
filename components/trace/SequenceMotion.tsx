@@ -28,6 +28,7 @@ import { TURN, about, applyRect, compose, coverInto, fitInto, lerpAffine, mix, p
 import { ANCHORS_RELEVE, REPLI, SCORE, buildAt, chapterAt, copyAt, riseAt, surveyAt, sv, type Orientation } from "./monde/score";
 import { isMondeFallback, mondeCapable, onMondeState, setMondeState } from "./monde/gate";
 import { homeHeroY, readHomeReel, subscribeHomeReel, usesHomeReel } from "../../lib/motion/homeReel";
+import { horsSelection } from "../../lib/motion/hors-selection";
 import { makeMatiere } from "./seuil/matiere";
 import type { Monde, StageHandle } from "./monde/monde";
 import type { Releve, ReleveInput } from "./monde/releve";
@@ -188,6 +189,9 @@ function film(section: HTMLElement): () => void {
   const annotsMEls = $$<HTMLElement>(".mmg-annot", annotsM);
   const shortcut = $(".seuil-shortcut");
   const planBox = $(".seuil-plan");
+  // (the film's frame-by-frame targets that hold no text of their own leave the selection rule: lib/motion/hors-selection.ts)
+  horsSelection([zoomEl, ...Object.values(plane), ...Object.values(drift), ...Object.values(fond), ...Object.values(sujet), glowEl,
+    sheenBand, allume, planBox, floorEl, door, ...steps, ...numerals, annotsL, annotsP, annotsM, ...annotsMEls]);
 
   const mq = {
     floors: window.matchMedia(FLOORS), mobile: window.matchMedia(MQ.mobile), portrait: window.matchMedia(PORTRAIT), fine: window.matchMedia(MQ.fine),

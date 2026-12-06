@@ -72,25 +72,25 @@
   color: var(--maison);
 }
 /* Salons : une cote (trait de mesure et ses deux repères), tirée de gauche à droite */
-.ws[data-atelier="stands-salons"] .ws-usages__list li::before {
+.ws[data-atelier="salons"] .ws-usages__list li::before {
   border-inline: 1px solid currentColor; background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
   transform-origin: 0 50%;
 }
 /* Digital : le curseur de saisie */
 .ws[data-atelier="digital"] .ws-usages__list li::before { left: 7px; top: calc(.725em - 8px); width: 2px; height: 16px; background: currentColor; }
 /* Lieux : un seuil (l’arche d’une porte), qui monte du sol */
-.ws[data-atelier="ephemere"] .ws-usages__list li::before {
+.ws[data-atelier="lieux"] .ws-usages__list li::before {
   left: 3px; top: calc(.725em - 8px); width: 12px; height: 14px; border: 1px solid currentColor; border-bottom: 0; border-radius: 6px 6px 0 0;
 }
 /* Lancements : le top de régie, en laiton (la tenue du soir, réservée aux événements) */
-.ws[data-atelier="evenement"] .ws-usages__list li::before {
+.ws[data-atelier="lancements"] .ws-usages__list li::before {
   left: 5px; top: calc(.725em - 4px); width: 8px; height: 8px; border-radius: 50%; background: #B08D57; color: #B08D57;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ws[data-atelier="stands-salons"] .ws-usages__list li::before { animation: ws-cote .7s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.9s + var(--i, 0) * .14s); }
+  .ws[data-atelier="salons"] .ws-usages__list li::before { animation: ws-cote .7s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.9s + var(--i, 0) * .14s); }
   .ws[data-atelier="digital"] .ws-usages__list li::before { animation: ws-curseur .9s steps(1, end) 3 both; animation-delay: calc(.9s + var(--i, 0) * .3s); }
-  .ws[data-atelier="ephemere"] .ws-usages__list li::before { animation: ws-seuil .8s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.9s + var(--i, 0) * .14s); }
-  .ws[data-atelier="evenement"] .ws-usages__list li::before { animation: ws-top 1.5s ease-out 2 both; animation-delay: calc(.9s + var(--i, 0) * .5s); }
+  .ws[data-atelier="lieux"] .ws-usages__list li::before { animation: ws-seuil .8s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.9s + var(--i, 0) * .14s); }
+  .ws[data-atelier="lancements"] .ws-usages__list li::before { animation: ws-top 1.5s ease-out 2 both; animation-delay: calc(.9s + var(--i, 0) * .5s); }
 }
 @keyframes ws-cote { from { transform: scaleX(.3); } to { transform: none; } }
 @keyframes ws-curseur { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }

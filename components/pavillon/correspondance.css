@@ -544,14 +544,14 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
    ═════════════════════════════════════════════════════════════════════ */
 .perdu {
   --r: var(--r-xl);
-  /* the drawing’s geometry, from the plate (annotations-l.json: the stand spans x .214 → .803 and
-     y .286 → .787 of the frame, its centre at .5085 / .537) */
+  /* the drawing’s geometry, from the plate (public/seuil/vues/plan-trait-l, the stand seen from above, 6 Dec 2026:
+     it spans x .299 → .717 and y .286 → .787 of the frame, its centre at .5085 / .537) */
   --cw: calc((100vw - 2 * var(--margin) - 11 * var(--gutter)) / 12);
   --area-l: calc(var(--margin) + 5 * (var(--cw) + var(--gutter)));
   --area-w: calc(7 * var(--cw) + 6 * var(--gutter));
-  /* the stand takes 84 % of columns 6–12 from the right margin: with its loose points it keeps a quiet zone of
-     more than 48 px from the title at every desktop width (§9.19) */
-  --pw: min(calc(var(--area-w) * .84 / .589), calc(60svh / .313));
+  /* the stand takes 60 % of columns 6–12 from the right margin (as tall as the earlier view at 84 %): with its loose
+     points it keeps a quiet zone of more than 48 px from the title at every desktop width (§9.19) */
+  --pw: min(calc(var(--area-w) * .6 / .417), calc(60svh / .313));
   position: relative;
   min-height: 100svh;
   background: var(--porcelain);
@@ -578,7 +578,7 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
 .perdu-trait {
   position: absolute; width: var(--pw); aspect-ratio: 3600 / 2250;
   /* the stand’s right edge on the right margin: the drawing keeps its distance from the words */
-  left: calc(100vw - var(--margin) - .803 * var(--pw));
+  left: calc(100vw - var(--margin) - .717 * var(--pw));
   top: calc(53svh - .537 * var(--pw) / 1.6);
 }
 .perdu-trait__in, .perdu-trait picture, .perdu-trait img { display: block; width: 100%; height: 100%; }
@@ -612,11 +612,13 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
 @media (scripting: enabled) { .perdu-asked[hidden] { display: block !important; visibility: hidden; } }
 .perdu-suggest { margin-top: var(--s-4); }
 .perdu-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); margin-top: var(--gap-action); }
-.perdu-ateliers-m { display: none; }
+/* one « Voir les ateliers » per screen: the pill above 768 px, the text link on phones. Scoped by the actions, since
+   .pill and .link-go (later in the cascade) would show both (6 Dec 2026) */
+.perdu-actions .perdu-ateliers-m { display: none; }
 
 /* Tablets: the drawing takes the upper part, the words come under it. */
 @media (max-width: 1023px) {
-  .perdu { --pw: min(calc((100vw - 2 * var(--margin)) / .589), calc(46svh / .313)); }
+  .perdu { --pw: min(calc((100vw - 2 * var(--margin)) / .417), calc(46svh / .313)); }
   .perdu-trait { left: calc(50vw - .5085 * var(--pw)); top: calc(var(--head-safe) - .286 * var(--pw) / 1.6); }
   /* the stand, then a block’s breath (48 → 64) before the words */
   .perdu-grid { align-items: end; padding-top: calc(var(--head-safe) + .313 * var(--pw) + var(--s-8)); }
@@ -626,11 +628,11 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
 /* Phones: the portrait drawing in the top half (its own camera), the words, one action in the thumb zone. */
 @media (max-width: 767px) {
   .perdu {
-    /* the portrait plate (annotations-p.json): the stand spans x .093 → .907 and y .357 → .584. As wide as the
+    /* the portrait plate (annotations-p.json): the stand spans x .171 → .827 and y .357 → .584. As wide as the
        margins allow, and no taller than the room the words leave (their gaps of §9.19 come first: 485 px for the
        header’s safe area, the title, the text, the address asked for, a suggestion and the pill), so the way
        home stays on the first screen; never under 150 px tall. */
-    --pw: max(305px, min(calc((100vw - 2 * var(--margin)) / .814), calc((100svh - 485px) / .227 * .462)));
+    --pw: max(305px, min(calc((100vw - 2 * var(--margin)) / .656), calc((100svh - 485px) / .227 * .462)));
     --ph: calc(var(--pw) / .462);
   }
   .perdu-trait { aspect-ratio: 1460 / 3160; left: calc(50vw - .5 * var(--pw)); top: calc(var(--head-safe) - .357 * var(--ph)); }
@@ -644,8 +646,8 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
   .perdu-lead { max-width: none; }
   .perdu-actions { flex-direction: column; align-items: stretch; gap: var(--s-3); }
   .perdu-actions .perdu-home { --h: 52px; width: 100%; }
-  .perdu-ateliers { display: none; }
-  .perdu-ateliers-m { display: inline-flex; justify-content: center; align-self: center; min-height: 44px; }
+  .perdu-actions .perdu-ateliers { display: none; }
+  .perdu-actions .perdu-ateliers-m { display: inline-flex; justify-content: center; align-self: center; min-height: 44px; }
 }
 
 /* Where the colophon simply follows the page (phones, short screens), the page ends square. */

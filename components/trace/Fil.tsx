@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { HOME_CHAPTERS } from "../../lib/motion/destinations";
 import { landingOf, onScroll } from "../../lib/motion/scroll";
+import { horsSelection } from "../../lib/motion/hors-selection";
 import { solOf, type Sol } from "../global/curseur/pointeur";
 import "./fil.css";
 
@@ -42,6 +43,7 @@ export default function Fil() {
     const list = nav?.querySelector<HTMLElement>(".fil__liste");
     const point = nav?.querySelector<HTMLElement>(".fil__point");
     if (!host || !nav || !list || !point) return;
+    horsSelection([point]); // (moved every frame: lib/motion/hors-selection.ts)
     const items = Array.from(nav.querySelectorAll<HTMLElement>(".fil__chapitre"));
     const wide = window.matchMedia(WIDE);
     let stops: number[] = [];
