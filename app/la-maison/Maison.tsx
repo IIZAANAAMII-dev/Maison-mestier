@@ -57,10 +57,10 @@ const ACCROCHE = "Maison Mestier n’est pas sortie de nulle part. Elle vient de
 
 /**
  * The Maison’s history, then its two other members as the card names and tells them (the headings are their names).
- * The history keeps the card’s facts only (the broadcast years in Singapore, the badge questionnaires, Nexora
- * Strategy and its salons, the build-up day), in the « on »; the personal ones (school, first party, the channel, the
- * founder’s own training) are left out (client’s feedback, 6 December 2026), and nothing the founder did before the
- * Maison reads as a client of the Maison (the broadcast years were a job). Its title is the card’s own words (« l’histoire
+ * The history is the founder’s own text, sent by the user on 6 December 2026 (evening) in place of the card’s version
+ * in the « on »: « je » for the years before the Maison, « on » for the Maison today, and still no name on the visible
+ * site. The card’s personal facts (school, first party, the channel, the founder’s own training) stay out (client’s
+ * feedback, 6 December 2026), and nothing the founder did before the Maison reads as a client of the Maison. Its title is the card’s own words (« l’histoire
  * d’une maison née sur les salons », its meta description). Strings, never run through fr(): « C!Print » keeps its
  * own « ! ».
  */
@@ -68,9 +68,9 @@ const EQUIPE: { id: string; nom: string; textes: string[] }[] = [
   {
     id: "histoire", nom: "Une maison née sur les salons",
     textes: [
-      "Au départ, il y a une entreprise du broadcast : ses ventes en Asie, pilotées depuis Singapour, et ses salons et ses événements, dont l’IBC à Amsterdam et BroadcastAsia à Singapour. C’est de là que viennent les questionnaires sur la badgeuse et les fiches de rendez-vous : on a été de l’autre côté du stand, on sait ce qu’une équipe commerciale a besoin de savoir en rentrant d’un salon.",
-      "Vient ensuite Nexora Strategy. C’est sous ce nom qu’ont été montés les premiers salons et les premières soirées pour des clients : le JFR, SantExpo, Euronaval, C!Print, le Salon de la Photo, les Tech Days. Maison Mestier est née de Nexora, avec une équipe et beaucoup plus de métiers. Nexora se consacre désormais au conseil, à l’audit et à la formation.",
-      "Quand on vous propose un salon ou un site, on sait aussi vous dire ce qu’il coûte vraiment et ce qu’il doit rapporter. Et on est toujours sur place le jour du montage.",
+      "Tout commence dans une entreprise du broadcast. J’y ai travaillé sur les ventes en Asie, depuis Singapour, et sur les salons et les événements : BroadcastAsia à Singapour et, à deux reprises, l’IBC à Amsterdam. C’est là que sont nés mes questionnaires pour la badgeuse et mes fiches de rendez-vous. J’ai été de l’autre côté du stand, et j’y ai appris ce dont une équipe commerciale a besoin en rentrant d’un salon.",
+      "Puis est venue Nexora Strategy. C’est sous ce nom que j’ai monté, seule, mes premiers salons et mes premières soirées pour des clients : le JFR, SantExpo, Euronaval, C!Print, le Salon de la Photo, les Tech Days. Maison Mestier est née de Nexora, avec une équipe et bien plus de métiers. Nexora se consacre désormais au conseil, à l’audit et à la formation.",
+      "Quand on vous propose un salon, un site ou une campagne digitale, on sait aussi vous dire ce que ça coûte vraiment et ce que ça doit vous rapporter. Et le jour du montage, on est toujours sur place.",
     ],
   },
   {
