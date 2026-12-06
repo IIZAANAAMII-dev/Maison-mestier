@@ -468,6 +468,9 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
   const renderer = monde.renderer;
   const root = new THREE.Group();
   root.name = "releve";
+  // (6 Dec. 2026, night) drawn only once its programs are linked (compileAsync below): the world's first frames drew it
+  // while they were still compiling and waited for them (43 + 95 + 31 ms, cold profile, desktop)
+  root.visible = false;
   let isReady = false, disposed = false;
   let last: ReleveInput | null = null, lastP = -1, wasDrawn = false, drawnAt = 0;
   const out: ReleveOutput = { cotes: [], drawn: false };
@@ -628,7 +631,11 @@ export async function mountReleve(monde: Monde, opts: ReleveOptions): Promise<Re
     }
     if (disposed || !built()) return;
     if (pendingBuild) setBuildPlate(pendingBuild);
-    renderer.compile(root, monde.camera);
+    // (6 Dec. 2026, late evening) compiled off the main thread, as the gallery's (one synchronous compile froze the
+    // page at the idle mount)
+    await renderer.compileAsync(root, monde.camera).catch(() => {});
+    if (disposed) return;
+    root.visible = true;
     isReady = true;
   })();
 

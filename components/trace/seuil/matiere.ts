@@ -32,25 +32,57 @@ function closestInk(ink: Uint8ClampedArray, WIDTH: number, HEIGHT: number) {
 type Point = { x: number; y: number; toX: number; toY: number; at: number; size: number; lift: number; drift: number; phase: number };
 const palette = ['#d44e43', '#ff795f', '#ffbda0', '#c4aa98', '#ead3be', '#fff1db'];
 
-export function makeMatiere(canvas: HTMLCanvasElement, photo: HTMLImageElement, drawing: HTMLImageElement, portrait: boolean) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx || !photo.naturalWidth || !drawing.naturalWidth) return null;
+/** The strip's frame in the plates: its width in samples, the band it covers, and its height. */
+function frameOf(portrait: boolean) {
   const WIDTH = portrait ? 420 : 480;
   const [TOP, BOTTOM] = portrait ? [.30, .65] : [.27, .81];
   const aspect = portrait ? 1264 / 2734 : 3168 / 1980;
-  const HEIGHT = Math.round(WIDTH * (BOTTOM - TOP) / aspect);
+  return { WIDTH, TOP, BOTTOM, aspect, HEIGHT: Math.round(WIDTH * (BOTTOM - TOP) / aspect) };
+}
+
+/** A plate's strip read back from a canvas of the strip's size. */
+function readBack(source: CanvasImageSource, w: number, h: number, crop: [number, number, number, number] | null) {
+  const buffer = document.createElement("canvas");
+  buffer.width = w; buffer.height = h;
+  const g = buffer.getContext("2d", { willReadFrequently: true });
+  if (!g) return null;
+  if (crop) g.drawImage(source, crop[0], crop[1], crop[2], crop[3], 0, 0, w, h);
+  else g.drawImage(source, 0, 0);
+  return g.getImageData(0, 0, w, h).data;
+}
+
+/**
+ * The two strips (the photograph, the ink), read small. (6 Dec. 2026, night: drawn straight from the full plates into
+ * a canvas read back on the CPU, each strip cost ≈ 70 ms of main thread on a desktop as the home loaded, the plate
+ * decoded again in software.) createImageBitmap crops and scales them away from the main thread where the browser can
+ * (bilinear, as the canvas did: the same samples, the same points); the plain way stays the fallback.
+ */
+export async function readStrips(photo: HTMLImageElement, drawing: HTMLImageElement, portrait: boolean) {
+  const { WIDTH, HEIGHT, TOP, BOTTOM } = frameOf(portrait);
+  const crop = (img: HTMLImageElement): [number, number, number, number] =>
+    [0, TOP * img.naturalHeight, img.naturalWidth, (BOTTOM - TOP) * img.naturalHeight];
+  const small = async (img: HTMLImageElement) => {
+    try {
+      const [x, y, w, h] = crop(img);
+      const bmp = await createImageBitmap(img, x, Math.round(y), w, Math.round(h), { resizeWidth: WIDTH, resizeHeight: HEIGHT, resizeQuality: "low" });
+      try { return readBack(bmp, WIDTH, HEIGHT, null); } finally { bmp.close(); }
+    } catch {
+      return readBack(img, WIDTH, HEIGHT, crop(img));
+    }
+  };
+  const [paint, ink] = await Promise.all([small(photo), small(drawing)]);
+  return paint && ink ? { paint, ink } : null;
+}
+
+export function makeMatiere(canvas: HTMLCanvasElement, photo: HTMLImageElement, drawing: HTMLImageElement, portrait: boolean, strips?: { paint: Uint8ClampedArray; ink: Uint8ClampedArray } | null) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !photo.naturalWidth || !drawing.naturalWidth) return null;
+  const { WIDTH, HEIGHT, TOP, BOTTOM, aspect } = frameOf(portrait);
   const angle = portrait ? 159 : 98;
   const slope = Math.tan((180 - angle) * Math.PI / 180) * aspect;
   const frontAt = (x: number, y: number) => (slope * x / WIDTH + TOP + y / HEIGHT * (BOTTOM - TOP)) / (1 + slope);
-  const readStrip = (img: HTMLImageElement) => {
-    const buffer = document.createElement("canvas");
-    buffer.width = WIDTH; buffer.height = HEIGHT;
-    const source = buffer.getContext("2d", { willReadFrequently: true });
-    if (!source) return null;
-    source.drawImage(img, 0, TOP * img.naturalHeight, img.naturalWidth, (BOTTOM - TOP) * img.naturalHeight, 0, 0, WIDTH, HEIGHT);
-    return source.getImageData(0, 0, WIDTH, HEIGHT).data;
-  };
-  const paint = readStrip(photo), ink = readStrip(drawing);
+  const readStrip = (img: HTMLImageElement) => readBack(img, WIDTH, HEIGHT, [0, TOP * img.naturalHeight, img.naturalWidth, (BOTTOM - TOP) * img.naturalHeight]);
+  const paint = strips?.paint ?? readStrip(photo), ink = strips?.ink ?? readStrip(drawing);
   if (!paint || !ink) return null;
   const nearest = closestInk(ink, WIDTH, HEIGHT);
   const groups = palette.map((): Point[] => []);

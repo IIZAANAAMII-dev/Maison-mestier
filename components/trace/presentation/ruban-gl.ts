@@ -86,7 +86,8 @@ export async function mountRubanGL(host: HTMLElement, route: Route, opts: { phon
 
   // ── the studio and the materials (the portique's own) ──
   const scene = new T.Scene();
-  const env = S.studioEnvironment(T, renderer, S.LACQUER_ENV);
+  // its programs linked off the main thread first (stand-v4 studioEnvironmentAsync: ≈ 180 ms frozen on a cold visit)
+  const env = await S.studioEnvironmentAsync(T, renderer, S.LACQUER_ENV);
   scene.environment = env;
   scene.environmentIntensity = 1.15;
   const envDiffuse = { value: 1.6 };

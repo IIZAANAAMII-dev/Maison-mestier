@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { litWords, whenIntroDone } from "../../lib/motion";
+import { isRouteRunning, litWords, whenIntroDone, whenRouteSettled } from "../../lib/motion";
 import { readHomeReel, subscribeHomeReel } from "../../lib/motion/homeReel";
 import { horsSelection } from "../../lib/motion/hors-selection";
 import { mondeCapable } from "./monde/gate";
@@ -107,12 +107,16 @@ function start(root: HTMLElement, host: HTMLElement, anim: boolean) {
         // (6 Dec) never while the intro plays: three, the stand's module and the context and shaders are long tasks
         // that held the intro's compositor frames (its pen froze, measured by the intro's owner). After the intro, the
         // first idle moment (the sheet is still a screen below); on a visit without intro, at once, as before.
+        // (6 Dec, late evening) nor under a page transition's sheet: arriving from another page, three's evaluation
+        // (≈ 90 ms on a desktop, ≈ 380 ms on a slowed phone) fell in the sheet's lift and held the page's arrival
+        // (long-animation-frame entries). The sheet is lifted first (3 s at most, should its last event never come).
+        const idle = () => new Promise<void>(go => {
+          const w = window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number };
+          if (w.requestIdleCallback) w.requestIdleCallback(() => go(), { timeout: 900 }); else window.setTimeout(go, 200);
+        });
         const playing = document.documentElement.getAttribute("data-intro");
-        const ready = playing && playing !== "done"
-          ? whenIntroDone().then(() => new Promise<void>(go => {
-            const w = window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number };
-            if (w.requestIdleCallback) w.requestIdleCallback(() => go(), { timeout: 900 }); else window.setTimeout(go, 200);
-          }))
+        const ready = playing && playing !== "done" ? whenIntroDone().then(idle)
+          : isRouteRunning() ? Promise.race([whenRouteSettled(), new Promise(r => window.setTimeout(r, 3000))]).then(idle)
           : Promise.resolve();
         ready
           .then(() => disposed || glState !== "loading" ? null : import("./presentation/ruban-gl"))

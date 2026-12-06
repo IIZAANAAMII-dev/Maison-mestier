@@ -29,7 +29,7 @@ import { ANCHORS_RELEVE, REPLI, SCORE, buildAt, chapterAt, copyAt, riseAt, surve
 import { isMondeFallback, mondeCapable, onMondeState, setMondeState } from "./monde/gate";
 import { homeHeroY, readHomeReel, subscribeHomeReel, usesHomeReel } from "../../lib/motion/homeReel";
 import { horsSelection } from "../../lib/motion/hors-selection";
-import { makeMatiere } from "./seuil/matiere";
+import { makeMatiere, readStrips } from "./seuil/matiere";
 import type { Monde, StageHandle } from "./monde/monde";
 import type { Releve, ReleveInput } from "./monde/releve";
 
@@ -240,7 +240,10 @@ function film(section: HTMLElement): () => void {
       if (ac.signal.aborted || !ink?.naturalWidth) return;
       const isPortrait = rougeImg.naturalWidth < rougeImg.naturalHeight;
       if (isPortrait !== (ink.naturalWidth < ink.naturalHeight)) return;
-      material = makeMatiere(materialCanvas, rougeImg, ink, isPortrait);
+      // the strips are cropped and scaled away from the main thread first (matiere.ts readStrips: ≈ 140 ms at the load)
+      const strips = await readStrips(rougeImg, ink, isPortrait);
+      if (ac.signal.aborted) return;
+      material = makeMatiere(materialCanvas, rougeImg, ink, isPortrait, strips);
       materialPortrait = upright;
       dirty = true;
     } catch { /* A failed image or a refused 2D context leaves the registered plates in place. */ }

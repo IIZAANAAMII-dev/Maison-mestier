@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { HOME_CHAPTERS } from "../../lib/motion/destinations";
-import { landingOf, onScroll } from "../../lib/motion/scroll";
+import { isRouteRunning } from "../../lib/motion/route";
+import { landingsOf, onScroll } from "../../lib/motion/scroll";
 import { horsSelection } from "../../lib/motion/hors-selection";
 import { solOf, type Sol } from "../global/curseur/pointeur";
 import "./fil.css";
@@ -17,7 +18,8 @@ import "./fil.css";
  * on (read like the cursor's: ink on paper, vergé on night and on the lacquer), never the red (the ribbon is the one
  * red moment). Off over the threshold (the opening stays bare) and once the page lifts off the colophon. Mounted on
  * <body>, above the page and under the header, the curtains and the menu. The geometry is read when the page is
- * measured; a scroll frame only moves the point; the ground is read a few times a second while the page moves.
+ * measured (at rest: never under a route's curtain, in an idle moment after it, every chapter in one layout); a scroll
+ * frame only moves the point; the ground is read a few times a second while the page moves.
  * References: Telha Clarke (the step being read in ink within the whole sentence), WGB (the column that follows).
  */
 type Chapitre = { id: string; label: string };
@@ -49,7 +51,7 @@ export default function Fil() {
     let stops: number[] = [];
     let vh = window.innerHeight, lift = Infinity, thread = 0, x = 0;
     let active = -2, on: boolean | null = null, at = -1, ready = false, sol: Sol | null = null, yields = false;
-    let timer = 0, settle = 0, grounding = 0;
+    let timer = 0, settle = 0, idle = 0, grounding = 0;
 
     // the ground under the middle of the thread (the thread itself stepped over)
     const ground = () => {
@@ -99,16 +101,15 @@ export default function Fil() {
     };
 
     const measure = () => {
-      settle = 0;
+      idle = 0;
       if (!wide.matches) { ready = false; return; }
       vh = window.innerHeight;
       // where each chapter's link lands (the same measure as the jump); a missing anchor keeps its predecessor's place
-      let last = 0;
-      stops = CHAPITRES.map(c => {
-        const el = document.getElementById(c.id);
-        if (el) last = landingOf(el);
-        return last;
-      });
+      const els = CHAPITRES.map(c => document.getElementById(c.id));
+      const found = els.filter((el): el is HTMLElement => !!el);
+      const landings = landingsOf(found);
+      let last = 0, k = 0;
+      stops = els.map(el => (el ? (last = landings[k++]) : last));
       const main = document.querySelector("body > main");
       lift = main ? main.getBoundingClientRect().bottom + window.scrollY - vh * 1.05 : Infinity;
       const box = list.getBoundingClientRect();
@@ -120,7 +121,17 @@ export default function Fil() {
       paint(window.scrollY);
       ground();
     };
-    const later = () => { window.clearTimeout(settle); settle = window.setTimeout(measure, 160); };
+    const ric = window.requestIdleCallback?.bind(window), cic = window.cancelIdleCallback?.bind(window);
+    const unidle = () => { if (!idle) return; if (cic) cic(idle); else window.clearTimeout(idle); idle = 0; };
+    // the triggers come in bursts (a route: the mount, the body's sizes, mm:curtain-done, the fonts): one measure, once
+    // they are over and the curtain is off (the boot cover's safety lifts it without an event: it is looked at, not
+    // waited for), when the page has a free moment rather than on the destination's first frames
+    const wait = () => {
+      if (isRouteRunning()) { settle = window.setTimeout(wait, 250); return; }
+      settle = 0;
+      idle = ric ? ric(measure, { timeout: 700 }) : window.setTimeout(measure, 120);
+    };
+    const later = () => { window.clearTimeout(settle); unidle(); settle = window.setTimeout(wait, 160); };
 
     const off = onScroll(s => paint(s.y));
     const size = new ResizeObserver(later);
@@ -136,6 +147,7 @@ export default function Fil() {
       size.disconnect();
       window.clearTimeout(timer);
       window.clearTimeout(settle);
+      unidle();
       window.clearTimeout(grounding);
       window.removeEventListener("resize", later);
       window.removeEventListener("load", later);

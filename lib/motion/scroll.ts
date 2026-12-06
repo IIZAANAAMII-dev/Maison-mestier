@@ -407,23 +407,45 @@ function groundOf(el: Element | null, destination: number): "jour" | "nuit" | "l
 }
 
 /**
- * Where an element sits in the document flow. A section that receded under a later sheet is sticky (stuck at its
+ * Where elements sit in the document flow. A section that receded under a later sheet is sticky (stuck at its
  * bottom) and scaled, and a depth plane is translated: both report where they are drawn, not where they live.
- * Their sticky offset and transform are lifted for one synchronous measure (no frame is painted in between).
+ * Their sticky offsets and transforms are lifted for one synchronous measure (no frame is painted in between). Every
+ * element's are lifted at once: a sticky offset or a transform moves only what it draws, never the flow nor another
+ * element's place in it, so the page is laid out once for the whole list (« Le fil » measured the home's chapters
+ * one by one, two layouts each: ~100 ms on a laptop, right after a route).
  */
-function flowTop(el: Element) {
-  const saved: [HTMLElement, string][] = [];
-  for (let n = el instanceof HTMLElement ? el : el.parentElement; n && n !== document.body; n = n.parentElement) {
-    const cs = getComputedStyle(n);
-    const sticky = cs.position === "sticky";
-    if (!sticky && cs.transform === "none") continue;
-    saved.push([n, n.style.cssText]);
+function flowTops(els: readonly Element[]) {
+  const lift: [HTMLElement, boolean][] = [];
+  const seen = new Set<Element>();
+  // every style is read before any is written
+  for (const el of els) {
+    for (let n = el instanceof HTMLElement ? el : el.parentElement; n && n !== document.body && !seen.has(n); n = n.parentElement) {
+      seen.add(n);
+      const cs = getComputedStyle(n);
+      const sticky = cs.position === "sticky";
+      if (sticky || cs.transform !== "none") lift.push([n, sticky]);
+    }
+  }
+  const saved = lift.map(([n, sticky]) => {
+    const css = n.style.cssText;
     if (sticky) { n.style.position = "relative"; n.style.top = "auto"; n.style.bottom = "auto"; }
     n.style.transform = "none";
-  }
-  const top = el.getBoundingClientRect().top + window.scrollY;
-  for (let i = saved.length - 1; i >= 0; i--) saved[i][0].style.cssText = saved[i][1];
-  return top;
+    return css;
+  });
+  const tops = els.map(el => el.getBoundingClientRect().top + window.scrollY);
+  for (let i = lift.length - 1; i >= 0; i--) lift[i][0].style.cssText = saved[i];
+  return tops;
+}
+
+/** What a landing adds to the flow top of its target (see landingOf). Read before anything is lifted. */
+function roomOf(el: Element, offset?: number) {
+  const room = offset ?? (el.matches("[data-section]") ? 0 : headerOffset());
+  const overlap = el.matches("#etudes[data-nuit=pilote]") ? Math.max(0, -parseFloat(getComputedStyle(el).marginTop) || 0) : 0;
+  // « Études de création » opens on its dusk (Gallery.tsx, « La nuit tombe »): it is reached on its head, in the night,
+  // the header's room above it
+  const head = el.matches("#etudes") ? el.querySelector<HTMLElement>(".ev-tete") : null;
+  const dusk = head ? Math.max(0, head.offsetTop - headerOffset()) : 0;
+  return room + overlap + dusk;
 }
 
 /**
@@ -432,13 +454,14 @@ function flowTop(el: Element) {
  * header room. Reads layout: call it when the page is measured, never on a scroll frame.
  */
 export function landingOf(el: Element, offset?: number) {
-  const room = offset ?? (el.matches("[data-section]") ? 0 : headerOffset());
-  const overlap = el.matches("#etudes[data-nuit=pilote]") ? Math.max(0, -parseFloat(getComputedStyle(el).marginTop) || 0) : 0;
-  // « Études de création » opens on its dusk (Gallery.tsx, « La nuit tombe »): it is reached on its head, in the night,
-  // the header's room above it
-  const head = el.matches("#etudes") ? el.querySelector<HTMLElement>(".ev-tete") : null;
-  const dusk = head ? Math.max(0, head.offsetTop - headerOffset()) : 0;
-  return clamp(flowTop(el) + room + overlap + dusk);
+  return landingsOf([el], offset)[0];
+}
+
+/** landingOf for several targets at once, the page laid out once for all of them (flowTops). */
+export function landingsOf(els: readonly Element[], offset?: number) {
+  const rooms = els.map(el => roomOf(el, offset));
+  const tops = flowTops(els);
+  return tops.map((top, i) => clamp(top + rooms[i]));
 }
 
 /**

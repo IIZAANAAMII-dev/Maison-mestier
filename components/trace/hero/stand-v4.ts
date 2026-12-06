@@ -1105,9 +1105,8 @@ function softboxTexture(T: Three) {
   return t;
 }
 
-/** A studio environment (PMREM) built from a gradient dome and emissive softboxes. */
-export function studioEnvironment(three: Three, renderer: THREE.WebGLRenderer, env: StudioEnv) {
-  const T = three;
+/** The studio's own little world: a gradient dome and emissive softboxes (rendered once into a PMREM). */
+function studioScene(T: Three, env: StudioEnv) {
   const scene = new T.Scene();
   const dome = new T.Mesh(new T.SphereGeometry(60, 48, 24), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false,
@@ -1125,7 +1124,11 @@ export function studioEnvironment(three: Three, renderer: THREE.WebGLRenderer, e
     mesh.lookAt(...(p.look || [0, 1.2, 0]));
     scene.add(mesh);
   }
-  const pmrem = new T.PMREMGenerator(renderer);
+  return { scene, soft };
+}
+
+/** The PMREM pass over the studio's world, then everything but the result is let go. */
+function bake(T: Three, pmrem: THREE.PMREMGenerator, scene: THREE.Scene, soft: THREE.Texture) {
   const rt = pmrem.fromScene(scene, 0, 0.1, 100);
   pmrem.dispose();
   scene.traverse(o => {
@@ -1133,6 +1136,51 @@ export function studioEnvironment(three: Three, renderer: THREE.WebGLRenderer, e
   });
   soft.dispose();
   return rt.texture;
+}
+
+/** A studio environment (PMREM) built from a gradient dome and emissive softboxes. */
+export function studioEnvironment(three: Three, renderer: THREE.WebGLRenderer, env: StudioEnv) {
+  const { scene, soft } = studioScene(three, env);
+  return bake(three, new three.PMREMGenerator(renderer), scene, soft);
+}
+
+/** What three keeps private in its PMREMGenerator (r187) and the warm-up below needs. */
+type PmremInside = { _ggxMaterial: THREE.Material | null; _integrationMaterial: THREE.Material | null; _boxMesh: THREE.Mesh };
+
+/**
+ * studioEnvironment, its GPU programs linked off the main thread first (6 Dec. 2026, night). On a browser that has
+ * never drawn it, the first PMREM of a visit froze the page ≈ 180 ms in one task while its shaders linked: the dome,
+ * the softboxes, and three's own GGX and integration passes (the live ribbon of the home, measured in a cold
+ * profile). Here they are handed to renderer.compileAsync (KHR_parallel_shader_compile) and the pass runs once they
+ * are ready, so it only draws. three makes its two passes' materials during its first pass and keeps them private:
+ * that pass is run once with the drawing switched off, which makes them (and allocates the targets the real pass
+ * reuses) and links nothing. Same result as studioEnvironment; without the extension it costs what it cost before.
+ */
+export async function studioEnvironmentAsync(three: Three, renderer: THREE.WebGLRenderer, env: StudioEnv, signal?: AbortSignal) {
+  const T = three;
+  const { scene, soft } = studioScene(T, env);
+  const pmrem = new T.PMREMGenerator(renderer);
+  try {
+    const draw = renderer.render;
+    let probe: THREE.WebGLRenderTarget | null = null;
+    renderer.render = () => {};
+    try { probe = pmrem.fromScene(new T.Scene(), 0, 0.1, 100); } finally { renderer.render = draw; }
+    probe?.dispose();
+    const inside = pmrem as unknown as PmremInside;
+    const passes = new T.Scene();
+    for (const m of [inside._ggxMaterial, inside._integrationMaterial]) if (m) passes.add(new T.Mesh(inside._boxMesh.geometry, m));
+    // the programs are keyed as for a render target (no tone mapping, linear output): any target of the renderer's
+    const target = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType });
+    const camera = new T.PerspectiveCamera(90, 1, 0.1, 100);
+    const before = renderer.getRenderTarget();
+    let ready: Promise<unknown>;
+    renderer.setRenderTarget(target);
+    try { ready = Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(passes, camera)]); }
+    finally { renderer.setRenderTarget(before); target.dispose(); }
+    await Promise.race([ready, new Promise(r => setTimeout(r, 3000))]);
+  } catch { /* the pass below links whatever is left, as before */ }
+  if (signal?.aborted) { pmrem.dispose(); scene.traverse(o => { if (o instanceof T.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } }); soft.dispose(); throw new DOMException("aborted", "AbortError"); }
+  return bake(T, pmrem, scene, soft);
 }
 
 /** The daylight window gobo: a semicircle over a rectangle, no mullions. Its penumbra grows with height, as a real

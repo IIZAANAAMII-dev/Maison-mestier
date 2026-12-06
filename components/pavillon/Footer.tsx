@@ -23,7 +23,7 @@ import { useEffect, useId, useRef, type FocusEvent } from "react";
 import { usePathname } from "next/navigation";
 import { basePath, path } from "../../lib/maison";
 import { studioEmail } from "../../lib/pavillon";
-import { EASE, MQ, gsap, isRouteRunning, navigate, onScroll, prefersReducedMotion, reposLevel, respiration, scrollToTarget, useMotion } from "../../lib/motion";
+import { EASE, MQ, gsap, isRouteRunning, whenRouteSettled, navigate, onScroll, prefersReducedMotion, reposLevel, respiration, scrollToTarget, useMotion } from "../../lib/motion";
 import { offres } from "../../lib/offres";
 import { fold, menuRooms, searchIndex } from "../../lib/motion/destinations";
 // the logo's brush M (graphics/paths.ts LOGO_*), under the names this file has always used
@@ -165,6 +165,37 @@ function inkOf(el: Element) {
 type Grain = { x: number; y: number; u: number; t: number; cx: number; cy: number; dx: number; dy: number };
 type Releve = { L: number; sx: Float32Array; sy: Float32Array; grains: Grain[]; pas: number };
 
+/**
+ * The pen's path sampled at K points equally spaced along its length, in plain JS. (6 Dec. 2026, night: 480 calls to
+ * getPointAtLength cost 52–55 ms on a desktop, more on a phone, in one task; this costs well under a millisecond.)
+ * The path is absolute M then C commands only (LOGO_M_TRAIT): each cubic is flattened into 16 chords, then the
+ * polyline is walked by arc length. Against getPointAtLength the points differ by a fraction of a unit (in 6 670).
+ */
+function plumeDe(d: string, K: number) {
+  const n = (d.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+  const S = 16, xs: number[] = [n[0]], ys: number[] = [n[1]];
+  for (let i = 2; i + 5 < n.length; i += 6) {
+    const x0 = xs[xs.length - 1], y0 = ys[ys.length - 1];
+    const [x1, y1, x2, y2, x3, y3] = n.slice(i, i + 6);
+    for (let k = 1; k <= S; k++) {
+      const t = k / S, u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, e = t * t * t;
+      xs.push(a * x0 + b * x1 + c * x2 + e * x3);
+      ys.push(a * y0 + b * y1 + c * y2 + e * y3);
+    }
+  }
+  const m = xs.length, cum = new Float64Array(m);
+  for (let j = 1; j < m; j++) cum[j] = cum[j - 1] + Math.hypot(xs[j] - xs[j - 1], ys[j] - ys[j - 1]);
+  const total = cum[m - 1], sx = new Float32Array(K), sy = new Float32Array(K);
+  for (let k = 0, j = 1; k < K; k++) {
+    const at = (total * k) / (K - 1);
+    while (j < m - 1 && cum[j] < at) j++;
+    const f = Math.min(1, Math.max(0, (at - cum[j - 1]) / (cum[j] - cum[j - 1] || 1)));
+    sx[k] = xs[j - 1] + (xs[j] - xs[j - 1]) * f;
+    sy[k] = ys[j - 1] + (ys[j] - ys[j - 1]) * f;
+  }
+  return { sx, sy };
+}
+
 /** Surveys already taken this visit, by spacing: a route change or a resize back never measures twice. */
 const RELEVES = new Map<number, Releve>();
 let PLUME: { L: number; sx: Float32Array; sy: Float32Array } | null = null;
@@ -177,9 +208,9 @@ function releverM(trace: SVGPathElement, pas: number): Releve | null {
   if (!PLUME) {
     const L = trace.getTotalLength();
     if (!L) return null;
-    const K = 480, sx = new Float32Array(K), sy = new Float32Array(K);
-    for (let k = 0; k < K; k++) { const p = trace.getPointAtLength((L * k) / (K - 1)); sx[k] = p.x; sy[k] = p.y; }
-    PLUME = { L, sx, sy };
+    // the length from the browser (one walk of the path, ≈ .2 ms: the canvas's dash measures the same path), the
+    // points from plumeDe
+    PLUME = { L, ...plumeDe(M_TRAIT, 480) };
   }
   const { L, sx, sy } = PLUME, K = sx.length;
   pas = key;
@@ -338,9 +369,17 @@ function armerSignature(root: HTMLElement): Signature | null {
   // the survey is taken, and the canvas’s backing store allocated, while the browser is idle, long before the
   // page lifts (never during the lift’s frames)
   const prime = () => { if (ensure() && fit()) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 1, 1); } };
-  const idle = typeof window.requestIdleCallback === "function"
-    ? window.requestIdleCallback(prime, { timeout: 2500 })
-    : window.setTimeout(prime, 1200);
+  // (6 Dec, late evening) and never under a page transition's sheet: this 60–75 ms task fell in the sheet's lift on
+  // every page (long-animation-frame entries); it waits for the sheet to be lifted (3 s at most).
+  let idle = 0, gone = false;
+  const schedule = () => {
+    if (gone) return;
+    idle = typeof window.requestIdleCallback === "function"
+      ? window.requestIdleCallback(prime, { timeout: 2500 })
+      : window.setTimeout(prime, 1200);
+  };
+  if (isRouteRunning()) Promise.race([whenRouteSettled(), new Promise(r => window.setTimeout(r, 3000))]).then(schedule);
+  else schedule();
   root.setAttribute("data-signe", "");
   return {
     vers(t, snap) {
@@ -354,7 +393,8 @@ function armerSignature(root: HTMLElement): Signature | null {
     },
     destroy() {
       if (raf) cancelAnimationFrame(raf);
-      if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle); else window.clearTimeout(idle);
+      gone = true;
+      if (idle) { if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle); else window.clearTimeout(idle); }
       ro.disconnect();
       root.removeAttribute("data-signe");
       pen.style.removeProperty("stroke-dashoffset");

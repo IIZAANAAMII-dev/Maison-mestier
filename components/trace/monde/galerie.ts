@@ -620,10 +620,17 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
       const following = PLAN_PRINTS.slice(1).map(slug => sources.findIndex(card => card.slug === slug)).filter(k => k >= 0).map(tile);
       relief.setPlanPhotos(tex, [lastCardTile, ...following]);
     }
-    renderer.compile(root, monde.camera);
+    // (6 Dec. 2026, late evening) compiled off the main thread: the programs' first use below then waits for nothing
+    // (a synchronous compile here froze the page ≈ 340 ms at the idle mount, often the reader's first wheel notch)
+    await renderer.compileAsync(root, monde.camera).catch(() => {});
+    if (disposed) return;
     // (both atlases go up to the GPU here, at the idle mount, with their mip levels: their first draw, in the walk
     // into the ring, used to upload them)
     renderer.initTexture(tex); renderer.initTexture(drawTex);
+    // (6 Dec. 2026, night) the uploads are left to the GPU before the warm draw below: drawn at once, its first program
+    // query waited for them (65 ms, cold profile, desktop)
+    await new Promise<void>(r => { if (window.requestIdleCallback) window.requestIdleCallback(() => r(), { timeout: 400 }); else window.setTimeout(r, 60); });
+    if (disposed) return;
     // One draw of every part into a 1 × 1 target: the first use of their programs (link status, uniforms: 9 ms on
     // the ring's first frame, 6 Dec) happens here at the idle mount. Same program keys as the canvas (linear output,
     // no tone mapping); hidden and culled parts are drawn too, then given back their flags.
