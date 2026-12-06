@@ -83,12 +83,18 @@
   const zoom = () => zoomEl || (zoomEl = d.getElementById("seuil-zoom"));
 
   // The pen: the letter in pieces, each masked by its stretch of the line (generique.ts) and inked by its opacity.
-  const NS = "http://www.w3.org/2000/svg";
+  // Each stretch has soft ends (its mask blurred by SOFT, in the letter's units: ≈ .7–1 px on screen), so the ink
+  // laid down melts into the ink landing, and the line is led by a soft wet point; the letter keeps its crisp outline
+  // (the pen's line is wider than the ink everywhere by more than 3 SOFT) and no seam is left (every soft end lies
+  // deep inside its neighbour). (jury, 6 Dec. night: the front of the line read as a grey block with hard edges.)
+  const NS = "http://www.w3.org/2000/svg", SOFT = 6, FR = 3 * SOFT;
   const pieces = still ? [] : G.pieces.map((p, k) => {
     const box = d.createElement("i"), svg = d.createElementNS(NS, "svg");
     box.className = "trait-piece";
     svg.setAttribute("focusable", "false");
-    svg.innerHTML = `<mask id="trait-k${k}"><use href="#trait-t" stroke-dasharray="${p[5]} 2" stroke-dashoffset="${-p[4]}"/></mask>`
+    svg.innerHTML = `<filter id="trait-f${k}" filterUnits="userSpaceOnUse" x="${p[0] - FR}" y="${p[1] - FR}" width="${p[2] + 2 * FR}" height="${p[3] + 2 * FR}">`
+      + `<feGaussianBlur stdDeviation="${SOFT}"/></filter>`
+      + `<mask id="trait-k${k}"><use href="#trait-t" stroke-dasharray="${p[5]} 2" stroke-dashoffset="${-p[4]}" filter="url(#trait-f${k})"/></mask>`
       + `<use href="#trait-m" mask="url(#trait-k${k})"/>`;
     box.appendChild(svg);
     encre.appendChild(box);
@@ -120,7 +126,8 @@
     s0 = mh / BOX.h;
     ox = Math.round((W - LOCK_W * s0) / 2);
     oy = Math.round(H * (phone && !side ? 0.45 : 0.47) - mh / 2);
-    for (const { box, svg, p } of pieces) place(box, fit(p[0], p[1], p[2], p[3], 1), svg);
+    // (each box holds its stretch's soft ends: grown by the blur's reach, FR)
+    for (const { box, svg, p } of pieces) place(box, fit(p[0] - FR, p[1] - FR, p[2] + 2 * FR, p[3] + 2 * FR, 1), svg);
     place(gaufre, fit(BOX.x, BOX.y, BOX.w, BOX.h, 4), gaufre.firstElementChild);
     // the impression's relief, in screen pixels: lit from the upper left
     const [lo, hi] = gaufre.querySelectorAll("use");
