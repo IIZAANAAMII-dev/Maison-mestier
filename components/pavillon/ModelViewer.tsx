@@ -258,7 +258,9 @@ export default function ModelViewer() {
       </figure>)}
     </div>}
 
-    <div className="lab-dock" data-light={canLight || undefined}>
+    {/* keyed by mode: the controls that come with the model are a new dock (it rises in, laboratoire.css), not the
+        poster's dock growing by a row, which pushed its caption up 90 px (a layout shift on phones) */}
+    <div className="lab-dock" key={mode} data-light={canLight || undefined}>
       {mode !== "poster" && !(stills && compact) && <p className="t-caption lab-caption" aria-live="polite"><span key={view}>{caption}</span></p>}
       {mode === "poster" && <nav className="lab-stills-links t-ui" aria-label="Points de vue du stand">
         {VIEWS.map(v => <a key={v.id} href={"#" + v.id}>{v.label}</a>)}
