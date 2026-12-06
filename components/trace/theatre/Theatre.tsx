@@ -174,8 +174,12 @@ export default function Theatre({ tirages, head, nameAs: Name = "h3", relais = f
           const mw = it.w * s;
           put(it.mark, "opacity", mark.toFixed(3));
           if (mark > .002) put(it.mark, "transform", `translate3d(${(VX + (it.x - VX) * s - mw / 2).toFixed(1)}px,${(VY + (it.bottom - VY) * s).toFixed(1)}px,0) scaleX(${(mw / W).toFixed(4)})`);
-          // the line leaves as soon as its print moves, and returns once the next one has settled
-          const on = Math.abs(d) < .08;
+          // A print keeps its line until the next one comes near the line's place (a fifth of the move), and the next
+          // print's line comes once the leaving one has cleared its own place (two fifths): never two names, never a
+          // name under the wrong picture. (6 Dec. 2026, night, the jury: the line left as soon as its print moved and
+          // came back once the next had settled, so a growing print had no name for the whole move, three stops out
+          // of six on a desk. Handing over halfway put « Le portique » under L'entracte's picture on a phone.)
+          const on = d > -.58 && d < .22;
           if (on !== it.on) { it.on = on; it.cap.toggleAttribute("data-on", on); }
         });
         if (pointer || ax || ay) {
