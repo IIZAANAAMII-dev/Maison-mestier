@@ -33,16 +33,17 @@ function Repere() {
   </svg>;
 }
 
-function Cartouche({ i, m }: { i: number; m: Mode }) {
-  return <span className="pp-cartouche"><Repere/><span>{String(i + 1).padStart(2, "0")}</span><span>{examples[m].label}</span></span>;
+/** The register mark and the name of the page that follows (no number: the house writes no 01 / 02 / 03). */
+function Cartouche({ m }: { m: Mode }) {
+  return <span className="pp-cartouche"><Repere/><span>{examples[m].label}</span></span>;
 }
 
 /** The strip itself (memoised: the prototype shown changes on scroll, the strip never does). */
 const Bande = memo(function Bande({ compact }: { compact: boolean }) {
   return <div className="pp-bande" aria-hidden="true">
-    <div className="pp-amorce"><Cartouche i={0} m="store"/></div>
+    <div className="pp-amorce"><Cartouche m="store"/></div>
     {MODES.map((m, i) => <Fragment key={m}>
-      {i > 0 && <div className="pp-entre"><Cartouche i={i} m={m}/></div>}
+      {i > 0 && <div className="pp-entre"><Cartouche m={m}/></div>}
       <div className="pp-feuille" data-feuille={m}>{pages[m](compact)}</div>
     </Fragment>)}
     <div className="pp-queue"/>

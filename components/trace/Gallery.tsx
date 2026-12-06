@@ -111,6 +111,9 @@ export default function Gallery() {
         const li = (e.target as Element | null)?.closest<HTMLElement>(".ev-item");
         const k = li ? items.indexOf(li) : -1;
         if (!li || k < 0 || getComputedStyle(li).position !== "sticky") return;
+        // the keyboard's focus only: a finger or a mouse pressing a link must find it where it pressed it (6 Dec.,
+        // night: a plate still rising jumped 341–595 px under the finger and the tap opened nothing)
+        if (!(e.target as Element).matches(":focus-visible")) return;
         const step = liste.offsetHeight / items.length;
         const at = Math.round(liste.getBoundingClientRect().top + window.scrollY + k * step);
         const hold = Math.max(0, step - li.offsetHeight);
