@@ -30,17 +30,27 @@
 @media (max-width:767px) { .epreuve-repere__libelle { font-size:9.5px; padding:2px 6px; } }
 
 /* ── Lieux · « Le seuil » : la photo vue par une embrasure en arche, qui s’ouvre jusqu’au cadre ── */
-.epreuve-lieux__cadre { position:relative; --seuil-c:0px; --seuil-h:0px; --seuil-r:0px; }
-.epreuve-lieux__cadre > picture { display:block; overflow:hidden; }
-.epreuve-lieux__cadre[data-anime] > picture {
-  clip-path:inset(var(--seuil-h) var(--seuil-c) 0 var(--seuil-c) round var(--seuil-r) var(--seuil-r) 0 0);
+/* Nothing in it changes a box while the arch opens (6 Dec. 2026, night: the bordered arch moved its top, left and right
+   every frame, a layout shift of 0.03 on each reading). The red line is a red sheet under the photo, both cut by
+   clip-path, the photo 1px inside the sheet; the sill is cut the same way. The photo's own ground (ivory) keeps the
+   sheet hidden until the image is decoded. --seuil-ht and --seuil-bas are the radii of the arch's head and feet. */
+.epreuve-lieux__cadre {
+  position:relative; isolation:isolate; --seuil-c:0px; --seuil-h:0px; --seuil-r:0px; --seuil-ht:var(--seuil-r); --seuil-bas:0px;
 }
-.epreuve-seuil {
-  position:absolute; top:var(--seuil-h); left:var(--seuil-c); right:var(--seuil-c); bottom:0; pointer-events:none;
-  border:1px solid var(--maison); border-bottom:0; border-radius:var(--seuil-r) var(--seuil-r) 0 0;
+.epreuve-lieux__cadre > picture {
+  display:block; overflow:hidden; background:var(--ivory);
+  clip-path:inset(calc(var(--seuil-h) + 1px) calc(var(--seuil-c) + 1px) 0 calc(var(--seuil-c) + 1px)
+    round max(0px, var(--seuil-ht) - 1px) max(0px, var(--seuil-ht) - 1px) max(0px, var(--seuil-bas) - 1px) max(0px, var(--seuil-bas) - 1px));
+}
+.epreuve-lieux__cadre::before {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:var(--maison);
+  clip-path:inset(var(--seuil-h) var(--seuil-c) 0 var(--seuil-c) round var(--seuil-ht) var(--seuil-ht) var(--seuil-bas) var(--seuil-bas));
 }
 /* the sill: the floor line the visitor crosses, a little wider than the opening */
-.epreuve-seuil::after { content:""; position:absolute; left:-14px; right:-14px; bottom:0; height:1px; background:var(--maison); }
+.epreuve-seuil {
+  position:absolute; left:-14px; right:-14px; bottom:0; height:1px; pointer-events:none; background:var(--maison);
+  clip-path:inset(0 var(--seuil-c));
+}
 
 /* ── Lancements · « Les tops » : une lampe de top par poste. Le top lu est allumé (go), le suivant est en attente
       (standby, il respire), les précédents sont passés. Le poste appelé (« Régie », « Accueil »…) s’éclaire. ── */

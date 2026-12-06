@@ -253,6 +253,21 @@ async function core(host: HTMLElement, o: {
   };
   const onLost = (e: Event) => { e.preventDefault(); o.onLost?.(); };
   canvas.addEventListener("webglcontextlost", onLost);
+  /* First light without a freeze (6 Dec. 2026, night): the first frame, then the first refinement, each held the page
+     5–6 s on a desktop GPU (ANGLE D3D11) while every material of the stand linked, and twice, because three builds a
+     second program per material for a render target (no tone mapping there). Both sets now link off the main thread
+     first (KHR_parallel_shader_compile); ModelViewer keeps the still until the first frame, so nothing waits on screen. */
+  try {
+    await renderer.compileAsync(studio.scene, camera);
+    if (N > 0 && !o.signal.aborted) {
+      const warm = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType });
+      renderer.setRenderTarget(warm);
+      const linked = renderer.compileAsync(studio.scene, camera); // (the programs are chosen now, for this target)
+      renderer.setRenderTarget(null);
+      await linked;
+      warm.dispose();
+    }
+  } catch { /* a program that fails to link reports at the first frame, as before */ }
   const dispose = () => {
     canvas.removeEventListener("webglcontextlost", onLost);
     rtS?.dispose(); rtA?.dispose(); rtB?.dispose();
@@ -270,7 +285,7 @@ export async function mountLaboratoire(host: HTMLElement, options: LaboratoireOp
   const { signal } = options;
   signal.throwIfAborted();
   const c = await core(host, { signal, light: !!options.light, rig: "jour", onLost: options.onLost, onFrame: options.onFrame });
-  signal.throwIfAborted();
+  if (signal.aborted) { c.dispose(); signal.throwIfAborted(); } // left while it compiled: its canvas goes too
   const { canvas, renderer } = c;
   canvas.style.touchAction = "pan-y";
   canvas.style.cursor = "grab";

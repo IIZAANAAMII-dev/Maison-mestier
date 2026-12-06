@@ -200,11 +200,14 @@ export default function Epreuve({ slug, children }: { slug: string; children?: R
         const proxy = { s: 0 };
         let W = 0, H = 0;
         const size = () => { W = cadre.clientWidth; H = cadre.clientHeight; };
+        // the straight edges land on device pixels: the red line is the 1px between two cuts (scenes.css), kept sharp
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        const snap = (v: number) => (Math.round(v * dpr) / dpr).toFixed(2) + "px";
         const render = () => {
           const k = 1 - smooth(proxy.s);
           const side = k * W * 0.31, top = k * H * 0.1, rad = Math.max(0, W / 2 - side) * k;
-          cadre.style.setProperty("--seuil-c", side.toFixed(1) + "px");
-          cadre.style.setProperty("--seuil-h", top.toFixed(1) + "px");
+          cadre.style.setProperty("--seuil-c", snap(side));
+          cadre.style.setProperty("--seuil-h", snap(top));
           cadre.style.setProperty("--seuil-r", rad.toFixed(1) + "px");
         };
         size();

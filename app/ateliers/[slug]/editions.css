@@ -184,11 +184,8 @@
    cintre, ses pieds et le cadre ouvert prennent --r-l), la nuit de la régie et sa photographie. */
 .ws .epreuve-vues__plate { border-radius:calc(var(--r-l) * var(--k)); overflow:hidden; }
 .ws .epreuve-vues__plate::after { border-radius:max(0px, calc(var(--r-l) * var(--k) - .5rem)); }
+.ws .epreuve-lieux__cadre { --seuil-ht:max(var(--seuil-r), var(--r-l)); --seuil-bas:var(--r-l); }
 .ws .epreuve-lieux__cadre > picture { border-radius:var(--r-l); }
-.ws .epreuve-lieux__cadre[data-anime] > picture {
-  clip-path:inset(var(--seuil-h) var(--seuil-c) 0 var(--seuil-c) round max(var(--seuil-r), var(--r-l)) max(var(--seuil-r), var(--r-l)) var(--r-l) var(--r-l));
-}
-.ws .epreuve-seuil { border-radius:max(var(--seuil-r), var(--r-l)) max(var(--seuil-r), var(--r-l)) var(--r-l) var(--r-l); }
 .ws .epreuve--regie { --regie-r:var(--r-xl); border-radius:calc(var(--regie-r) * var(--k)); }
 .ws .epreuve-regie__photo picture, .ws .epreuve-regie__photo img { border-radius:calc(var(--r-m) * var(--k)); }
 @supports (corner-shape: superellipse(1.8)) {
