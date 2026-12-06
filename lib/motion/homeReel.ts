@@ -386,8 +386,12 @@ export function mountHomeReel(root: HTMLElement) {
     const shape = { pre, p0, filmRun, height, tail };
     const heroEnd = Math.round(filmY(shape, 1));
     const transferStart = filmY(shape, TAIL_AT);
-    const entryStart = heroEnd;
-    const ringStart = heroEnd + (phone ? .35 : .45) * height;
+    // (review of 6 Dec evening, « ce moment-là est peut-être un peu trop court ») « Nos ateliers. » holds once the
+    // card has landed on the ring's door: it was whole for ≈ .18 of a screen only. The flight and the walk keep
+    // their lengths (the way above), the hold is read between them.
+    const hold = Math.round((phone ? .35 : .40) * height);
+    const entryStart = heroEnd + hold;
+    const ringStart = entryStart + (phone ? .35 : .45) * height;
     // one card per pose, given the time to be read (client review, 5 Dec: « ralentir le rythme »)
     const step = (phone ? .50 : .60) * height;
     const lastCard = ringStart + (RING - 1) * step;
