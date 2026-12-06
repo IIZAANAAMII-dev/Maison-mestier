@@ -408,9 +408,11 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
 .colophon-write > .t-caption { margin-bottom: var(--s-4); }
 /* the address and « Copier l’adresse »: a text and its action (24 → 32) */
 .colophon-mail {
-  margin-bottom: var(--s-6); overflow-wrap: normal; text-wrap: nowrap;
+  position: relative; margin-bottom: var(--s-6); overflow-wrap: normal; text-wrap: nowrap;
   text-decoration-thickness: 1px; text-underline-offset: .16em;
 }
+/* at least a 44 px target where the address is set at 24 px (a phone); nothing drawn */
+.colophon-mail::before { content: ""; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) -4px; }
 .colophon-links {
   /* column 8: a full column of air between the address and the links */
   grid-column: 8 / -1; display: grid; column-gap: var(--gutter); row-gap: var(--s-7); align-items: start;

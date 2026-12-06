@@ -23,7 +23,7 @@ main.salle--nuit { --fg: var(--on-dark); background: var(--night); color: var(--
   text-decoration: underline 1px transparent; text-underline-offset: .32em;
   transition: color var(--t-hover) var(--ease-ui), text-decoration-color var(--t-hover) var(--ease-ui);
 }
-.salle-crumbs__link::before { content: ""; position: absolute; inset: -12px -8px; } /* a 44 px target */
+.salle-crumbs__link::before { content: ""; position: absolute; inset: -13px -8px; } /* a 44 px target (18 px line) */
 @media (hover: hover) { .salle-crumbs__link:hover { color: var(--fg); text-decoration-color: currentColor; } }
 .salle-crumbs__link:focus-visible { outline-offset: 4px; border-radius: 4px; }
 

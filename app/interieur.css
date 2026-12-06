@@ -57,7 +57,9 @@
 /* the lead in the cover’s ink, as contrasted as the title (6 Dec.; --ink follows the ground of the dark editions) */
 .ws-cover__headline { margin-top: var(--gap-title); max-width: 22em; color: var(--ink); text-wrap: pretty; }
 .ws-cover__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 24px; }
-.ws-cover__jump { color: var(--text-2); font-size: 14px; }
+.ws-cover__jump { position: relative; color: var(--text-2); font-size: 14px; }
+/* a 44 px target around a 14 px line (jury, 6 Dec. night: « Voir le plan du stand » was 14 px tall under a finger) */
+.ws-cover__jump::before { content: ""; position: absolute; inset: -15px -6px; }
 .ws-cover__jump:hover { color: var(--ink); }
 
 /* ── « Par exemple » (premier écran d’une offre, reprise du 3 décembre 2026) : trois situations d’usage, chacune
