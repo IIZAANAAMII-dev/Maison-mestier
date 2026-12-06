@@ -1412,6 +1412,14 @@ export default function PageTransition() {
     };
 
     /* ── Listeners ─────────────────────────────────────────────────── */
+    /* A photograph that is a pointer alias of a real link (<a tabIndex={-1} aria-hidden>: the études' plates, the
+       ring's and the hub's windows, the doors of the salles…) never takes focus on press (6 Dec. 2026, night). Chrome
+       scrolls a pressed focusable element whole into view: a plate taller than what is left of the screen moved
+       341 px between press and release on a phone, the release landed on the caption and the tap opened nothing; on a
+       desktop, the page came back 262 px further on « back ». Keyboard focus and the click itself are untouched. */
+    const onPress = (event: MouseEvent) => {
+      if (event.button === 0 && (event.target as Element | null)?.closest?.('a[href][tabindex="-1"]')) event.preventDefault();
+    };
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
@@ -1625,6 +1633,7 @@ export default function PageTransition() {
       window.addEventListener("mm:menu", onMenuGround);
     }
 
+    window.addEventListener("mousedown", onPress, true);
     window.addEventListener("click", onClick, true);
     window.addEventListener("mm:navigate", onNavigate);
     window.addEventListener("keydown", onKey);
@@ -1663,6 +1672,7 @@ export default function PageTransition() {
       window.removeEventListener("load", settleGround);
       window.removeEventListener("mm:menu", onMenuGround);
       stopAlignment();
+      window.removeEventListener("mousedown", onPress, true);
       window.removeEventListener("click", onClick, true);
       window.removeEventListener("mm:navigate", onNavigate);
       window.removeEventListener("mm:ready", onReady);
