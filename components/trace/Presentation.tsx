@@ -62,10 +62,12 @@ export default function Presentation() {
           <figcaption className="t-caption">Maison Mestier</figcaption>
         </figure>
         <div className="pr-deux">
+          {/* (6 Dec 2026, evening) the user's own wording: « ceux qui fabriquent du matériel ou développent des logiciels »
+              in place of « hardware » and « software », and l'industrie with the santé and the défense */}
           <p className="t-lead pr-texte" data-pr-rise="">On monte vos stands, on développe vos sites et vos applications, on
-            ouvre vos lieux et on lance vos produits, pour des entreprises de la santé, de la défense, du hardware et du
-            software comme pour des marques de mode et d’art de vivre. On est basés entre Provence et Côte d’Azur, et
-            on travaille partout en France et à l’étranger.</p>
+            ouvre vos lieux et on lance vos produits. Pour ceux qui fabriquent du matériel ou développent des logiciels,
+            dans la santé, la défense ou l’industrie, comme pour les marques de mode et d’art de vivre. Basés dans le Var
+            et les Bouches-du-Rhône, on travaille partout en France et à l’étranger.</p>
           <p className="t-body pr-approche" data-pr-rise="">Avant de proposer quoi que ce soit, on rentre dans votre
             produit{N}: ce que vous vendez, à qui, et pourquoi on vous l’achète. On garde aussi un regard extérieur, presque
             sous forme d’audit, pour vous dire ce qui fonctionne et ce qui coince.</p>
