@@ -1,6 +1,6 @@
 /* Reveals (direction §3.1): four kinds, driven by components/pavillon/ScrollReveals.tsx and lib/motion.
    Content is visible by default: only JS arms a reveal (data-reveal-state), never the markup.
-   Kinds: lines · rise · image · stagger (v3 names are aliased in JS; the kind actually used is
+   Kinds: lines · rise · image · stagger · lecture (v3 names are aliased in JS; the kind actually used is
    data-reveal-kind). Owner: foundations. */
 
 /* Text splitter (lib/motion/split.ts): each word is a mask, its inner span rises straight.
@@ -16,7 +16,8 @@
   text-indent: 0;
 }
 .mm-wi { display: inline-block; text-indent: 0; }
-[data-reveal-state="waiting"] .mm-wi { will-change: transform; }
+/* not for a paragraph read line by line: a layer per word of a long text would cost a phone more than it saves */
+[data-reveal-state="waiting"]:not([data-reveal-kind="lecture"]) .mm-wi { will-change: transform; }
 [data-split] { font-kerning: normal; }
 
 /* The lit paragraph (litWords): words are plain spans whose opacity the scroll writes. */
@@ -27,6 +28,8 @@
   [data-reveal-state="waiting"]:is([data-reveal-kind="rise"], [data-reveal-kind="image"]) { opacity: 0; }
   [data-reveal-state="waiting"][data-reveal-kind="stagger"] > * { opacity: 0; }
   [data-reveal-state="waiting"][data-reveal-kind="lines"] .mm-wi { transform: translateY(150%); }
+  /* LECTURE_TRAVEL (lib/motion/lecture.ts): a line that has come in carries its own inline transform */
+  [data-reveal-state="waiting"][data-reveal-kind="lecture"] .mm-wi { transform: translateY(120%); }
 }
 
 @media (prefers-reduced-motion: reduce) {

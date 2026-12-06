@@ -5,6 +5,7 @@ export {
   EASE, EASE_CURVES, EASE_PATHS, DUR, LEAVE, STAGGER, MQ, prefersReducedMotion, isFinePointer, isMobile,
 } from "./tokens";
 export { splitText, lineDelays, type Split } from "./split";
+export { armLecture, LECTURE_TRAVEL, type Lecture } from "./lecture";
 export { revealLines, revealImage, revealRise, parallax, refreshWhenSettled } from "./reveal";
 export { magnetic } from "./magnetic";
 export {

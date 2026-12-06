@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { DUR, EASE, STAGGER, ScrollTrigger, armPoints, gsap, isMobile, lineDelays, onScroll, prefersReducedMotion, splitText } from "../../lib/motion";
+import { DUR, EASE, STAGGER, ScrollTrigger, armLecture, armPoints, gsap, isMobile, lineDelays, onScroll, prefersReducedMotion, splitText, type Lecture } from "../../lib/motion";
 
 /**
  * Declarative once-reveals (direction §3.1). Add data-reveal="<kind>" in markup, nothing else.
@@ -11,14 +11,16 @@ import { DUR, EASE, STAGGER, ScrollTrigger, armPoints, gsap, isMobile, lineDelay
  *   image    a framed photograph (<Media/>) arrives as its points and develops into matter (§9.17), settling from
  *            1.04; any other picture: the frame rises 32 px and fades in, the picture settles from 1.06
  *   stagger  its direct children rise one after another (.05)
+ *   lecture  a long paragraph read in line by line: each line rises from its mask as it crosses the lower tenth of
+ *            the screen, its words a breath apart; then the paragraph gets its plain text back (lib/motion/lecture.ts)
  * Any other value is ignored and its content stays visible.
  * Optional: data-reveal-delay="0.2" (seconds).
  * Content is visible by default: only JS arms a reveal, once, for elements below the first view. Under a
  * route cover (V03 panel, View Transition) everything is armed and held, then plays at mm:curtain-lift + .2 s.
  * Reduced motion: nothing is hidden. Late content: window.dispatchEvent(new Event("mm:reveals")).
  */
-type Kind = "lines" | "rise" | "image" | "stagger";
-const ALIASES: Record<string, Kind> = { lines: "lines", rise: "rise", image: "image", stagger: "stagger" };
+type Kind = "lines" | "rise" | "image" | "stagger" | "lecture";
+const ALIASES: Record<string, Kind> = { lines: "lines", rise: "rise", image: "image", stagger: "stagger", lecture: "lecture" };
 
 /** Lines start 150 % under their mask: at 105 % the ascenders and accents of a line-height-1 serif peeked out. */
 const TRAVEL = 150;
@@ -80,6 +82,7 @@ export default function ScrollReveals() {
     let ctx: gsap.Context | null = null;
     const pending = new Set<() => void>();
     const plays = new WeakMap<HTMLElement, () => void>();
+    const lectures = new Set<Lecture>();
     // A trigger measured before a late layout shift could stay stale: an IntersectionObserver plays it too.
     const io = new IntersectionObserver(entries => {
       for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); plays.get(e.target as HTMLElement)?.(); }
@@ -161,6 +164,21 @@ export default function ScrollReveals() {
           // Lines are split now (measured in the real faces), but every tween is built when it plays, inside the
           // live context: a tween built at arm time could be reverted under a route cover and never run.
           if (kind === "lines") splitText(el);
+          if (kind === "lecture") {
+            // its own watch, line by line (no trigger for the whole paragraph); play() brings every line in at once
+            const lecture = armLecture(el, {
+              mobile: isMobile(),
+              covered,
+              hold: again => { held.add(again); armRetry(); },
+              run: make => { if (!ctx) ctx = gsap.context(() => {}); ctx.add(make); },
+              done: () => { pending.delete(play); el.dataset.revealState = "shown"; },
+            });
+            lectures.add(lecture);
+            const play = () => lecture.all();
+            pending.add(play);
+            plays.set(el, play);
+            continue;
+          }
           const play = () => {
             if (el.dataset.revealState === "shown") return;
             if (covered()) { held.add(play); armRetry(); return; }
@@ -178,6 +196,8 @@ export default function ScrollReveals() {
     }
     function reset() {
       io.disconnect();
+      lectures.forEach(l => l.dispose());
+      lectures.clear();
       pending.clear();
       held.clear();
       ctx?.revert();

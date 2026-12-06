@@ -392,7 +392,8 @@ export default function Maison() {
               <h2 className="t-index lm-personne__nom" id={"maison-" + id}>{nom}</h2>
             </div>
             <div className="lm-personne__texte">
-              {textes.map((texte, i) => <p key={i} className="t-body" data-reveal="rise">{texte}</p>)}
+              {/* read in line by line as the page goes down (ScrollReveals, « lecture »: the user, 6 Dec. 2026, night) */}
+              {textes.map((texte, i) => <p key={i} className="t-body" data-reveal="lecture">{texte}</p>)}
             </div>
           </div>)}
         </div>

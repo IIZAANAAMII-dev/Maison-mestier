@@ -9,8 +9,9 @@
  */
 import { Monogram } from "../../../components/graphics/Monogram";
 
-/** The sheet's width (personnes.css): 104–168 px up to 1023 px, 176–232 px, then up to 296 px from 1600 px. */
-const SIZES = "(max-width: 1023px) 168px, (min-width: 1600px) 296px, 232px";
+/** The sheet's width (personnes.css): up to 272 px over its name on a phone, 104–168 px beside it up to 1023 px,
+ *  176–232 px, then up to 296 px from 1600 px. */
+const SIZES = "(max-width: 767px) min(64vw, 272px), (max-width: 1023px) 168px, (min-width: 1600px) 296px, 232px";
 
 /** `photo`: the path of the picture without its suffix; the files are <photo>-360 and <photo>-600, AVIF and WebP, 3:4.
  *  `clair`: a photograph taken against a light wall (personnes.css). */

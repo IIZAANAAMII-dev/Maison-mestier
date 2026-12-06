@@ -229,11 +229,18 @@
   .lm-hero__grid { padding-top: var(--head-safe); padding-bottom: max(var(--s-6), env(safe-area-inset-bottom)); }
   .lm-title { max-width: 9em; text-wrap: balance; }
   .lm-lead { margin-top: var(--gap-title); }
+  /* the accroche runs to eight lines on a phone: set a little lighter and more open than a two-line lead, so it reads
+     as a letter rather than a block (6 Dec. 2026, night: « gros textes… trop compressé ») */
+  .lm-lead > p:not(.lm-signature) { font-size: 18px; font-weight: 430; line-height: 1.5; letter-spacing: -.008em; }
 
   .lm-qui__figure, .lm-qui__lieu { grid-column: 1 / -1; }
   .lm-qui__lieu { grid-row: 2; margin-top: var(--s-7); }
   .lm-equipe { grid-row: 3; margin-top: var(--s-8); }
-  .lm-personne { padding: var(--s-6) 0 var(--s-8); }
+  /* more air around each person and between their paragraphs (6 Dec., night: « trop compressé »); the text is read
+     in line by line (data-reveal="lecture") */
+  .lm-personne { padding: var(--s-7) 0 var(--s-9); }
+  .lm-personne__texte { margin-top: var(--s-7); gap: var(--s-6); }
+  .lm-personne__texte p { line-height: 1.68; }
   .lm-partenaires__lead { grid-column: 1 / -1; }
   .lm-partenaires__liste { grid-template-columns: minmax(0, 1fr); margin-top: var(--s-7); }
   .lm-partenaire p { padding-right: 0; }
