@@ -98,8 +98,22 @@
   transform: none; width: min(24vw,22rem); color: var(--ne-ink);
   opacity: 0; display: grid; gap: 0; isolation: isolate;
 }
-.ne[data-ne-reel] .ne-step { display: block; grid-area: 1/1; opacity: 0; pointer-events: none; align-self: start; }
-.ne[data-ne-reel] .ne-step[data-current] { opacity: 1; }
+.ne[data-ne-reel] .ne-step { display: block; grid-area: 1/1; pointer-events: none; align-self: start; }
+.ne[data-ne-reel] .ne-reading > * { opacity: 0; }
+.ne[data-ne-reel] .ne-step[data-current] .ne-reading > * { opacity: 1; }
+/* The note on screen changes at the turn of the prints, in its own time, whatever the scroll does: the one leaving goes
+   in a fifth of a second (up once read, down when the reader goes back), the next rises in after it, title first, then
+   its text and its links. Wherever the scroll comes to rest, a note is there to be read. (Jury, 6 Dec. night: the
+   scroll faded the titles, and between two notes a phone had 120–140 px with no title to read.) */
+@media (prefers-reduced-motion: no-preference) {
+  .ne[data-ne-reel] .ne-reading > * { transform: translateY(.6rem); transition: opacity .2s var(--ease-ui), transform .2s var(--ease-ui); }
+  .ne[data-ne-reel] .ne-step[data-read] .ne-reading > * { transform: translateY(-.35rem); }
+  .ne[data-ne-reel] .ne-step[data-current] .ne-reading > * {
+    transform: none; transition: opacity .5s var(--ease-out) .14s, transform .85s var(--ease-out) .14s;
+  }
+  .ne[data-ne-reel] .ne-step[data-current] .ne-detail { transition-delay: .2s; }
+  .ne[data-ne-reel] .ne-step[data-current] .ne-offers { transition-delay: .26s; }
+}
 .ne[data-ne-reel] .ne-still { display: none; }
 .ne[data-ne-reel] .ne-step h3 { font-size: clamp(1.34rem, 2.65vw, 3rem); }
 .ne[data-ne-reel] .ne-detail { font-size: clamp(.94rem,1.15vw,1.1rem); }

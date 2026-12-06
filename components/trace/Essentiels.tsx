@@ -41,6 +41,8 @@ const notes = [
 const WIPE = [.03, .58] as const;
 const ARRIVE = [.56, .88] as const;
 const NB = 40, NS = 64;
+/** How far past a turn of the prints (in plan progress: ≈ 8 px of scroll, phone or desktop) the note on screen changes. */
+const TURN_HAIR = .003;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -135,15 +137,20 @@ export default function Essentiels() {
         const source = folio && held ? held : undefined;
         const card = source ?? latestPlanCard();
         const rect = planFrame(width, height, exit, source);
-        const at = plan < PLAN_TURNS[0] ? 0 : plan < PLAN_TURNS[1] ? 1 : 2;
+        // The note on screen changes at the turn of the prints, once the plan is past it by a hair (a scroll that comes
+        // to rest on the turn does not make it flicker), and in its own time (essentiels.css). (Jury, 6 Dec. 2026,
+        // night: the scroll used to fade the titles, both nearly gone halfway, 120–140 px of a phone's scroll with no
+        // title to read between two notes.)
+        let at = current < 0 ? (plan < PLAN_TURNS[0] ? 0 : plan < PLAN_TURNS[1] ? 1 : 2) : current;
+        while (at < 2 && plan >= PLAN_TURNS[at] + TURN_HAIR) at++;
+        while (at > 0 && plan < PLAN_TURNS[at - 1] - TURN_HAIR) at--;
         if (at !== current) {
           current = at;
           scope.dataset.neStep = String(at + 1);
-          entries.forEach((el, i) => el.toggleAttribute("data-current", i === at));
+          entries.forEach((el, i) => { el.toggleAttribute("data-current", i === at); el.toggleAttribute("data-read", i < at); });
           nums.forEach((el, i) => { el.toggleAttribute("data-on", i === at); el.toggleAttribute("data-read", i < at); });
         }
         const cursor = planCursor(plan, false);
-        entries.forEach((entry, i) => put(entry, "opacity", (1 - ramp(.17, .50, Math.abs(cursor - i))).toFixed(3)));
         const reading = ramp(.5, .78, exit);
         put(notesEl, "opacity", reading.toFixed(3));
         scope.toggleAttribute("data-ne-reading", reading > .75 && Math.abs(cursor - at) < .32);
@@ -261,7 +268,7 @@ export default function Essentiels() {
         scope.removeEventListener("focusin", focus);
         delete scope.dataset.neReel; delete scope.dataset.neStep; delete scope.dataset.neReading;
         memo.forEach((props, el) => props.forEach((_, prop) => el.style.removeProperty(prop)));
-        entries.forEach(el => el.removeAttribute("data-current"));
+        entries.forEach(el => { el.removeAttribute("data-current"); el.removeAttribute("data-read"); });
         nums.forEach(el => { el.removeAttribute("data-on"); el.removeAttribute("data-read"); });
         index.style.removeProperty("top"); index.style.removeProperty("left");
         acte.style.removeProperty("visibility");
