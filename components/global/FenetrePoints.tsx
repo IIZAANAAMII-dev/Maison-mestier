@@ -68,7 +68,7 @@ type View = {
 const BAND = 0.24;
 /** A floor develops once the camera is this close to it (and going there). */
 const NEAR = 0.6;
-const DUR: Record<Kind, number> = { open: 1.1, floor: 0.9, sub: 0.8 };
+const DUR: Record<Kind, number> = { open: 0.75, floor: 0.5, sub: 0.45 };
 const HOLD_OPEN = 0.1, HOLD_OPEN_COMPACT = 0.3, DELAY_SUB = 0.06;
 const FADE_DOTS = 0.18, TONE = 0.25, RUSH = 0.14;
 /** How long a view's moment may wait (its picture decoded) for a relevé still being read, then it simply shows. */

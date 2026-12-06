@@ -40,7 +40,6 @@ const FORMES: Record<string, "portique" | "ecran" | "arche" | "inauguration"> = 
 };
 const N = " ";
 const vue = (slug: string, w: 768 | 1536) => path(`/ambiances/maison-mestier-${VUES[slug].stem}${w === 768 ? "-768" : ""}.webp`);
-const nn = (i: number) => String(i).padStart(2, "0");
 
 export default function Presentation() {
   return <section id="presentation" className="presentation on-light" data-section="presentation" data-hour="jour"
@@ -51,7 +50,7 @@ export default function Presentation() {
 
       {/* 01 · La Maison : qui on est, ce qu'on fait, pourquoi on nous choisit */}
       <div className="pr-chapitre pr-maison" data-pr-chapitre="">
-        <p className="t-caption pr-k"><span className="pr-k__n" aria-hidden="true">01</span> <span id="presentation-titre" role="heading" aria-level={2}>La Maison</span></p>
+        <p className="t-caption pr-k"><span id="presentation-titre" role="heading" aria-level={2}>La Maison</span></p>
         <figure className="pr-citation pr-carte" data-pr-carte="">
           {/* les mots de la carte, signés par la Maison (retour client du 6 décembre 2026 : le site parle de la Maison) */}
           <blockquote>
@@ -76,11 +75,10 @@ export default function Presentation() {
 
       {/* 02 · Les ateliers : une scène par atelier, son image, et la forme du ruban autour */}
       <div className="pr-chapitre pr-ateliers" data-pr-chapitre="">
-        <p className="t-caption pr-k"><span className="pr-k__n" aria-hidden="true">02</span> <span>Les ateliers</span></p>
+        <p className="t-caption pr-k"><span>Les ateliers</span></p>
         <ol className="pr-scenes" aria-label="Les quatre ateliers">
           {offres.map(({ slug, label }, i) => <li key={slug} className="pr-scene" data-pr-scene={i} data-forme={FORMES[slug]}>
             <a className="pr-atelier" href={atelierPath(slug)}>
-              <span className="t-caption pr-n" aria-hidden="true">{nn(i + 1)}<span className="pr-n__total">{N}/{N}{nn(offres.length)}</span></span>
               <span className="pr-nom">{label}</span>
               <span className="t-body pr-ligne">{LIGNES[slug]}</span>
               <span className="pr-fleche" aria-hidden="true">→</span>
@@ -108,7 +106,7 @@ export default function Presentation() {
 
       {/* 03 · Sur le terrain : les deux histoires du Trello, côte à côte sur ordinateur, l'une sous l'autre sur téléphone */}
       <div className="pr-chapitre pr-terrain" data-pr-chapitre="">
-        <p className="t-caption pr-k"><span className="pr-k__n" aria-hidden="true">03</span> <span>Sur le terrain</span></p>
+        <p className="t-caption pr-k"><span>Sur le terrain</span></p>
         <div className="pr-histoires">
           <article className="pr-histoire pr-carte" data-pr-carte="" data-pr-histoire="">
             <div className="pr-dessin"><DessinConsole/></div>
@@ -127,7 +125,7 @@ export default function Presentation() {
 
       {/* 04 · Le nom (le ruban y signe le M), puis l'équipe */}
       <div className="pr-chapitre pr-nom-maison" data-pr-chapitre="">
-        <p className="t-caption pr-k"><span className="pr-k__n" aria-hidden="true">04</span> <span>Le nom</span></p>
+        <p className="t-caption pr-k"><span>Le nom</span></p>
         <div className="pr-mestier">
           <div className="pr-m-zone" data-pr-m="">
             <svg className="pr-m" viewBox={LOGO_M_VIEWBOX} aria-hidden="true" focusable="false"><path d={LOGO_M_PATH}/></svg>
@@ -141,7 +139,7 @@ export default function Presentation() {
             « Page · La Maison » (« des salons pilotés depuis Singapour… puis une équipe réunie autour des mêmes exigences ») */}
         <p className="t-body pr-equipe" data-pr-rise="">Derrière la Maison, il y a des salons pilotés depuis Singapour pour une
           entreprise du broadcast, puis une équipe réunie autour des mêmes exigences{N}: notre directrice artistique et un
-          développeur venu de l’UX. Autour d’eux, des partenaires qu’on connaît bien{N}: un standiste qui a sa propre
+          développeur web, mobile et 3D, venu de l’UX. Autour d’eux, des partenaires qu’on connaît bien{N}: un standiste qui a sa propre
           menuiserie, une galeriste, un photographe, des ateliers d’impression et de broderie. <a className="link"
           href={path("/la-maison/")}>Faire connaissance</a></p>
       </div>

@@ -282,7 +282,7 @@ export default function Essentiels() {
       <p className="ne-acte" aria-hidden="true"><i>{ACTES.essentiels.n}</i><b>·</b><span>{ACTES.essentiels.title}</span></p>
       <div className="ne-spread">
         <header className="ne-letter">
-          <p className="ne-kicker t-caption"><span aria-hidden="true">02</span> La méthode</p>
+          <p className="ne-kicker t-caption">La méthode</p>
           <h2 id="ne-title" className="t-statement"><span className="ne-w ne-w--a">Nos</span>{" "}<span className="ne-w ne-w--b">essentiels<span className="ne-dot">.</span></span></h2>
         </header>
         <div className="ne-signet" aria-hidden="true"/>

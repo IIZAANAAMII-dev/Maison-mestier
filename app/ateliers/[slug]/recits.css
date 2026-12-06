@@ -100,19 +100,19 @@
 }
 .archives-intendance__liste { counter-reset:ordre; }
 .archives-intendance__liste li {
-  counter-increment:ordre; position:relative; padding:1.15rem 0 1.75rem 3.2rem;
+  position:relative; padding:1.15rem 0 1.75rem 2.2rem;
   border-top:1px solid var(--line-strong);
 }
 .archives-intendance__liste li::before {
-  content:"0" counter(ordre); position:absolute; top:1.2rem; left:0; font-variant-numeric:tabular-nums; color:var(--maison);
-  border-bottom:1px solid currentColor; padding-bottom:.25rem;
-  transform:scale(calc(1 + .13 * var(--recit-active,0))); transform-origin:left;
+  /* a Cachet point per decision, no number (6 Dec. 2026) */
+  content:""; position:absolute; top:1.5rem; left:.24rem; width:.64rem; height:.64rem; border-radius:50%; background:var(--maison);
+  transform:scale(calc(1 + .3 * var(--recit-active,0)));
 }
 /* « La suite » (Opus, 4 déc.) : « chaque décision doit avoir une suite ». Sous chaque numéro, un filet Cachet descend
    jusqu'au numéro suivant quand la lecture y arrive : la décision passe le relais à l'étape d'après. Sans animation :
    la feuille entière, filets posés. */
 .archives-intendance__liste li:not(:last-child)::after {
-  content:""; position:absolute; left:.55rem; top:3.05rem; bottom:-1.15rem; width:1px; background:var(--maison);
+  content:""; position:absolute; left:.55rem; top:2.45rem; bottom:-1.15rem; width:1px; background:var(--maison);
   transform-origin:top; transition:transform .8s var(--ease-out);
 }
 .ws-recits[data-recit-anime] .archives-intendance__liste li:not(:last-child)::after { transform:scaleY(0); }

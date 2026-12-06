@@ -83,16 +83,19 @@ const EQUIPE: { id: string; nom: string; textes: string[] }[] = [
     ],
   },
   {
-    id: "developpeur", nom: "Notre développeur web",
+    id: "developpeur", nom: "Kyliann Le Garrec, développeur web, mobile et 3D",
     textes: [
-      "Il est arrivé au code par l’UX, avec une licence dans ce domaine. Il a travaillé en agence, puis en freelance, et a repris ses études pour un master alors que son niveau ne l’y obligeait pas.",
+      "Kyliann est arrivé au code par l’UX, avec une licence dans ce domaine. Il a travaillé en agence, puis en freelance, et a repris ses études pour un master alors que son niveau ne l’y obligeait pas.",
+      // his own words (6 Dec. 2026): what he does, set in the page's voice
+      "Il conçoit et développe des sites et des applications mobiles, du design à la mise en ligne. Il maîtrise les CMS, pour que vous modifiiez votre site vous-même, et sait aussi tout développer sur mesure. Sa spécialité, ce sont les animations 3D : elles donnent du mouvement et de la vie à un site, pour qu’il ne reste pas une page figée. Il s’occupe aussi du référencement et de la conversion : qu’on vous trouve sur Google, puis qu’une visite devienne une demande.",
       "Il aime les projets que les outils standards ne savent pas traiter. Pour un client, il a relié un site marchand à un logiciel d’achat et à une gestion des stocks développés en interne, sans aucun connecteur existant. Pour un autre, il a transformé un site vieillissant en plusieurs micro-sites, un par métier.",
     ],
   },
 ];
 
-/** Each person's typographic portrait (ambiance/Portrait.tsx): their initials; the card gives no name for the developer. */
+/** Each person's portrait (ambiance/Portrait.tsx): a real photograph where one exists, otherwise their initials. */
 const INITIALES: Record<string, readonly [string, string] | undefined> = { lea: ["L", "N"] };
+const PHOTOS: Record<string, string | undefined> = { developpeur: path("/images/equipe/kyliann-le-garrec") };
 
 /**
  * The history's sheet: the same sheet as the members' portraits (moved by ambiance/personnes.ts), with no initials,
@@ -381,7 +384,7 @@ export default function Maison() {
         <div className="lm-equipe">
           {EQUIPE.map(({ id, nom, textes }) => <div key={id} className="lm-personne">
             <div className="lm-personne__tete">
-              {id === "histoire" ? <FeuilleMaison /> : <Portrait initiales={INITIALES[id]} />}
+              {id === "histoire" ? <FeuilleMaison /> : <Portrait initiales={INITIALES[id]} photo={PHOTOS[id]} />}
               <h2 className="t-index lm-personne__nom" id={"maison-" + id}>{nom}</h2>
             </div>
             <div className="lm-personne__texte">
@@ -425,7 +428,6 @@ export default function Maison() {
             <span className="lm-geste__signe" aria-hidden="true">
               {(() => { const Signe = SIGNES_GESTES[i]; return <Signe size="100%" tone="ink" decorative progress={0} pilote={pGestes[i]} />; })()}
             </span>
-            <p className="lm-geste__n" aria-hidden="true">{g.n}</p>
             <h3 className="t-index lm-geste__title">{g.title}</h3>
             <p className="t-body lm-geste__text">{g.text}</p>
           </li>)}

@@ -857,7 +857,7 @@ export default function PageTransition() {
         pre.rel = "prefetch"; pre.href = url.href;
         document.head.appendChild(pre);
       }
-      const D = mobile() ? 0.62 : 0.72;
+      const D = mobile() ? 0.52 : 0.6;
       const st = { p: 0 };
       photoTween = gsap.to(st, { p: 1, duration: D, ease: "mm-out", onUpdate: () => at(st.p) });
       // The header reads on the picture from the frame it passes under its line.
@@ -962,7 +962,7 @@ export default function PageTransition() {
       photoTween = tl;
       // Another photograph at the destination: it dissolves inside the frame while the frame settles.
       if (two) tl.to(two, { opacity: 1, duration: 0.36, ease: "mm-ui" }, 0.08);
-      if (!full) tl.to(q, { p: 1, duration: mobile() ? 0.8 : 0.92, ease: "power3.inOut", onUpdate: tick }, 0.08);
+      if (!full) tl.to(q, { p: 1, duration: mobile() ? 0.66 : 0.76, ease: "power3.inOut", onUpdate: tick }, 0.08);
       emit("mm:photo", { step: "land", shared: rec.n, same, full });
       await tl.then();
       liftOnce();

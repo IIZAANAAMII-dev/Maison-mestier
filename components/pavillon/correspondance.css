@@ -452,6 +452,8 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
 /* touch: 44 px rows, the text unchanged */
 @media (pointer: coarse) {
   .colophon-small, .colophon-link { min-height: 44px; }
+  /* one-word links (« Lieux », « Crédits ») keep a 44 px wide target too */
+  .colophon-link { min-width: 44px; }
   .colophon-small::before { inset: 0 -8px; }
 }
 .colophon-up { display: inline-flex; width: 16px; height: 16px; transform: rotate(-90deg); }

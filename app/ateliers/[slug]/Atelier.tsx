@@ -81,21 +81,21 @@ const proofLinks: Partial<Record<string, [string, string]>> = {
 // « Quatre matières » (4 déc. 2026) : chaque offre arrive dans sa propre matière, prise dans la charte. `dark` marque
 // les deux couvertures sombres (Encre pour Digital, Nuit & Laiton pour Lancements) : l’en-tête y lit la nuit, puis
 // retrouve le jour dès « Ce que nous faisons ». Les styles sont dans editions.css.
-// Only the four ateliers are numbered (01–04, the brief's order). The four savoir-faire pages keep their edition but
+// No cover carries a number (6 Dec. 2026: they read like the Trello cards' numbering). The four savoir-faire pages keep their edition but
 // read « En appui » instead of 05–08: they explain a part of a project, not a fifth to eighth atelier (audit A3).
-const atelierEditions: Partial<Record<string, { key: string; number?: string; title: string; dark?: boolean }>> = {
-  salons: { key: "stand", number: "01", title: "Plan d’implantation" },
-  digital: { key: "digital", number: "02", title: "Laboratoire d’écrans", dark: true },
-  lieux: { key: "lieux", number: "03", title: "Le passage du seuil" },
-  lancements: { key: "launch", number: "04", title: "Avant le top départ", dark: true },
-  identite: { key: "print", title: "Papier, signe, relief" },
-  contenu: { key: "film", title: "Deux côtés du cadre" },
-  visibilite: { key: "search", title: "Carnet de recherche" },
-  intendance: { key: "score", title: "Feuille de route" },
+const atelierEditions: Partial<Record<string, { key: string; appui?: boolean; title: string; dark?: boolean }>> = {
+  salons: { key: "stand", title: "Plan d’implantation" },
+  digital: { key: "digital", title: "Laboratoire d’écrans", dark: true },
+  lieux: { key: "lieux", title: "Le passage du seuil" },
+  lancements: { key: "launch", title: "Avant le top départ", dark: true },
+  identite: { key: "print", appui: true, title: "Papier, signe, relief" },
+  contenu: { key: "film", appui: true, title: "Deux côtés du cadre" },
+  visibilite: { key: "search", appui: true, title: "Carnet de recherche" },
+  intendance: { key: "score", appui: true, title: "Feuille de route" },
 };
 
-function EditionIndex({ edition }: { edition?: { number?: string; title: string } }) {
-  return edition ? <p className="ws-edition-index" aria-hidden="true"><b>{edition.number ?? "En appui"}</b><span className="t-caption">{edition.title}</span></p> : null;
+function EditionIndex({ edition }: { edition?: { appui?: boolean; title: string } }) {
+  return edition ? <p className="ws-edition-index" aria-hidden="true">{edition.appui && <b>En appui</b>}<span className="t-caption">{edition.title}</span></p> : null;
 }
 
 function pointsOnEntry(frame: HTMLElement, img: HTMLImageElement) {

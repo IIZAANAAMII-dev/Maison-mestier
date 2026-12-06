@@ -18,9 +18,9 @@ export default function Archives({ slug }: { slug: string }) {
         <figcaption className="t-caption">Épreuve illustrative de matière</figcaption>
       </figure>
       <dl className="archives-texte">
-        <div data-recit-beat><dt>01 · Le support</dt><dd>Sur un papier épais, le relief se lit au toucher. Sur un écran, il faut reconnaître la silhouette sans compter sur cette matière.</dd></div>
-        <div data-recit-beat><dt>02 · La taille</dt><dd>On essaie le signe dans la place qu’il occupera vraiment : une carte tenue en main, une enseigne vue de loin, un avatar.</dd></div>
-        <div data-recit-beat><dt>03 · La règle</dt><dd>On conserve les essais utiles et on fixe les tailles, couleurs et espacements qui évitent d’avoir à redessiner le signe à chaque usage.</dd></div>
+        <div data-recit-beat><dt>Le support</dt><dd>Sur un papier épais, le relief se lit au toucher. Sur un écran, il faut reconnaître la silhouette sans compter sur cette matière.</dd></div>
+        <div data-recit-beat><dt>La taille</dt><dd>On essaie le signe dans la place qu’il occupera vraiment : une carte tenue en main, une enseigne vue de loin, un avatar.</dd></div>
+        <div data-recit-beat><dt>La règle</dt><dd>On conserve les essais utiles et on fixe les tailles, couleurs et espacements qui évitent d’avoir à redessiner le signe à chaque usage.</dd></div>
       </dl>
     </div>
   </section>;

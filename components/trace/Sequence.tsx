@@ -299,11 +299,11 @@ export default function Sequence() {
             <p className="t-lead">{lead}</p>
           </div>
           <div className="seuil-stills-row">
-            <div className="seuil-stills-copy"><span className="t-index seuil-stills-n">01</span>{gesture(gestures[0], "p")}</div>
+            <div className="seuil-stills-copy">{gesture(gestures[0], "p")}</div>
             <Still src={stillSrc("points", "trait-l.webp")} alt="Le relevé du lieu en nuage de points : le sol du hall, ses allées et l’emplacement du stand ; le volume du futur stand y paraît en filigrane."/>
           </div>
           <div className="seuil-stills-row">
-            <div className="seuil-stills-copy"><span className="t-index seuil-stills-n">02</span>{gesture(gestures[1], "p")}</div>
+            <div className="seuil-stills-copy">{gesture(gestures[1], "p")}</div>
             <Still src={stillSrc("traits", "trait-l.webp")} alt="Le stand dessiné au trait, avec ses cotes mesurées : 6,60 m de socle et 3,14 m de portique."/>
           </div>
         </div>
@@ -311,7 +311,7 @@ export default function Sequence() {
       <div className="seuil-stills-day on-light" data-hour="jour" data-chrome-ground="" data-ground="jour">
         <div className="seuil-stills-in">
           <div className="seuil-stills-row">
-            <div className="seuil-stills-copy"><span className="t-index seuil-stills-n">03</span>{gesture(gestures[2], "p")}</div>
+            <div className="seuil-stills-copy">{gesture(gestures[2], "p")}</div>
             <Still src={stillSrc("matiere", "bati-sujet-l.webp")} alt="Le stand construit et éclairé à la lumière du jour, prêt pour l’ouverture des portes."/>
           </div>
         </div>

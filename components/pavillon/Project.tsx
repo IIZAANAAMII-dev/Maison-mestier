@@ -433,7 +433,7 @@ function useSheet(onClosed?: () => void) {
   const shade = useRef<HTMLDivElement>(null);
   const s = useRef({
     mode: "grow" as SheetMode, origin: null as DOMRect | null, opener: null as HTMLElement | null,
-    tl: null as gsap.core.Animation | null, closing: false, page: null as Recede | null, p: { v: 0 },
+    tl: null as gsap.core.Animation | null, closing: false, page: null as Recede | null, p: { v: 0 }, y: 0, h: 0,
     drag: null as null | { y0: number; t0: number; y: number; v: number; h: number },
   });
   const closedRef = useRef(onClosed);
@@ -510,7 +510,9 @@ function useSheet(onClosed?: () => void) {
     if (!vv || !d) return;
     const sync = () => {
       if (!d.open || s.current.mode !== "bottom") return;
-      const on = vv.height < window.innerHeight * 0.78;
+      // against the frame the sheet opened in: an in-app browser (Android WebView) shrinks the layout viewport
+      // itself for the keyboard, so today's innerHeight shrinks with it and the keys would cover the field
+      const on = vv.height < Math.max(window.innerHeight, s.current.h) * 0.78;
       d.toggleAttribute("data-keyboard", on);
       d.style.setProperty("--vv-h", vv.height.toFixed(0) + "px");
       d.style.setProperty("--vv-top", vv.offsetTop.toFixed(0) + "px");
@@ -536,6 +538,8 @@ function useSheet(onClosed?: () => void) {
     st.origin = o.origin && o.origin.width > 0 ? o.origin : null;
     st.opener = o.opener ?? null;
     st.closing = false;
+    st.y = window.scrollY;
+    st.h = window.innerHeight;
     st.tl?.kill();
     d.dataset.mode = mode;
     // A pre-selected chip is simply there: no check animation inside a card that is still moving.
@@ -616,6 +620,9 @@ function useSheet(onClosed?: () => void) {
     dialog.current?.removeAttribute("data-keyboard");
     if (shade.current) gsap.set(shade.current, { clearProps: "opacity" });
     document.documentElement.removeAttribute("data-brief-open");
+    // iOS pans the page under the sheet to bring a focused field above the keyboard (overflow: hidden does not stop
+    // it): the page comes back to where the sheet found it, before the scroll is handed back
+    if (Math.abs(window.scrollY - st.y) > 1) window.scrollTo({ top: st.y, behavior: "instant" });
     unlockScroll();
     markModal(false);
     const target = st.opener;
@@ -915,8 +922,8 @@ export default function Project({ home = false }: { home?: boolean }) {
         {/* « L’invitation signée »: the M the pen has just written across the table, now small, in the cachet of
             the one invitation of the room. It writes itself again on hover and keyboard focus. */}
         {/* Touch (reprise iPhone, 4–5 Dec): one tap, one clear sequence, no hover and no jump. The seal sinks under
-            the finger (:active) and, a finger having no hover, the tap writes its M again (data-plume); only once the
-            pen has lifted (620 ms, correspondance.css) does the page glide natively to the note (no hash, so Back
+            the finger (:active) and, a finger having no hover, the tap writes its M again (data-plume); 180 ms later,
+            while the pen still writes, the page glides natively to the note (no hash, so Back
             leaves the page as before), the same cachet stamps the note's heading and the note takes the focus without
             scrolling again. A tap while the pen writes or the page glides changes nothing. Mouse and keyboard: their
             hover or focus has already written the M, nothing waits. Reduced motion: no pen, no glide, no stamp, the
@@ -949,7 +956,9 @@ export default function Project({ home = false }: { home?: boolean }) {
           const hovered = (!pointer || pointer === "mouse") && matchMedia("(hover: hover) and (pointer: fine)").matches;
           if (reduce || event.detail === 0 || hovered) { go(); return; }
           pill.setAttribute("data-plume", "");
-          window.setTimeout(go, 620);
+          // 6 Dec. 2026 (owner, phone: « le truc de contact bug »): 620 ms of a still page after the tap read as a
+          // missed tap. The page now starts its glide as soon as the press has shown; the pen finishes on the way.
+          window.setTimeout(go, 180);
           // kept past the hover's .9 s pen, so a sticky hover (hybrid screens) never restarts it mid-glide
           window.setTimeout(() => pill.removeAttribute("data-plume"), 1000);
         }}>

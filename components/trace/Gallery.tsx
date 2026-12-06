@@ -298,7 +298,7 @@ export default function Gallery() {
     <div className="ev">
       <header className="ev-tete">
         <p className="ev-acte" aria-hidden="true"><i>{ACTES.etudes.n}</i><b>·</b><span>{ACTES.etudes.title}</span></p>
-        <h2 className="ev-titre t-statement" id="etudes-titre"><span className="ev-no" aria-hidden="true">03</span>Études de création</h2>
+        <h2 className="ev-titre t-statement" id="etudes-titre">Études de création</h2>
         <p className="ev-ligne t-lead">Des recherches de la Maison, avant tout projet de fabrication.</p>
       </header>
       {/* « Planches »: one plate per study; the photograph is a pointer alias of « Voir l'étude » (the one link per

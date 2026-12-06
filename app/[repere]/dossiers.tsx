@@ -88,10 +88,10 @@ function Marque() {
 function Methode() {
   return <>
     <div className="repere-texte methode-phrase">
-      <p data-pas="01">Concrètement, on peut venir chez vous, organiser des réunions sur place et rencontrer vos équipes.</p>
-      <p data-pas="02">Tout commence par un appel de vingt minutes. On regarde votre projet ensemble, puis vous recevez une proposition avec trois options de budget et un calendrier. Les deux sont mis à jour à chaque étape, et les décisions sont écrites, pour que personne ne les oublie entre deux réunions.</p>
-      <p data-pas="03">Sur un gros projet, des équipes partenaires viennent renforcer la nôtre, en développement ou en production, et vous gardez le même interlocuteur.</p>
-      <p data-pas="04">Il n’y a ni forfait ni prix au mètre carré. On travaille de trois façons.</p>
+      <p>Concrètement, on peut venir chez vous, organiser des réunions sur place et rencontrer vos équipes.</p>
+      <p>Tout commence par un appel de vingt minutes. On regarde votre projet ensemble, puis vous recevez une proposition avec trois options de budget et un calendrier. Les deux sont mis à jour à chaque étape, et les décisions sont écrites, pour que personne ne les oublie entre deux réunions.</p>
+      <p>Sur un gros projet, des équipes partenaires viennent renforcer la nôtre, en développement ou en production, et vous gardez le même interlocuteur.</p>
+      <p>Il n’y a ni forfait ni prix au mètre carré. On travaille de trois façons.</p>
     </div>
     <BootScript code={FACES} />
     <ul className="repere-formules" role="list">

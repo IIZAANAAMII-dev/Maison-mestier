@@ -55,6 +55,15 @@
 /* the members' mark: the M pressed blind in the sheet's corner */
 .lm-portrait__m { position: absolute; right: 8%; top: 7%; width: 22%; --emboss-face: #FBF9F5; }
 .lm-portrait__m .mmg-m--gaufrage { display: block; --emboss-d: 44px; }
+/* Kyliann's photograph (6 Dec. 2026), printed on the sheet: its backdrop already lifted to Encre (the file), the
+   members' M pressed blind into it, a dark face with a faint edge of light */
+.lm-portrait[data-portrait="photo"] .lm-portrait__feuille { background: #1C2333; box-shadow: none; }
+.lm-portrait__photo { position: absolute; inset: 0; display: block; transition: opacity 1.2s var(--ease-out), transform 1.6s var(--ease-out); }
+.lm-portrait__photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.lm-portrait[data-portrait="photo"] .lm-portrait__m { --emboss-face: #1F2638; }
+.lm-portrait[data-portrait="photo"] .mmg-m__hi { fill: rgb(255 255 255 / .2); }
+.lm-portrait[data-portrait="photo"] .mmg-m__hi--2 { fill: rgb(255 255 255 / .05); }
+.lm-portrait[data-portrait="photo"] .mmg-m__lo { fill: rgb(0 0 0 / .22); }
 
 /* The person being read: the sheet lifts, the outline initial takes the ink, the points draw closer. */
 .lm-personne[data-lecture] .lm-portrait__feuille { translate: 0 -6px; }
@@ -64,22 +73,23 @@
 .lm-personne[data-lecture] .lm-portrait::after { opacity: 1; translate: 0 -6px; }
 .lm-personne[data-lecture] .lm-portrait__lettres::after { color: rgb(28 35 51 / .92); }
 .lm-personne[data-lecture] .lm-portrait__points { -webkit-mask-size: 130% 115%; mask-size: 130% 115%; }
+.lm-personne[data-lecture] .lm-portrait__photo { transform: scale(1.03); }
 
 /* Armed by personnes.ts below the first view: the sheet waits under the page, then comes up through a rounded
    window, its print developing, its shadow laid as it lands. The window is circular at the optical size of the
    card's corners (inset(round) ignores corner-shape) and is taken off once landed (data-scene="pose"). */
 .lm-portrait[data-scene="attente"] .lm-portrait__feuille { clip-path: inset(100% 0 0 0 round var(--r-s)); }
 .lm-personne .lm-portrait[data-scene="attente"]::before, .lm-personne .lm-portrait[data-scene="attente"]::after { opacity: 0; }
-.lm-portrait[data-scene="attente"] :is(.lm-portrait__lettres, .lm-portrait__points) { opacity: 0; transform: scale(1.05); }
+.lm-portrait[data-scene="attente"] :is(.lm-portrait__lettres, .lm-portrait__points, .lm-portrait__photo) { opacity: 0; transform: scale(1.05); }
 .lm-portrait[data-scene="joue"] .lm-portrait__feuille { clip-path: inset(0 0 0 0 round var(--r-s)); transition: clip-path 1.15s var(--ease-in-out), translate .8s var(--ease-out); }
 .lm-portrait[data-scene="joue"]::before, .lm-portrait[data-scene="joue"]::after { transition-duration: .6s; transition-delay: .8s; }
-.lm-portrait[data-scene="joue"] :is(.lm-portrait__lettres, .lm-portrait__points) { transition-delay: .45s; }
+.lm-portrait[data-scene="joue"] :is(.lm-portrait__lettres, .lm-portrait__points, .lm-portrait__photo) { transition-delay: .45s; }
 
 /* ── The partners: a number each, a hairline drawn as they come ─────────────────────────────────────────── */
 .lm-partenaires__liste { counter-reset: partenaire; }
-.lm-partenaire { counter-increment: partenaire; display: grid; grid-template-columns: 3em minmax(0, 1fr); align-items: start; }
+.lm-partenaire { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .lm-partenaire::before {
-  content: counter(partenaire, decimal-leading-zero) / "";
+  content: none; /* no number (6 Dec. 2026): the hairline alone marks each partner */
   padding-top: .45em; font: 500 12px/1.4 var(--font-sans); letter-spacing: .06em; font-variant-numeric: tabular-nums;
   color: var(--text-2);
   transition: color .5s var(--ease-ui), translate var(--t-ui) var(--ease-out);

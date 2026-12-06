@@ -12,7 +12,6 @@ import type { Ambiance } from "./index";
 export function Seam({ ambiance, index }: { ambiance?: Ambiance; index: number }) {
   if (!ambiance) return null;
   const coupe = "ABCDEF"[index] ?? "A";
-  const n = String(index + 1).padStart(2, "0");
   if (ambiance === "salons") return <div className="ws-seam" data-seam="salons" aria-hidden="true">
     <span className="ws-seam__mark"><b>{coupe}</b></span>
     <i className="ws-seam__line" />
@@ -22,7 +21,6 @@ export function Seam({ ambiance, index }: { ambiance?: Ambiance; index: number }
     <i className="ws-seam__cols" />
     <i className="ws-seam__line" />
     <i className="ws-seam__caret" />
-    <b className="ws-seam__k">{n}</b>
   </div>;
   if (ambiance === "lieux") return <div className="ws-seam" data-seam="lieux" aria-hidden="true">
     <i className="ws-seam__light" />
@@ -32,7 +30,7 @@ export function Seam({ ambiance, index }: { ambiance?: Ambiance; index: number }
   return <div className="ws-seam" data-seam="lancements" aria-hidden="true">
     <i className="ws-seam__glow" />
     <i className="ws-seam__lamp" />
-    <b className="ws-seam__k">TOP {n}</b>
+    <b className="ws-seam__k">TOP</b>
     <i className="ws-seam__line" />
   </div>;
 }
@@ -79,7 +77,6 @@ export function Passage({ ambiance, index }: { ambiance?: Ambiance; index: numbe
     <i className="ws-seam__cols" />
     <i className="ws-seam__line" />
     <i className="ws-seam__caret" />
-    <b className="ws-seam__k">{String(index + 1).padStart(2, "0")}</b>
   </div>;
   if (ambiance === "lieux") return <div className="ws-seam ws-seam--grande" data-seam="lieux" aria-hidden="true">
     <i className="ws-seam__light" />

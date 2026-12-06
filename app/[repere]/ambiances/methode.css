@@ -15,19 +15,12 @@
   color: var(--ink);
 }
 [data-dossier="comment-nous-travaillons"] .methode-phrase p { display: inline; margin: 0; font-size: inherit; line-height: inherit; text-wrap: wrap; }
-/* each step's number, decorative (its alternative text is empty), set like a call-out above the line */
-.methode-phrase p::before {
-  content: attr(data-pas) / "";
-  display: inline-block; margin-right: .45em; translate: 0 -.95em;
-  font: 500 13px/1 var(--font-sans); letter-spacing: .06em; font-variant-numeric: tabular-nums;
-  color: var(--text-2);
-  transition: color .6s var(--ease-ui);
-}
-.methode-phrase p + p::before { margin-left: .5em; }
+/* the four phrases read as one text, a word space between them (no numbers: 6 Dec. 2026, they read like the
+   Trello card's numbering) */
+.methode-phrase p + p::before { content: ""; display: inline-block; width: .3em; }
 .methode-phrase[data-phrase="lecture"] p { color: var(--text-3); transition: color .75s var(--ease-ui); }
 .methode-phrase[data-phrase="lecture"] p[data-etat="lu"] { color: var(--text-2); }
 .methode-phrase[data-phrase="lecture"] p[data-etat="actif"] { color: var(--ink); }
-.methode-phrase[data-phrase="lecture"] p[data-etat="actif"]::before { color: var(--maison); }
 
 /* ── The three formulas, each beside its fold ───────────────────────────────────────────────────────────── */
 [data-dossier="comment-nous-travaillons"] .repere-formules {
@@ -99,17 +92,6 @@
 /* ── The call and the ateliers: the four links as the stops of one route ────────────────────────────────── */
 [data-dossier="comment-nous-travaillons"] .repere-suite[data-vu="non"]::before { transform: scaleX(0); }
 [data-dossier="comment-nous-travaillons"] .repere-suite[data-vu="oui"]::before { transition: transform 1.2s var(--ease-in-out); }
-[data-dossier="comment-nous-travaillons"] .repere-offres ul { counter-reset: etape; }
-[data-dossier="comment-nous-travaillons"] .repere-offres li { counter-increment: etape; }
-[data-dossier="comment-nous-travaillons"] .repere-offres .link-go::before {
-  content: counter(etape, decimal-leading-zero) / "";
-  min-width: 2.2em; font: 500 12px/1 var(--font-sans); letter-spacing: .06em; font-variant-numeric: tabular-nums;
-  color: var(--text-2); transition: color var(--t-hover) var(--ease-ui), transform var(--t-ui) var(--ease-out);
-}
-@media (hover: hover) {
-  [data-dossier="comment-nous-travaillons"] .repere-offres .link-go:hover::before { color: var(--ink); transform: translateX(3px); }
-}
-[data-dossier="comment-nous-travaillons"] .repere-offres .link-go:focus-visible::before { color: var(--ink); transform: translateX(3px); }
 
 /* ── Entrances: the title written word after word, then the lead, then the rule ──────────────────────────── */
 @keyframes methode-ecrit {
