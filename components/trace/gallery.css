@@ -111,6 +111,9 @@
 
 /* the caption, set on the night under its window */
 .ev-legende { position: relative; padding-top: var(--s-5); }
+/* (6 Dec) L'empreinte's caption steps aside while its photograph flies over it (Gallery.tsx, an inline opacity): a
+   Shift+Tab from « Du papier à l'écran » landed on its link in mid-flight, unseen. A caption holding the focus stays. */
+.ev-legende:focus-within { opacity: 1 !important; }
 .ev-compte { margin: 0; color: var(--on-dark-2); font-variant-numeric: tabular-nums; }
 .ev-nom { margin: var(--s-2) 0 0; color: var(--on-dark); transition: color .45s var(--ease-ui); }
 .ev-matiere { margin: var(--s-2) 0 0; color: var(--on-dark-2); }

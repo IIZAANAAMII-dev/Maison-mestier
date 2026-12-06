@@ -495,6 +495,20 @@
   top: calc(var(--gx-rest-y) + var(--gx-rest-h) + clamp(20px, 3svh, 36px));
   translate: -50% calc((1 - var(--gx-arrival, 0)) * -10px); text-wrap: balance; will-change: translate;
 }
+/* (6 Dec) Phones: the lower half stayed bare for 160 px of scroll while the card flew to its rest (the blancs sweep,
+   390 × 844). The four ateliers' line comes in with the flight (--gx-arrival-lead, Galerie.tsx): the flying card never
+   reaches its place. The thread and the title still wait for the card to settle, since it crosses their place. Each
+   part keeps its own layer from the first frame (the .002 floor), as the head did. */
+@media (max-width: 767px) {
+  .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-head { opacity: 1; will-change: auto; }
+  .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-top {
+    opacity: max(var(--gx-arrival, 0), .002); will-change: translate, opacity;
+  }
+  .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-head .gx-lead {
+    opacity: max(var(--gx-arrival-lead, 0), .002); will-change: translate, opacity;
+    translate: -50% calc((1 - var(--gx-arrival-lead, 0)) * -10px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-top { translate: none; }
   .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-head .gx-lead { translate: -50% 0; }

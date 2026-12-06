@@ -561,7 +561,7 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
     cleanups.push(onMondeState(s => { if (s === "off" || s === "fallback") toPlat(); }));
 
     /* ── One frame of the score ─────────────────────────────────────────────────────────────────────────── */
-    let moving = false, lastSig = "", groundOn = false, lastTurn = 0, lastTurnT = 0, arrivalAt = "";
+    let moving = false, lastSig = "", groundOn = false, lastTurn = 0, lastTurnT = 0, arrivalAt = "", leadAt = "";
     let cineLevel = 0;
     const barEase = gsap.parseEase("mm-in-out") as (v: number) => number;
     on(window, "mm:cinema", e => {
@@ -583,8 +583,14 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
         scope.style.setProperty("--gx-introduction", introduction.toFixed(3));
         // (6 Dec, « des blancs ») the head that frames the landing card on the ring door: in once the card has
         // nearly settled (never over its moving edge), out as the room forms around it
-        const arrival = (clamp01((reel.transfer - .64) / .22) * (canSeeRoom ? 1 - clamp01((st.e - .22) / .32) : 1)).toFixed(3);
+        const room = canSeeRoom ? 1 - clamp01((st.e - .22) / .32) : 1;
+        const arrival = (clamp01((reel.transfer - .64) / .22) * room).toFixed(3);
         if (arrival !== arrivalAt) { arrivalAt = arrival; scope.style.setProperty("--gx-arrival", arrival); }
+        // (6 Dec, a phone's lower half bare for 160 px of scroll while the card flies) the four ateliers' line under the
+        // card's rest needs no such wait: the flying card never reaches it (its foot stays ≥ 18 px above, measured at
+        // 390 × 844), so it comes in with the flight, once the film's own copy has gone (galerie.css, phones only)
+        const lead = (clamp01((reel.transfer - .19) / .2) * room).toFixed(3);
+        if (lead !== leadAt) { leadAt = lead; scope.style.setProperty("--gx-arrival-lead", lead); }
         scope.style.setProperty("--gx-ground-in", clamp01((reel.transfer - .12) / .65).toFixed(3));
         scope.toggleAttribute("data-gx-handoff", reel.transfer < 1);
         scope.toggleAttribute("data-gx-opening", !canSeeRoom || (st.e < .54 && st.x === 0));

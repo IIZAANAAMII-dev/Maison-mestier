@@ -522,6 +522,52 @@ export function mountHomeReel(root: HTMLElement) {
   window.addEventListener("wheel", clearArrival, { passive: true });
   window.addEventListener("touchstart", clearArrival, { passive: true });
   window.addEventListener("hashchange", clearArrival);
+  /* Keyboard (6 Dec, jury « Clavier, accueil »). Outside its phase a layer of the stage is inert (no pointer and no
+     focus on what cannot be seen), so a Tab jumped from « La Maison » over the ring and « Nos essentiels » straight to
+     the studies, and a Shift+Tab from the studies back over all three. A Tab whose next stop in the document lies in a
+     sleeping layer now brings that layer to its pose first (going down its first, going up its last), then focuses its
+     first (or last) stop: the layers' own keyboard design takes over from there (the ring travels to the card whose
+     index is focused, ← → Home End; a step of the plan brings its own pose; « La Maison » is scrolled to its link). */
+  const layers = [hero, ring, plan];
+  const TABBABLE = "a[href], button, input, select, textarea, summary, iframe, [tabindex], [contenteditable=\"true\"]";
+  const stops = (within: HTMLElement, awake: boolean) => Array.from(within.querySelectorAll<HTMLElement>(TABBABLE)).filter(el => {
+    if (el.tabIndex < 0 || (el as HTMLButtonElement).disabled || (el instanceof HTMLInputElement && el.type === "hidden")) return false;
+    const asleep = el.closest("[inert]");
+    if (asleep && (awake || !layers.includes(asleep as HTMLElement))) return false;
+    // shown: a sleeping layer's own hiding does not count (it wakes with its pose); elsewhere visibility counts too
+    // (the ring's offers bar stays in the DOM, hidden, while the door frames the card)
+    return typeof el.checkVisibility === "function" ? el.checkVisibility({ visibilityProperty: !asleep })
+      : el.getClientRects().length > 0 && (!!asleep || getComputedStyle(el).visibility !== "hidden");
+  });
+  let bridging = 0;
+  function bridgeTab(event: KeyboardEvent) {
+    if (event.key !== "Tab" || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || !marks || disposed) return;
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !home.contains(active) || !layers.some(l => l.inert)
+        || document.documentElement.hasAttribute("data-menu-open")) return;
+    const back = event.shiftKey;
+    const all = stops(home, false);
+    const at = all.indexOf(active);
+    const next = at >= 0 ? all[at + (back ? -1 : 1)]
+      : back ? all.filter(el => active.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING).at(-1)
+      : all.find(el => active.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const layer = next && layers.find(l => l.inert && l.contains(next));
+    if (!layer) return; // the browser's own next stop is this one
+    const y = layer === ring ? homeCardY(back ? RING - 1 : 0) : layer === plan ? homePlanY(back ? 1 : 0)
+      : marks.top + Math.max(0, marks.transferStart - 2);
+    if (y === null) return; // no pose to bring (not measured yet): the browser's own Tab
+    event.preventDefault();
+    scrollToTarget(y, { immediate: true, focus: false });
+    paint();
+    // two frames: the ring's own card (its rooms asleep or awake) follows the scroll before the stop is chosen
+    const token = ++bridging;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (disposed || token !== bridging || layer.inert) return;
+      const inside = stops(layer, true);
+      (back ? inside.at(-1) : inside[0])?.focus({ preventScroll: layer !== hero });
+    }));
+  }
+  window.addEventListener("keydown", bridgeTab, true);
   const resize = new ResizeObserver(queueMeasure);
   for (const el of [stage, studies, contact, home, presentation()]) if (el) resize.observe(el);
   ScrollTrigger.addEventListener("refresh", queueMeasure);
@@ -678,6 +724,7 @@ export function mountHomeReel(root: HTMLElement) {
     window.removeEventListener("wheel", clearArrival);
     window.removeEventListener("touchstart", clearArrival);
     window.removeEventListener("hashchange", clearArrival);
+    window.removeEventListener("keydown", bridgeTab, true);
     ScrollTrigger.removeEventListener("refresh", queueMeasure);
     window.removeEventListener("scroll", syncReel);
     window.removeEventListener("pageshow", queueMeasure);

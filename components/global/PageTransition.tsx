@@ -1552,6 +1552,30 @@ export default function PageTransition() {
       // the name of the page it went to. The document is no longer painted: the swap is never seen.
       if (leaf) { sheetName.textContent = ownSheetName; sheet.removeAttribute("data-attente"); }
     };
+    /* « Le retour » after a reload (6 Dec). Chrome drops a state written while a reload is leaving the page (the
+       pagehide above), so the home also bookmarks its place each time its scroll comes to rest: a reload in the middle
+       of the home then finds its place under the cover, like a Back (HomeReel's inline script, homeReel's homeReturn).
+       Cheap (the y, the page's height and ground: the same height is the same y), only while the reel plays, at most once
+       a second (Safari refuses more than 100 history writes in 30 s), never while a departure or a return is under
+       way. The entry keeps the browser's own restoration until it is left: the reload's head script turns it off. */
+    let restTimer = 0, restAt = 0, restY = -1;
+    const keepPlace = () => {
+      restTimer = 0;
+      if (cleanPath(location.pathname) !== "/" || bookmarkedAt || html.hasAttribute("data-home-return")
+          || html.hasAttribute("data-route") || html.hasAttribute("data-photo")) return;
+      const y = Math.round(window.scrollY);
+      if (y === restY) return;
+      const wait = 1000 - (performance.now() - restAt);
+      if (wait > 0) { restTimer = window.setTimeout(keepPlace, wait); return; }
+      const saved = homeBookmark(true);
+      if (!saved.manual) return;
+      try {
+        if (y > 0) history.replaceState({ ...history.state, mmHomeReturn: saved }, "");
+        else if (history.state?.mmHomeReturn) { const { mmHomeReturn: _, ...rest } = history.state; history.replaceState(rest, ""); }
+        restY = y; restAt = performance.now();
+      } catch { /* a refused history write: the next rest tries again */ }
+    };
+    const onRest = () => { window.clearTimeout(restTimer); restTimer = window.setTimeout(keepPlace, 400); };
 
     const onShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
@@ -1611,6 +1635,7 @@ export default function PageTransition() {
     window.addEventListener("popstate", onPop);
     window.addEventListener("pagehide", onLeave);
     window.addEventListener("pageshow", onShow);
+    window.addEventListener("scroll", onRest, { passive: true });
     // The browser resolves a direct fragment before the galleries measure their pinned tracks. (A bookmarked return
     // onto the home is the reel's: lib/motion/homeReel, homeReturn.)
     const initialHash = location.hash;
@@ -1650,6 +1675,8 @@ export default function PageTransition() {
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("pagehide", onLeave);
       window.removeEventListener("pageshow", onShow);
+      window.removeEventListener("scroll", onRest);
+      window.clearTimeout(restTimer);
       window.clearTimeout(labelTimer);
       window.clearTimeout(safetyTimer);
       if (run.current?.menu) {
