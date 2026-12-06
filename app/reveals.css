@@ -12,8 +12,10 @@
   padding-bottom: .16em;
   margin-bottom: -.16em;
   clip-path: inset(-.45em -.3em -.02em -.3em);
+  /* text-indent is inherited: a paragraph that hangs its « (negative indent) would shift and narrow every word */
+  text-indent: 0;
 }
-.mm-wi { display: inline-block; }
+.mm-wi { display: inline-block; text-indent: 0; }
 [data-reveal-state="waiting"] .mm-wi { will-change: transform; }
 [data-split] { font-kerning: normal; }
 

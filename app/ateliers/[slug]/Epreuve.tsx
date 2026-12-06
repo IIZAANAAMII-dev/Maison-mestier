@@ -43,7 +43,7 @@ const plans = [
 ];
 
 const parcours = [
-  { title: "La vitrine", text: "Depuis le trottoir, peut-on reconnaître le produit et trouver l’entrée quand la porte est ouverte ?" },
+  { title: "La vitrine", text: "Depuis le trottoir, peut-on reconnaître le produit et trouver l’entrée quand la porte est ouverte ?" },
   { title: "Le seuil", text: "On prévoit où orienter à la fois la personne qui s’arrête pour regarder et celle qui vient à un rendez-vous." },
   { title: "La table d’essai", text: "On laisse de la place pour manipuler le produit de deux côtés, sans que la personne qui conseille doive tourner le dos au visiteur." },
 ];
@@ -81,14 +81,14 @@ function Parcours() {
         <picture><source type="image/avif" srcSet={pic("lieux", "-b", "avif")}/><img src={pic("lieux", "-b")} alt="Comptoir rouge au premier plan d’un showroom lumineux." width="720" height="540" loading="lazy" decoding="async"/></picture>
         <span className="epreuve-seuil" aria-hidden="true" />
       </div>
-      <figcaption><span className="t-caption">Mise en situation</span><p>Le comptoir donne un repère dès l’entrée ; la table d’essai laisse du champ autour du produit.</p></figcaption>
+      <figcaption><span className="t-caption">Mise en situation</span><p>Le comptoir donne un repère dès l’entrée ; la table d’essai laisse du champ autour du produit.</p></figcaption>
     </figure>
   </section>;
 }
 
 function Regie() {
   return <section className="epreuve epreuve--regie" aria-labelledby="epreuve-titre">
-    <header><p className="t-caption">Extrait illustratif · conducteur</p><h2 id="epreuve-titre">Qui donne le départ&nbsp;?</h2></header>
+    <header><p className="t-caption">Extrait illustratif · conducteur</p><h2 id="epreuve-titre">Qui donne le départ&#8239;?</h2></header>
     <div className="epreuve-regie__score">
       <figure className="epreuve-regie__photo" data-recit-frame>
         <picture><source type="image/avif" srcSet={pic("lancements", "-b", "avif")}/><img src={pic("lancements", "-b")} alt="Tenture rouge et table dans une mise en scène de lancement." width="720" height="540" loading="lazy" decoding="async"/></picture>

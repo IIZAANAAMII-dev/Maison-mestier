@@ -22,7 +22,7 @@ const articles: LegalArticle[] = [
     body: <>
       <p>Maison Mestier est une marque de NEXORA STRATEGY, qui traite vos données comme responsable de traitement.</p>
       <Facts label="Responsable du traitement" rows={[
-        ["Raison sociale et siège", "NEXORA STRATEGY, 772 chemin de Carrière (VC 129), 83500 La Seyne-sur-Mer"],
+        ["Raison sociale et siège", "NEXORA STRATEGY, 772 chemin de Carrière (VC 129), 83500 La Seyne-sur-Mer"],
         ["Contact pour vos données", mail],
       ]}/>
     </>,

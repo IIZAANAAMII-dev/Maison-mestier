@@ -296,7 +296,7 @@ export default function Etude({ slug }: { slug: EtudeSlug }) {
 
           {/* 4 · The action: the atelier’s own invitation, then the one red thing of the page. */}
           <section className="etude-action" aria-label="Parler d’un projet">
-            <p className="t-index etude-action__line">{offer ? ctaOf(item.workshop) : "Quel support souhaitez-vous imprimer, et pour quelle occasion ?"}</p>
+            <p className="t-index etude-action__line">{offer ? ctaOf(item.workshop) : "Quel support souhaitez-vous imprimer, et pour quelle occasion ?"}</p>
             <div className="etude-action__row">
               <Pill variant="red" icon="fleche" sceau href={path("/projet/" + (offer ? "?atelier=" + item.workshop : ""))} magnetic
                 data-brief-open="" data-brief-atelier={offer ? item.workshop : undefined} aria-haspopup="dialog">{note.action}</Pill>

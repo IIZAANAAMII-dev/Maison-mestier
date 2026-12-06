@@ -27,7 +27,7 @@ export const studies = [
   {
     slug: "lentracte", name: "L’entracte", image: "entracte", material: "Papier, laiton, tenture et lumière",
     intro: "Une tenture vert sombre s’écarte sur une architecture de papier et de laiton. Cette étude de création imagine le moment où un lieu devient un rendez-vous.",
-    gesture: "Un portique courbe porte les points de lumière. Les parois ivoire s’ouvrent en diagonale ; un motif végétal en relief, une arche dorée et une assise rouge ponctuent la scène.",
+    gesture: "Un portique courbe porte les points de lumière. Les parois ivoire s’ouvrent en diagonale ; un motif végétal en relief, une arche dorée et une assise rouge ponctuent la scène.",
     use: "Le seuil guide l’arrivée, la lumière donne un point d’attention et l’assise propose une pause. Cette recherche de scénographie explore les premières impressions d’une soirée, avant la présence des invités.",
     alt: "Maquette de scénographie avec parois de papier ivoire, portique courbe en laiton, arche dorée, assise rouge et tenture vert sombre.", workshop: "lancements", scene: "scene",
   },

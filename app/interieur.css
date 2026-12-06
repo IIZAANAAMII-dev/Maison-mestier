@@ -212,6 +212,7 @@
 .ws-citation__texte p {
   margin: 0; font-family: var(--font-serif); font-style: italic; font-weight: 400;
   font-size: clamp(1.2rem, 1.02rem + .7vw, 1.6rem); line-height: 1.32; color: var(--ink); text-wrap: pretty;
+  text-indent: -.623em; /* the opening « and its thin space hang between the rule and the text (measured in MM Serif: .621–.625em) */
 }
 .ws-citation__auteur { margin-top: var(--s-4); color: var(--text-2); }
 

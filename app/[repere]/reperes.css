@@ -49,6 +49,7 @@
 .repere-citation p {
   margin: 0; font-family: var(--font-serif); font-style: italic; font-weight: 400;
   font-size: clamp(1.35rem, 1.05rem + 1vw, 2.05rem); line-height: 1.26; color: var(--ink); text-wrap: pretty;
+  text-indent: -.612em; /* the opening « and its thin space hang between the rule and the text (measured in MM Serif: .609–.615em) */
 }
 .repere-citation figcaption { margin-top: var(--s-4); color: var(--text-2); }
 

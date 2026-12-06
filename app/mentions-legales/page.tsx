@@ -21,8 +21,8 @@ const articles: LegalArticle[] = [
     id: "editeur", title: "Éditeur du site",
     body: <Facts label="Éditeur du site" rows={[
       ["Raison sociale", "NEXORA STRATEGY"],
-      ["Forme juridique", "EURL au capital de 1 000 €"],
-      ["Siège social", "772 chemin de Carrière (VC 129), 83500 La Seyne-sur-Mer"],
+      ["Forme juridique", "EURL au capital de 1 000 €"],
+      ["Siège social", "772 chemin de Carrière (VC 129), 83500 La Seyne-sur-Mer"],
       ["Immatriculation", "RCS Toulon 941 758 013"],
       ["N° TVA intracommunautaire", "FR59941758013"],
       ["E-mail", mail],

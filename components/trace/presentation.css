@@ -56,6 +56,9 @@
   margin: 0; font-family: var(--font-serif); font-style: italic; font-weight: 400;
   font-size: clamp(1.65rem, 1rem + 2.35vw, 3.1rem); line-height: 1.13; letter-spacing: -.018em; color: var(--ink);
   text-wrap: pretty;
+  /* the opening « and its thin space hang in the margin (measured in MM Serif with this tracking: .585em on phones,
+     .567em at desktop size): every line starts on the same vertical, the first letter included */
+  text-indent: -.576em;
 }
 .pr-citation figcaption { display: flex; align-items: center; gap: 14px; margin-top: var(--s-5); color: var(--text-2); }
 .pr-citation figcaption::before { content: ""; width: 28px; height: 1px; background: currentColor; opacity: .5; }

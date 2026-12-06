@@ -80,7 +80,7 @@ export default function ProjetEntree() {
       <p className="t-lead salle-entree__lead pj-lead" data-entree="lead">
         {/* la fin de la carte Trello « Accueil » (« Dites-nous ce que vous préparez, même si ce n’est encore qu’une
             idée »), sans prénom ; le délai est celui de la carte « Contenu de chaque page » (6 déc. 2026) */}
-        Dites-nous ce que vous préparez, même si ce n’est encore qu’une idée. On vous répond sous 24 à 48 heures.
+        Dites-nous ce que vous préparez, même si ce n’est encore qu’une idée. On vous répond sous 24 à 48 heures.
       </p>
       {/* the page's one action, on a sheet of paper: the invitation signed with the house's brush M (the kit's seal),
           then the address to write to by hand, and its copy */}

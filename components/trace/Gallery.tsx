@@ -28,7 +28,7 @@ import "./gallery.css";
  * Reduced motion and short screens: the plates in flow, one under the other, still; no flight.
  */
 
-const NNBSP = " ";   // (the narrow no-break space before « : », never a line break there)
+const NNBSP = " ";   // (the narrow no-break space before « : », never a line break there)
 /* The photograph's drawn width (gallery.css): on large screens the plate's wide column (≈ 56 % of the width; the
    content stops at 1728 px), the whole column on upright tablets. Phones take the portrait masters. With the
    1280 / 1920 variants (theatre/tirages.ts) a 1x screen decodes a quarter of the 2560 master. */

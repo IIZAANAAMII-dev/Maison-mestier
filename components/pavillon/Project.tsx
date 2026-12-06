@@ -910,7 +910,7 @@ export default function Project({ home = false }: { home?: boolean }) {
           {home ? <span className="projet-invitation">Dites-nous ce que vous préparez.</span> : <>Quel est votre projet{NNBSP}?</>}
         </h2>
         <p className="t-body projet-lead">{home
-          ? <>Même si ce n’est encore qu’une idée. Nous vous répondons sous 24 à 48{" "}heures.</>
+          ? <>Même si ce n’est encore qu’une idée. On vous répond sous 24 à 48 heures.</>
           : "Dites-nous ce que vous préparez, même si ce n’est encore qu’une idée. Trois questions pour écrire à la Maison."}</p>
         {/* « L’invitation signée »: the M the pen has just written across the table, now small, in the cachet of
             the one invitation of the room. It writes itself again on hover and keyboard focus. */}
@@ -959,7 +959,7 @@ export default function Project({ home = false }: { home?: boolean }) {
         </a>}
         {home && <noscript>
           <style>{".trace-home .projet .projet-lettre-ouvrir,.trace-home .projet .projet-form,.trace-home .projet .projet-aside{display:none!important}"}</style>
-          <p className="t-body projet-courriel-sec">Écrivez-nous directement : <a className="link" href={"mailto:" + studioEmail}>{studioEmail}</a></p>
+          <p className="t-body projet-courriel-sec">Écrivez-nous directement&#8239;: <a className="link" href={"mailto:" + studioEmail}>{studioEmail}</a></p>
         </noscript>}
       </div>
       {/* « La lettre » : une feuille de papier sur la laque. Les trois questions tiennent sur la feuille ; l’action

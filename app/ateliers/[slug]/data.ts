@@ -70,7 +70,7 @@ const editions: Record<OfferSlug, Edition> = {
     recit: {
       lieu: "Euronaval",
       titre: "Une console arrivée à la mauvaise taille, reprise sur place en deux heures.",
-      texte: "Sur Euronaval, il a fallu des semaines de papiers, puis un montage sur des créneaux très serrés. Le jour J, une console est arrivée à la mauvaise taille. Notre standiste l’a reprise sur place en deux heures, et le stand a ouvert à l’heure.",
+      texte: "Sur Euronaval, il a fallu des semaines de papiers, puis un montage sur des créneaux très serrés. Le jour J, une console est arrivée à la mauvaise taille. Notre standiste l’a reprise sur place en deux heures, et le stand a ouvert à l’heure.",
       // (carte « À confirmer » : Euronaval a été mené sous Nexora Strategy, dont Maison Mestier est née)
       credit: "Salon mené sous Nexora Strategy, dont Maison Mestier est née.",
     },
@@ -141,7 +141,7 @@ const editions: Record<OfferSlug, Edition> = {
     intro: "On visite ensuite les lieux avec des questions de montage : par où entre le matériel, où est le courant, à quelle heure on peut commencer à installer. Si un très bel endroit ne laisse que deux heures d’installation, on préfère le savoir avant de signer.",
     cta: "Envoyez-nous la date et le nombre d’invités, et on commence à chercher.",
     steps: [
-      ["Le jour J", "Le jour même, on est là du montage au départ du dernier invité. La lumière, le son, le traiteur et l’accueil passent par nous, et l’équipe d’accueil connaît le nom de vos invités importants avant qu’ils arrivent. S’il y a une démonstration ou une régie en direct, tout est installé quand vos équipes techniques arrivent."],
+      ["Le jour J", "Le jour même, on est là du montage au départ du dernier invité. La lumière, le son, le traiteur et l’accueil passent par nous, et l’équipe d’accueil connaît le nom de vos invités importants avant qu’ils arrivent. S’il y a une démonstration ou une régie en direct, tout est installé quand vos équipes techniques arrivent."],
       ["La presse", "On s’occupe nous-mêmes de la presse : on écrit les communiqués, on appelle les journalistes de votre secteur avant le lancement et on revient vers eux après. Pour la mode et l’art de vivre, on travaille aussi avec des créateurs de contenu."],
       ["Après la soirée", "Le lendemain, les premières photos sont dans une galerie privée. Dans la semaine, vous recevez le bilan, les retombées presse et les contacts à relancer."],
     ],

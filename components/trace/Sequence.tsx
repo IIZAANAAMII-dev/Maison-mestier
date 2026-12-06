@@ -211,7 +211,7 @@ export default function Sequence() {
             <div className="seuil-plane seuil-plane--sujet" suppressHydrationWarning><div className="seuil-drift" suppressHydrationWarning><div className="seuil-frame seuil-frame--sujet">
               <div className="seuil-lights">
                 <Plate name="rouge-sujet" first className="seuil-plate seuil-plate--rouge"
-                  alt="Le stand de la Maison Mestier dans un studio rouge : un ruban de laque forme une arche au-dessus d’un socle de pierre claire, devant un comptoir ivoire cannelé et un mur d’image au monogramme."/>
+                  alt="Le stand de la Maison Mestier dans un studio rouge : un ruban de laque forme une arche au-dessus d’un socle de pierre claire, devant un comptoir ivoire cannelé et un mur d’image au monogramme."/>
                 <canvas className="seuil-matiere" aria-hidden="true"/>
                 {/* the plate film's drawing (no world): ivory on the night, ink where the day has risen */}
                 {ok.trait && <Plate name="trait" className="seuil-plate seuil-plate--trait-nuit"/>}
@@ -300,11 +300,11 @@ export default function Sequence() {
           </div>
           <div className="seuil-stills-row">
             <div className="seuil-stills-copy"><span className="t-index seuil-stills-n">01</span>{gesture(gestures[0], "p")}</div>
-            <Still src={stillSrc("points", "trait-l.webp")} alt="Le relevé du lieu en nuage de points : le sol du hall, ses allées et l’emplacement du stand ; le volume du futur stand y paraît en filigrane."/>
+            <Still src={stillSrc("points", "trait-l.webp")} alt="Le relevé du lieu en nuage de points : le sol du hall, ses allées et l’emplacement du stand ; le volume du futur stand y paraît en filigrane."/>
           </div>
           <div className="seuil-stills-row">
             <div className="seuil-stills-copy"><span className="t-index seuil-stills-n">02</span>{gesture(gestures[1], "p")}</div>
-            <Still src={stillSrc("traits", "trait-l.webp")} alt="Le stand dessiné au trait, avec ses cotes mesurées : 6,60 m de socle et 3,14 m de portique."/>
+            <Still src={stillSrc("traits", "trait-l.webp")} alt="Le stand dessiné au trait, avec ses cotes mesurées : 6,60 m de socle et 3,14 m de portique."/>
           </div>
         </div>
       </div>

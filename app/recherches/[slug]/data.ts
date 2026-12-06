@@ -52,6 +52,6 @@ export const studyStories: Record<EtudeSlug, {
     folio: "Épreuve 03 / Identité", title: "Du métal au papier",
     labels: ["Lire un signe en relief", "Le geste avant l’invitation", "L’outil et son empreinte"],
     cue: ["Grain · gaufrage", "Laiton · matrice", "Signe · épreuve finale"],
-    close: "La matrice et la feuille portent le même M, sans se ressembler. L’une montre l’outil ; l’autre révèle le relief par l’ombre.",
+    close: "La matrice et la feuille portent le même M, sans se ressembler. L’une montre l’outil ; l’autre révèle le relief par l’ombre.",
   },
 };

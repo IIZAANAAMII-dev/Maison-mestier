@@ -250,8 +250,8 @@ export function menuRooms(built: BuiltPages, onHome: boolean): MenuRoom[] {
       subs: univers.map(r => ({ label: r.label, href: "/" + r.slug + "/", comp: r.slug === univers[0].slug ? "releve" : "entracte", caption: r.intro, kind: "Univers" })) },
     { key: methode.slug, label: methode.label, href: "/" + methode.slug + "/", comp: "intendance", caption: methode.intro, subs: [] },
   ];
-  if (built.maison) rooms.push({ key: "maison", label: "La Maison", href: "/la-maison/", comp: "maison", caption: "Du premier croquis au jour J.", subs: [],
-    note: "Du premier croquis au jour J, une seule maison dessine et suit votre projet." });
+  if (built.maison) rooms.push({ key: "maison", label: "La Maison", href: "/la-maison/", comp: "maison", caption: "Du premier croquis au jour J.", subs: [],
+    note: "Du premier croquis au jour J, une seule maison dessine et suit votre projet." });
   rooms.push({ key: "contact", label: "Votre projet", href: !onHome && built.projet ? "/projet/" : "/#projet", comp: "laque", caption: "Quel est votre projet\u202f?", subs: [],
     note: "Votre messagerie s’ouvre avec le message prêt. Rien n’est envoyé avant votre relecture." });
   return rooms;

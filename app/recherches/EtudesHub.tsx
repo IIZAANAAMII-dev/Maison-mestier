@@ -22,7 +22,7 @@ import { ETUDE_ORDER } from "./[slug]/data";
 import "./hub.css";
 
 const KEY: Record<string, string> = { "le-portique": "portique", lentracte: "entracte", lempreinte: "empreinte" };
-const CHAPEAU = "Ces recherches internes de la Maison posent trois questions. Que voit-on depuis l’allée ? Où le visiteur marque-t-il une pause ? Comment reconnaît-on un signe au toucher ?";
+const CHAPEAU = "Ces recherches internes de la Maison posent trois questions. Que voit-on depuis l’allée ? Où le visiteur marque-t-il une pause ? Comment reconnaît-on un signe au toucher ?";
 
 export default function EtudesHub() {
   const root = useRef<HTMLElement>(null);

@@ -659,7 +659,7 @@ export default function Atelier({ slug }: { slug: string }) {
           {/* « Sur le terrain » (data.ts, recit) : une histoire vraie sous le déroulé, comme une note de chantier.
               Ni photo, ni citation, ni nom de client ; attribuée comme le dossier l’attribue. */}
           {item.recit && <aside className="ws-recit" aria-labelledby="atelier-recit">
-            <h2 className="t-index ws-recit__k" id="atelier-recit">Sur le terrain<span className="ws-recit__lieu"> · {item.recit.lieu}</span></h2>
+            <h2 className="t-index ws-recit__k" id="atelier-recit">Sur le terrain<span className="ws-recit__lieu">&nbsp;· {item.recit.lieu}</span></h2>
             <p className="ws-recit__titre">{item.recit.titre}</p>
             <Vignette ambiance={ambiance} />
             <p className="t-body ws-recit__texte">{item.recit.texte}</p>

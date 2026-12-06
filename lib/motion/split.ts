@@ -46,11 +46,13 @@ export function splitText(root: HTMLElement, { chars = false }: { chars?: boolea
   while (walker.nextNode()) texts.push(walker.currentNode as Text);
 
   for (const text of texts) {
-    const parts = (text.nodeValue || "").split(/(\s+)/);
+    // Only breakable spaces separate words: \s would also take the no-break spaces (U+00A0, U+202F) and let
+    // « projet ? » break before its « ? ». A no-break space stays inside the word it glues.
+    const parts = (text.nodeValue || "").split(/([ \t\n\r\f]+)/);
     const fragment = document.createDocumentFragment();
     for (const part of parts) {
       if (!part) continue;
-      if (/^\s+$/.test(part)) {
+      if (/^[ \t\n\r\f]+$/.test(part)) {
         fragment.append(document.createTextNode(part));
         continue;
       }
