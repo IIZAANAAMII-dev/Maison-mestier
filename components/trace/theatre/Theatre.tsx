@@ -40,6 +40,7 @@ const TUNE: Record<"wide" | "stacked", Tune> = {
   stacked: { hold: .46, move: .86, depth: 820, persp: 850, oy: .34, lift: 1.05, near: 80, tilt: 4, drift: 3 },
 };
 const ZOOM = 1.12;   // the photograph inside its frame (the relay lands at the same zoom)
+const HAIR = .004;   // hysteresis of a line's turn, in moves (≈ 2 px of a phone's scroll)
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (t: number) => { const v = clamp01(t); return v * v * (3 - 2 * v); };
@@ -175,11 +176,16 @@ export default function Theatre({ tirages, head, nameAs: Name = "h3", relais = f
           put(it.mark, "opacity", mark.toFixed(3));
           if (mark > .002) put(it.mark, "transform", `translate3d(${(VX + (it.x - VX) * s - mw / 2).toFixed(1)}px,${(VY + (it.bottom - VY) * s).toFixed(1)}px,0) scaleX(${(mw / W).toFixed(4)})`);
           // A print keeps its line until the next one comes near the line's place (a fifth of the move), and the next
-          // print's line comes once the leaving one has cleared its own place (two fifths): never two names, never a
-          // name under the wrong picture. (6 Dec. 2026, night, the jury: the line left as soon as its print moved and
-          // came back once the next had settled, so a growing print had no name for the whole move, three stops out
-          // of six on a desk. Handing over halfway put « Le portique » under L'entracte's picture on a phone.)
-          const on = d > -.58 && d < .22;
+          // print's line comes once the leaving print has cleared that line's box: never two names, never a name under
+          // the wrong picture. (6 Dec. 2026, night, the jury: the line left as soon as its print moved and came back
+          // once the next had settled, so a growing print had no name for the whole move, three stops out of six on a
+          // desk. Handing over halfway put « Le portique » under L'entracte's picture on a phone.) Measured on 7 Dec.:
+          // on a phone the line sits under the prints and the leaving one rises away from it, so the next line comes at
+          // once (it rises after the leaving one has gone, theatre.css); on a desk the leaving print clears the next
+          // line's box at about .3 of the move. The old .42 left 100–135 px of scroll with no name at all, where a
+          // flick could come to rest. A hair of hysteresis: a scroll resting on the turn does not make it flicker.
+          const lo = wide ? -.68 : -.78, hi = .22;
+          const on = it.on ? d > lo - HAIR && d < hi + HAIR : d > lo + HAIR && d < hi - HAIR;
           if (on !== it.on) { it.on = on; it.cap.toggleAttribute("data-on", on); }
         });
         if (pointer || ax || ay) {

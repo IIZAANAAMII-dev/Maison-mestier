@@ -145,6 +145,8 @@
     left: calc(50% - var(--th-pw) / 2); right: auto; width: var(--th-pw);
     top: calc(var(--th-top) + var(--th-ph) + var(--s-5)); bottom: auto;
   }
+  /* (every line takes the same place here: the next one rises once the leaving one has gone, never two names at once) */
+  .th[data-scene] .th-item[data-side] .th-cap[data-on] { transition-delay: .3s; }
   .th[data-scene] .th-head { left: var(--margin); right: var(--margin); max-width: none; top: calc(var(--head-safe, 64px) + 4px); }
   .th[data-scene] .th-head__title { font-size: clamp(1.25rem, 5.2vw, 1.6rem); }
   .th[data-scene] .th-head__line { display: none; }
