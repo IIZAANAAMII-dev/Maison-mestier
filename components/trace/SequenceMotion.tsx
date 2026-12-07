@@ -873,7 +873,10 @@ function film(section: HTMLElement): () => void {
     standScale = ms.s;
     drift.fond.style.transform = dr((1 - still) + 1.2 * gz, lag[0]);
     drift.sujet.style.transform = shared && transfer > 0 ? "none" : dr(ampS, lag[2]);
-    if (shared && transfer > 0) win_.style.clipPath = insetFromRect({ left: R.x, top: R.y, width: R.w, height: R.h }, glide(transfer) * radiusL(), W, H);
+    // (the corners round as soon as the room leaves an edge of the screen, by its largest margin up to the card's
+    // radius: eased on the transfer, a room already 60 px clear of the edges still had square corners; jury, 7 Dec.)
+    if (shared && transfer > 0) win_.style.clipPath = insetFromRect({ left: R.x, top: R.y, width: R.w, height: R.h },
+      Math.min(radiusL(), Math.max(0, R.x, R.y, W - R.x - R.w, H - R.y - R.h)), W, H);
     else if (p > 0.88 && dockRect) win_.style.clipPath = insetFromRect({ left: R.x, top: R.y, width: R.w, height: R.h }, g * radiusL(), W, H);
     else win_.style.clipPath = "";
 
