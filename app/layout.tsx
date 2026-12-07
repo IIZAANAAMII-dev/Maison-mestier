@@ -92,7 +92,7 @@ const fontVars = [sans, sansItalic, sansExt, serif, serifItalic, serifExt].map(f
 // The favicon is file-based: app/favicon.ico, app/icon.svg (the ivory M on a Maison red squircle) and
 // app/apple-icon.png (180 px); the manifest is app/manifest.ts. SEO defaults live in lib/seo (owner: add-seo).
 export const metadata: Metadata = layoutMetadata;
-export const viewport: Viewport = { themeColor: "#F6F3ED", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#F6F3ED", colorScheme: "only light", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
   const entries = carnetAteliers.map(({ name, slug }) => ({ name, slug }));

@@ -153,7 +153,7 @@ function film(section: HTMLElement): () => void {
     fond: $(".seuil-drift", plane.fond)!, mast: $(".seuil-drift", plane.mast)!, sujet: $(".seuil-drift", plane.sujet)!,
     avant: plane.avant ? $(".seuil-drift", plane.avant) : null,
   };
-  const frameFond = $(".seuil-frame--fond")!, frameSujet = $(".seuil-frame--sujet")!;
+  const frameFond = $(".seuil-frame--fond")!;
   const pic = (scope: HTMLElement, name: string, cls?: string) => $<HTMLElement>(cls ? `.${cls}` : `[data-plate="${name}"]`, scope);
   const fond = { rouge: pic(plane.fond, "rouge-fond"), jour: pic(plane.fond, "jour-fond") };
   const glowEl = $(".seuil-fold-glow");
@@ -165,6 +165,7 @@ function film(section: HTMLElement): () => void {
   const materialCanvas = $<HTMLCanvasElement>(".seuil-matiere");
   let material: ReturnType<typeof makeMatiere> = null;
   const sheen = $(".seuil-sheen", plane.sujet), sheenBand = sheen ? $("i", sheen) : null;
+  const lights = $(".seuil-lights", plane.sujet);
   const allume = $(".seuil-allume", plane.sujet);
   const canvas = $<HTMLCanvasElement>(".seuil-turn"), dockPic = $(".seuil-dock");
   const dockImg = dockPic ? $<HTMLImageElement>("img", dockPic) : null;
@@ -787,8 +788,12 @@ function film(section: HTMLElement): () => void {
     if (Math.abs(dx) >= 1) return false;
     return y > fold.cy - ry * Math.sqrt(1 - dx * dx);
   };
-  /** Writes the fold's ellipse in the local px of a plate frame placed by `m` (CSS mask and glow). */
-  const foldVars = (el: HTMLElement, fold: NonNullable<ReturnType<typeof foldAt>>, m: Affine) => {
+  /** Writes the fold's ellipse in the local px of a plate frame placed by `m` (CSS mask and glow), on the plate that
+   *  masks with it (its box is its frame's). (7 Dec, small phones) Written on the frame, the ellipse was inherited by
+   *  its whole subtree: each step of the fold restyled the 54 elements of the stand's frame (its annotations
+   *  included), the 101–300-element style passes of the film's slow frames. */
+  const foldVars = (el: HTMLElement | null, fold: NonNullable<ReturnType<typeof foldAt>>, m: Affine) => {
+    if (!el) return;
     const r = applyRect(m, FR), s = m.s;
     setVar(el, "--fold-cx", `${((fold.cx - r.x) / s).toFixed(1)}px`);
     setVar(el, "--fold-cy", `${((fold.cy - r.y) / s).toFixed(1)}px`);
@@ -920,7 +925,7 @@ function film(section: HTMLElement): () => void {
       const gx = -dx * mf.s, gy = fold.cy - 1.03 * fold.ry + (-dy * 0.75 + lag[0]) * mf.s;
       glowEl.style.transform = `translate3d(${gx.toFixed(2)}px, ${gy.toFixed(2)}px, 0)`;
     }
-    if (drawnFold) foldVars(frameFond, drawnFold, compose(mf, IDENT));
+    if (drawnFold) foldVars(fond.jour, drawnFold, compose(mf, IDENT));
 
     // ── The stand: smooth crossfade from hero photograph into its points (world), or into its drawing (plates)
     const registered = mobile && portrait;
@@ -930,7 +935,9 @@ function film(section: HTMLElement): () => void {
       ? -((1 - p) * travel()).toFixed(1) + "px" : "0px");
     flag(section, "data-replier", !shared && registered && p >= REPLI.from);
     const registration = registered ? 1 - glide(span(pre, sv(42), sv(102))) : 0;
-    setVar(frameSujet, "--registration", registration.toFixed(5));
+    // (on its two readers, sequence.css, not on the frame: there each step restyled its 54 elements, 7 Dec)
+    const reg = registration.toFixed(5);
+    setVar(lights, "--registration", reg); setVar(sheen, "--registration", reg);
     const projected = applyRect(ms, FR);
     const ws = u;
     const useMaterial = !world && material && materialPortrait === registered ? material : null;
@@ -955,7 +962,7 @@ function film(section: HTMLElement): () => void {
       op(sujet.traitNuit, drawingUnderPoints * u.lines);
       op(sujet.trait, r > 0 ? u.lines : 0);
       flag(sujet.trait, "data-fold", (r > 0 && r < 1) || rh);
-      if (drawnFold) foldVars(frameSujet, drawnFold, ms);
+      if (drawnFold) foldVars(sujet.trait, drawnFold, ms);
     } else if (world) {
       flag(sujet.rouge, "data-front", false);
       op(sujet.rouge, 1 - glide(ws.front));
@@ -976,7 +983,7 @@ function film(section: HTMLElement): () => void {
       const inkOn = has("trait") && r > 0 && traitOn;
       op(sujet.trait, inkOn ? linesO : 0);
       flag(sujet.trait, "data-fold", (inkOn && r < 1) || rh);
-      if ((inkOn || rh) && drawnFold) foldVars(frameSujet, drawnFold, ms);
+      if ((inkOn || rh) && drawnFold) foldVars(sujet.trait, drawnFold, ms);
     }
     // the built stand rises from the floor up on the drawing's pixels (soft edge, 6 % feather)
     const topE = geo.sb[1] / geo.frame[1] - 0.06, bottomE = geo.sb[3] / geo.frame[1] + 0.06;
@@ -1528,7 +1535,7 @@ function film(section: HTMLElement): () => void {
     if (planBox) { for (const prop of ["left", "top", "width", "height"]) planBox.style.removeProperty(prop); planBox.style.clipPath = ""; planBox.removeAttribute("data-nu"); }
     win_.style.clipPath = ""; scanBox.style.visibility = "";
     gallery?.style.removeProperty("--gx-arrival");
-    frameSujet.style.removeProperty("--registration");
+    lights?.style.removeProperty("--registration"); sheen?.style.removeProperty("--registration");
     sujet.rouge?.removeAttribute("data-release");
     sujet.rouge?.style.removeProperty("--front");
     for (const el of [sujet.rouge, sujet.traitNuit, dockImg]) if (el) el.style.clipPath = "";

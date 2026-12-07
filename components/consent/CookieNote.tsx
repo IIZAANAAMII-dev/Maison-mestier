@@ -23,7 +23,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { path } from "../../lib/maison";
-import { EASE, MQ, STAGGER, gsap, prefersReducedMotion, whenIntroDone, whenRouteSettled } from "../../lib/motion";
+import { EASE, MQ, STAGGER, gsap, onScroll, prefersReducedMotion, whenIntroDone, whenRouteSettled } from "../../lib/motion";
 import { Toggle, UiIcon, pillClass } from "../global/ui";
 import {
   CONSENT_OPEN_EVENT, MESURE_INSTALLEE, MESURE_OUTIL, acknowledge, getConsent, onConsentChange, setConsent, type Consent,
@@ -68,8 +68,10 @@ export default function CookieNote() {
   });
 
   /* ── Where it may be ─────────────────────────────────────────────── */
-  /** True when a control or another floating bar lies under the card (or just above it). */
-  const conflict = useCallback(() => {
+  /** True when a control or another floating bar lies under the card (or just above it). `light`, while the page
+   *  moves: the card's middle line only (3 hit tests instead of 12; each forced the frame's style and layout pass, and
+   *  a shown note cost ≈ 1.5 ms of every scroll frame on a small phone at CPU ×6, 7 Dec). At rest, the full look. */
+  const conflict = useCallback((light = false) => {
     const w = wrap.current, c = card.current;
     if (!w || !c) return false;
     const r = c.getBoundingClientRect();
@@ -112,7 +114,8 @@ export default function CookieNote() {
       return false;
     };
     const xs = [r.left + 14, r.left + r.width / 2, r.right - 14];
-    for (const y of [r.top + 10, r.top + r.height / 2, r.bottom - 10]) for (const x of xs) if (probe(x, y, true)) return true;
+    for (const y of light ? [r.top + r.height / 2] : [r.top + 10, r.top + r.height / 2, r.bottom - 10]) for (const x of xs) if (probe(x, y, true)) return true;
+    if (light) return false;
     for (const x of xs) if (probe(x, r.top - 16, false)) return true;
     return false;
   }, []);
@@ -273,7 +276,7 @@ export default function CookieNote() {
       const mobile = mobileNow();
       const spent = !askRef.current && (s.seen >= window.innerHeight * (mobile ? 2 : 3) || s.shownFor >= 12);
       if (s.phase === "card") {
-        if (!roomFor() || conflict()) { stepAside(); return; }
+        if (!roomFor() || conflict(idle < 250)) { stepAside(); return; }
         if (spent) fold("vu");
         return;
       }
@@ -295,8 +298,10 @@ export default function CookieNote() {
     };
     const schedule = () => { if (!raf) raf = window.requestAnimationFrame(look); };
 
-    const onScrollEvt = () => {
-      const y = window.scrollY;
+    /* The position comes from the scroller, read once per frame for every listener (lib/motion/scroll onScroll): a
+       scroll listener of its own read it after the scenes had written theirs, a forced style pass on each frame. */
+    let offScroll: (() => void) | null = null;
+    const onMoved = ({ y }: { y: number }) => {
       if (s.phase === "card" || s.phase === "aside") s.seen += Math.abs(y - s.lastY); // once shown, the visit counts
       s.lastY = y;
       s.lastScroll = performance.now();
@@ -306,7 +311,8 @@ export default function CookieNote() {
     const stop = () => {
       window.clearInterval(ticker);
       ticker = 0;
-      window.removeEventListener("scroll", onScrollEvt);
+      offScroll?.();
+      offScroll = null;
       window.removeEventListener("resize", schedule);
     };
     const onToast = () => {
@@ -323,7 +329,7 @@ export default function CookieNote() {
         s.lastY = window.scrollY;
         s.lastScroll = 0;
         s.notBefore = performance.now() + (prefersReducedMotion() ? 300 : 1200);
-        window.addEventListener("scroll", onScrollEvt, { passive: true });
+        offScroll = onScroll(onMoved);
         window.addEventListener("resize", schedule);
         ticker = window.setInterval(() => {
           if (s.phase === "card" && document.visibilityState === "visible") s.shownFor += 0.25;

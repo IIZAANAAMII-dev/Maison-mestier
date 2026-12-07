@@ -746,7 +746,7 @@ export function mountHomeReel(root: HTMLElement) {
       finger = { x: t.clientX, y: t.clientY, from: y, v: 0, lastY: t.clientY, lastT: performance.now(),
         passive, hold: ringZone && !passive && !scroller, edge: !!marks && y - marks.top >= planEnd - 6 };
     }, { passive: true, signal: ac.signal });
-    window.addEventListener("touchmove", e => {
+    const onMove = (e: TouchEvent) => {
       const f = finger;
       if (!f) return;
       if (e.touches.length !== 1) { finger = null; root.removeAttribute("data-ring-rail"); return; }
@@ -767,8 +767,29 @@ export function mountHomeReel(root: HTMLElement) {
       f.v = f.v * .5 + (-(t.clientY - f.lastY) / dt) * .5;
       f.lastY = t.clientY; f.lastT = now;
       // .62: one card asks ~0.45 of the screen of thumb travel (a card is 0.28 of a screen of scroll)
-      scrollToTarget(f.from - dy * .62, { immediate: true, focus: false, onComplete: syncReel });
-    }, { passive: false, signal: ac.signal });
+      // (7 Dec) settled by the jump's own scroll event, still before this frame is drawn: the scrubs and the reel ran
+      // twice per move on a small phone (here, then again on that event, with a forced style pass between them)
+      scrollToTarget(f.from - dy * .62, { immediate: true, focus: false, settle: "scroll" });
+    };
+    /* (7 Dec, « les animations sur mobile saccadent » on small phones) A touchmove listener that may cancel makes the
+       browser ask the main thread before it moves the page under a finger, and this one sat on the whole home: every
+       swipe through the film waited behind its frames. The cancelling listener is held only near the rail (a screen
+       and a half before the ring, as much after the last note: there before a finger can reach it, the rail's own
+       bounds unchanged), never on a desktop, and never dropped during a gesture. */
+    let held = false;
+    const holdMoves = (on: boolean) => {
+      if (on === held) return;
+      held = on;
+      if (on) window.addEventListener("touchmove", onMove, { passive: false });
+      else window.removeEventListener("touchmove", onMove);
+    };
+    const nearRail = (frame: HomeReelFrame) => {
+      const near = !!marks && phoneTouch.matches && frame.absoluteY - marks.top >= marks.ringStart - 1.5 * marks.height
+        && frame.absoluteY - marks.top <= planEnd + 1.5 * marks.height;
+      if (near || !finger) holdMoves(near);
+    };
+    listeners.add(nearRail);
+    if (last) nearRail(last);
     window.addEventListener("touchend", release, { passive: true, signal: ac.signal });
     window.addEventListener("touchcancel", () => { finger = null; stop(); }, { passive: true, signal: ac.signal });
     window.addEventListener("click", e => {
@@ -778,7 +799,7 @@ export function mountHomeReel(root: HTMLElement) {
       if (moved) { e.preventDefault(); e.stopPropagation(); }
     }, { capture: true, signal: ac.signal });
     const offClaim = onScrollClaim(owner => { if (owner !== "ring-rail") { finger = null; stop(); } });
-    return () => { ac.abort(); offClaim(); stop(); };
+    return () => { ac.abort(); offClaim(); stop(); listeners.delete(nearRail); holdMoves(false); };
   }
   return () => {
     disposed = true;

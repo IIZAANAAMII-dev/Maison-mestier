@@ -112,6 +112,21 @@ export function makeMatiere(canvas: HTMLCanvasElement, photo: HTMLImageElement, 
   canvas.style.top = `${TOP * 100}%`;
   canvas.style.height = `${(BOTTOM - TOP) * 100}%`;
   ctx.scale(dpr, dpr);
+  /* (7 Dec, phones that stutter) The same points and the same picture, cheaper per frame: each colour's points are
+     packed in typed arrays and sorted by the moment the front reaches them (a colour is one fill, so its order never
+     shows), so a frame stops at the first point the front has not reached; the two waves are one product each
+     (sin(a + b) from the point's own sine and cosine, kept once); the arc is the frame's, not the point's. Drawn on a
+     small phone at CPU ×6 the draw cost ≈ 4.6 ms per frame through the film's crossing (7 Dec). */
+  const packs = groups.map(list => {
+    list.sort((a, b) => a.at - b.at);
+    const n = list.length, f = (k: (q: Point) => number) => Float32Array.from(list, k);
+    return {
+      n, at: f(q => q.at), x: f(q => q.x), y: f(q => q.y), dx: f(q => q.toX - q.x), dy: f(q => q.toY - q.y),
+      size: f(q => q.size), lift: f(q => q.lift), drift: f(q => q.drift),
+      sy: f(q => Math.sin(q.y * .032)), cy: f(q => Math.cos(q.y * .032)),
+      sph: f(q => Math.sin(q.phase)), cph: f(q => Math.cos(q.phase)),
+    };
+  });
   let lastP = -1;
   return {
     angle,
@@ -127,18 +142,27 @@ export function makeMatiere(canvas: HTMLCanvasElement, photo: HTMLImageElement, 
       const intoLines = clamp((p - 218) / 64);
       const gather = .24 * intoLines + .76 * smooth(intoLines);
       const settle = 1 - smooth((p - 246) / 46);
-      for (let c = 0; c < groups.length; c++) {
+      if (settle <= 0) return edge;
+      const arc = Math.sin(Math.PI * gather), loose = 1 - gather;
+      const sa = Math.sin(p * .022), ca = Math.cos(p * .022), sb = Math.sin(p * .028), cb = Math.cos(p * .028);
+      // (edge − at + .016): ≤ 0 not lifted yet (and every later point either: they are sorted), ≥ .115 past the front
+      const reach = edge + .016;
+      for (let c = 0; c < packs.length; c++) {
+        const g = packs[c];
         ctx.fillStyle = palette[c];
-        for (const point of groups[c]) {
-          const lifted = smooth((edge - point.at + .016) / .032);
-          if (lifted === 0) continue;
-          const fold = lifted * (1 - gather);
+        for (let i = 0; i < g.n; i++) {
+          const d = reach - g.at[i];
+          if (d <= 0) break;
+          const lifted = d >= .032 ? 1 : smooth(d / .032);
           // Local lift is strongest *at* the moving front. Later the same samples bend towards their ink marks.
-          const ripple = Math.sin(Math.PI * clamp((edge - point.at + .016) / .115));
-          const arc = Math.sin(Math.PI * gather);
-          const x = point.x + (point.toX - point.x) * gather + fold * (point.drift * ripple + Math.sin(p * .022 + point.y * .032) * 1.9) + arc * point.drift;
-          const y = point.y + (point.toY - point.y) * gather - fold * (point.lift * ripple + Math.sin(point.phase + p * .028) * 1.5) - arc * point.lift;
-          const size = point.size * lifted * settle * (1 + ripple * .38);
+          const ripple = d >= .115 ? 0 : Math.sin(Math.PI * d / .115);
+          const fold = lifted * loose;
+          const waveX = (sa * g.cy[i] + ca * g.sy[i]) * 1.9; // sin(p·.022 + y·.032)
+          const waveY = (g.sph[i] * cb + g.cph[i] * sb) * 1.5; // sin(phase + p·.028)
+          const drift = g.drift[i], lift = g.lift[i];
+          const x = g.x[i] + g.dx[i] * gather + fold * (drift * ripple + waveX) + arc * drift;
+          const y = g.y[i] + g.dy[i] * gather - fold * (lift * ripple + waveY) - arc * lift;
+          const size = g.size[i] * lifted * settle * (1 + ripple * .38);
           if (size > .12) ctx.fillRect(x - size / 2, y - size / 2, size, size);
         }
       }

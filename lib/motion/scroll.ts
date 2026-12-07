@@ -42,6 +42,12 @@ export type ScrollToOptions = {
   /** Focus the target element once there (default true for elements). */
   focus?: boolean;
   onComplete?: () => void;
+  /**
+   * With immediate, for a gesture's move (a touchmove): "scroll" leaves the scrubs and the listeners to the jump's own
+   * scroll event, which the browser fires before it draws this frame (no ScrollTrigger update nor onComplete here, so
+   * they never run twice for one move). A jump that changes nothing fires no event, and needs none.
+   */
+  settle?: "scroll";
 };
 
 // Wheel smoothing rate per second, dt-based so 60 Hz and 120 Hz feel identical.
@@ -292,6 +298,10 @@ function onWheel(event: WheelEvent) {
 }
 
 function onNativeScroll() {
+  // Nothing of ours is moving the page (a finger, a resting wheel, a phone): nothing to resync. The position is not
+  // read then: this listener runs after the scenes' own scroll listeners, and its read forced a style and layout
+  // pass of its own on every scroll frame (≈ 10 ms of a 50 ms frame on a small phone at CPU ×6, 7 Dec).
+  if (!wheeling && !glide && !wheelRun && !tween) return;
   if (Math.abs(window.scrollY - written) <= 1.5) return;
   // Keyboard, scrollbar, touch, find-in-page, a script… resync silently.
   if (!tween) {
@@ -484,6 +494,12 @@ export function scrollToTarget(to: Element | string | number, options: ScrollToO
   const distance = Math.abs(destination - window.scrollY);
   const finish = () => { if (shouldFocus) focusTarget(el); options.onComplete?.(); };
 
+  if (options.immediate && options.settle === "scroll") {
+    write(destination);
+    current = target = destination;
+    if (distance > window.innerHeight) emitCut(destination);
+    return;
+  }
   if (options.immediate || reduce) {
     write(destination);
     current = target = destination;

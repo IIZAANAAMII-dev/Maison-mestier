@@ -20,9 +20,10 @@
 [data-dossier="marque"] .repere-chapeau { grid-row: 3; }
 .marque-gaufrage { display: block; width: clamp(150px, 13vw, 200px); --emboss-face: var(--marque-papier); }
 /* the bevel in the M's own units (1 938 wide): about 2 px of light at this size, pressed in by --marque-presse */
-.marque-gaufrage .mmg-m--gaufrage { display: block; --emboss-d: calc(21px * var(--marque-presse)); }
+.marque-gaufrage .mmg-m--gaufrage { display: block; --emboss-d: calc(21px * var(--marque-presse, 1)); }
 
 [data-dossier="marque"] .repere-titre::before {
+  content: attr(data-titre); /* (Safari < 17.4, Firefox < 128: no alternative text, the line below is dropped) */
   content: attr(data-titre) / "";
   position: absolute; inset: 0; pointer-events: none;
   color: var(--marque-papier);
@@ -201,7 +202,7 @@
   [data-dossier="marque"] .repere-frontispice { grid-row: 3; }
   [data-dossier="marque"] .repere-chapeau { grid-row: 4; }
   .marque-gaufrage { width: 112px; }
-  .marque-gaufrage .mmg-m--gaufrage { --emboss-d: calc(30px * var(--marque-presse)); }
+  .marque-gaufrage .mmg-m--gaufrage { --emboss-d: calc(30px * var(--marque-presse, 1)); }
   [data-dossier="marque"] .repere-corps > .repere-texte:is(:first-child, :last-child) { grid-row: auto; }
   .marque-epreuves { grid-row: auto; position: static; padding: 0; }
   .marque-table { max-width: none; }

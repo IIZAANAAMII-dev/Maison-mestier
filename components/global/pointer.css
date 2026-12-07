@@ -16,6 +16,11 @@
     [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) *,
     input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="color"], [type="file"]),
     dialog:modal, dialog:modal *)) { cursor: none !important; }
+  /* (7 Dec, « le curseur disparaît » dans « Un projet avec Maison Mestier ») cursor is inherited: left out of the
+     rule above, a modal dialog still took the page's none, and ours withdraws there, so the sheet had no cursor at
+     all (its veil, its paper, its copy; the fields and buttons kept theirs). The dialog takes the native one back;
+     no specificity, so a cursor of its own still wins. */
+  :where(html[data-curseur="on"]) :where(dialog:modal) { cursor: auto; }
 
   .mm-curseur {
     /* ink on paper (the default ground) */

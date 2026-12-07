@@ -133,8 +133,11 @@
   --ease-in-out: cubic-bezier(.76, 0, .24, 1);
   --ease-glide: cubic-bezier(.45, 0, .2, 1);
   --ease-in: cubic-bezier(.55, 0, .9, .35);
-  /* mm-sheet sampled: a critically damped spring, 1.7 % overshoot (the only overshoot allowed). */
-  --ease-sheet: linear(0, .102 2%, .251 5%, .389 8%, .551 12%, .684 16%, .787 20%, .88 25%, .943 30%, .989 36%, 1.012 42%, 1.017 50%, 1.017 60%, 1.012 70%, 1.007 80%, 1.002 90%, 1);
+  /* mm-sheet sampled: a critically damped spring, 1.7 % overshoot (the only overshoot allowed). The sampled curve
+     (linear()) is given below to the browsers that read it; before Safari 17.2 a linear() inside a transition shorthand
+     voided the whole declaration (the header's slide, the toggles, the Marque cards jumped), so this is its
+     cubic-bezier twin (audit 7 Dec). */
+  --ease-sheet: cubic-bezier(.2, .9, .3, 1.03);
   --t-press: .12s; --t-hover: .32s; --t-ui: .45s; --t-sheet: .8s; --t-lines: 1.1s;
 
   /* ── Depth engine (lib/motion/depth.ts reads these) ── */
@@ -171,7 +174,11 @@
   /* ── Chrome tone (a constant: see « Grounds » below) ── */
   --chrome-fg: var(--ink);
 
-  color-scheme: light;
+  /* (7 Dec) « only »: a browser's forced dark mode (Samsung Internet, Chrome's auto-dark) keeps off the paper */
+  color-scheme: only light;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --ease-sheet: linear(0, .102 2%, .251 5%, .389 8%, .551 12%, .684 16%, .787 20%, .88 25%, .943 30%, .989 36%, 1.012 42%, 1.017 50%, 1.017 60%, 1.012 70%, 1.007 80%, 1.002 90%, 1); }
 }
 
 @media (max-width: 1023px) {

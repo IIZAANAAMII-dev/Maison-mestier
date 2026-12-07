@@ -263,6 +263,8 @@ input:is([type="checkbox"], [type="radio"]):not(:checked) ~ * > .mmg-icon--valid
   .mmg-acompleter { transition: background-color .32s var(--ease-ui, cubic-bezier(.28, .11, .32, 1)); }
   .mmg-acompleter__hint {
     opacity: 1; translate: 0 0;
+    transition: opacity .32s var(--ease-ui, cubic-bezier(.28, .11, .32, 1)), translate .32s var(--ease-out, cubic-bezier(.16, 1, .3, 1));
+    /* (Safari < 17.4, Firefox < 129 drop a shorthand holding allow-discrete: the line above is theirs) */
     transition: opacity .32s var(--ease-ui, cubic-bezier(.28, .11, .32, 1)), translate .32s var(--ease-out, cubic-bezier(.16, 1, .3, 1)), display .32s allow-discrete;
   }
   .mmg-acompleter:hover > .mmg-acompleter__hint { transition-delay: .25s; }
