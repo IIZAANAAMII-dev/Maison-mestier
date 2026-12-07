@@ -6,7 +6,10 @@
    Truth: the site sets no cookie and loads no audience tool (components/consent/consent.ts, storage.ts).
    · Desktop: two lines and two small pills (344 × 136, ≤ 140), glass, e2, bottom right at 24 px, 1.2 s after
      the route settles. Never over a stage: on the home it waits until the stand film has left the screen, on the
-     laboratoire until the live stand has. In .9 s mm-sheet (y 28 → 0, scale .96 → 1, contents stagger .05).
+     laboratoire until the live stand has. It rises from under the screen's bottom edge in .9 s mm-sheet, whole and
+     opaque, and steps aside down the same way. (7 Dec, night, a real iPhone over the études: it used to fade in, its
+     words a beat after it; for a third of a second a half-clear grey card let the page's own text show through it,
+     with only its title on it. It no longer fades in over the page.)
    · Phones: one line and two pills (100 px, ≤ 112), full width minus 24 px, after 60 svh of scroll.
    · It never covers a control, a title or a lead, a large picture or render, another floating bar or a pinned
      scene (a page’s subject): a 12-point probe over its rect (every 120 ms while it shows) makes it step aside (.2 s) and come back after 700 ms of clear, idle scroll. It writes no
@@ -23,7 +26,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { path } from "../../lib/maison";
-import { EASE, MQ, STAGGER, gsap, onScroll, prefersReducedMotion, whenIntroDone, whenRouteSettled } from "../../lib/motion";
+import { EASE, MQ, gsap, onScroll, prefersReducedMotion, whenIntroDone, whenRouteSettled } from "../../lib/motion";
 import { Toggle, UiIcon, pillClass } from "../global/ui";
 import {
   CONSENT_OPEN_EVENT, MESURE_INSTALLEE, MESURE_OUTIL, acknowledge, getConsent, onConsentChange, setConsent, type Consent,
@@ -74,7 +77,9 @@ export default function CookieNote() {
   const conflict = useCallback((light = false) => {
     const w = wrap.current, c = card.current;
     if (!w || !c) return false;
-    const r = c.getBoundingClientRect();
+    // where the card rests (the wrap holds its place): never where it is on its way, or a card waiting under the screen
+    // would always find room, come up, find a control, and go down again
+    const r = w.getBoundingClientRect();
     if (!r.width || !r.height) return false;
     const vw = window.innerWidth, vh = window.innerHeight;
     const html = document.documentElement, body = document.body;
@@ -138,6 +143,12 @@ export default function CookieNote() {
   /* ── The card in, aside, and away ────────────────────────────────── */
   const mark = (on: boolean) => document.documentElement.toggleAttribute("data-cookie-note", on);
 
+  /** Just under the screen's bottom edge, its shadow with it: where the card comes from and goes to, whole. */
+  const under = () => {
+    const w = wrap.current;
+    return { yPercent: 100, y: (w ? parseFloat(getComputedStyle(w).bottom) || 0 : 0) + 16 };
+  };
+
   const cardIn = useCallback(() => {
     const w = wrap.current, c = card.current;
     if (!w || !c) return;
@@ -146,14 +157,12 @@ export default function CookieNote() {
     s.phase = "card";
     w.hidden = false;
     mark(true);
-    const parts = c.querySelectorAll<HTMLElement>("[data-note-part]");
     if (prefersReducedMotion()) {
       s.tl = gsap.fromTo(c, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25, ease: EASE.ui, clearProps: "transform" });
       return;
     }
-    s.tl = gsap.timeline()
-      .fromTo(c, { autoAlpha: 0, y: 28, scale: 0.96 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.9, ease: EASE.sheet, clearProps: "transform" }, 0)
-      .fromTo(parts, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.6, stagger: STAGGER.items, ease: EASE.out, clearProps: "transform,opacity" }, 0.12);
+    // opaque from its first frame, its words on it: it slides up into place (never a see-through card over the page)
+    s.tl = gsap.fromTo(c, { autoAlpha: 1, ...under() }, { yPercent: 0, y: 0, duration: 0.9, ease: EASE.sheet, clearProps: "transform" });
   }, []);
 
   /** Out of the way for now (a control under it, a toast, a route): it comes back when there is room. */
@@ -165,9 +174,9 @@ export default function CookieNote() {
     s.phase = "aside";
     mark(false);
     if (c.contains(document.activeElement)) document.getElementById("contenu")?.focus({ preventScroll: true });
-    s.tl = gsap.to(c, prefersReducedMotion() || fast
-      ? { autoAlpha: 0, duration: 0.18, ease: EASE.in }
-      : { autoAlpha: 0, y: 12, duration: 0.2, ease: EASE.in });
+    s.tl = prefersReducedMotion() || fast
+      ? gsap.to(c, { autoAlpha: 0, duration: 0.18, ease: EASE.in })
+      : gsap.timeline().to(c, { ...under(), duration: 0.26, ease: EASE.in }).set(c, { autoAlpha: 0 });
   }, []);
 
   /** Gone for good (an answer, or another tab answered). */
@@ -183,7 +192,7 @@ export default function CookieNote() {
     if (was !== "card") { done(); return; }
     s.tl = gsap.to(c, prefersReducedMotion()
       ? { autoAlpha: 0, duration: 0.2, ease: EASE.in, onComplete: done }
-      : { autoAlpha: 0, y: 16, scale: 0.98, duration: 0.35, ease: EASE.in, onComplete: done });
+      : { ...under(), duration: 0.35, ease: EASE.in, onComplete: done });
   }, []);
 
   /** « Compris », or the note has been seen long enough: the card folds into a small pill, which then leaves. */
@@ -419,14 +428,14 @@ export default function CookieNote() {
         <span className="cookie-note__lightbox" aria-hidden="true"><span className="cookie-note__light" ref={light}/></span>
         {ask
           ? <>
-            <h2 className="cookie-note__title" id="cookie-note-title" data-note-part="">
+            <h2 className="cookie-note__title" id="cookie-note-title">
               <span className="cookie-note__d">Une mesure d’audience, avec votre accord.</span>
               <span className="cookie-note__m">Mesure d’audience{NNBSP}: votre accord{NNBSP}?</span>
             </h2>
-            <p className="cookie-note__text cookie-note__d" data-note-part="">
+            <p className="cookie-note__text cookie-note__d">
               Aucune publicité. Avec votre accord, {outil} compte les visites pour améliorer le site.
             </p>
-            <div className="cookie-note__acts cookie-note__acts--3" data-note-part="">
+            <div className="cookie-note__acts cookie-note__acts--3">
               <button type="button" className={pillClass("tint", "sm")} onClick={() => answer(false)}><span className="pill__label">Refuser</span></button>
               <button type="button" className={pillClass("tint", "sm")} onClick={() => answer(true)}><span className="pill__label">Accepter</span></button>
               <button type="button" ref={more} className={pillClass("tint", "sm")} aria-haspopup="dialog"
@@ -434,12 +443,12 @@ export default function CookieNote() {
             </div>
           </>
           : <>
-            <h2 className="cookie-note__title" id="cookie-note-title" data-note-part="">
+            <h2 className="cookie-note__title" id="cookie-note-title">
               <span className="cookie-note__d">Aucun cookie de suivi.</span>
               <span className="cookie-note__m">Aucun cookie de suivi sur ce site.</span>
             </h2>
-            <p className="cookie-note__text cookie-note__d" data-note-part="">Ni publicité ni mesure d’audience sur ce site.</p>
-            <div className="cookie-note__acts" data-note-part="">
+            <p className="cookie-note__text cookie-note__d">Ni publicité ni mesure d’audience sur ce site.</p>
+            <div className="cookie-note__acts">
               <button type="button" className={pillClass("ink", "sm")} onClick={understood}><span className="pill__label">Compris</span></button>
               <a className={pillClass("tint", "sm")} href={cookiesHref}>
                 <span className="pill__label"><span className="cookie-note__d">En savoir plus</span><span className="cookie-note__m">Détails</span></span>

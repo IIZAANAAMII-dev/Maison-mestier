@@ -99,7 +99,7 @@
    (TRAIT_SVH in dernier-trait.ts: the same values). As the beat begins, the section’s red action and its rule step
    back (--trait-sortie, 0 → 1): the ink is the one red on the screen. A keyboard visit still finds the action. */
 .numerique[data-trait-suite] { --pp-fin: 72svh; z-index: 0; isolation: isolate; }   /* (the room above it, whole) */
-@media (max-width: 767px) { .numerique[data-trait-suite] { --pp-fin: 64svh; } }
+@media (max-width: 767px) { .numerique[data-trait-suite] { --pp-fin: 128svh; } }
 .numerique[data-trait-suite] :is(.numerique-action, .numerique-fil) {
   opacity: calc(1 - var(--trait-sortie, 0));
   translate: 0 calc(var(--trait-sortie, 0) * -10px);

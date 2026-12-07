@@ -17,9 +17,24 @@
 // frames. The room never moves on screen (held, then released into the scroll at the exact frame where it sits at
 // the top); the camera does not move. Under the cinema bars, act VI. Reduced motion: not armed (Project.tsx): the
 // room keeps its edge and its M is simply there.
+//
+// Phones (7 Dec, night, « le M sur mobile bug l'animation vers le CTA », a real iPhone): the passage took 64 svh, and
+// the soak and the opening fell into one swipe step of ~150 px; the prototype bar stayed over the red room until the
+// room covered it, and the held proof showed under the phone around the opening screen. On phones the passage is now
+// twice as long (128 svh), its beats follow one another (the ink has soaked the whole screen before it opens) and the
+// opening eases in and out on a softer curve; as the beat begins, the prototype bar steps back with the section's red
+// action (--trait-sortie, read by the optics: papier.css) and the proof under the phone goes back to bare vergé, so the
+// phone stands alone while the M is written. Desktop keeps its timing.
+//
+// Cost per frame (WebKit paints an SVG clip of the room as a mask, again whenever a path of it changes): a path is
+// written only when it changes and the dry line has a sample every 4 (the letter's outline draws its edges: the brush
+// is wider than any of its strokes: the same pixels). On phones the soak's sampling also follows its reach, and once
+// the screen is all ink the room is clipped by a plain box (xywh(), a basic shape: clipped by its path, no mask to
+// paint) instead of the SVG. Desktop draws the very frames it drew before.
 
 import { LOGO_M_BOX, LOGO_M_PATH, LOGO_M_TRAIT_WIDTH } from "../../graphics/paths";
 import { ScrollTrigger } from "../../../lib/motion";
+import { horsSelection } from "../../../lib/motion/hors-selection";
 import {
   checkScrollShift, clearScrollShift, onScrollShiftLost, scrollShiftOk, setScrollShift, type ScrollShift,
 } from "../../../lib/motion/scroll-shift";
@@ -27,10 +42,28 @@ import { GEOM } from "../seuil/generique";
 import { ACTES, cinema } from "./cinema";
 
 /** The passage's length, in svh of scroll, at the end of the bench (offre.css --pp-fin: the same values). */
-export const TRAIT_SVH = { desk: 72, phone: 64 } as const;
+export const TRAIT_SVH = { desk: 72, phone: 128 } as const;
+
+type Range = readonly [number, number];
+type Timing = {
+  sortie: Range; bars: Range; write: Range; ink: number; soak: Range; relief: Range; open: Range;
+  copy: Range; seam: Range; done: number; barsOut: Range; glide: (t: number) => number;
+};
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const span = (v: number, [a, b]: Range) => clamp01((v - a) / (b - a));
+const smooth = (t: number) => { const v = clamp01(t); return v * v * (3 - 2 * v); };
+/** The pen: still at both ends, a steady hand in between. */
+const pen = (t: number) => t - Math.sin(2 * Math.PI * t) / (2 * Math.PI);
+/** The opening: a slow start, a long glide, a soft landing (quartic in and out). */
+const glide = (t: number) => { const v = clamp01(t); return v < 0.5 ? 8 * v ** 4 : 1 - 8 * (1 - v) ** 4; };
+/** Phones: the same slow start and soft landing, a gentler middle (quintic smootherstep: its steepest step is 1.9 ×
+ *  the mean, the quartic's 4 ×), so a swipe's frames spread over the opening instead of jumping through its middle. */
+const glideDoux = (t: number) => { const v = clamp01(t); return v * v * v * (v * (6 * v - 15) + 10); };
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** The passage, v 0 → 1 (below 0: the beat before it, while the last proof settles under the screen). */
-const T = {
+const DESK: Timing = {
   sortie: [-0.15, 0.02],   // the section's red action and its rule step back: one red on screen, the ink's
   bars: [-0.12, 0.1],      // the letterbox comes in
   write: [0.02, 0.46],     // the pen writes the M, in pen order
@@ -41,17 +74,27 @@ const T = {
   copy: [0.74, 0.87],      // the room's words, once the opening screen has passed over the section's own
   seam: [0.78, 0.9],       // the heading's rule
   done: 0.905,             // the clip lets go
-  barsOut: { desk: [0.74, 0.9], phone: [0.7, 0.88] },
-} as const;
-
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const span = (v: number, [a, b]: readonly [number, number]) => clamp01((v - a) / (b - a));
-const smooth = (t: number) => { const v = clamp01(t); return v * v * (3 - 2 * v); };
-/** The pen: still at both ends, a steady hand in between. */
-const pen = (t: number) => t - Math.sin(2 * Math.PI * t) / (2 * Math.PI);
-/** The opening: a slow start, a long glide, a soft landing (quartic in and out). */
-const glide = (t: number) => { const v = clamp01(t); return v < 0.5 ? 8 * v ** 4 : 1 - 8 * (1 - v) ** 4; };
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  barsOut: [0.74, 0.9],    // the letterbox leaves before the room's words reach the bars
+  glide,
+};
+/** Phones (128 svh ≈ 1080 px on a 390 × 844 phone): the beat before starts once the last proof is held (its tenue,
+ *  12 svh, is −.094 here); the M is written over ~390 px, the soak takes ~195 px and the opening ~325 px, one after
+ *  the other. */
+const PHONE: Timing = {
+  sortie: [-0.09, 0],      // the prototype bar steps back (all but gone when the bars are half in), the proof under
+                           // the phone goes back to paper
+  bars: [-0.07, 0.06],
+  write: [0.04, 0.4],
+  ink: 0.07,
+  soak: [0.42, 0.6],
+  relief: [0.5, 0.68],
+  open: [0.6, 0.9],
+  copy: [0.74, 0.88],
+  seam: [0.78, 0.9],
+  done: 0.905,
+  barsOut: [0.72, 0.9],
+  glide: glideDoux,
+};
 /** A rounded rect, clockwise (one subpath). */
 const rect = (x: number, y: number, w: number, h: number, r: number) => {
   const q = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -61,23 +104,32 @@ const rect = (x: number, y: number, w: number, h: number, r: number) => {
 };
 const f1 = (v: number) => (Math.round(v * 10) / 10).toString();
 const f3 = (v: number) => v.toFixed(3);
+/** The same rounded rect as a basic shape, in the room's own px (its top-left is the viewport's while it is held). */
+const xywh = (x: number, y: number, w: number, h: number, r: number) =>
+  `xywh(${f1(x)}px ${f1(y)}px ${f1(w)}px ${f1(h)}px round ${f1(Math.max(0, Math.min(r, w / 2, h / 2)))}px)`;
 
 let uid = 0;
 
 export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: () => boolean; onArrive: (on: boolean) => void }): { kill(): void } {
   const geom = JSON.parse(GEOM) as { line: number[] };
   const N = geom.line.length / 2;
-  // when each sample of the line is written (v), from the pen's own curve
-  const tAt = new Float32Array(N);
-  {
+  // when each sample of the line is written (v), from the pen's own curve, for each timing
+  const writtenAt = (t: Timing) => {
+    const at = new Float32Array(N);
     let j = 0;
     const M = 4000;
     for (let i = 0; i < N; i++) {
       const f = i / (N - 1);
       while (j < M && pen(j / M) < f) j++;
-      tAt[i] = T.write[0] + (T.write[1] - T.write[0]) * (j / M);
+      at[i] = t.write[0] + (t.write[1] - t.write[0]) * (j / M);
     }
-  }
+    return at;
+  };
+  const TAT = new Map<Timing, Float32Array>([[DESK, writtenAt(DESK)], [PHONE, writtenAt(PHONE)]]);
+  let T = DESK, tAt = TAT.get(DESK)!;
+  // the opened screen as a plain box on phones (see the head of this file); the SVG clip throughout where it is not
+  // supported
+  const BOX = typeof CSS !== "undefined" && CSS.supports?.("clip-path", "xywh(0px 0px 1px 1px round 1px)") === true;
   const id = `mm-trait-${++uid}`;
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
@@ -96,14 +148,18 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
 
   /* ── Geometry, read at refresh only: the screen where the pen writes (its rect and corner), the letter's place and
      scale, the line in viewport px, the farthest point of the screen from the line (the ink must reach it) ── */
-  let W = 1, H = 1, s = 1, full = 1, dmax = 1, L = 1, bottomAbs = 0, overlap = 0;
+  let W = 1, H = 1, s = 1, full = 1, dmax = 1, L = 1, bottomAbs = 0, overlap = 0, gap = 1;
   let sx = 0, sy = 0, sw = 1, sh = 1, sr = 0;
   // the room's hold as a native shift (measure), or null: the script holds it (render)
   let pin: ScrollShift | null = null;
   let pinCheck: (() => void) | null = null;
   const X = new Float32Array(N), Y = new Float32Array(N);
-  const STRIDE = 4;
+  /** The soak's finest sampling, and the dry line's (its edges are the letter's outline: see the head of the file). */
+  const STRIDE = 4, DRY = 4;
   const last = new Map<HTMLElement, Record<string, string>>();
+  /** A path of the clip, written only when it changes: a clip path set again, even to the same value, is a new mask. */
+  const drawn = new Map<SVGPathElement, string>();
+  const setD = (el: SVGPathElement, d: string) => { if (drawn.get(el) === d) return; drawn.set(el, d); el.setAttribute("d", d); };
   /** A style property written only when it changes (true if it did). */
   const put = (el: HTMLElement, k: string, v: string | null) => {
     let mine = last.get(el);
@@ -116,10 +172,14 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
   // the per-frame values go to their one reader each, never to a section: a custom property set on the room or on the
   // bench would restyle its whole subtree (the note, the strip) on every frame of the passage
   const one = (scope: HTMLElement, sel: string) => scope.querySelector<HTMLElement>(sel) ?? scope;
-  const sortants = Array.from(table.querySelectorAll<HTMLElement>(".numerique-action, .numerique-fil"));
+  // (the optics read it for the prototype bar and for the paper that covers the proof under the phone: papier.css)
+  const sortants = Array.from(table.querySelectorAll<HTMLElement>(".numerique-action, .numerique-fil, .pp-optique"));
   const tete = one(room, ".projet-head"), couture = one(room, ".projet-invitation"), relief = one(room, ".projet-matrice");
+  // written on every frame of the passage (lib/motion/hors-selection.ts)
+  horsSelection([room, tete, couture, relief, ...sortants]);
   const measure = () => {
     W = document.documentElement.clientWidth || window.innerWidth; H = window.innerHeight;
+    T = o.phone() ? PHONE : DESK; tAt = TAT.get(T)!;
     const narrow = W < 1024;
     // the screen: the optics hold at the top of the viewport while the passage plays, so the frame's offset in them
     // is its place on screen (its left does not depend on the scroll)
@@ -150,6 +210,10 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
     const tx = bx - mw / 2 - LOGO_M_BOX.x * s, ty = cy - mh / 2 - LOGO_M_BOX.y * s;
     outline.setAttribute("transform", `matrix(${s.toFixed(5)} 0 0 ${s.toFixed(5)} ${tx.toFixed(2)} ${ty.toFixed(2)})`);
     for (let i = 0; i < N; i++) { X[i] = tx + geom.line[2 * i] * s; Y[i] = ty + geom.line[2 * i + 1] * s; }
+    // (the samples are evenly spaced along the line: its length over their count)
+    let len = 0;
+    for (let i = 1; i < N; i++) len += Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]);
+    gap = Math.max(0.1, len / (N - 1));
     full = LOGO_M_TRAIT_WIDTH * 1.15 * s;
     dmax = 0;
     const step = 12;
@@ -159,7 +223,7 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
       dmax = Math.max(dmax, Math.sqrt(d));
     }
     dmax += step;
-    L = ((o.phone() ? TRAIT_SVH.phone : TRAIT_SVH.desk) * H) / 100;
+    L = ((T === PHONE ? TRAIT_SVH.phone : TRAIT_SVH.desk) * H) / 100;
     overlap = table.offsetTop + table.offsetHeight - room.offsetTop;
     bottomAbs = table.getBoundingClientRect().bottom + window.scrollY;
     /* (7 Dec, « le scroll en mobile fait bouger les animations ») The room held at the top while the pen writes is a
@@ -176,7 +240,7 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
   };
 
   /* ── The ink: round-ended trapezoids between samples and discs at each, every subpath turning the same way, so
-     they unite. The dry line (full weight) every other sample, the wet line and the nib at every one, the nib itself
+     they unite. The dry line (full weight) every DRY samples, the wet line and the nib at every one, the nib itself
      between two samples (the head never steps). ── */
   let parts: string[] = [];
   let px = 0, py = 0, pr = -1, cull = true;
@@ -232,39 +296,49 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
       setTf(!pin && natural > 0.5 ? `translate3d(0, ${(-natural).toFixed(2)}px, 0)` : "");
       if (v >= T.done) setClip("");
       else {
-        const nib = pen(span(v, T.write)) * (N - 1);
-        const head = Math.min(N - 1, Math.floor(nib)), frac = nib - head;
-        const R = full / 2, hair = 0.8;
-        const age = (i: number) => smooth((v - tAt[i]) / T.ink);
-        if (nib <= 0) ecrit.setAttribute("d", "M0 0Z");
-        else {
-          begin(true);
-          const dry = Math.min(dryAt(v), head);
-          for (let i = 0; i <= dry; i += 2) add(X[i], Y[i], R);
-          if (dry > 0 && dry % 2) add(X[dry], Y[dry], R);
-          for (let i = Math.max(0, dry + 1); i <= head; i++) add(X[i], Y[i], Math.max(hair, R * age(i)));
-          if (head < N - 1 && frac > 0.02) add(X[head] + (X[head + 1] - X[head]) * frac, Y[head] + (Y[head + 1] - Y[head]) * frac, hair);
-          ecrit.setAttribute("d", end());
-        }
-        // the ink soaks the screen (inside its edge), then the screen opens to the frame
-        const S = smooth(span(v, T.soak)), O = glide(span(v, T.open));
-        if (S <= 0 || head < 1 || (S >= 1 && O > 0)) crue.setAttribute("d", "M0 0Z");
-        else {
-          begin(false);
-          const reach = S * (dmax + 6);
-          for (let i = 0; i <= head; i += STRIDE) add(X[i], Y[i], reach * age(i));
-          crue.setAttribute("d", end());
-        }
-        // (it opens past the frame's edges, so its soft landing never leaves a rim of the page around the room)
+        // the ink soaks the screen (inside its edge), then the screen opens to the frame (past the frame's edges, so
+        // its soft landing never leaves a rim of the page around the room)
+        const S = smooth(span(v, T.soak)), O = T.glide(span(v, T.open));
         const k = Math.max(32, 0.06 * W);
-        ouvre.setAttribute("d", O <= 0 ? "M0 0Z" : rect(lerp(sx, -k, O), lerp(sy, -k, O), lerp(sw, W + 2 * k, O), lerp(sh, H + 2 * k, O), lerp(sr, 0, O)));
-        setClip(`url(#${id})`);
+        const box = (q: number) => [lerp(sx, -k, q), lerp(sy, -k, q), lerp(sw, W + 2 * k, q), lerp(sh, H + 2 * k, q), lerp(sr, 0, q)] as const;
+        // phones, the screen all ink: from here the room's clip is that box (the same rounded rect as the SVG's own)
+        if (S >= 1 && BOX && T === PHONE) setClip(xywh(...box(O)));
+        else {
+          const nib = pen(span(v, T.write)) * (N - 1);
+          const head = Math.min(N - 1, Math.floor(nib)), frac = nib - head;
+          const R = full / 2, hair = 0.8;
+          const age = (i: number) => smooth((v - tAt[i]) / T.ink);
+          if (nib <= 0) setD(ecrit, "M0 0Z");
+          else {
+            begin(true);
+            const dry = Math.min(dryAt(v), head);
+            for (let i = 0; i < dry; i += DRY) add(X[i], Y[i], R);
+            if (dry >= 0) add(X[dry], Y[dry], R);
+            for (let i = Math.max(0, dry + 1); i <= head; i++) add(X[i], Y[i], Math.max(hair, R * age(i)));
+            if (head < N - 1 && frac > 0.02) add(X[head] + (X[head + 1] - X[head]) * frac, Y[head] + (Y[head + 1] - Y[head]) * frac, hair);
+            setD(ecrit, end());
+          }
+          if (S <= 0 || head < 1 || (S >= 1 && O > 0)) setD(crue, "M0 0Z");
+          else {
+            begin(false);
+            const reach = S * (dmax + 6);
+            if (T === PHONE) {
+              // (phones: one point every third of its reach along the line, a wider ink needs fewer of them; the
+              // line's end always. Desktop keeps its own soak, point for point.)
+              const step = Math.max(STRIDE, Math.min(32, Math.floor(reach / (3 * gap))));
+              for (let i = 0; i < head; i += step) add(X[i], Y[i], reach * age(i));
+              add(X[head], Y[head], reach * age(head));
+            } else for (let i = 0; i <= head; i += STRIDE) add(X[i], Y[i], reach * age(i));
+            setD(crue, end());
+          }
+          setD(ouvre, O <= 0 ? "M0 0Z" : rect(...box(O)));
+          setClip(`url(#${id})`);
+        }
       }
     }
 
     /* the letterbox: in as the beat begins, out before the room's words reach the bars */
-    const barsOut = o.phone() ? T.barsOut.phone : T.barsOut.desk;
-    const bars = Math.min(span(x, T.bars), 1 - span(v, barsOut));
+    const bars = Math.min(span(x, T.bars), 1 - span(v, T.barsOut));
     cinema("projet", x > T.bars[0] && v < 1 && bars > 0 ? { on: bars, act: ACTES.projet, progress: clamp01((x - T.bars[0]) / (1 - T.bars[0])) } : null);
     const arrive = v >= 0.7;
     if (arrive !== arrived) { if (arrive || v < 0.5) { arrived = arrive; o.onArrive(arrive); } }

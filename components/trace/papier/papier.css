@@ -212,6 +212,22 @@
 @media (prefers-reduced-motion: reduce) { .pp-seg { transition: none; } }
 /* (phones: the bar is wider than the strip; centred on it, it overflows both edges alike) */
 
+/* « Le dernier trait » (passages/dernier-trait.ts, 7 Dec night: « le M sur mobile bug l'animation vers le CTA »). As the
+   beat begins, the bench steps back with the section's red action (--trait-sortie, 0 → 1, written on the optics by the
+   passage, scrubbed by the scroll): the prototype bar fades out (all but gone when the film's bars are half in, so its
+   lift above them goes unseen), and the proof under the frame goes back to bare vergé (a sheet of paper under the
+   veil, which tints it as it tints the strip's own paper). The device stands alone while the M is written, and nothing
+   of the section is left over the red room as the screen opens. A keyboard visit still finds the bar. */
+@media (max-width: 1023px) {
+  .numerique[data-trait-suite] .pp-seg { opacity: calc(1 - var(--trait-sortie, 0)); }
+  .numerique[data-trait-retrait] .pp-seg:not(:focus-within) { pointer-events: none; }
+  .numerique[data-trait-retrait] .pp-seg:focus-within { opacity: 1; }
+  .numerique[data-trait-suite] .pp-optique::before {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--pp-ecran-top) + var(--pp-ecran-h));
+    background: var(--verge); opacity: var(--trait-sortie, 0); pointer-events: none;
+  }
+}
+
 /* The pointer (a fine one): a small circle of the proof lights into screen where it passes, and the glass takes a
    reflet. Read from --hx/--hy (pointeur.ts, [data-holo] on the optics). Never on touch, never in reduced motion. */
 @property --pp-lampe { syntax: "<length>"; inherits: true; initial-value: 0px; }
