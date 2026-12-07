@@ -174,7 +174,7 @@ input:is([type="checkbox"], [type="radio"]):not(:checked) ~ * > .mmg-icon--valid
    depth plane already breathes with its plane and is left alone. Paused while the page scrolls; never with reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   .mmg-media:not([data-depth-frame]) .mmg-media__img { animation: mm-souffle 9s cubic-bezier(.45, .05, .55, .95) infinite alternate paused; }
-  html[data-repos] .mmg-media:not([data-depth-frame]) .mmg-media__img { animation-play-state: running; }
+  html[data-repos] .mmg-media[data-repos-vu]:not([data-depth-frame]) .mmg-media__img { animation-play-state: running; }
 }
 
 /* ── Annotation ───────────────────────────────────────────────────────────────────────────── */

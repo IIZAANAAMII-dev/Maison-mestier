@@ -298,7 +298,9 @@ function tick(_time: number, deltaMs: number) {
         ty += a * arrival.dir * 2 * U * w;
         if (!flat) ts *= 1 + a * (arrival.dir > 0 ? 0.04 : -0.03) * w;
       }
-      if (Math.abs(dx - l.tx) < 0.02 && Math.abs(ty - l.ty) < 0.02 && Math.abs(ts - l.ts) < 0.00005) continue;
+      // (at rest the breath moves a far plane ≈ .02 px a frame: it is written in tenths of a pixel, ten to twenty
+      // times a second instead of sixty, which no eye sees and a phone's battery does; 7 Dec. 2026)
+      if (Math.abs(dx - l.tx) < 0.02 && Math.abs(ty - l.ty) < (breath ? 0.1 : 0.02) && Math.abs(ts - l.ts) < 0.00005) continue;
       l.tx = dx; l.ty = ty; l.ts = ts;
       l.el.style.transform = `translate3d(${dx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${ts.toFixed(5)})`;
     }

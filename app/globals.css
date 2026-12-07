@@ -795,11 +795,12 @@ sup { font-size: .62em; line-height: 0; vertical-align: .6em; }
 @keyframes mm-encre { from { stroke-opacity: 1; } to { stroke-opacity: .76; } }
 @media (prefers-reduced-motion: no-preference) {
   :is([data-lumiere], .etudes-light__lamp) { animation: mm-lumiere 34s var(--ease-glide) infinite alternate paused; }
-  html[data-repos] :is([data-lumiere], .etudes-light__lamp) { animation-play-state: running; }
+  /* (each only while its host is in view: data-repos-vu, lib/motion/repos.ts) */
+  html[data-repos] :is([data-lumiere], .etudes-light__lamp)[data-repos-vu] { animation-play-state: running; }
   [data-souffle] { animation: mm-souffle 9s cubic-bezier(.45, .05, .55, .95) infinite alternate paused; }
-  html[data-repos] [data-souffle] { animation-play-state: running; }
+  html[data-repos] [data-souffle][data-repos-vu] { animation-play-state: running; }
   .dessin .d-accent { animation: mm-encre 7s cubic-bezier(.45, .05, .55, .95) infinite alternate paused; }
-  html[data-repos] .dessin .d-accent { animation-play-state: running; }
+  html[data-repos] .dessin[data-repos-vu] .d-accent { animation-play-state: running; }
 }
 
 /* ════════════════════════════════════════════════════════════════════

@@ -299,7 +299,7 @@
 .ws-action__sheen i { inset: 0 7%; border-radius: 50%; background: radial-gradient(ellipse 30% 50% at 50% 50%, rgb(255 226 214 / .075), transparent); }
 @media (prefers-reduced-motion: no-preference) {
   .ws-action__sheen i { animation: ws-sheen-rest 9s cubic-bezier(.45, .05, .55, .95) infinite alternate paused; }
-  html[data-repos] .ws-action__sheen i { animation-play-state: running; }
+  html[data-repos] .ws-action__sheen[data-repos-vu] i { animation-play-state: running; }
   @supports (animation-timeline: view()) {
     .ws-action__room { view-timeline: --ws-room block; }
     .ws-action__sheen b { animation: ws-sheen linear both; animation-timeline: --ws-room; animation-range: cover 0% cover 100%; }

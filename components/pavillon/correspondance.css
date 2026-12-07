@@ -63,7 +63,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .projet-lumiere i { animation: projet-lumiere-repos 9s cubic-bezier(.45, .05, .55, .95) infinite alternate paused; }
-  html[data-repos] .projet-lumiere i { animation-play-state: running; }
+  html[data-repos] .projet-lumiere[data-repos-vu] i { animation-play-state: running; }
   @supports (animation-timeline: view()) {
     .projet { view-timeline: --projet-room block; }
     /* (the house's breath curve, as the rest's: the pool sets off and settles with the room, never at a constant pace) */

@@ -112,10 +112,30 @@ function marquer() {
   });
 }
 
+/* The rest's own CSS animations (the light layers, the pictures' breath, the drawings' ink, the lacquer's and the
+   project room's pools of light) run only where they can be seen: each host carries data-repos-vu while it is within
+   a tenth of a screen of the view, and the CSS runs them on html[data-repos] AND [data-repos-vu]. (7 Dec. 2026: one
+   pool of light left running below the fold kept a resting phone's main thread busy 7.3 % of the time instead of
+   3 %; an animation nobody sees still costs every frame.) Hosts rendered later are taken at the next rest. */
+const REST_HOSTS = "[data-lumiere], .etudes-light__lamp, [data-souffle], .mmg-media, svg.dessin, .projet-lumiere, .ws-action__sheen";
+let vu: IntersectionObserver | null = null;
+const veilles = new Set<Element>();
+function veiller() {
+  if (typeof IntersectionObserver === "undefined") {
+    document.querySelectorAll(REST_HOSTS).forEach(el => el.setAttribute("data-repos-vu", ""));
+    return;
+  }
+  vu ??= new IntersectionObserver(entries => {
+    for (const e of entries) e.target.toggleAttribute("data-repos-vu", e.isIntersecting);
+  }, { rootMargin: "10% 0px" });
+  veilles.forEach(el => { if (!el.isConnected) { vu!.unobserve(el); veilles.delete(el); } });
+  document.querySelectorAll(REST_HOSTS).forEach(el => { if (!veilles.has(el)) { veilles.add(el); vu!.observe(el); } });
+}
+
 function setResting(v: boolean) {
   if (v === resting) return;
   resting = v;
-  if (v) marquer();
+  if (v) { marquer(); veiller(); }
   if (v) document.documentElement.setAttribute("data-repos", "");
   else document.documentElement.removeAttribute("data-repos");
   listeners.forEach(fn => fn(v));
