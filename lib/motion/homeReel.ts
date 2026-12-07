@@ -362,9 +362,14 @@ export function mountHomeReel(root: HTMLElement) {
      ring CARD s, the exit EXIT s), and around them the top speed rises and falls at one acceleration, BRAKE screens
      per second squared, never a step (a fast film slows into the flight, the scene leaves the exit by degrees). The
      hand on the ring (its drag, the glide it lets go into, its keys) and an anchor's glide have their own ease: the
-     scene follows them on the spring alone, until the reader's own next scroll. */
+     scene follows them on the spring alone, until the reader's own next scroll.
+     « Nos essentiels » too (same evening, a second reader's measure, 390 × 844, CPU ×4): a flick from the ring left
+     the scene two screens behind at the exit, and past the exit nothing held it any more: it crossed « Nos
+     essentiels » at up to five screens a second once the page was already at rest, the three notes in half a second.
+     The notes are a passage now, all three at least PLAN s together (about the ring's own pace): after a throw the
+     scene glides on at about the pace it kept and slows as it nears the page, never in a burst. */
   const TRAIN = { film: 12, ring: 22 };
-  const FLIGHT = 1.1, WALK = .8, CARD = .5, EXIT = 1.2, BRAKE = 5;
+  const FLIGHT = 1.1, WALK = .8, CARD = .5, EXIT = 1.2, PLAN = 2.4, BRAKE = 5;
   let sceneY = NaN, sceneV = 0, sceneT = 0, sceneRaf = 0, paintedAt = 0, pageY = NaN;
   const ramp = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   function trainW(at: number) {
@@ -575,6 +580,7 @@ export function mountHomeReel(root: HTMLElement) {
       [entryStart, ringStart, (ringStart - entryStart) / WALK],
       [ringStart, lastCard, step / CARD],
       [lastCard, exitEnd, (exitEnd - lastCard) / EXIT],
+      [exitEnd, release, (release - exitEnd) / PLAN],
     ];
     root.style.setProperty("--reel-hero-run", filmRun + "px");
     root.style.setProperty("--reel-film-pre", pre + "px");
