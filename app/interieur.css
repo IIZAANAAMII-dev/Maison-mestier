@@ -58,8 +58,10 @@
 .ws-cover__headline { margin-top: var(--gap-title); max-width: 22em; color: var(--ink); text-wrap: pretty; }
 .ws-cover__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 24px; }
 .ws-cover__jump { position: relative; color: var(--text-2); font-size: 14px; }
-/* a 44 px target around a 14 px line (jury, 6 Dec. night: « Voir le plan du stand » was 14 px tall under a finger) */
-.ws-cover__jump::before { content: ""; position: absolute; inset: -15px -6px; }
+/* a 44 px target around a 14 px line (jury, 6 Dec. night: « Voir le plan du stand » was 14 px tall under a finger),
+   grown downward: where the row wraps (phones) the pill sits 10 px above the link, and a target grown upward took the
+   pill's own foot (7 Dec: a finger 1 to 5 px above the pill's lower edge opened the link instead) */
+.ws-cover__jump::before { content: ""; position: absolute; inset: -4px -6px -26px; }
 .ws-cover__jump:hover { color: var(--ink); }
 
 /* ── « Par exemple » (premier écran d’une offre, reprise du 3 décembre 2026) : trois situations d’usage, chacune
@@ -114,6 +116,12 @@
   border-left: 1px solid var(--line); transition: background-color .3s var(--ease-ui);
 }
 .ws-overview__cell:first-child { border-left: 0; }
+/* the overview clips its cells to its rounded corners: the keyboard's ring is drawn inside the cell, along the same
+   corners (7 Dec: the ring outside was cut away top and bottom) */
+.ws-overview__cell:first-child { border-radius: var(--r-m) 0 0 var(--r-m); }
+.ws-overview__cell:last-child { border-radius: 0 var(--r-m) var(--r-m) 0; }
+.ws-overview__cell:only-child { border-radius: var(--r-m); }
+.ws-overview__cell:focus-visible { outline-offset: -3px; }
 .ws-overview__cell:hover { background: rgb(142 42 35 / .05); }
 .ws-overview__k { color: var(--text-2); }
 .ws-overview__v { color: var(--maison); font-variant-numeric: tabular-nums; font-weight: 600; }

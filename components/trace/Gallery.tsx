@@ -152,6 +152,14 @@ export default function Gallery() {
     const idleCall = (fn: () => void) => typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout: 1500 }) : window.setTimeout(fn, 240);
     const idleCancel = (id: number) => { if (typeof cancelIdleCallback === "function") cancelIdleCallback(id); else window.clearTimeout(id); };
     let ahead = 0, tries = 0, lastP = 0;
+    // the pass in page scroll (px; progress 0 → 1): the reel's own, or the boundary's travel up the viewport
+    let reelled = false;
+    const paperSpan = (): readonly [number, number] | null => {
+      const frame = reelled ? readHomeReel() : null;
+      if (frame) return frame.paperTo > frame.paperFrom ? [frame.paperFrom, frame.paperTo] : null;
+      const at = boundary.getBoundingClientRect().top + window.scrollY;
+      return [at - window.innerHeight, at];
+    };
     /* ── Made ahead, never on a frame of the scroll (6 Dec, late; Film's measure: a cold first flight cost one
        300–600 ms frame, then 11.7 ms of texture upload in the frame): while the room approaches, in idle moments, the
        print flight is built, its picture decoded off the main thread and uploaded one texture per idle moment, its
@@ -192,7 +200,11 @@ export default function Gallery() {
       const rect = () => t.getBoundingClientRect();
       // Phones: the photograph, seen on the night, slips under the white sheet and comes out as the screen's picture,
       // filling it from the top: no word is ever covered, it never thins into grains (actes/vol-ecran.ts).
-      if (phoneNow() && numerique) fl = volEcran(last, t, () => numerique.getBoundingClientRect().top, { ease: glide, radius: [R, rS], onLand, onLeave });
+      if (phoneNow() && numerique) {
+        fl = volEcran(last, t, () => numerique.getBoundingClientRect().top, {
+          ease: glide, radius: [R, rS], onLand, onLeave, span: paperSpan,
+        });
+      }
       under = !!fl;
       // without WebGL on larger screens the photograph flies plain, beside the copy column
       fl ??= flight(last, rect, { radius: [R, rS], onLand, onLeave });
@@ -261,6 +273,7 @@ export default function Gallery() {
     const print = last.querySelector("img");
     mm.add({ shared: homeReelMedia, all: "all" }, () => {
       if (usesHomeReel(scope)) {
+        reelled = true;
         let previousPaper = -1;
         const stop = subscribeHomeReel(frame => {
           const p = frame.paper < .001 ? 0 : frame.paper > .999 ? 1 : frame.paper;
@@ -270,7 +283,7 @@ export default function Gallery() {
         });
         const loaded = () => fly(readHomeReel()?.paper ?? 0);
         print?.addEventListener("load", loaded);
-        return () => { stop(); print?.removeEventListener("load", loaded); release(); };
+        return () => { stop(); print?.removeEventListener("load", loaded); release(); reelled = false; };
       }
       const watch = new IntersectionObserver(([entry]) => {
         if (entry.isIntersecting) window.addEventListener("scroll", syncFlight, { passive: true });

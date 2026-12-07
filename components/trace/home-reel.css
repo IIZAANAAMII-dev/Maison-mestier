@@ -28,15 +28,6 @@
 .home-reel[data-reel]:not([data-reel-exit]) #essentiels,
 .home-reel[data-reel][data-reel-landed] #seuil { visibility: hidden; opacity: 0; pointer-events: none; }
 .home-reel[data-reel] .gx-strip, .home-reel[data-reel] .seuil-stills { display: none; }
-/* « Une seule main » (lot 1, P0): on a phone the ring's rail (homeReel.ts) moves the page for a vertical gesture on the
-   ring, whichever renderer draws it. The folio keeps its native horizontal swipe and the pinch, but while the rail is
-   armed (the ring's poses, ± 6 px) its surface no longer pans the page as well. Same media as the rail.
-   A scroller resets the restriction it inherits (Pointer Events, « nearest ancestor with the default touch
-   behavior »), so the folio's own horizontal scroller carries it too: photos and captions live inside it. */
-@media (max-width: 767px) and (pointer: coarse) {
-  .home-reel[data-reel][data-ring-armed] #ateliers[data-gx="folio"],
-  .home-reel[data-reel][data-ring-armed] #ateliers[data-gx="folio"] .gx-folio-list { touch-action: pan-x pinch-zoom; }
-}
 
 
 /* The reel's played distance (homeReel.ts) is written on each element that reads it (the rooms, their counter-moves,

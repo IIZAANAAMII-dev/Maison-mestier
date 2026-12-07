@@ -253,5 +253,8 @@
    under the white sheet's edge (offre.css, actes/vol-ecran.ts): seen only on the night and in the screen. ───── */
 .mm-empreinte { position: fixed; inset: 0; width: 100%; height: 100%; z-index: var(--z-flight); pointer-events: none; }
 @media print { .mm-empreinte { display: none !important; } }
+/* (7 Dec) The phones' flight lies in the page over the print's way (actes/vol-ecran.ts writes its top and height): the
+   scroll carries its two windows with the sheet's edge and the screen, in the very frame it moves them. */
+.mm-flight.mm-vol { position: absolute; inset: auto 0 auto 0; top: 0; height: 0; }
 .mm-vol__fenetre, .mm-vol__tirage { position: absolute; inset: 0; }
 .mm-vol__tirage img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; }

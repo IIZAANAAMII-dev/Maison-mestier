@@ -29,6 +29,9 @@ export type RubanView = {
   /** a fine pointer drives the reflections; otherwise the scroll does */
   fine: boolean;
   now: number;
+  /** px drawn beyond the screen's top and bottom: the sheet moved by the browser runs a frame ahead of this drawing,
+   *  and the canvas (glued to the sheet) must still cover the screen meanwhile */
+  margin?: number;
 };
 
 export type RubanGL = {
@@ -461,16 +464,18 @@ export async function mountRubanGL(host: HTMLElement, route: Route, opts: { phon
 
   function place(view: RubanView) {
     const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
-    if (view.width !== size.w || view.height !== size.h || dpr !== size.dpr) {
-      size = { w: view.width, h: view.height, dpr };
+    // (the margin widens the frame, never the drawing: same eye, same distance, so a point lands on the same pixel)
+    const m = Math.max(0, Math.round(view.margin ?? 0)), h = view.height + 2 * m;
+    if (view.width !== size.w || h !== size.h || dpr !== size.dpr) {
+      size = { w: view.width, h, dpr };
       renderer.setPixelRatio(dpr);
-      renderer.setSize(view.width, view.height, false);
-      canvas.style.height = view.height + "px";
+      renderer.setSize(view.width, h, false);
+      canvas.style.height = h + "px";
     }
-    canvas.style.transform = `translate3d(0, ${view.top.toFixed(2)}px, 0)`;
+    canvas.style.transform = `translate3d(0, ${(view.top - m).toFixed(2)}px, 0)`;
     const D = view.height * 2.6;
-    camera.fov = (2 * Math.atan(view.height / 2 / D) * 180) / Math.PI;
-    camera.aspect = view.width / view.height;
+    camera.fov = (2 * Math.atan(h / 2 / D) * 180) / Math.PI;
+    camera.aspect = view.width / h;
     camera.near = D - 900; camera.far = D + 900;
     camera.position.set(view.width / 2, -(view.top + view.height / 2), D);
     camera.updateProjectionMatrix();

@@ -1,12 +1,14 @@
 import { gsap, ScrollTrigger } from "./gsap";
 import { offres } from "../offres";
-import { landingOf, setWheelScale } from "./scroll";
+import { landingOf, onScrollClaim, scrollToTarget, setWheelScale } from "./scroll";
 import { forceHeaderGround } from "./route";
 import { horsSelection } from "./hors-selection";
+import {
+  checkScrollShift, clearScrollShift, onScrollShiftLost, scrollShiftOk, setScrollShift, type ScrollShift,
+} from "./scroll-shift";
 
 /** The ring's cards on the home: the four ateliers of the Trello (Salons, Digital, Lieux, Lancements). */
 const RING = offres.length;
-import { claimScroll, onScrollClaim, scrollToTarget } from "./scroll";
 
 /* « Le retour » (P0-1, 6 Dec): the place a departure from the home left in its history entry (PageTransition,
    homeBookmark): the section under the top of the screen and how far into it, the exact y, the page's height, its
@@ -71,6 +73,8 @@ export type HomeReelFrame = {
   covered: boolean;
   /** The sheet's edges in the viewport (px; +Infinity without it): where it passes under the header, the header reads it. */
   sheetTop: number; sheetBottom: number;
+  /** « Du papier à l'écran » in page scroll (px): `paper` is 0 at the first, 1 at the second, linear between. */
+  paperFrom: number; paperTo: number;
   phase: "hero" | "arrival" | "ring" | "plan" | "after";
 };
 
@@ -90,8 +94,6 @@ const SOL_ENTRY = 0.79, SOL_EXIT = 0.15;
 
 export const homeReelMedia = "(prefers-reduced-motion: no-preference) and (min-height: 501px)";
 type Clock = Pick<HomeReelFrame, "hero" | "transfer" | "entry" | "ring" | "exit" | "plan" | "studyEntry" | "paper" | "contact">;
-/** A reading pose of the home (px of page): the ring rail's cards and notes, the keyboard's and the resize's marks. */
-type HomeStop = { at: number; key: string; kind?: "carousel" };
 /** `pre` and `p0`: where the film resumes (px of reel) and at which progress, after the « La Maison » sheet (0 and 0
  *  without it); `filmRun`: px of scroll per unit of film progress. `heroEnd`: where the film ends (px of reel). */
 type Marks = { top: number; height: number; pre: number; p0: number; filmRun: number; tail: number; heroEnd: number; transferStart: number;
@@ -99,14 +101,6 @@ type Marks = { top: number; height: number; pre: number; p0: number; filmRun: nu
 const listeners = new Set<(frame: HomeReelFrame) => void>();
 let last: HomeReelFrame | null = null;
 let marks: Marks | null = null;
-
-/** The reading poses of « La Maison »: covering the screen, then every .8 screen down to its foot. */
-function introPoses(height: number, pre: number): [number, string][] {
-  const out: [number, string][] = [[height, "La Maison"]];
-  for (let at = height + .8 * height; at < pre - .12 * height; at += .8 * height) out.push([at, "La Maison"]);
-  if (pre - height > .12 * height) out.push([pre, "La Maison"]);
-  return out;
-}
 
 export function usesHomeReel(el: Element) {
   return !!el.closest(".trace-home")?.querySelector(".home-reel") && matchMedia(homeReelMedia).matches;
@@ -319,9 +313,6 @@ export function mountHomeReel(root: HTMLElement) {
   let pageLine = gsap.timeline({ paused: true });
   let raf = 0;
   let disposed = false;
-  let snapStops: HomeStop[] = [];
-  // The last note of « Nos essentiels » (from the reel's top): the end of the rail's raccord (mountRingRail).
-  let planEnd = 0;
   const position = (el: Element) => el.getBoundingClientRect().top + window.scrollY;
   /* The played distance is written on the few elements that read it (home-reel.css, presentation.css), never on the
      reel: there it was inherited by the whole stage (≈ 900 elements), and each scroll frame paid a full style recalc of
@@ -329,6 +320,15 @@ export function mountHomeReel(root: HTMLElement) {
      it as non-inherited (@property), so a write restyles only its own element. */
   let played: HTMLElement[] = [];
   let playedValue = "";
+  let paperFrom = 0, paperTo = 0;
+  /* (7 Dec, « le scroll en mobile fait bouger les animations ») « La Maison » rises at the scroll's own speed:
+     where the browser ties animations to the scroll it is a native shift (lib/motion/scroll-shift.ts), declared at
+     each measure over the played distance's own range, and the compositor moves it in the very frame it scrolls the
+     page. Written by script it landed a frame late: 17 px behind an ordinary swipe on a fast phone, up to 96 px on a
+     mid-range one, its top edge trembling under the thumb. Its lacquered ribbon stays drawn in the sheet's own space
+     (PresentationMotion). Without scroll timelines, or once a shift is found misplaced, the script path stays. */
+  let sheetShift: ScrollShift | null = null;
+  let sheetCheck: (() => void) | null = null;
   /* (6 Dec evening, the still opening) The first screen recedes under « La Maison »: while the sheet rises over it
      (0 → height) the whole stage rises a tenth as fast, in one block (never planes against each other: the pointer
      parallax was taken out for that), and holds until the sheet's rounded corners have passed the top. Under the cover
@@ -351,36 +351,46 @@ export function mountHomeReel(root: HTMLElement) {
      least WALK s, the ring's exit into « Nos essentiels » at least EXIT s, whatever the gesture; at a reading pace
      the cap is never reached. The pause between flight and walk (« Nos ateliers. », where no scene moves) takes up
      the delay unseen. Past a screen and a half of delay (a long throw) the cap opens by degrees, so the scene neither
-     falls further behind nor is ever cut. */
-  const TRAIN = { film: 12, arrival: 6.5, ring: 22 };
-  const FLIGHT = 1.1, WALK = .8, EXIT = 1.2;
+     falls further behind nor is ever cut.
+     « Une seule dynamique » (7 Dec, evening, « la dynamique du scroll va vite des fois et d'autres non, surtout au
+     carrousel »). Each passage's top speed was let go at its end, and the delay it had kept was paid at once in the
+     next one: after a flick through the walk the ring's first ateliers turned by in a few frames on the spring alone,
+     then the free ring ran into the exit's top speed in a frame or two, and the spring itself was softer over the
+     flight than anywhere else. Now one spring follows the page everywhere (on the ring it is stiffer by what the
+     ring's own mass adds, monde/galerie.ts, so it answers in the same time), and the top speed is one curve: each
+     passage that tells something keeps its least duration (the flight FLIGHT s, the walk WALK s, each atelier of the
+     ring CARD s, the exit EXIT s), and around them the top speed rises and falls at one acceleration, BRAKE screens
+     per second squared, never a step (a fast film slows into the flight, the scene leaves the exit by degrees). The
+     hand on the ring (its drag, the glide it lets go into, its keys) and an anchor's glide have their own ease: the
+     scene follows them on the spring alone, until the reader's own next scroll. */
+  const TRAIN = { film: 12, ring: 22 };
+  const FLIGHT = 1.1, WALK = .8, CARD = .5, EXIT = 1.2, BRAKE = 5;
   let sceneY = NaN, sceneV = 0, sceneT = 0, sceneRaf = 0, paintedAt = 0, pageY = NaN;
   const ramp = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   function trainW(at: number) {
     if (!marks) return TRAIN.film;
     const pad = .15 * marks.height;
-    const arrival = ramp(marks.transferStart - pad, marks.transferStart, at) * (1 - ramp(marks.ringStart, marks.ringStart + pad, at));
     const ringK = ramp(marks.ringStart, marks.ringStart + pad, at) * (1 - ramp(marks.lastCard, marks.lastCard + pad, at));
-    return TRAIN.film + (TRAIN.arrival - TRAIN.film) * arrival + (TRAIN.ring - TRAIN.film) * ringK;
+    return TRAIN.film + (TRAIN.ring - TRAIN.film) * ringK;
   }
-  /** The scene's top speed at `at` (px/s), `lag` px behind the page: the flight's, the walk's and the ring's exit
-   *  into « Nos essentiels » (the ring leaves, the relay lights, the first sheet settles); none elsewhere. It is whole
-   *  before each passage begins (it comes in over the film's still last frame, the pause's first part, the last
-   *  card's pose), so a fast scene is already at that pace when the passage starts. */
+  /** The passages that keep a least duration, from the reel's top: [from, to, their top speed in px/s] (measure). */
+  let passages: [from: number, to: number, top: number][] = [];
+  /** The scene's top speed at `at` (px/s), `lag` px behind the page: inside a passage its own; outside, the speed from
+   *  which the scene reaches the next passage's (or leaves the last one's) at BRAKE screens/s², v² = vₚ² + 2·a·d. A long
+   *  throw opens the passages' own speeds, never the acceleration between them. */
   function capAt(at: number, lag: number) {
-    if (!marks) return Infinity;
-    const m = marks, h = m.height;
-    let k = 0, base = Infinity;
-    const take = (weight: number, length: number, least: number) => { if (weight > k) { k = weight; base = length / least; } };
-    take(ramp(m.transferStart - .25 * h, m.transferStart - .04 * h, at) * (1 - ramp(m.heroEnd, m.heroEnd + .08 * h, at)),
-      m.heroEnd - m.transferStart, FLIGHT);
-    take(ramp(m.entryStart - .2 * h, m.entryStart - .02 * h, at) * (1 - ramp(m.ringStart, m.ringStart + .08 * h, at)),
-      m.ringStart - m.entryStart, WALK);
-    take(ramp(m.lastCard - .06 * h, m.lastCard + .02 * h, at) * (1 - ramp(m.exitEnd - .04 * h, m.exitEnd + .06 * h, at)),
-      m.exitEnd - m.lastCard, EXIT);
-    if (k < .02) return Infinity;
-    return base * Math.max(1, (lag / (1.5 * h)) ** 2) / k;
+    if (!marks || !passages.length) return Infinity;
+    const h = marks.height, a2 = 2 * BRAKE * h, open = Math.max(1, (lag / (1.5 * h)) ** 2);
+    let top = Infinity;
+    for (const [from, to, v] of passages) {
+      const d = at < from ? from - at : at > to ? at - to : 0, w = v * open;
+      top = Math.min(top, Math.sqrt(w * w + a2 * d));
+    }
+    return top;
   }
+  let direct = false;
+  const offClaim = onScrollClaim(owner => { direct = owner === "galerie" || owner === "anchor"; });
+  const ownScroll = () => { direct = false; };
   /** The scene's position for the scroll's `y` (both from the reel's top), one spring step since the last paint. */
   function follow(y: number, now: number) {
     const jump = Number.isFinite(pageY) ? Math.abs(y - pageY) : Infinity;
@@ -394,7 +404,7 @@ export function mountHomeReel(root: HTMLElement) {
         const w = trainW(sceneY), x = sceneY - y, k = (sceneV + w * x) * dt, e = Math.exp(-w * dt);
         let next = y + (x + k) * e, v = (sceneV - w * k) * e;
         // then the passage's top speed (the spring carries on from it once the scene is within reach again)
-        const cap = capAt(sceneY, Math.abs(x));
+        const cap = direct ? Infinity : capAt(sceneY, Math.abs(x));
         if (Math.abs(next - sceneY) > cap * dt) {
           next = sceneY + Math.sign(next - sceneY) * cap * dt;
           v = Math.sign(v) * Math.min(Math.abs(v), cap);
@@ -458,7 +468,8 @@ export function mountHomeReel(root: HTMLElement) {
   };
   function collectPlayed() {
     played = Array.from(stage.querySelectorAll<HTMLElement>(
-      ":scope > #ateliers, :scope > #essentiels, .reel-room, #carrousel, .seuil-anchor, .seuil-hour, #presentation"));
+      ":scope > #ateliers, :scope > #essentiels, .reel-room, #carrousel, .seuil-anchor, .seuil-hour"
+      + (sheetShift ? "" : ", #presentation")));
     // (the reel and the first screen's stage are written too: the sol on its change, the stage's rise on the first screen)
     horsSelection([...played, root, heroStage]);
     playedValue = "";
@@ -498,6 +509,7 @@ export function mountHomeReel(root: HTMLElement) {
       covered: marks.pre > 0 && y > marks.height + 2 && y < marks.pre - 2,
       sheetTop: marks.pre > 0 ? marks.height - Math.max(0, Math.min(marks.release, y)) : Infinity,
       sheetBottom: marks.pre > 0 ? marks.height + marks.pre - Math.max(0, Math.min(marks.release, y)) : Infinity,
+      paperFrom, paperTo,
       active: y > -marks.height && y < marks.release + marks.height };
     last = frame;
     if (root.dataset.reelPhase !== phase) root.dataset.reelPhase = phase;
@@ -512,9 +524,6 @@ export function mountHomeReel(root: HTMLElement) {
     root.toggleAttribute("data-reel-landed", frame.transfer >= 1);
     const spill = marks.pre > 0 && frame.sheetTop < marks.height - .5 && frame.sheetBottom > marks.height + .5;
     if (spill !== spilling) { spilling = spill; stage.toggleAttribute("data-spill", spill); }
-    // The ring's rail (mountRingRail) owns a phone's vertical gesture from here: the folio stops panning the page
-    // (home-reel.css). Same bounds as the rail's own test, written with every scroll the rail or the snap makes.
-    root.toggleAttribute("data-ring-armed", y >= marks.ringStart - 6 && y <= marks.lastCard + 6);
     listeners.forEach(fn => fn(frame));
     // (after the film has drawn this frame: its foot is this frame's)
     const sol = solOf(y, frame);
@@ -561,12 +570,24 @@ export function mountHomeReel(root: HTMLElement) {
     const top = position(root);
     collectPlayed();
     marks = { top, height, pre, p0, filmRun, tail, heroEnd, transferStart, entryStart, ringStart, step, lastCard, exitEnd, planStart, release };
+    passages = [
+      [transferStart, heroEnd, (heroEnd - transferStart) / FLIGHT],
+      [entryStart, ringStart, (ringStart - entryStart) / WALK],
+      [ringStart, lastCard, step / CARD],
+      [lastCard, exitEnd, (exitEnd - lastCard) / EXIT],
+    ];
     root.style.setProperty("--reel-hero-run", filmRun + "px");
     root.style.setProperty("--reel-film-pre", pre + "px");
     root.style.setProperty("--reel-film-p0", String(p0));
     root.style.setProperty("--reel-ateliers", (transferStart + .78 * (heroEnd - transferStart)) + "px");
     root.style.setProperty("--reel-essentiels", (homePlanY(noteArrival)! - top) + "px");
     root.style.setProperty("--reel-ring", (ringStart + (returnCard ?? 0) * step) + "px");
+    // the sheet's rise as a native shift: the played distance's own range, the reel's top to its release
+    const shift: ScrollShift = { from: top, to: top + release, a: 0, b: -release, fill: "both" };
+    const wasShifted = !!sheetShift;
+    sheetShift = intro && scrollShiftOk() && setScrollShift(intro, shift) ? shift : null;
+    if (sheetShift && intro) { sheetCheck?.(); sheetCheck = checkScrollShift(intro, () => sheetShift); }
+    if (wasShifted !== !!sheetShift) collectPlayed();
     const run = release.toFixed(2) + "px";
     if (root.style.getPropertyValue("--reel-run") !== run) {
       root.style.setProperty("--reel-run", run);
@@ -590,48 +611,11 @@ export function mountHomeReel(root: HTMLElement) {
     phase("exit", lastCard, exitEnd);
     phase("plan", planStart, release);
     const studyTop = position(studies) - top;
-    const studyBeats: [number, string][] = [];
-    const theatre = studies.querySelector<HTMLElement>(".th[data-scene]");
-    const track = theatre?.querySelector<HTMLElement>(".th-track");
-    const studyStage = theatre?.querySelector<HTMLElement>(".th-stage");
-    if (theatre && track && studyStage) {
-      const travel = track.offsetHeight - studyStage.offsetHeight;
-      const hold = Number(theatre.dataset.chapterHold);
-      const step = Number(theatre.dataset.chapterStep);
-      if (travel > 0 && hold > 0 && step > 0) {
-        const start = position(track) - top;
-        theatre.querySelectorAll(".th-item").forEach((_, i) => {
-          studyBeats.push([start + (i * step + hold * .5) * travel, "Étude " + (i + 1)]);
-        });
-      }
-    }
     const paperTop = position(boundary) - top;
     const contactTop = position(contact) - top;
-    // Land where each composition is already legible, never in the fade.
-    // The stand poses match the starts of its readable blocks (portrait
-    // and landscape share the score); the notes use their authored marks.
-    // (5 Dec: no « Salons » stop between the film and the ring: the film's last view flies straight into the ring)
-    const heroPoses: [number, string][] = [
-      [0, "Ouverture"], [.205, "Le relevé"], [.340, "Écouter"], [.543, "Donner forme"],
-      [.76, "Faire vivre"],
-    ];
-    const notes = [.22, .52, .83].map(p => planStart + p * (release - planStart));
-    planEnd = notes[notes.length - 1];
-    const beats: [number, string, HomeStop["kind"]?][] = [
-      ...heroPoses.map(([p, key]): [number, string] => [filmY(shape, p), key]),
-      // « La Maison »: the sheet covering the screen, then (a sheet taller than the screen) one reading pose per
-      // screen of it, the last one with its foot at the bottom of the screen
-      ...(pre ? introPoses(height, pre) : []),
-      ...Array.from({ length: RING }, (_, i): [number, string, "carousel"] => [ringStart + i * step + 2, "Atelier " + (i + 1), "carousel"]),
-      ...notes.map((at, i): [number, string] => [at, "Essentiels " + (i + 1)]),
-      ...(studyBeats.length ? studyBeats : [[studyTop, "Trois études"] as [number, string]]), [paperTop, "Du papier à l’écran"], [contactTop, "Parlons projet"],
-    ];
-    snapStops = beats.sort(([a], [b]) => a - b).reduce<HomeStop[]>((out, [at, key, kind]) => {
-      if (!out.length || (top + at) - out[out.length - 1].at > .10 * height) out.push({ at: top + at, key, kind });
-      return out;
-    }, []);
     phase("studyEntry", studyTop - height, studyTop - .04 * height, 1, pageLine);
     phase("paper", paperTop - height, paperTop, 1, pageLine);
+    paperFrom = top + paperTop - height; paperTo = top + paperTop;
     phase("contact", contactTop - height, contactTop, 1, pageLine);
     // Some mobile browsers resize the layout viewport as well as the visible one.
     // Preserve the current card or note only when the stage itself changes size.
@@ -680,18 +664,27 @@ export function mountHomeReel(root: HTMLElement) {
   /* No pose snap on the home (client review, 5 Dec: « beaucoup trop rapide, on n'a pas le temps de comprendre »; Trello
      « Le mouvement »: « ne jamais interrompre inutilement le défilement… la page restera navigable normalement »).
      The wheel, the trackpad, the finger and the keyboard move the page at the reader's own pace; every sequence of the
-     reel is scrubbed by that scroll, in both directions. The poses (snapStops) only remain the ring rail's cards on
-     phones. (The pose snap itself, lib/motion/homeSnap.ts, unmounted since then, left the tree on 7 Dec: git keeps it.) */
-  const unmountSnap = () => {};
+     reel is scrubbed by that scroll, in both directions. (The pose snap itself, lib/motion/homeSnap.ts, unmounted since
+     then, left the tree on 7 Dec: git keeps it.)
+     (7 Dec, evening, « la dynamique du scroll va vite des fois et d'autres non, surtout au carrousel ; il y a des
+     conflits de scroll ») Nor a rail on the ring any more: on a phone it took the vertical gesture there from the
+     browser (the page at .62 of the finger, no momentum, then a glide of its own to the next card), from the ring's
+     first card to the last note of « Nos essentiels », while the film before it and the page after it kept native
+     scroll: the scroll changed rules twice under one thumb, and its cancelling touchmove made every swipe near the
+     ring wait for the main thread. The ring turns under the native scroll like the rest of the film, and rests on
+     each atelier longer on a phone (monde/galerie.ts, detent). (The rail, lib/motion/homeReel.ts until 7 Dec: git.) */
   // a calmer wheel on the home only (the inner pages keep the browser's distance)
   setWheelScale(.8);
-  const unmountRail = mountRingRail();
   plan.addEventListener("click", bookmarkNote, true);
   window.addEventListener("pointerdown", clearArrival, { passive: true });
   window.addEventListener("keydown", clearArrival);
   window.addEventListener("wheel", clearArrival, { passive: true });
   window.addEventListener("touchstart", clearArrival, { passive: true });
   window.addEventListener("hashchange", clearArrival);
+  // the reader's own scroll ends the hand's or an anchor's (a wheel is claimed by lib/motion/scroll.ts already)
+  window.addEventListener("touchstart", ownScroll, { passive: true });
+  window.addEventListener("wheel", ownScroll, { passive: true });
+  window.addEventListener("keydown", ownScroll, true);
   /* Keyboard (6 Dec, jury « Clavier, accueil »). Outside its phase a layer of the stage is inert (no pointer and no
      focus on what cannot be seen), so a Tab jumped from « La Maison » over the ring and « Nos essentiels » straight to
      the studies, and a Shift+Tab from the studies back over all three. A Tab whose next stop in the document lies in a
@@ -738,174 +731,18 @@ export function mountHomeReel(root: HTMLElement) {
     }));
   }
   window.addEventListener("keydown", bridgeTab, true);
+  // a shift found misplaced: the sheet is the script's again (played distance written on it, from this frame)
+  const offShiftLost = onScrollShiftLost(() => { if (disposed) return; sheetShift = null; collectPlayed(); paint(); });
   const resize = new ResizeObserver(queueMeasure);
   for (const el of [stage, studies, contact, home, presentation()]) if (el) resize.observe(el);
   ScrollTrigger.addEventListener("refresh", queueMeasure);
   window.addEventListener("scroll", syncReel, { passive: true });
   window.addEventListener("pageshow", queueMeasure);
   document.fonts.ready.then(() => { if (!disposed) queueMeasure(); });
-  /* Phones, on the ring: one vertical gesture = one card (finition, 4 Dec). The finger still scrubs the ring like
-     native scroll; the release glides to the neighbouring pose (a card, or past the first/last card the previous/next
-     stop of the home), so a thumb flick no longer throws the reader across three ateliers and no snap pulls against an
-     inertia it did not start. Elsewhere the page keeps native scroll; reduced motion, keyboard, wheel and the
-     carousel's own buttons are untouched.
-     « Une seule main » (lot 1, P0, 4 Dec): the rail is the gesture's only authority on the ring whichever renderer
-     draws it, the world or the folio (both turn with the same pose.ring). It used to act only once the world had
-     painted; the folio got native scroll and the home snap, whose cap (.43 of a screen from a card) refused
-     « Essentiels 1 »: from the last card, the same slow 210 px drag landed 568 px further with the world and 195 px
-     with the folio (390 × 844), and the renderer chose whether the chapter was reached. The folio keeps its native
-     horizontal swipe: its ring does not pan the page vertically while the rail is armed (touch-action, home-reel.css),
-     so the rail never needs to cancel the touch there. */
-  function mountRingRail() {
-    const phoneTouch = matchMedia("(max-width: 767px) and (pointer: coarse)");
-    const ease = gsap.parseEase("power3.out");
-    const ac = new AbortController();
-    // passive: never cancelled (the folio's armed ring refuses the vertical pan by CSS); hold: cancelled from the first
-    // move (the world's surface, as before); edge: started on the last note, where a forward gesture is native again.
-    let finger: { x: number; y: number; from: number; axis?: "x" | "y"; v: number; lastY: number; lastT: number; passive: boolean; hold: boolean; edge: boolean } | null = null;
-    let glide = 0;
-    // A finger the rail moved never also opens the link or presses the button it started on (a tap still does).
-    let quietClick = 0;
-    const ringShown = () => ring.dataset.gx === "folio" || (ring.dataset.gx === "monde" && ring.hasAttribute("data-gx-camera"));
-    const inRing = (y: number) => !!marks && y - marks.top >= marks.ringStart - 6 && y - marks.top <= marks.lastCard + 6;
-    // Gestes compacts (lot 2): the same hand carries on past the ring through the raccord, up to the last note.
-    const inRail = (y: number) => !!marks && y - marks.top >= marks.ringStart - 6 && y - marks.top <= planEnd + 6;
-    function stop() {
-      if (glide) cancelAnimationFrame(glide);
-      glide = 0;
-      root.removeAttribute("data-ring-rail");
-    }
-    function glideTo(target: number, duration: number) {
-      if (glide) cancelAnimationFrame(glide);
-      root.setAttribute("data-ring-rail", "");
-      claimScroll("ring-rail");
-      const from = window.scrollY, distance = target - from, start = performance.now();
-      const tick = (now: number) => {
-        glide = 0;
-        const t = Math.min(1, (now - start) / duration);
-        scrollToTarget(from + distance * ease(t), { immediate: true, focus: false, onComplete: syncReel });
-        if (t < 1) glide = requestAnimationFrame(tick);
-        else root.removeAttribute("data-ring-rail");
-      };
-      glide = requestAnimationFrame(tick);
-    }
-    function release() {
-      const f = finger;
-      finger = null;
-      if (f?.axis === "y") quietClick = performance.now() + 450;
-      if (!f || f.axis !== "y" || !marks) { if (f?.axis === "y") root.removeAttribute("data-ring-rail"); return; }
-      const y = window.scrollY;
-      const ordered = snapStops.slice().sort((a, b) => a.at - b.at);
-      // The rail's poses: the eight cards, then the notes of « Nos essentiels » (the raccord).
-      const after = marks.top + marks.lastCard + 2, end = marks.top + planEnd + 2;
-      const poses = ordered.filter(s => s.kind === "carousel" || (s.at > after && s.at <= end));
-      const cards = poses.filter(s => s.kind === "carousel").length; // (also the index of the first note)
-      if (!cards) { root.removeAttribute("data-ring-rail"); return; }
-      // The pose the gesture started from; a release with speed is exactly its neighbour (two cards only after a long
-      // throw), a slow release the nearest pose: never three ateliers for one thumb, never pulled against it.
-      const i0 = poses.reduce((best, s, i) => Math.abs(s.at - f.from) < Math.abs(poses[best].at - f.from) ? i : best, 0);
-      const r = (y - poses[i0].at) / marks.step;
-      const v = performance.now() - f.lastT > 120 ? 0 : f.v; // a finger held still before lifting throws nothing
-      const k = Math.abs(v) > .3 ? Math.sign(v) * Math.max(1, Math.round(Math.abs(r))) : Math.round(r);
-      // A note is one gesture away, never two; from a card the raccord always lands on the first note (never burnt).
-      let t = i0 + k;
-      if (i0 >= cards) t = Math.min(poses.length - 1, i0 + Math.max(-1, Math.min(1, k)));
-      else if (poses.length > cards) t = Math.min(t, cards);
-      const pick = t < 0 ? ordered.filter(s => s.at < poses[0].at - 2).at(-1)
-        : t >= poses.length ? ordered.find(s => s.at > poses[poses.length - 1].at + 2) : poses[t];
-      const target = (pick ?? poses[Math.max(0, Math.min(poses.length - 1, t))]).at;
-      const distance = Math.abs(target - y);
-      if (distance < 1) { root.removeAttribute("data-ring-rail"); return; }
-      // a card is brisk; the exit into « Nos essentiels » (or back to the stand) is given the time its fold needs
-      const leavesRing = target < marks.top + marks.ringStart - 2 || target > marks.top + marks.lastCard + 2;
-      glideTo(target, leavesRing ? Math.min(1250, 620 + distance * .55) : Math.min(640, 380 + distance * .6));
-    }
-    window.addEventListener("touchstart", e => {
-      stop();
-      finger = null;
-      quietClick = 0;
-      const y = window.scrollY;
-      // (a zoomed-in page pans its visual viewport natively)
-      if (!e.isTrusted || e.touches.length !== 1 || !phoneTouch.matches || !inRail(y)
-        || (window.visualViewport?.scale ?? 1) > 1.01) return;
-      const ringZone = inRing(y);
-      if (ringZone && !ringShown()) return;
-      const target = e.target instanceof Element ? e.target : null;
-      // Who takes the gesture never depends on the renderer (lot 2): every touch on the home is the rail's, links,
-      // buttons and chips included (a tap still clicks), form fields and what lies outside it (header, menu, dialogs)
-      // excepted. It used to depend on it: the world left its band's controls to native scroll, and the chips to no
-      // snap at all (360 × 740, bottom edge, from the last card: 5516 instead of « Essentiels 1 », 5819, in the folio).
-      if (!target || !home.contains(target) || target.closest("input, textarea, select")) return;
-      // Only how the native pan is held back depends on the surface: the folio's armed ring refuses it by CSS and is
-      // never cancelled (its photographs' swipe and the pinch keep starting); a horizontal scroller (the world's
-      // chips, the folio's rail) is cancelled once the gesture is vertical; the world's ring from the first move.
-      const passive = ringZone && ring.dataset.gx === "folio" && ring.contains(target);
-      const scroller = !!target.closest(".gx-chips, .gx-folio-list");
-      const t = e.touches[0];
-      finger = { x: t.clientX, y: t.clientY, from: y, v: 0, lastY: t.clientY, lastT: performance.now(),
-        passive, hold: ringZone && !passive && !scroller, edge: !!marks && y - marks.top >= planEnd - 6 };
-    }, { passive: true, signal: ac.signal });
-    const onMove = (e: TouchEvent) => {
-      const f = finger;
-      if (!f) return;
-      if (e.touches.length !== 1) { finger = null; root.removeAttribute("data-ring-rail"); return; }
-      const t = e.touches[0], dx = t.clientX - f.x, dy = t.clientY - f.y;
-      // (the folio's ring never cancels: its photographs must still be able to start their native horizontal scroll)
-      if (!f.axis) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) { if (e.cancelable && f.hold) e.preventDefault(); return; }
-        f.axis = Math.abs(dy) >= Math.abs(dx) ? "y" : "x";
-        if (f.axis === "x") return; // the ring's own horizontal swipe (world: pointer events; folio: native) keeps it
-        // past the last note the page is the reader's again: a forward gesture there keeps native scroll and the snap
-        if (f.edge && dy < 0) { finger = null; return; }
-        root.setAttribute("data-ring-rail", "");
-        claimScroll("ring-rail");
-      }
-      if (f.axis !== "y") return;
-      if (e.cancelable && !f.passive) e.preventDefault();
-      const now = performance.now(), dt = Math.max(1, now - f.lastT);
-      f.v = f.v * .5 + (-(t.clientY - f.lastY) / dt) * .5;
-      f.lastY = t.clientY; f.lastT = now;
-      // .62: one card asks ~0.45 of the screen of thumb travel (a card is 0.28 of a screen of scroll)
-      // (7 Dec) settled by the jump's own scroll event, still before this frame is drawn: the scrubs and the reel ran
-      // twice per move on a small phone (here, then again on that event, with a forced style pass between them)
-      scrollToTarget(f.from - dy * .62, { immediate: true, focus: false, settle: "scroll" });
-    };
-    /* (7 Dec, « les animations sur mobile saccadent » on small phones) A touchmove listener that may cancel makes the
-       browser ask the main thread before it moves the page under a finger, and this one sat on the whole home: every
-       swipe through the film waited behind its frames. The cancelling listener is held only near the rail (a screen
-       and a half before the ring, as much after the last note: there before a finger can reach it, the rail's own
-       bounds unchanged), never on a desktop, and never dropped during a gesture. */
-    let held = false;
-    const holdMoves = (on: boolean) => {
-      if (on === held) return;
-      held = on;
-      if (on) window.addEventListener("touchmove", onMove, { passive: false });
-      else window.removeEventListener("touchmove", onMove);
-    };
-    const nearRail = (frame: HomeReelFrame) => {
-      const near = !!marks && phoneTouch.matches && frame.absoluteY - marks.top >= marks.ringStart - 1.5 * marks.height
-        && frame.absoluteY - marks.top <= planEnd + 1.5 * marks.height;
-      if (near || !finger) holdMoves(near);
-    };
-    listeners.add(nearRail);
-    if (last) nearRail(last);
-    window.addEventListener("touchend", release, { passive: true, signal: ac.signal });
-    window.addEventListener("touchcancel", () => { finger = null; stop(); }, { passive: true, signal: ac.signal });
-    window.addEventListener("click", e => {
-      if (!quietClick || !e.detail) return; // (a keyboard click, detail 0, is never the finger's)
-      const moved = performance.now() < quietClick;
-      quietClick = 0;
-      if (moved) { e.preventDefault(); e.stopPropagation(); }
-    }, { capture: true, signal: ac.signal });
-    const offClaim = onScrollClaim(owner => { if (owner !== "ring-rail") { finger = null; stop(); } });
-    return () => { ac.abort(); offClaim(); stop(); listeners.delete(nearRail); holdMoves(false); };
-  }
   return () => {
     disposed = true;
     comeback?.dispose();
-    unmountSnap();
     setWheelScale(1);
-    unmountRail();
     resize.disconnect();
     window.clearTimeout(bootLimit);
     window.clearTimeout(triggersT);
@@ -915,12 +752,20 @@ export function mountHomeReel(root: HTMLElement) {
     window.removeEventListener("wheel", clearArrival);
     window.removeEventListener("touchstart", clearArrival);
     window.removeEventListener("hashchange", clearArrival);
+    window.removeEventListener("touchstart", ownScroll);
+    window.removeEventListener("wheel", ownScroll);
+    window.removeEventListener("keydown", ownScroll, true);
+    offClaim();
     window.removeEventListener("keydown", bridgeTab, true);
     ScrollTrigger.removeEventListener("refresh", queueMeasure);
     window.removeEventListener("scroll", syncReel);
     window.removeEventListener("pageshow", queueMeasure);
     cancelAnimationFrame(raf);
     cancelAnimationFrame(sceneRaf); sceneRaf = 0;
+    sheetCheck?.(); sheetCheck = null; offShiftLost();
+    const sheet = presentation();
+    if (sheet) clearScrollShift(sheet);
+    sheetShift = null;
     timeline.kill();
     pageLine.kill();
     last = null; marks = null;
@@ -928,7 +773,7 @@ export function mountHomeReel(root: HTMLElement) {
     stage.removeAttribute("data-spill"); spilling = false;
     root.style.removeProperty("background-color");
     hero.inert = false; ring.inert = false; plan.inert = false;
-    for (const name of ["data-reel", "data-reel-phase", "data-reel-arrival", "data-reel-landed", "data-reel-exit", "data-ring-armed"]) root.removeAttribute(name);
+    for (const name of ["data-reel", "data-reel-phase", "data-reel-arrival", "data-reel-landed", "data-reel-exit"]) root.removeAttribute(name);
     for (const name of ["run", "exit", "played", "hero-run", "ateliers", "essentiels", "ring"]) root.style.removeProperty("--reel-" + name);
     for (const el of played) el.style.removeProperty("--reel-played");
     played = [];

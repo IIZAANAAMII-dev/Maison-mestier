@@ -257,6 +257,30 @@ html {
   scroll-padding-top: var(--head-safe);
 }
 html[data-scroll-locked] { overflow: hidden; }
+/* « Le glissement natif » (lib/motion/scroll-shift.ts): a shift that follows the page's scroll, moved by the
+   compositor in the very frame it scrolls (a script's write lands a frame or more late on a phone). Its range and its
+   two ends (or its path's own keyframes, --shift-name) are written on the element; the attribute comes only once
+   they are. (A locked root still scrolls: its timeline holds where it is.) */
+@supports (animation-timeline: scroll()) {
+  [data-scroll-shift] {
+    animation-name: var(--shift-name, mm-scroll-shift);
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: var(--shift-fill, both);
+    animation-timeline: scroll(root block);
+    animation-range-start: var(--shift-from);
+    animation-range-end: var(--shift-to);
+  }
+}
+@keyframes mm-scroll-shift {
+  from { transform: translate3d(0, var(--shift-a), 0); }
+  to { transform: translate3d(0, var(--shift-b), 0); }
+}
+/* the same, under the name a shift takes when it is made again (scroll-shift.ts: once a scroll lock lets go) */
+@keyframes mm-scroll-shift-b {
+  from { transform: translate3d(0, var(--shift-a), 0); }
+  to { transform: translate3d(0, var(--shift-b), 0); }
+}
 /* While the menu, a dialog or a route locks the scroll, a classic (space-taking) scrollbar keeps its gutter, so
    the page never jumps sideways (lockScroll writes "gutter" only when such a scrollbar is present; overlay
    scrollbars on macOS, iOS and Android take no space and are left alone). */

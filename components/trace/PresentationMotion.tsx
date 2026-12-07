@@ -179,11 +179,11 @@ function start(root: HTMLElement, host: HTMLElement, anim: boolean) {
   // the inputs of the last drawn frame of the ribbon, and whether its own motion was still settling then
   let drawn = "", drawnAt = -1, stirring = true;
 
+  // (from the reel's own frame: the sheet may be a native shift, data-scroll-shift, with no played distance on it)
   function sheetTop() {
     if (inReel()) {
       const frame = readHomeReel();
-      const played = parseFloat(root.style.getPropertyValue("--reel-played")) || 0;
-      return (frame?.stageTop ?? 0) + vh - played;
+      if (frame && Number.isFinite(frame.sheetTop)) return frame.stageTop + frame.sheetTop;
     }
     return root.getBoundingClientRect().top;
   }
@@ -221,7 +221,10 @@ function start(root: HTMLElement, host: HTMLElement, anim: boolean) {
         const key = `${top.toFixed(1)}|${read.toFixed(1)}|${p ? p.x.toFixed(0) + "," + p.y.toFixed(0) : "-"}|${active}|${vw}x${vh}`;
         if (key !== drawn || (stirring && Math.abs(now - drawnAt) > 6)) {
           drawn = key; drawnAt = now;
-          stirring = gl.frame({ top, width: vw, height: vh, read, pointer: p, scene: active, fine: fine.matches, now });
+          // (a sheet moved by the browser runs ahead of this drawing in a swipe: an eighth of a screen drawn beyond)
+          const margin = root.hasAttribute("data-scroll-shift") ? Math.round(vh * .125) : 0;
+          stirring = gl.frame({ top, width: vw, height: vh, read, pointer: p, scene: active, fine: fine.matches, now,
+            margin });
         }
         moving = stirring;
       } else drawn = "";

@@ -20,6 +20,9 @@
 
 import { LOGO_M_BOX, LOGO_M_PATH, LOGO_M_TRAIT_WIDTH } from "../../graphics/paths";
 import { ScrollTrigger } from "../../../lib/motion";
+import {
+  checkScrollShift, clearScrollShift, onScrollShiftLost, scrollShiftOk, setScrollShift, type ScrollShift,
+} from "../../../lib/motion/scroll-shift";
 import { GEOM } from "../seuil/generique";
 import { ACTES, cinema } from "./cinema";
 
@@ -95,6 +98,9 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
      scale, the line in viewport px, the farthest point of the screen from the line (the ink must reach it) ── */
   let W = 1, H = 1, s = 1, full = 1, dmax = 1, L = 1, bottomAbs = 0, overlap = 0;
   let sx = 0, sy = 0, sw = 1, sh = 1, sr = 0;
+  // the room's hold as a native shift (measure), or null: the script holds it (render)
+  let pin: ScrollShift | null = null;
+  let pinCheck: (() => void) | null = null;
   const X = new Float32Array(N), Y = new Float32Array(N);
   const STRIDE = 4;
   const last = new Map<HTMLElement, Record<string, string>>();
@@ -156,6 +162,15 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
     L = ((o.phone() ? TRAIT_SVH.phone : TRAIT_SVH.desk) * H) / 100;
     overlap = table.offsetTop + table.offsetHeight - room.offsetTop;
     bottomAbs = table.getBoundingClientRect().bottom + window.scrollY;
+    /* (7 Dec, « le scroll en mobile fait bouger les animations ») The room held at the top while the pen writes is a
+       native shift where the browser can (lib/motion/scroll-shift.ts): from its natural top a passage below the
+       screen's top (−L) to its landing (0), then left to the scroll. Held by script it trailed a phone's scroll by a
+       frame or more, and the whole room, its ink with it, trembled against the bench's screen (sticky, native). Past
+       its passage it keeps its landing (0, the room's own place): left with nothing there, the browser took it off
+       the compositor once passed, and back up into the passage the room trailed again (up to 116 px, measured). */
+    const hold: ScrollShift = { from: bottomAbs - overlap - L, to: bottomAbs - overlap, a: -L, b: 0, fill: "forwards" };
+    pin = scrollShiftOk() && setScrollShift(room, hold) ? hold : null;
+    if (pin) { pinCheck?.(); pinCheck = checkScrollShift(room, () => pin); }
     // the room's relief takes the pen's place and size (its words keep clear of it: correspondance.css)
     return [put(room, "--m-cx", bx.toFixed(1) + "px"), put(room, "--m-cy", cy.toFixed(1) + "px"), put(room, "--m-w", mw.toFixed(1) + "px")];
   };
@@ -214,7 +229,7 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
     const natural = naturalTop();
     if (v <= 0) { setClip("inset(50%)"); setTf(""); }
     else {
-      setTf(natural > 0.5 ? `translate3d(0, ${(-natural).toFixed(2)}px, 0)` : "");
+      setTf(!pin && natural > 0.5 ? `translate3d(0, ${(-natural).toFixed(2)}px, 0)` : "");
       if (v >= T.done) setClip("");
       else {
         const nib = pen(span(v, T.write)) * (N - 1);
@@ -271,6 +286,8 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
     onUpdate: () => render(at()),
     onLeave: () => render(at()), onLeaveBack: () => render(at()),
   });
+  // a shift found misplaced: the script holds the room again, from this frame
+  const offLost = onScrollShiftLost(() => { pin = null; render(at(), true); });
   measure();
   render(at(), true);
   // a keyboard visit into the room while it is still being written: land where it is whole
@@ -285,6 +302,7 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
     kill() {
       st.kill();
       cancelAnimationFrame(again);
+      pinCheck?.(); offLost(); clearScrollShift(room); pin = null;
       room.removeEventListener("focusin", onFocus);
       cinema("projet", null);
       room.style.removeProperty("clip-path"); room.style.removeProperty("-webkit-clip-path"); room.style.removeProperty("transform");

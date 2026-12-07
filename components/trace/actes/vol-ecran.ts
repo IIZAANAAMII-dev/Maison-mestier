@@ -6,24 +6,39 @@
  * the same card photographed for the shop, so the landing frame is the picture itself: no swap). Between them it
  * passes under the sheet: it never lies over the title or the copy, and it never thins into grains.
  *
- * The scroll is the playhead (through the caller's ease): a reverse replays the same positions. One fixed layer
- * (.mm-flight, so the page's own transitions carry it); clip-paths and transforms only; no WebGL (a newly exposed
- * canvas can paint transparent in WebKit). Each frame reads three boxes, then writes.
+ * The scroll is the playhead (through the caller's ease): a reverse replays the same positions. One layer laid in the
+ * page over the print's way, from its frame to the screen (7 Dec, « le scroll en mobile fait bouger les animations »):
+ * a phone scrolls it in the very frame it scrolls the sheet and the screen, so its two windows hold the sheet's edge
+ * and the screen's picture under the thumb (a fixed layer redrawn by script trailed them by a frame or more: the print
+ * stood over the sheet's edge, the screen's picture slid). The scripts draw only the print's own way between them,
+ * and where the browser ties animations to the scroll its fall is a native path as well (lib/motion/scroll-shift.ts;
+ * the scripts keep its size, its corners and its crop). Clip-paths and transforms only; no WebGL (a newly exposed
+ * canvas can paint transparent in WebKit). Each frame reads three boxes and the scroll, then writes.
  */
 
 import { coverFit, insetFromRect, lerpRect } from "../../../lib/motion";
+import {
+  checkScrollShift, clearScrollShift, onScrollShiftLost, scrollShiftOk, setScrollShift, shiftAt, type ScrollShift,
+} from "../../../lib/motion/scroll-shift";
 
 export type VolEcran = { set(p: number): void; kill(): void };
 
+type Box = { left: number; top: number; width: number; height: number };
+
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+/** The native fall's steps: a path through the eased fall, under a pixel from its curve on a phone's way. */
+const STEPS = 48;
+const near = (a: number, b: number) => Math.abs(a - b) < 1.5;
 
 /**
  * `from`: the room's last frame (its print flies; the frame is hidden while it does). `to`: the screen's picture.
  * `edge`: the sheet's top edge in the viewport (px): the night window ends there. `radius`: [the frame's, the
- * picture's]. Returns null while the print is not decoded.
+ * picture's]. `span`: the scrolls (px) where the progress is 0 and 1, linear between, when the caller knows them: the
+ * fall is then native where it can be. Returns null while the print is not decoded.
  */
 export function volEcran(from: HTMLElement, to: HTMLElement, edge: () => number, o: {
   radius: [number, number]; ease: (t: number) => number; onLand?: () => void; onLeave?: () => void;
+  span?: () => readonly [number, number] | null;
 }): VolEcran | null {
   const print = from.querySelector("img");
   if (!print?.naturalWidth) return null;
@@ -55,18 +70,52 @@ export function volEcran(from: HTMLElement, to: HTMLElement, edge: () => number,
     card.append(pic);
     win.append(card);
     host.append(win);
-    return { win, card, pic, w, h, shown: true, clip: "", cardClip: "", tf: "" };
+    return { win, card, pic, w, h, clip: "", cardClip: "", tf: "" };
   });
   document.body.append(host);
+  // where the layer's top lands in the page at top: 0 (its containing block may not start at the page's top)
+  const origin = host.getBoundingClientRect().top + window.scrollY;
 
-  let flying = false, landed = false;
-  const show = (pane: typeof panes[number], on: boolean) => {
-    if (pane.shown === on) return;
-    pane.shown = on;
-    pane.win.style.visibility = on ? "" : "hidden";
+  // the layer in the page (px): from the frame's top to the screen's foot, with a margin
+  let top = NaN, height = 0;
+  const place = (s: Box, d: Box) => {
+    const t = Math.floor(Math.min(s.top, d.top) - 8), b = Math.ceil(Math.max(s.top + s.height, d.top + d.height) + 8);
+    if (t === top && b - t === height) return;
+    top = t;
+    height = b - t;
+    host.style.top = (t - origin).toFixed(0) + "px";
+    host.style.height = height + "px";
   };
 
+  // the native fall (both cards on one path: the print's top from its frame's to the screen's, eased), or null
+  let fall: ScrollShift | null = null;
+  let fallCheck: (() => void) | null = null;
+  let fallFrom = NaN, fallTo = NaN, fallDrop = NaN;
+  const dropFall = () => {
+    fallCheck?.();
+    fallCheck = null;
+    fall = null;
+    fallFrom = fallTo = fallDrop = NaN;
+    panes.forEach(pane => clearScrollShift(pane.card));
+  };
+  const ensureFall = (s: Box, d: Box) => {
+    const span = o.span?.() ?? null;
+    if (!span || !(span[1] > span[0] + 1) || !scrollShiftOk()) { if (fall) dropFall(); return; }
+    const drop = d.top - s.top;
+    if (fall && near(span[0], fallFrom) && near(span[1], fallTo) && near(drop, fallDrop)) return;
+    const e0 = o.ease(0);
+    const via = Array.from({ length: STEPS - 1 }, (_, k) => drop * (o.ease((k + 1) / STEPS) - e0));
+    const next: ScrollShift = { from: span[0], to: span[1], a: 0, b: drop * (o.ease(1) - e0), via, fill: "both" };
+    if (!panes.every(pane => setScrollShift(pane.card, next))) { dropFall(); return; }
+    fall = next;
+    fallFrom = span[0]; fallTo = span[1]; fallDrop = drop;
+    fallCheck?.();
+    fallCheck = checkScrollShift(panes[0].card, () => fall);
+  };
+
+  let flying = false, landed = false, lastP = 0;
   const set = (p: number) => {
+    lastP = p;
     const v = clamp01(p);
     if (v <= 0) {
       if (flying) { flying = false; host.style.visibility = "hidden"; from.style.removeProperty("visibility"); }
@@ -81,27 +130,34 @@ export function volEcran(from: HTMLElement, to: HTMLElement, edge: () => number,
       return;
     }
     if (landed) { landed = false; o.onLeave?.(); }
-    // read
-    const e = o.ease(v);
-    const src = from.getBoundingClientRect();   // (a hidden frame keeps its box)
-    const dst = to.getBoundingClientRect();
-    const E = edge();
-    const W = window.innerWidth, H = window.innerHeight;
-    const r = lerpRect(src, dst, e);
-    const night = Math.min(H, Math.max(0, E));
-    const seen = [
-      r.top < night,
-      r.bottom > dst.top && r.top < dst.bottom && r.right > dst.left && r.left < dst.right,
-    ];
-    // the night: the print, its corners rounded, cut straight by the sheet's edge. The screen: its picture, its
-    // leading edge straight (the screen fills from the top), inside the picture's own rounded box.
-    const clips = [`inset(0px 0px ${(H - night).toFixed(1)}px 0px)`, insetFromRect(dst, o.radius[1], W, H)];
-    const cardClips = [insetFromRect(r, o.radius[0] + (o.radius[1] - o.radius[0]) * e, W, H), insetFromRect(r, 0, W, H)];
+    // read: the boxes in the page's own coordinates (their viewport box plus the scroll, both of this frame)
+    const sy = window.scrollY;
+    const sr = from.getBoundingClientRect();   // (a hidden frame keeps its box)
+    const dr = to.getBoundingClientRect();
+    const E = edge() + sy;
+    const W = document.documentElement.clientWidth || window.innerWidth;
+    const s: Box = { left: sr.left, top: sr.top + sy, width: sr.width, height: sr.height };
+    const d: Box = { left: dr.left, top: dr.top + sy, width: dr.width, height: dr.height };
     // write
+    place(s, d);
+    ensureFall(s, d);
+    const e = o.ease(v);
+    const r = lerpRect(s, d, e);
+    // the print in its card's own frame: the layer's, less the fall the browser gives the card at this scroll
+    const lift = fall ? shiftAt(fall, sy) : 0;
+    const local: Box = { left: r.left, top: r.top - top - lift, width: r.width, height: r.height };
+    // the night: above the sheet's edge. The screen: its picture's own rounded box. (Both still in the page.)
+    const clips = [
+      `inset(0px 0px ${(height - (E - top)).toFixed(1)}px 0px)`,
+      insetFromRect({ left: d.left, top: d.top - top, width: d.width, height: d.height }, o.radius[1], W, height),
+    ];
+    // the print: its corners rounded on the night; its leading edge straight in the screen (it fills from the top)
+    const cardClips = [
+      insetFromRect(local, o.radius[0] + (o.radius[1] - o.radius[0]) * e, W, height),
+      insetFromRect(local, 0, W, height),
+    ];
     panes.forEach((pane, i) => {
-      show(pane, seen[i]);
-      if (!seen[i]) return;
-      const fit = coverFit(pane.w, pane.h, r);
+      const fit = coverFit(pane.w, pane.h, local);
       const tf = `translate3d(${fit.x.toFixed(2)}px, ${fit.y.toFixed(2)}px, 0) scale(${fit.scale.toFixed(5)})`;
       if (pane.clip !== clips[i]) { pane.clip = clips[i]; pane.win.style.clipPath = clips[i]; }
       if (pane.cardClip !== cardClips[i]) { pane.cardClip = cardClips[i]; pane.card.style.clipPath = cardClips[i]; }
@@ -109,9 +165,16 @@ export function volEcran(from: HTMLElement, to: HTMLElement, edge: () => number,
     });
     if (!flying) { flying = true; host.style.visibility = "visible"; from.style.visibility = "hidden"; }
   };
+  // a native fall found misplaced: the scripts draw the whole way again, from this frame
+  const offLost = onScrollShiftLost(() => {
+    fallCheck = null;
+    fall = null;
+    fallFrom = fallTo = fallDrop = NaN;
+    if (flying) set(lastP);
+  });
 
   return {
     set,
-    kill() { host.remove(); from.style.removeProperty("visibility"); },
+    kill() { offLost(); dropFall(); host.remove(); from.style.removeProperty("visibility"); },
   };
 }

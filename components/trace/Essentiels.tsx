@@ -246,6 +246,11 @@ export default function Essentiels() {
       function focus(event: FocusEvent) {
         const a = (event.target as HTMLElement).closest("a");
         if (!a) return;
+        // (7 Dec, « des conflits de scroll ») a finger's tap focuses its link too: only the keyboard's focus brings the
+        // step's pose; a tap goes on to the link itself, without the page jumping under the finger first
+        let keyboard = true;
+        try { keyboard = a.matches(":focus-visible"); } catch { /* an engine without :focus-visible keeps the jump */ }
+        if (!keyboard) return;
         const i = entries.indexOf(a.closest<HTMLElement>(".ne-step")!);
         if (i < 0 || (i === current && last && last.exit >= .81 && last.studyEntry < .02)) return;
         const y = homePlanY(PLAN_STOPS[i]);

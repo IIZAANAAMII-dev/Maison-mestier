@@ -256,7 +256,9 @@ function tick(_time: number, deltaMs: number) {
   px += (tpx - px) * k;
   py += (tpy - py) * k;
   const y = window.scrollY;
-  const vh = window.innerHeight;
+  // (7 Dec, « tout le parcours ») the small viewport, steady while a phone folds its toolbars: innerHeight grows then
+  // by 56–90 px in a frame, and every plane of the scenes in view jumped with it
+  const vh = document.documentElement.clientHeight || window.innerHeight;
   const a = arrival.a;
   const breath = reposLevel();
   const now = breath ? performance.now() : 0;

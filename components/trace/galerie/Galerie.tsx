@@ -829,6 +829,8 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       if (!dragging) {
         if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy) * 1.2) { if (down.touch) frame(); return; }
         dragging = true;
+        // the hand has the page: the reel's scene follows it as it goes, without the scroll's top speed (homeReel.ts)
+        claimScroll("galerie");
         press = -1; tap = -1;
         scope.setAttribute("data-gx-drag", "");
         hit.removeAttribute("data-on");
