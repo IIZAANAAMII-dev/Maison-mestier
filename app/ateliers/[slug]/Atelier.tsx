@@ -11,7 +11,7 @@ import { DESSINS_ATELIERS, type Pilote } from "../../../components/dessins";
 import { Crumbs } from "../../_salles/Salle";
 import { path } from "../../../lib/maison";
 import {
-  EASE, MQ, ScrollTrigger, armPoints, gsap, lineDelays, litWords, revealLines, splitText, useMotion,
+  EASE, MQ, ScrollTrigger, armPoints, gsap, lineDelays, litWords, pointsEntry, revealLines, splitText, useMotion,
   type PointsReveal,
 } from "../../../lib/motion";
 import { atelierView, contexteMetier, details, nextOf, pic, standFrame, traitCaption, windowViews, type AtelierView, type WindowView } from "./data";
@@ -100,8 +100,9 @@ function EditionIndex({ edition }: { edition?: { appui?: boolean; title: string 
 
 function pointsOnEntry(frame: HTMLElement, img: HTMLImageElement) {
   let reveal: PointsReveal | null = null, done = false, live = true;
+  const entry = pointsEntry();
   const out = () => { const r = frame.getBoundingClientRect(); return r.top >= window.innerHeight || r.bottom <= 0; };
-  const arm = () => { if (live && !done && !reveal && out()) reveal = armPoints(frame, img, { ground: "jour", onDone: () => { done = true; } }); };
+  const arm = () => { if (live && !done && !reveal && out()) reveal = armPoints(frame, img, { ground: "jour", duration: entry.duration, onDone: () => { done = true; } }); };
   const decoded = () => (img.decode ? img.decode() : Promise.resolve()).then(arm, () => undefined);
   const near = new IntersectionObserver(entries => {
     for (const e of entries) {
@@ -115,9 +116,9 @@ function pointsOnEntry(frame: HTMLElement, img: HTMLImageElement) {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
       if (reveal) reveal.play();
-      else if (e.intersectionRatio >= 0.3) done = true;
+      else if (e.intersectionRatio >= entry.share) done = true;
     }
-  }, { threshold: [0.3] });
+  }, { threshold: [entry.share] });
   near.observe(frame); seen.observe(frame);
   return () => { live = false; near.disconnect(); seen.disconnect(); img.removeEventListener("load", decoded); reveal?.cancel(); };
 }

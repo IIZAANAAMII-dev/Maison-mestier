@@ -12,7 +12,7 @@
 // [data-points="0"], and never with reduced motion.
 import "./graphics.css";
 import { useEffect, useRef } from "react";
-import { armPoints, type PointsReveal } from "../../lib/motion/points";
+import { armPoints, pointsEntry, type PointsReveal } from "../../lib/motion/points";
 import { cx, type CSSVars, type GraphicBase } from "./types";
 
 export type MediaProps = GraphicBase & {
@@ -83,7 +83,8 @@ export function Media({
     return () => { live = false; img.removeEventListener("load", onLoad); img.removeEventListener("error", fail); };
   }, [priority]);
 
-  // The §9.17 reveal: armed out of view (within 60 % of a viewport), played when 30 % of the frame is seen.
+  // The §9.17 reveal: armed out of view (within 60 % of a viewport), played when 30 % of the frame is seen (on phones
+  // as soon as it comes in: pointsEntry).
   useEffect(() => {
     const img = ref.current;
     const fig = img?.closest<HTMLElement>("figure");
@@ -93,10 +94,11 @@ export function Media({
     let reveal: PointsReveal | null = null;
     let done = false;
     let live = true;
+    const entry = pointsEntry();
     const out = () => { const r = fig.getBoundingClientRect(); return r.top >= window.innerHeight || r.bottom <= 0; };
     const arm = () => {
       if (!live || done || reveal || !out()) return;
-      reveal = armPoints(fig, img, { onDone: () => { done = true; } });
+      reveal = armPoints(fig, img, { duration: entry.duration, onDone: () => { done = true; } });
     };
     const near = new IntersectionObserver(entries => {
       for (const e of entries) {
@@ -110,9 +112,9 @@ export function Media({
       for (const e of entries) {
         if (!e.isIntersecting) continue;
         if (reveal) reveal.play();
-        else if (e.intersectionRatio >= 0.3) done = true;
+        else if (e.intersectionRatio >= entry.share) done = true;
       }
-    }, { threshold: [0.3] });
+    }, { threshold: [entry.share] });
     near.observe(fig);
     seen.observe(fig);
     return () => { live = false; near.disconnect(); seen.disconnect(); reveal?.cancel(); };

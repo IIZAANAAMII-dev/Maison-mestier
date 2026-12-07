@@ -19,7 +19,7 @@ export { installDepth, refreshDepth, depthScene, depthArrival, depthQ, souffle, 
 // « Le repos »: the life of a page at rest (far planes breathe, html[data-repos], [data-lumiere] drifts).
 export { installRepos, reposLevel, isResting, onRepos, respiration, RESPIRATION } from "./repos";
 // « Les points deviennent matière »: the §9.17 reveal for a picture in the DOM (the menu window, a framed picture).
-export { surveyPoints, paintPoints, armPoints, revealPoints, type PointsField, type PointsGround, type PointsReveal } from "./points";
+export { surveyPoints, paintPoints, armPoints, revealPoints, pointsEntry, type PointsField, type PointsGround, type PointsReveal } from "./points";
 // « Trois sols »: the light watcher.
 export {
   installLight, refreshLight, setHour, getHour, groundOf, toneOfGround, HOURS, type Hour, type Ground,

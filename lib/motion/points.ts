@@ -349,6 +349,14 @@ export function armPoints(
   };
 }
 
+/**
+ * When a reveal armed out of view lets its wave pass: once 30 % of its frame is in view, in 1.3 s; on phones as soon
+ * as the frame comes in, in 1 s. A phone's frame is small and enters from the bottom edge: its survey stayed still
+ * while the frame came up, then the wave crossed the unseen lower part first, and the points read as noise (jury,
+ * 7 Dec. 2026). There the picture develops while it enters.
+ */
+export const pointsEntry = () => (window.matchMedia("(max-width: 767px)").matches ? { share: 0, duration: 1 } : { share: 0.3, duration: 1.3 });
+
 /** Arm and play at once (a picture that appears now). Returns false when nothing was armed. */
 export function revealPoints(
   frame: HTMLElement | null, img: HTMLImageElement | null,
