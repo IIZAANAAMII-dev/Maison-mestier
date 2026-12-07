@@ -43,6 +43,9 @@
 /* (the same rounded ring as La Maison's rows, .lm-row: a square box around a whole row broke the house's corners) */
 .hub-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--r-s); }
 .hub-link:focus-visible .hub-go { opacity: 1; transform: translateX(3px); }
+/* (the press of La Maison's rows: the only large link of the site that gave nothing back under the finger) */
+.hub-link { transition: transform var(--t-hover) var(--ease-ui); }
+.hub-link:active { transform: scale(.985); transition: transform var(--t-press) linear; }
 .hub-thumb { display: none; }
 
 /* Chaque nom, quand il est lu, fait le geste de son atelier (ambiances) :
