@@ -21,7 +21,7 @@
 import { useEffect, useRef } from "react";
 import { StandEnPlan } from "../dessins/StandEnPlan";
 import type { Pilote } from "../dessins/anime";
-import { MQ, ScrollTrigger, gsap, insetFromRect, lineDelays, scrollToTarget, splitText, whenIntroDone } from "../../lib/motion";
+import { MQ, ScrollTrigger, gsap, insetFromRect, lineDelays, onRepos, scrollToTarget, splitText, whenIntroDone } from "../../lib/motion";
 import { cinemaLevel, headerGround } from "./passages/cinema";
 import { mountReplier, type Replier } from "./hero/replier";
 import { TURN, about, applyRect, compose, coverInto, fitInto, lerpAffine, mix, placeIn, span, win, type Affine, type Rect } from "./seuil/film";
@@ -1392,6 +1392,81 @@ function film(section: HTMLElement): () => void {
   mq.portrait.addEventListener("change", onPortrait);
   const onFloors = () => ScrollTrigger.refresh();
   mq.floors.addEventListener("change", onFloors);
+
+  /* « Le reflet » (7 Dec. 2026, the Awwwards review of 3D finesse, after Oryzo: reward the wait). When the visitor has
+     rested on the hero about four seconds, one glint crosses the lacquer (sequence.css, under the lacquer's mask), then
+     nothing: never twice in one rest, at most once every 30 s, only while the hero holds (its sheen shown) and the stage
+     is on screen. Transform and opacity only, in px measured when it plays, so it stays on the compositor.
+     The ribbon covers a twelfth of the plate: crossing the whole frame, the glint was on it half a second, at its
+     fastest. So its path is read from the mask itself (a 64 px copy, once per mask: the points the lacquer covers), and
+     the glint enters the ribbon as it starts and leaves it as it ends, whatever plate is in place. */
+  const glint = sheen ? $<HTMLElement>("b", sheen) : null;
+  if (glint && sheen) {
+    let wait = 0, last = -Infinity, run: Animation | null = null, read = "", spots: Float32Array | null = null;
+    const maskOf = () => {
+      const cs = getComputedStyle(sheen);
+      return /url\(["']?([^"')]+)/.exec(cs.maskImage || cs.webkitMaskImage || "")?.[1] ?? "";
+    };
+    const readMask = (src: string) => {
+      read = src;
+      spots = null;
+      const img = new Image();
+      img.src = src;
+      img.decode().then(() => {
+        if (read !== src || ac.signal.aborted || !img.naturalWidth) return;
+        const W = 64, H = Math.max(1, Math.round((W * img.naturalHeight) / img.naturalWidth));
+        const c = document.createElement("canvas");
+        c.width = W;
+        c.height = H;
+        const g = c.getContext("2d", { willReadFrequently: true });
+        if (!g) return;
+        g.drawImage(img, 0, 0, W, H);
+        const d = g.getImageData(0, 0, W, H).data, pts: number[] = [];
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 64) pts.push((x + 0.5) / W, (y + 0.5) / H);
+        spots = pts.length ? Float32Array.from(pts) : null;
+      }, () => {});
+    };
+    const play = () => {
+      wait = 0;
+      const now = performance.now();
+      if (run || now - last < 30000 || document.hidden || !active || !has("laque") || p > sv(24)) return;
+      if (parseFloat(sheen.style.opacity || "0") < 0.6) return;
+      const S = sheen.offsetWidth, Hs = sheen.offsetHeight, w = glint.offsetWidth, h = glint.offsetHeight;
+      if (!S || !w) return;
+      // the glint runs at 104° (sequence.css): u is the distance across it from the centre, and its half-width, wings
+      // included, 2.8 % of the gradient's line; without the mask's points yet, the plate's middle stands in
+      const sin = 0.9703, cos = -0.2419, half = 0.028 * (w * sin - h * cos);
+      let lo = -0.3 * S * sin, hi = 0.35 * S * sin;
+      if (spots && read === maskOf()) {
+        lo = Infinity;
+        hi = -Infinity;
+        for (let k = 0; k < spots.length; k += 2) {
+          const u = (spots[k] - 0.5) * S * sin - (spots[k + 1] - 0.5) * Hs * cos;
+          if (u < lo) lo = u;
+          if (u > hi) hi = u;
+        }
+      }
+      last = now;
+      run = glint.animate([
+        { transform: `translate3d(${((lo - half) / sin).toFixed(1)}px, 0, 0)`, opacity: 0 },
+        { opacity: 1, offset: 0.2 },
+        { opacity: 1, offset: 0.8 },
+        { transform: `translate3d(${((hi + half) / sin).toFixed(1)}px, 0, 0)`, opacity: 0 },
+      ], { duration: 2600, easing: "cubic-bezier(.37, 0, .63, 1)" });
+      run.onfinish = run.oncancel = () => { run = null; };
+    };
+    const offRest = onRepos(resting => {
+      window.clearTimeout(wait);
+      if (resting) {
+        const src = maskOf();
+        if (src && src !== read) readMask(src);
+      }
+      wait = resting ? window.setTimeout(play, 3100) : 0;
+      // the scroll takes the light back at once: a glint under way ends four times faster
+      if (!resting && run) run.updatePlaybackRate(4);
+    });
+    ac.signal.addEventListener("abort", () => { offRest(); window.clearTimeout(wait); run?.cancel(); });
+  }
 
   // QA (Playwright): window.__seuil.go(p) lands on a progress; .state() reports the film.
   const wnd = window as unknown as { __seuil?: unknown; __releve?: unknown };

@@ -221,8 +221,8 @@ export default function Sequence() {
                     own; inside the lights' box, so it follows the stand where phones move it) */}
                 <i className="seuil-allume" aria-hidden="true"/>
               </div>
-              {/* the lacquer catches the light while the hero holds (§9.9) */}
-              {has("laque-l.webp") && <div className="seuil-sheen" aria-hidden="true"><i/></div>}
+              {/* the lacquer catches the light while the hero holds (§9.9); <b> is the glint of a long rest (SequenceMotion) */}
+              {has("laque-l.webp") && <div className="seuil-sheen" aria-hidden="true"><i/><b/></div>}
               {(turn.l || turn.p) && <canvas className="seuil-turn" aria-hidden="true"/>}
               <div className="seuil-annots seuil-annots--l on-dark" aria-hidden="true" style={{ "--plate-w": A.l.frame[0], "--plate-h": A.l.frame[1] } as CSSProperties}>
                 {A.l.cotes.map(c => <Annotation key={c.label + c.from} kind="cote" from={c.from} to={c.to} label={c.label} scrub className="seuil-cote"
