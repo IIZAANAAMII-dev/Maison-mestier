@@ -17,6 +17,9 @@ const READERS = {
   "--gx-ground-in": ".gx-offres, .gx-stage",
   "--gx-arrival": ".gx-arrival-head, .gx-arrival-top, .gx-arrival-head .gx-lead",
   "--gx-arrival-lead": ".gx-arrival-head .gx-lead",
+  // (phones only: their lift in px, in as they arrive, out as the walk sets off)
+  "--gx-lift-top": ".gx-arrival-top",
+  "--gx-lift-lead": ".gx-arrival-head .gx-lead",
 } as const;
 
 export type GxVar = keyof typeof READERS;

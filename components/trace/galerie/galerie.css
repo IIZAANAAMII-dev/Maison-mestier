@@ -505,12 +505,14 @@
    part keeps its own layer from the first frame (the .002 floor), as the head did. */
 @media (max-width: 767px) {
   .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-head { opacity: 1; will-change: auto; }
+  /* (7 Dec, night, on an iPhone) both rise into place and leave upward with the scroll (Galerie.tsx --gx-lift-*) */
   .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-top {
     opacity: max(var(--gx-arrival, 0), .002); will-change: translate, opacity;
+    translate: 0 var(--gx-lift-top, 14px);
   }
   .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-head .gx-lead {
     opacity: max(var(--gx-arrival-lead, 0), .002); will-change: translate, opacity;
-    translate: -50% calc((1 - var(--gx-arrival-lead, 0)) * -10px);
+    translate: -50% var(--gx-lift-lead, 10px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

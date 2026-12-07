@@ -67,6 +67,11 @@
   .ev-ligne { grid-column: 3; margin: 0 0 .3em; }
 }
 @media (max-width: 767px) {
+  /* (7 Dec, night, on an iPhone: « il y a un gros blanc là ») On a phone the dusk at 62svh, with the head only in its
+     last third, left half a screen of plain paper under the last note of « Nos essentiels » (the stage's foot, then
+     the dusk's light half). The night falls over a third of a screen here: the head keeps its place in the dusk (the
+     same −.34, so its light inks still sit on the dark third) and comes up right after the note. */
+  .etudes { --crepuscule: clamp(240px, 34svh, 340px); }
   .ev-tete { padding-bottom: var(--s-8); }
   .ev-acte { margin-bottom: var(--s-5); }
   .ev-acte i { font-size: 20px; }
@@ -271,12 +276,7 @@
   .etudes-honest { padding: var(--s-8) var(--margin) calc(var(--s-8) + var(--r-xl) * var(--k)); }
 }
 
-/* ── « L’empreinte devient écran »: the print flight's canvas (passages/empreinte.ts). Phones: the photograph slips
-   under the white sheet's edge (offre.css, actes/vol-ecran.ts): seen only on the night and in the screen. ───── */
+/* ── « L’empreinte devient écran »: the print flight's canvas (passages/empreinte.ts). Phones fly nothing (7 Dec,
+   night, Gallery.tsx `fly`): the bench of « Du papier à l'écran » turns the card from ink on vergé to the screen. ── */
 .mm-empreinte { position: fixed; inset: 0; width: 100%; height: 100%; z-index: var(--z-flight); pointer-events: none; }
 @media print { .mm-empreinte { display: none !important; } }
-/* (7 Dec) The phones' flight lies in the page over the print's way (actes/vol-ecran.ts writes its top and height): the
-   scroll carries its two windows with the sheet's edge and the screen, in the very frame it moves them. */
-.mm-flight.mm-vol { position: absolute; inset: auto 0 auto 0; top: 0; height: 0; }
-.mm-vol__fenetre, .mm-vol__tirage { position: absolute; inset: 0; }
-.mm-vol__tirage img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; }

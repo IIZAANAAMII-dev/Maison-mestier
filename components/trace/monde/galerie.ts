@@ -483,6 +483,9 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     uInvVP: FU.uInvVP, uCam: FU.uCam, uPage: { value: V3(0xf6f3ed) }, uLacA: { value: V3(0xa8352c) }, uLacB: { value: V3(0x4a1512) },
     uHole: { value: new THREE.Vector4() }, uZw: { value: 0 }, uThick: { value: DOOR.thick }, uHoleR: { value: 0.1 }, uOn: { value: 0 },
     uSplay: { value: new THREE.Vector2() }, uExposure: U.uExposure,
+    // (7 Dec, night, on an iPhone) a phone's door is nearly the screen's width: the lacquered reveal of the opening
+    // only showed as red lines and bands flashing for a frame or two; there the wall is paper through and through
+    uReveal: { value: phone ? 0 : 1 },
   };
   const doorMat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FS_VS, fragmentShader: DOOR_FS, uniforms: DU, depthTest: false, depthWrite: false, ...blend });
   const door = new THREE.Mesh(tri, doorMat);
@@ -714,7 +717,9 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
        distance). Visit: constant. Out: the eye rises and looks down, z constant. */
     // (home, 6 Dec « sans temps mort »: the film's flight ends at rest on this very card, so the walk sets off at speed
     // and settles, instead of a second slow start at the hand-off)
-    const t = !f.door ? 1 : opts.shared ? 1 - Math.pow(1 - span(e, 0, 0.9), 2.2) : glide(span(e, 0, 0.9));
+    // (7 Dec, night, on an iPhone: « un peu brouillon ») a phone sets off gently: « Nos ateliers. » holds between the
+    // flight and the walk, so there is no speed to carry on; the paper opens around the card over the first third
+    const t = !f.door ? 1 : opts.shared && !phone ? 1 - Math.pow(1 - span(e, 0, 0.9), 2.2) : glide(span(e, 0, 0.9));
     // Let the second print emerge while the last tile still belongs to the room.
     // Until the handoff is complete, keep both renderers on its level camera.
     const print = relief ? smooth(LAST - 0.55, LAST, f.u) : 0;
@@ -983,6 +988,9 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     FU.uConv.value = 0;
     FU.uScene.value = W >= 900 && H >= 600 ? 1 : 0;
     U.uTrack.value.set(FU.uR0.value, FU.uR1.value);
+    // (7 Dec, night, phones) a track of no width drew its two anti-aliased edges as one faint pink ellipse round the
+    // ring, over the head as it left: no track until the tide opens it (the cards' reflections keep uTrack)
+    if (phone && FU.uR1.value - FU.uR0.value < 1e-3) FU.uR1.value = FU.uR0.value - 1;
     const pool = !f.door ? 0.9 : e < 0.71 ? 0.35 * smooth(0.1, 0.5, e) : lerp(0.35, 0.9, develop);
     FU.uPool.value = pool * (1 - smooth(0.2, 0.6, x));
     const shadowAmt = !f.door ? 1 : e < 0.71 ? 0.24 * smooth(0.3, 0.71, e) : lerp(0.24, 1, develop);
@@ -996,7 +1004,8 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     FU.uOn.value = onFloor ? 1 : 0;
 
     /* the door slab: drawn while its edges can be seen */
-    door.visible = !!f.door && e > 0.004 && e < 0.4;
+    // (phones: until the eye has passed the wall's back face, on the walk's own clock, which is gentler there)
+    door.visible = !!f.door && e > 0.004 && (phone ? t < (DOOR.dw + DOOR.thick) / WALK : e < 0.4);
     if (f.door && door.visible) {
       const hw = (f.door.w / 2) * DOOR.dw / F, hh = (f.door.h / 2) * DOOR.dw / F;
       DU.uOn.value = 1;

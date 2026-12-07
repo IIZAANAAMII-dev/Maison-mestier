@@ -506,7 +506,7 @@ export const DOOR_FS = /* glsl */`
 precision highp float;
 uniform mat4 uInvVP; uniform vec3 uCam, uPage, uLacA, uLacB;
 uniform vec4 uHole;    // centre x, y, half width, half height (world, on the wall's front plane)
-uniform float uZw, uThick, uHoleR, uOn, uExposure; uniform vec2 uSplay;
+uniform float uZw, uThick, uHoleR, uOn, uExposure, uReveal; uniform vec2 uSplay;
 in vec2 vNdc; out vec4 outColor;
 float sdRound(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 void main() {
@@ -529,6 +529,7 @@ void main() {
   vec3 lac = mix(uLacB, uLacA, .35 + .65 * key);
   lac += exp(-pow((hi - .42) / .09, 2.)) * .07;           // one specular band along the reveal
   lac *= uExposure;
+  lac = mix(uPage, lac, uReveal);                          // phones: the reveal is paper (galerie.ts)
   float edge = smoothstep(-aa, aa, d0) * step(uZw, uCam.z);
   outColor = vec4(mix(lac, uPage, edge), 1.);
 }`;

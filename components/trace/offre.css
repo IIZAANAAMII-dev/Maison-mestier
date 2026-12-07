@@ -109,7 +109,8 @@
 
 /* Phones: no shared light (the night and the porcelain stay whole). The white sheet rises over the night instead,
    its top corners rounded like every rising sheet (.sheet-rise), above the études and under the red room (same
-   level, flow order); L'empreinte slips under its edge on its way to the screen (actes/vol-ecran.ts). */
+   level, flow order). Nothing flies over it any more (7 Dec, night): the bench turns L'empreinte from ink on
+   vergé into the screen (Gallery.tsx `fly`). */
 @media (max-width: 767px) {
   .numerique, .numerique[data-trait-suite] {
     background: var(--porcelain); z-index: var(--z-section);

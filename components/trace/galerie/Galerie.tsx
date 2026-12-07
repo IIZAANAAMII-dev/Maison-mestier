@@ -581,19 +581,27 @@ function mountRotonde({ gsap, ScrollTrigger, reduce, scope }: MotionTools) {
       // On phones the opening card travels first; its introduction stays in place.
       if (shared && reel) {
         const canSeeRoom = drawing() && scope.hasAttribute("data-gx-camera");
-        const introduction = clamp01((reel.transfer - .26) / .28) *
-          (canSeeRoom ? 1 - clamp01((st.e - .22) / .32) : 1);
+        // (7 Dec, night, on an iPhone: « un peu brouillon ») a phone's head leaves as the walk sets off (e 0 → .30),
+        // before the lacquer rises (.36): it lingered to .54, a ghost over the red floor. The desk is unchanged.
+        const onPhone = phoneMQ.matches;
+        const room = canSeeRoom ? 1 - (onPhone ? clamp01(st.e / .3) : clamp01((st.e - .22) / .32)) : 1;
+        const introduction = clamp01((reel.transfer - .26) / .28) * room;
         gxv("--gx-introduction", introduction.toFixed(3));
         // (6 Dec, « des blancs ») the head that frames the landing card on the ring door: in once the card has
         // nearly settled (never over its moving edge), out as the room forms around it
-        const room = canSeeRoom ? 1 - clamp01((st.e - .22) / .32) : 1;
-        const arrival = (clamp01((reel.transfer - .64) / .22) * room).toFixed(3);
-        gxv("--gx-arrival", arrival);
+        const arrivalIn = clamp01((reel.transfer - .64) / .22);
+        gxv("--gx-arrival", (arrivalIn * room).toFixed(3));
         // (6 Dec, a phone's lower half bare for 160 px of scroll while the card flies) the four ateliers' line under the
         // card's rest needs no such wait: the flying card never reaches it (its foot stays ≥ 18 px above, measured at
         // 390 × 844), so it comes in with the flight, once the film's own copy has gone (galerie.css, phones only)
-        const lead = (clamp01((reel.transfer - .19) / .2) * room).toFixed(3);
-        gxv("--gx-arrival-lead", lead);
+        const leadIn = clamp01((reel.transfer - .19) / .2);
+        gxv("--gx-arrival-lead", (leadIn * room).toFixed(3));
+        if (onPhone) {
+          // (7 Dec, night) on a phone both arrive from below and leave upward, with the scroll (they came from above,
+          // and the title left downward); the line under the card lifts less, never onto the card's foot
+          gxv("--gx-lift-top", ((1 - arrivalIn) * 14 - (1 - room) * 24).toFixed(1) + "px");
+          gxv("--gx-lift-lead", ((1 - leadIn) * 10 - (1 - room) * 8).toFixed(1) + "px");
+        }
         gxv("--gx-ground-in", clamp01((reel.transfer - .12) / .65).toFixed(3));
         scope.toggleAttribute("data-gx-handoff", reel.transfer < 1);
         scope.toggleAttribute("data-gx-opening", !canSeeRoom || (st.e < .54 && st.x === 0));

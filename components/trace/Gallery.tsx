@@ -6,7 +6,6 @@ import { homeReelMedia, readHomeReel, subscribeHomeReel, usesHomeReel } from "..
 import { printFlight, type PrintFlight } from "./passages/empreinte";
 import { ACTES } from "./passages/actes";
 import { echauffer } from "../../lib/motion/echauffe";
-import { volEcran, type VolEcran } from "./actes/vol-ecran";
 import { TextLink } from "../global/ui";
 import { TIRAGES } from "./theatre/tirages";
 import "./gallery.css";
@@ -23,8 +22,9 @@ import "./gallery.css";
  *         no script runs on the scroll. Keyboard: a link of a plate that is covered brings its plate back on top.
  *   Out   L'empreinte's photograph lifts out of its window into the boutique screen ([data-dock-target="ecran-produit"],
  *         Offre.tsx) while the white table rises over the night: its edge, rounded like every rising sheet (the
- *         lisière, gallery.css), climbs the screen with the scroll; the two grounds never mix. Phones: the photograph
- *         slips under that edge, to come out in the screen's picture (actes/vol-ecran.ts).
+ *         lisière, gallery.css), climbs the screen with the scroll; the two grounds never mix. Phones (7 Dec, night):
+ *         no flight; the photograph leaves with its plate, and the bench of « Du papier à l'écran » turns the same
+ *         card from ink on vergé into the screen's colour (papier.css).
  * Reduced motion and short screens: the plates in flow, one under the other, still; no flight.
  */
 
@@ -132,7 +132,6 @@ export default function Gallery() {
        « Du papier à l'écran » rises over it as a sheet (the lisière at the foot of this section, gallery.css, then the
        numérique itself). No shared colour, so no frame is ever a grey between the two; the header turns on the
        lisière's own ground (data-ground="jour"), where the white really is. ── */
-    const numerique = document.querySelector<HTMLElement>(".numerique");
     // The honest line stays on its night; it steps aside only while the print flies past it.
     let honestFly = 1;
     const honestState = () => { honest.style.opacity = honestFly >= .999 ? "" : honestFly.toFixed(3); };
@@ -140,31 +139,20 @@ export default function Gallery() {
     if (reduce) return () => cleanups.forEach(c => c());
 
     /* ── « L’empreinte devient écran »: the last photograph of the room flies into the boutique screen; its surface
-       turns print → screen on the way, only while it moves (passages/empreinte.ts; phones: actes/vol-ecran.ts; plain
-       without WebGL). ───────────── */
-    let fl: ReturnType<typeof flight> | PrintFlight | VolEcran | null = null;
+       turns print → screen on the way, only while it moves (passages/empreinte.ts; plain without WebGL). Phones fly
+       nothing (see `fly`). ───────────── */
+    let fl: ReturnType<typeof flight> | PrintFlight | null = null;
     let started = false, dead = false, nearing = false;
     // false once the print flight is known to be impossible here (no WebGL, the picture failed): the plain flight then
     let printable = true;
-    // true while the phones' flight is the one in hand: it passes under the white sheet, so the copy never steps aside
-    let under = false;
     let dock: HTMLElement | null = null;
     const phoneNow = () => window.matchMedia(MQ.mobile).matches;
     const target = () => Array.from(document.querySelectorAll<HTMLElement>('[data-dock-target="ecran-produit"]'))
       .find(el => { const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4; }) ?? null;
     const isPrint = (f: typeof fl): f is PrintFlight => !!f && "warm" in f;
-    const isVol = (f: typeof fl): f is VolEcran => !!f && "prime" in f;
     const idleCall = (fn: () => void) => typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout: 1500 }) : window.setTimeout(fn, 240);
     const idleCancel = (id: number) => { if (typeof cancelIdleCallback === "function") cancelIdleCallback(id); else window.clearTimeout(id); };
     let ahead = 0, tries = 0, lastP = 0;
-    // the pass in page scroll (px; progress 0 → 1): the reel's own, or the boundary's travel up the viewport
-    let reelled = false;
-    const paperSpan = (): readonly [number, number] | null => {
-      const frame = reelled ? readHomeReel() : null;
-      if (frame) return frame.paperTo > frame.paperFrom ? [frame.paperFrom, frame.paperTo] : null;
-      const at = boundary.getBoundingClientRect().top + window.scrollY;
-      return [at - window.innerHeight, at];
-    };
     /* ── Made ahead, never on a frame of the scroll (6 Dec, late; Film's measure: a cold first flight cost one
        300–600 ms frame, then 11.7 ms of texture upload in the frame): while the room approaches, in idle moments, the
        print flight is built, its picture decoded off the main thread and uploaded one texture per idle moment, its
@@ -175,7 +163,7 @@ export default function Gallery() {
       if (!ahead && !dead && printable && !phoneNow() && (nearing || force)) ahead = idleCall(prepare);
     };
     const release = () => {
-      fl?.kill(); fl = null; dock = null; under = false;
+      fl?.kill(); fl = null; dock = null;
       lastCap?.style.removeProperty("opacity");
       if (started) emit("mm:dock", { target: "ecran-produit", phase: "land" });
       started = false;
@@ -197,45 +185,15 @@ export default function Gallery() {
       if (!made) { dock = null; printable = false; }
       return made;
     };
-    // Phones, and larger screens without WebGL: the DOM flights (phones: made ahead, prepareDom below; otherwise as the
-    // pass begins, measuring the window then).
+    // Larger screens without WebGL: the plain DOM flight, made as the pass begins, measuring the window then.
     const buildDom = (t: HTMLElement) => {
       if (!last.querySelector("img")?.naturalWidth) return null;
       const { rS, R, onLand, onLeave } = ends(t);
       dock = t;
       const rect = () => t.getBoundingClientRect();
-      // Phones: the photograph, seen on the night, slips under the white sheet and comes out as the screen's picture,
-      // filling it from the top: no word is ever covered, it never thins into grains (actes/vol-ecran.ts).
-      if (phoneNow() && numerique) {
-        fl = volEcran(last, t, () => numerique.getBoundingClientRect().top, {
-          ease: glide, radius: [R, rS], onLand, onLeave, span: paperSpan,
-        });
-      }
-      under = !!fl;
-      // without WebGL on larger screens the photograph flies plain, beside the copy column
-      fl ??= flight(last, rect, { radius: [R, rS], onLand, onLeave });
+      // the photograph flies plain, beside the copy column
+      fl = flight(last, rect, { radius: [R, rS], onLand, onLeave });
       return fl;
-    };
-    /* ── Phones: the DOM flight is made ahead as well, in a quiet moment as the room nears, and kept while it is near
-       (actes/vol-ecran.ts, « made ahead »): its layer, its pictures and its native fall are laid then, so the pass's
-       first frame only draws, in both directions. The screen's own picture is its landing frame: fetched first if it
-       still waits its turn. Made on the pass's first frame as before if the quiet moment has not come yet. ── */
-    let domAhead = 0;
-    const scheduleDom = () => {
-      if (!domAhead && !dead && !fl && nearing && phoneNow()) domAhead = idleCall(prepareDom);
-    };
-    const prepareDom = () => {
-      domAhead = 0;
-      if (dead || fl || !nearing || !phoneNow() || !numerique) return;
-      const t = target();
-      if (!t || !last.querySelector("img")?.naturalWidth) return;
-      if (t instanceof HTMLImageElement && !(t.complete && t.naturalWidth)) {
-        if (t.loading === "lazy") t.loading = "eager";
-        t.addEventListener("load", scheduleDom, { once: true });
-        return;
-      }
-      const made = buildDom(t);
-      if (isVol(made)) made.prime();
     };
     const prepare = () => {
       ahead = 0;
@@ -252,15 +210,29 @@ export default function Gallery() {
       if (++tries < 240) ahead = idleCall(prepare);
     };
     const fly = (progress: number) => {
+      // (7 Dec, night, on an iPhone: « trouver une autre animation, car la card qui tombe est trop rapide ») Phones fly
+      // nothing any more. The print fell against the scroll (down while the page goes up: twice the page's speed under
+      // the thumb, over a third of a screen) and slipped under the sheet's edge. It now stays in its plate and leaves
+      // with the page; the white sheet comes up after the plates; the bench tells paper → screen on its own: the
+      // boutique page, the same card photographed for the shop, comes up as ink on vergé under the veil and takes its
+      // colour as it passes into the screen (papier.css). Larger screens keep the print flight. (The phones' flight,
+      // actes/vol-ecran.ts, is no longer made: nothing is prepared ahead either, see `approach` below.)
+      if (phoneNow()) {
+        if (fl) release();
+        lastP = 0;
+        if (honestFly !== 1) { honestFly = 1; honestState(); }
+        if (lastCap?.style.opacity) lastCap.style.removeProperty("opacity");
+        return;
+      }
       const t = progress > 0 ? target() : null;
-      // a print flight follows a new screen, and is kept above its start (made ahead, it is never made on a pass); so
-      // is the phones' flight (made ahead too); the plain flight is released, as before
+      // a print flight follows a new screen, and is kept above its start (made ahead, it is never made on a pass); the
+      // plain flight is released, as before
       if (dock && t && dock !== t && isPrint(fl)) dock = t;
-      else if (dock && dock !== t && !(t === null && (isPrint(fl) || isVol(fl)))) release();
+      else if (dock && dock !== t && !(t === null && isPrint(fl))) release();
       const p = t ? progress : 0;
       lastP = p;
       if (t && !fl) {
-        if (phoneNow() || !printable) buildDom(t);
+        if (!printable) buildDom(t);
         else schedule(true);   // not made yet: made in the next idle moment; this pass stays on the ground
       }
       // every box of this frame is read before the flight writes (read after its writes, each was a layout of the
@@ -280,8 +252,8 @@ export default function Gallery() {
         // (it starts right on the caption's edge: only a true overlap counts)
         if (capBox) capFly = 1 - smooth01((depth(r, capBox) - 2) / 22);
         if (!started) { started = true; emit("mm:dock", { target: "ecran-produit", phase: "start" }); }
-        // (the copy beside the screen steps aside from a photograph that would cross it, never from one under the sheet)
-        if (!under) emit("mm:dock", { target: "ecran-produit", phase: "fly", p, top: r.top, bottom: r.bottom, left: r.left, right: r.right });
+        // (the copy beside the screen steps aside from a photograph that would cross it)
+        emit("mm:dock", { target: "ecran-produit", phase: "fly", p, top: r.top, bottom: r.bottom, left: r.left, right: r.right });
       }
       // its caption steps aside only while the photograph crosses it, and is back as it passes
       if (lastCap) { const v = capFly >= .999 ? "" : capFly.toFixed(3); if (lastCap.style.opacity !== v) lastCap.style.opacity = v; }
@@ -290,14 +262,8 @@ export default function Gallery() {
     };
     const approach = new IntersectionObserver(([entry]) => {
       nearing = !!entry?.isIntersecting;
-      if (phoneNow()) {
-        // phones: made ahead while the room is near, let go once it is far (its fall then leaves the page's scroll)
-        if (!nearing) { if (isVol(fl) && (lastP === 0 || lastP === 1)) release(); return; }
-        const img = last.querySelector("img");
-        if (img?.complete && img.naturalWidth) scheduleDom();
-        else img?.addEventListener("load", scheduleDom, { once: true });
-        return;
-      }
+      // phones: no flight to make ahead (see `fly`); one made before a resize to a phone is let go
+      if (phoneNow()) { if (fl) release(); return; }
       if (!nearing || ahead || fl) return;
       const img = last.querySelector("img");
       if (img?.complete && img.naturalWidth) schedule();
@@ -306,8 +272,8 @@ export default function Gallery() {
     approach.observe(scope);
     cleanups.push(() => {
       dead = true; approach.disconnect();
-      for (const id of [ahead, domAhead]) if (id) idleCancel(id);
-      ahead = domAhead = 0;
+      if (ahead) idleCancel(ahead);
+      ahead = 0;
     });
     // Without the home reel: the boundary's own travel from the bottom to the top of the viewport.
     const syncFlight = () => {
@@ -317,7 +283,6 @@ export default function Gallery() {
     const print = last.querySelector("img");
     mm.add({ shared: homeReelMedia, all: "all" }, () => {
       if (usesHomeReel(scope)) {
-        reelled = true;
         let previousPaper = -1;
         const stop = subscribeHomeReel(frame => {
           const p = frame.paper < .001 ? 0 : frame.paper > .999 ? 1 : frame.paper;
@@ -327,7 +292,7 @@ export default function Gallery() {
         });
         const loaded = () => fly(readHomeReel()?.paper ?? 0);
         print?.addEventListener("load", loaded);
-        return () => { stop(); print?.removeEventListener("load", loaded); release(); reelled = false; };
+        return () => { stop(); print?.removeEventListener("load", loaded); release(); };
       }
       const watch = new IntersectionObserver(([entry]) => {
         if (entry.isIntersecting) window.addEventListener("scroll", syncFlight, { passive: true });

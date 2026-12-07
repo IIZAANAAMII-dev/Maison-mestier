@@ -99,13 +99,43 @@ const RELEASE_EASE = 0.5;
  *  this share of the walk in, the vergé of « Nos essentiels » from this share of the way out (measured 6 Dec, 390 × 844:
  *  .75 → .83 and .14 → .17; between the two, the act's lacquered ribbon crosses the foot). */
 const SOL_ENTRY = 0.79, SOL_EXIT = 0.15;
+/** Phones (7 Dec, night, on an iPhone: « l'animation de 03 vers le carrousel… beaucoup trop rapide et un peu
+ *  brouillon »). Every part of the flight reads the same progress (`transfer`): the film's room closing onto its
+ *  picture, the film's words and the cinema bars leaving, the door's photograph coming in (transfer .04 → .2), then the
+ *  card's travel to the ring's door, the ateliers' copy and the title. That first part took 61 px of scroll (WebKit,
+ *  390 × 844): a full screen became a card under the slightest swipe. On phones the way is longer (`tail`, .55 → .80 of
+ *  a screen) and its progress reaches the readers through this curve: the first half of the way plays the flight's
+ *  first quarter (the room closes over a quarter of a screen, three times slower), the second half the rest at the
+ *  pace the card's travel already had. Its speed changes smoothly (.44 → 1.56 of the mean, between .35 and .65 of the
+ *  way): nothing jolts, the order of things is the same, the scroll stays the only playhead. */
+const PHONE_FLIGHT = (() => {
+  const N = 256, s0 = .44, s1 = 1.56, a = .35, b = .65;
+  const slope = (t: number) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return s0 + (s1 - s0) * u * u * (3 - 2 * u); };
+  const table = new Float64Array(N + 1);
+  for (let i = 1; i <= N; i++) table[i] = table[i - 1] + slope((i - .5) / N) / N;
+  for (let i = 1; i <= N; i++) table[i] /= table[N];
+  return table;
+})();
+function phoneFlight(t: number) {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const n = PHONE_FLIGHT.length - 1, x = t * n, i = Math.floor(x);
+  return PHONE_FLIGHT[i] + (PHONE_FLIGHT[i + 1] - PHONE_FLIGHT[i]) * (x - i);
+}
+/** Where on the way the flight's readers see `v` (the curve's inverse). */
+function phoneFlightAt(v: number) {
+  let lo = 0, hi = 1;
+  for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (phoneFlight(mid) < v) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
 
 export const homeReelMedia = "(prefers-reduced-motion: no-preference) and (min-height: 501px)";
 type Clock = Pick<HomeReelFrame, "hero" | "transfer" | "entry" | "ring" | "exit" | "plan" | "studyEntry" | "paper" | "contact">;
 /** `pre` and `p0`: where the film resumes (px of reel) and at which progress, after the « La Maison » sheet (0 and 0
  *  without it); `filmRun`: px of scroll per unit of film progress. `heroEnd`: where the film ends (px of reel). */
 type Marks = { top: number; height: number; pre: number; p0: number; filmRun: number; tail: number; heroEnd: number; transferStart: number;
-  entryStart: number; ringStart: number; step: number; lastCard: number; exitEnd: number; planStart: number; release: number };
+  entryStart: number; ringStart: number; step: number; lastCard: number; exitEnd: number; planStart: number; release: number;
+  phone: boolean };
 const listeners = new Set<(frame: HomeReelFrame) => void>();
 let last: HomeReelFrame | null = null;
 let marks: Marks | null = null;
@@ -431,7 +461,8 @@ export function mountHomeReel(root: HTMLElement) {
     const lead = Math.round((into <= 0 ? 0 : into >= ease ? ease / 2 : into * into / (2 * ease)) * dpr) / dpr;
     const leadNow = lead > 0 ? `translate3d(0, ${(-lead).toFixed(3)}px, 0)` : "";
     if (leadNow !== leadValue) { leadValue = leadNow; stage.style.transform = leadNow; }
-    const { transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP } = clock;
+    const { transfer: way, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP } = clock;
+    const transfer = marks.phone ? phoneFlight(way) : way;
     const frame: HomeReelFrame = { hero: filmAt(marks, Math.max(0, Math.min(timeline.duration(), y))), transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP, phase, absoluteY: sy, cardStep: marks.step,
       stageTop: (y < 0 ? -y : y > marks.release ? marks.release - y : 0) - lead,
       cut: marks.pre > 0 && y >= marks.height,
@@ -478,7 +509,8 @@ export function mountHomeReel(root: HTMLElement) {
     // carrousel… trop rapide, on comprend pas »: a tenth of a screen more for the flight and for the walk, the way
     // still a quarter shorter than the one judged too long; a flick crosses it at the gesture's own speed, « une
     // unification du scroll » above)
-    const tail = Math.round((phone ? .55 : .65) * height);
+    // (7 Dec, night: on phones .80, read through PHONE_FLIGHT)
+    const tail = Math.round((phone ? .80 : .65) * height);
     const shape = { pre, p0, filmRun, height, tail };
     const heroEnd = Math.round(filmY(shape, 1));
     const transferStart = filmY(shape, TAIL_AT);
@@ -487,7 +519,10 @@ export function mountHomeReel(root: HTMLElement) {
     // their lengths (the way above), the hold is read between them.
     const hold = Math.round((phone ? .35 : .40) * height);
     const entryStart = heroEnd + hold;
-    const ringStart = entryStart + (phone ? .45 : .55) * height;
+    // (7 Dec, night, on an iPhone: « beaucoup trop rapide et un peu brouillon ») the walk through the wall on phones as
+    // long as the desk's (.45 → .55 of a screen): the head leaves, the paper opens around the card, then the lacquer
+    // rises, one after the other (monde/galerie.ts, Galerie.tsx)
+    const ringStart = entryStart + .55 * height;
     // one card per pose, given the time to be read (client review, 5 Dec: « ralentir le rythme »)
     const step = (phone ? .50 : .60) * height;
     const lastCard = ringStart + (RING - 1) * step;
@@ -496,11 +531,11 @@ export function mountHomeReel(root: HTMLElement) {
     const release = exitEnd + (phone ? 2.50 : 2.30) * height;
     const top = position(root);
     collectPlayed();
-    marks = { top, height, pre, p0, filmRun, tail, heroEnd, transferStart, entryStart, ringStart, step, lastCard, exitEnd, planStart, release };
+    marks = { top, height, pre, p0, filmRun, tail, heroEnd, transferStart, entryStart, ringStart, step, lastCard, exitEnd, planStart, release, phone };
     root.style.setProperty("--reel-hero-run", filmRun + "px");
     root.style.setProperty("--reel-film-pre", pre + "px");
     root.style.setProperty("--reel-film-p0", String(p0));
-    root.style.setProperty("--reel-ateliers", (transferStart + .78 * (heroEnd - transferStart)) + "px");
+    root.style.setProperty("--reel-ateliers", (transferStart + (phone ? phoneFlightAt(.78) : .78) * (heroEnd - transferStart)) + "px");
     root.style.setProperty("--reel-essentiels", (homePlanY(noteArrival)! - top) + "px");
     root.style.setProperty("--reel-ring", (ringStart + (returnCard ?? 0) * step) + "px");
     // the sheet's rise as a native shift: the played distance's own range, the reel's top to its release
