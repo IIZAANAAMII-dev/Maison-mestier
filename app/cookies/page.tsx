@@ -2,6 +2,7 @@ import { path } from "../../lib/maison";
 import { routeMetadata } from "../../lib/seo";
 import { TextLink, pillClass } from "../../components/global/ui";
 import { STORAGE } from "../../components/consent/storage";
+import { GA_ID, MESURE_INSTALLEE } from "../../components/consent/consent";
 import { LegalPage } from "../../components/legal/LegalPage";
 import LiveStorage from "../../components/legal/LiveStorage";
 import type { LegalArticle } from "../../components/legal/cahier";
@@ -16,7 +17,15 @@ export const metadata = routeMetadata("/cookies/"); // noindex until identityCom
 const TYPE = { sessionStorage: "Stockage de session", localStorage: "Stockage local" } as const;
 
 const articles: LegalArticle[] = [
-  {
+  MESURE_INSTALLEE ? {
+    id: "en-bref", title: "Une mesure d’audience, avec votre accord",
+    body: <>
+      <p>Ce site ne dépose aucun cookie de publicité ni de réseau social. Un seul outil peut en déposer&#8239;: Google Analytics,
+        qui compte les visites, et seulement si vous l’acceptez.</p>
+      <p>Votre navigateur garde aussi, dans son propre stockage, ce qui fait marcher la visite. Ces informations restent sur
+        votre appareil&#8239;: le site ne les transmet à personne.</p>
+    </>,
+  } : {
     id: "en-bref", title: "Aucun cookie de suivi",
     body: <>
       <p>Ce site ne dépose aucun cookie&#8239;: ni publicité, ni mesure d’audience, ni bouton de réseau social.</p>
@@ -50,11 +59,43 @@ const articles: LegalArticle[] = [
     id: "maintenant", title: "Dans votre navigateur, maintenant", short: "Dans votre navigateur",
     body: <>
       <p>Voici, lues à l’instant dans votre navigateur, les informations de ce site qu’il garde en ce moment. Vous pouvez les
-        effacer une à une, ou toutes à la fois&#8239;: rien d’autre n’est conservé ailleurs.</p>
+        effacer une à une, ou toutes à la fois{MESURE_INSTALLEE
+          ? <>. Les cookies de mesure d’audience, si vous les avez acceptés, se retirent avec «&#8239;Gérer les cookies&#8239;».</>
+          : <>&#8239;: rien d’autre n’est conservé ailleurs.</>}</p>
       <LiveStorage/>
     </>,
   },
-  {
+  MESURE_INSTALLEE ? {
+    id: "mesure-audience", title: "Mesure d’audience",
+    body: <>
+      <p>Si vous l’acceptez, Google Analytics mesure la fréquentation du site&#8239;: pages vues, durée des visites, type d’appareil
+        et de navigateur, ville approximative. La Maison s’en sert pour savoir ce qui est lu et améliorer le site, rien
+        d’autre&#8239;: ni publicité, ni recoupement avec d’autres sites.</p>
+      <div className="cahier-table-wrap">
+        <table className="cahier-table">
+          <caption>Les deux cookies de Google Analytics, déposés seulement après votre accord.</caption>
+          <thead>
+            <tr><th scope="col">Nom</th><th scope="col">À quoi il sert</th><th scope="col">Durée</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span className="cahier-table__key">_ga</span><span className="cahier-table__type">Cookie</span></td>
+              <td data-label="À quoi il sert">Distinguer deux visites, sans savoir qui vous êtes.</td>
+              <td data-label="Durée">13 mois au plus</td>
+            </tr>
+            <tr>
+              <td><span className="cahier-table__key">_ga_{GA_ID.slice(2)}</span><span className="cahier-table__type">Cookie</span></td>
+              <td data-label="À quoi il sert">Garder le fil d’une même visite.</td>
+              <td data-label="Durée">13 mois au plus</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Si vous refusez, rien n’est chargé&#8239;: ni script de Google, ni cookie. Vous pouvez retirer votre accord à tout moment
+        avec «&#8239;Gérer les cookies&#8239;»&#8239;: la mesure s’arrête et ses cookies sont effacés. La page{" "}
+        <a href={path("/confidentialite/")}>Confidentialité</a> détaille ce traitement.</p>
+    </>,
+  } : {
     id: "mesure-audience", title: "Mesure d’audience",
     body: <p>Aucun outil de mesure d’audience n’est installé. Si la Maison en ajoute un, il ne se chargera qu’après votre accord,
       et cette page sera mise à jour.</p>,

@@ -1,10 +1,10 @@
 // « Une note, pas un mur » · the small consent API (direction §4.11, §6.2). Owner: cahier.
 //
-// The truth today: the site sets no cookie and loads no audience tool. It keeps, in the visitor’s browser,
-// only what makes the visit work (components/consent/storage.ts lists every key, checked against a grep).
-// Two categories:
+// The truth: without a Google Analytics ID at build the site sets no cookie and loads no audience tool. It keeps, in
+// the visitor’s browser, only what makes the visit work (components/consent/storage.ts lists every key, checked
+// against a grep). Two categories:
 //   essentiels  always on (the brief draft, the intro and transition flags, this note’s own memory);
-//   mesure      audience measurement: OFF by default, and NOT INSTALLED (MESURE_INSTALLEE = false).
+//   mesure      audience measurement: OFF by default; installed only with an ID (MESURE_INSTALLEE, see GA_ID).
 //
 //   import { getConsent, onConsentChange, setConsent, openConsent } from "components/consent";
 //   if (getConsent().mesure) loadTool();                     // never true unless the visitor said yes
@@ -18,12 +18,20 @@
 //   4. update the « Cookies » and « Confidentialité » pages (app/cookies, app/confidentialite).
 // The card then offers « Refuser », « Accepter » and « Personnaliser » at equal weight.
 
-/** True only once an audience-measurement tool is really installed. Today: none. */
-export const MESURE_INSTALLEE = false;
+// 7 Dec. 2026: the tool is Google Analytics, switched on by its measurement ID at build (NEXT_PUBLIC_GA_ID, « G-… »,
+// public: it shows in the page). Without a valid ID nothing changes: no tool, the note says so, version 1. With one,
+// components/consent/Mesure.tsx loads it only after « Accepter », and the Cookies and Confidentialité pages name it.
+const GA_RAW = (process.env.NEXT_PUBLIC_GA_ID || "").trim();
+/** The Google Analytics measurement ID, or "" (then nothing of Google is ever loaded). */
+export const GA_ID = /^G-[A-Z0-9]{4,20}$/.test(GA_RAW) ? GA_RAW : "";
+/** True only once an audience-measurement tool is really installed (a valid GA_ID at build). */
+export const MESURE_INSTALLEE = GA_ID !== "";
 /** The tool’s name, shown in the dialog once installed (e.g. its product name). */
-export const MESURE_OUTIL: string | null = null;
-/** Bump when the categories or the tools change: earlier answers no longer count. */
-export const CONSENT_VERSION = 1;
+export const MESURE_OUTIL: string | null = MESURE_INSTALLEE ? "Google Analytics" : null;
+/** Bump when the categories or the tools change: earlier answers no longer count (2: Google Analytics installed). */
+export const CONSENT_VERSION = MESURE_INSTALLEE ? 2 : 1;
+/** Once a tool is installed, an answer is kept six months, then asked again (CNIL recommendation). */
+const ANSWER_LIFE_MS = 182 * 24 * 3600 * 1000;
 /** localStorage key (direction §4.11). Listed on the « Cookies » page. */
 export const CONSENT_KEY = "mm:note-cookies:v1";
 /** Window events: a change of choice, and the request to open the preferences. */
@@ -55,6 +63,7 @@ function read(): Stored | null {
     if (raw) {
       const data = JSON.parse(raw) as Partial<Stored> | null;
       if (data && data.v === CONSENT_VERSION && typeof data.at === "string") {
+        if (MESURE_INSTALLEE && !(Date.now() - Date.parse(data.at) < ANSWER_LIFE_MS)) return null; // six months on: asked again
         return { v: CONSENT_VERSION, mesure: data.mesure === true && MESURE_INSTALLEE, at: data.at };
       }
       return null; // an older version: asked again

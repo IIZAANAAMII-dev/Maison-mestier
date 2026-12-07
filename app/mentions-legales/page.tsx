@@ -3,6 +3,7 @@ import { studioEmail } from "../../lib/pavillon";
 import { routeMetadata } from "../../lib/seo";
 import { Facts, LegalPage } from "../../components/legal/LegalPage";
 import type { LegalArticle } from "../../components/legal/cahier";
+import { MESURE_INSTALLEE } from "../../components/consent/consent";
 
 // « Mentions légales » (direction §4.17). Owner: cahier.
 // The text is the Trello card « Texte de la page /mentions-legales » (27 Nov 2026), word for word. The card leaves
@@ -59,7 +60,11 @@ const articles: LegalArticle[] = [
   },
   {
     id: "cookies", title: "Cookies",
-    body: <p>Le site n’utilise que des cookies nécessaires à son fonctionnement.</p>,
+    // (the card’s sentence; with Google Analytics installed, 7 Dec. 2026, it names the measure it may add)
+    body: MESURE_INSTALLEE
+      ? <p>Le site n’utilise que des cookies nécessaires à son fonctionnement et, avec votre accord, ceux de sa mesure d’audience
+        (Google Analytics). La page <a href={path("/cookies/")}>Cookies</a> en donne le détail.</p>
+      : <p>Le site n’utilise que des cookies nécessaires à son fonctionnement.</p>,
   },
   {
     id: "credits", title: "Crédits",

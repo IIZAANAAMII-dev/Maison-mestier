@@ -12,6 +12,7 @@ import PointerFX from "../components/global/PointerFX";
 import PageTransition from "../components/global/PageTransition";
 import Toaster from "../components/global/Toaster";
 import CookieNote from "../components/consent/CookieNote";
+import Mesure from "../components/consent/Mesure";
 import { curtainBoot } from "../lib/motion/curtain";
 import { photoBoot } from "../lib/motion/photo";
 import { ouvertureBoot } from "../lib/ouverture";
@@ -109,6 +110,7 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
       <PointerFX />
       <Toaster />
       <CookieNote />
+      <Mesure />
       <PageTransition />
       <JsonLd />
     </body>
