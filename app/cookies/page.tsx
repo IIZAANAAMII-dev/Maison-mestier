@@ -84,7 +84,7 @@ const articles: LegalArticle[] = [
               <td data-label="Durée">13 mois au plus</td>
             </tr>
             <tr>
-              <td><span className="cahier-table__key">_ga_{GA_ID.slice(2)}</span><span className="cahier-table__type">Cookie</span></td>
+              <td><span className="cahier-table__key">_ga_{GA_ID ? GA_ID.slice(2) : "…"}</span><span className="cahier-table__type">Cookie</span></td>
               <td data-label="À quoi il sert">Garder le fil d’une même visite.</td>
               <td data-label="Durée">13 mois au plus</td>
             </tr>

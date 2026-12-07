@@ -18,14 +18,19 @@
 //   4. update the « Cookies » and « Confidentialité » pages (app/cookies, app/confidentialite).
 // The card then offers « Refuser », « Accepter » and « Personnaliser » at equal weight.
 
-// 7 Dec. 2026: the tool is Google Analytics, switched on by its measurement ID at build (NEXT_PUBLIC_GA_ID, « G-… »,
-// public: it shows in the page). Without a valid ID nothing changes: no tool, the note says so, version 1. With one,
+// 7 Dec. 2026: the tool is Google Analytics. It comes through the Maison's Tag Manager container (GTM-KBR92NK5, whose
+// Google tag holds the GA4 ID: the Maison edits it in Tag Manager, no deploy needed), or directly by a GA4 ID at build
+// (NEXT_PUBLIC_GA_ID, « G-… », used only when no container is set). Both IDs are public: they show in the page.
+// NEXT_PUBLIC_GTM_ID="" at build switches the measure off (tests, previews): no tool, the note says so, version 1.
 // components/consent/Mesure.tsx loads it only after « Accepter », and the Cookies and Confidentialité pages name it.
+const GTM_RAW = (process.env.NEXT_PUBLIC_GTM_ID ?? "GTM-KBR92NK5").trim();
 const GA_RAW = (process.env.NEXT_PUBLIC_GA_ID || "").trim();
-/** The Google Analytics measurement ID, or "" (then nothing of Google is ever loaded). */
-export const GA_ID = /^G-[A-Z0-9]{4,20}$/.test(GA_RAW) ? GA_RAW : "";
-/** True only once an audience-measurement tool is really installed (a valid GA_ID at build). */
-export const MESURE_INSTALLEE = GA_ID !== "";
+/** The Tag Manager container, or "". */
+export const GTM_ID = /^GTM-[A-Z0-9]{4,12}$/.test(GTM_RAW) ? GTM_RAW : "";
+/** A Google Analytics measurement ID loaded directly (only without a container), or "". */
+export const GA_ID = !GTM_ID && /^G-[A-Z0-9]{4,20}$/.test(GA_RAW) ? GA_RAW : "";
+/** True only once an audience-measurement tool is really installed (a container or a GA4 ID). */
+export const MESURE_INSTALLEE = GTM_ID !== "" || GA_ID !== "";
 /** The tool’s name, shown in the dialog once installed (e.g. its product name). */
 export const MESURE_OUTIL: string | null = MESURE_INSTALLEE ? "Google Analytics" : null;
 /** Bump when the categories or the tools change: earlier answers no longer count (2: Google Analytics installed). */

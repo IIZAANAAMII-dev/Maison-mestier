@@ -2,7 +2,7 @@ import { path } from "../../lib/maison";
 import { routeMetadata } from "../../lib/seo";
 import { studioEmail } from "../../lib/pavillon";
 import { Facts, LegalPage } from "../../components/legal/LegalPage";
-import { MESURE_INSTALLEE } from "../../components/consent/consent";
+import { GTM_ID, MESURE_INSTALLEE } from "../../components/consent/consent";
 import type { LegalArticle } from "../../components/legal/cahier";
 
 // « Confidentialité » (direction §4.17, §8 G-1). Owner: cahier.
@@ -73,7 +73,9 @@ const articles: LegalArticle[] = [
         accord à tout moment avec «&#8239;Gérer les cookies&#8239;» (page <a href={path("/cookies/")}>Cookies</a>)&#8239;: la mesure
         s’arrête et ses cookies sont effacés.</p>
       <Facts label="Mesure d’audience" rows={[
-        ["Outil", "Google Analytics, fourni par Google Ireland Limited (Irlande)."],
+        ["Outil", GTM_ID
+          ? "Google Analytics, chargé par Google Tag Manager ; tous deux fournis par Google Ireland Limited (Irlande)."
+          : "Google Analytics, fourni par Google Ireland Limited (Irlande)."],
         ["Finalité", "Savoir quelles pages sont lues, pour améliorer le site. Ni publicité, ni recoupement avec d’autres sites."],
         ["Base légale", "Votre consentement, que vous pouvez retirer à tout moment."],
         ["Données", "Pages vues, durée des visites, type d’appareil et de navigateur, ville approximative et l’identifiant aléatoire du cookie. Google indique ne pas conserver votre adresse IP."],
