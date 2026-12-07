@@ -149,6 +149,7 @@ export default function Gallery() {
     const target = () => Array.from(document.querySelectorAll<HTMLElement>('[data-dock-target="ecran-produit"]'))
       .find(el => { const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4; }) ?? null;
     const isPrint = (f: typeof fl): f is PrintFlight => !!f && "warm" in f;
+    const isVol = (f: typeof fl): f is VolEcran => !!f && "prime" in f;
     const idleCall = (fn: () => void) => typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout: 1500 }) : window.setTimeout(fn, 240);
     const idleCancel = (id: number) => { if (typeof cancelIdleCallback === "function") cancelIdleCallback(id); else window.clearTimeout(id); };
     let ahead = 0, tries = 0, lastP = 0;
@@ -192,9 +193,10 @@ export default function Gallery() {
       if (!made) { dock = null; printable = false; }
       return made;
     };
-    // Phones, and larger screens without WebGL: the DOM flights, made as the pass begins (they measure the window then).
+    // Phones, and larger screens without WebGL: the DOM flights (phones: made ahead, prepareDom below; otherwise as the
+    // pass begins, measuring the window then).
     const buildDom = (t: HTMLElement) => {
-      if (!last.querySelector("img")?.naturalWidth) return;
+      if (!last.querySelector("img")?.naturalWidth) return null;
       const { rS, R, onLand, onLeave } = ends(t);
       dock = t;
       const rect = () => t.getBoundingClientRect();
@@ -208,6 +210,28 @@ export default function Gallery() {
       under = !!fl;
       // without WebGL on larger screens the photograph flies plain, beside the copy column
       fl ??= flight(last, rect, { radius: [R, rS], onLand, onLeave });
+      return fl;
+    };
+    /* ── Phones: the DOM flight is made ahead as well, in a quiet moment as the room nears, and kept while it is near
+       (actes/vol-ecran.ts, « made ahead »): its layer, its pictures and its native fall are laid then, so the pass's
+       first frame only draws, in both directions. The screen's own picture is its landing frame: fetched first if it
+       still waits its turn. Made on the pass's first frame as before if the quiet moment has not come yet. ── */
+    let domAhead = 0;
+    const scheduleDom = () => {
+      if (!domAhead && !dead && !fl && nearing && phoneNow()) domAhead = idleCall(prepareDom);
+    };
+    const prepareDom = () => {
+      domAhead = 0;
+      if (dead || fl || !nearing || !phoneNow() || !numerique) return;
+      const t = target();
+      if (!t || !last.querySelector("img")?.naturalWidth) return;
+      if (t instanceof HTMLImageElement && !(t.complete && t.naturalWidth)) {
+        if (t.loading === "lazy") t.loading = "eager";
+        t.addEventListener("load", scheduleDom, { once: true });
+        return;
+      }
+      const made = buildDom(t);
+      if (isVol(made)) made.prime();
     };
     const prepare = () => {
       ahead = 0;
@@ -225,16 +249,21 @@ export default function Gallery() {
     };
     const fly = (progress: number) => {
       const t = progress > 0 ? target() : null;
-      // a print flight follows a new screen, and is kept above its start (made ahead, it is never made on a pass);
-      // the DOM flights are released, as before
+      // a print flight follows a new screen, and is kept above its start (made ahead, it is never made on a pass); so
+      // is the phones' flight (made ahead too); the plain flight is released, as before
       if (dock && t && dock !== t && isPrint(fl)) dock = t;
-      else if (dock && dock !== t && !(t === null && isPrint(fl))) release();
+      else if (dock && dock !== t && !(t === null && (isPrint(fl) || isVol(fl)))) release();
       const p = t ? progress : 0;
       lastP = p;
       if (t && !fl) {
         if (phoneNow() || !printable) buildDom(t);
         else schedule(true);   // not made yet: made in the next idle moment; this pass stays on the ground
       }
+      // every box of this frame is read before the flight writes (read after its writes, each was a layout of the
+      // page in every frame of the pass: up to 4.4 ms, phone, CPU ×4, 7 Dec)
+      const r = p > 0 && p < 1 && t && fl ? lerpRect(last.getBoundingClientRect(), t.getBoundingClientRect(), glide(p)) : null;
+      const honestBox = r ? honestText.getBoundingClientRect() : null;
+      const capBox = r && lastCap ? lastCap.getBoundingClientRect() : null;
       fl?.set(p);
       // the print flight takes off only once all of it is ready (passages/empreinte.ts): until then the photograph is
       // in its window and the screen keeps its own picture (no « start »)
@@ -242,11 +271,10 @@ export default function Gallery() {
       if (started && (!t || !airborne)) { started = false; emit("mm:dock", { target: "ecran-produit", phase: "land" }); }
       honestFly = 1;
       let capFly = 1;
-      if (p > 0 && p < 1 && t && airborne) {
-        const r = lerpRect(last.getBoundingClientRect(), t.getBoundingClientRect(), glide(p));
-        honestFly = smooth01((gap(r, honestText.getBoundingClientRect()) - 8) / 32);
+      if (r && honestBox && airborne) {
+        honestFly = smooth01((gap(r, honestBox) - 8) / 32);
         // (it starts right on the caption's edge: only a true overlap counts)
-        if (lastCap) capFly = 1 - smooth01((depth(r, lastCap.getBoundingClientRect()) - 2) / 22);
+        if (capBox) capFly = 1 - smooth01((depth(r, capBox) - 2) / 22);
         if (!started) { started = true; emit("mm:dock", { target: "ecran-produit", phase: "start" }); }
         // (the copy beside the screen steps aside from a photograph that would cross it, never from one under the sheet)
         if (!under) emit("mm:dock", { target: "ecran-produit", phase: "fly", p, top: r.top, bottom: r.bottom, left: r.left, right: r.right });
@@ -258,13 +286,25 @@ export default function Gallery() {
     };
     const approach = new IntersectionObserver(([entry]) => {
       nearing = !!entry?.isIntersecting;
+      if (phoneNow()) {
+        // phones: made ahead while the room is near, let go once it is far (its fall then leaves the page's scroll)
+        if (!nearing) { if (isVol(fl) && (lastP === 0 || lastP === 1)) release(); return; }
+        const img = last.querySelector("img");
+        if (img?.complete && img.naturalWidth) scheduleDom();
+        else img?.addEventListener("load", scheduleDom, { once: true });
+        return;
+      }
       if (!nearing || ahead || fl) return;
       const img = last.querySelector("img");
       if (img?.complete && img.naturalWidth) schedule();
       else img?.addEventListener("load", () => { if (!fl) schedule(); }, { once: true });
     }, { rootMargin: "120% 0px" });
     approach.observe(scope);
-    cleanups.push(() => { dead = true; approach.disconnect(); if (ahead) idleCancel(ahead); ahead = 0; });
+    cleanups.push(() => {
+      dead = true; approach.disconnect();
+      for (const id of [ahead, domAhead]) if (id) idleCancel(id);
+      ahead = domAhead = 0;
+    });
     // Without the home reel: the boundary's own travel from the bottom to the top of the viewport.
     const syncFlight = () => {
       const top = boundary.getBoundingClientRect().top;

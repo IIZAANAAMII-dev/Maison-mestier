@@ -8,14 +8,17 @@
    at rest; should the browser place one anywhere else than the script would, every shift goes back to its script for
    the visit (onScrollShiftLost). */
 
-/** A vertical shift tied to the page's scroll: `a` px at scroll `from`, `b` px at scroll `to`, linear between, or a
- *  path through the `via` values at evenly spaced scrolls between (an eased fall, drawn in short straight steps).
+/** A vertical shift tied to the page's scroll: `a` px at scroll `from`, `b` px at scroll `to`, linear between, or
+ *  along a `path`: the share of the way from `a` to `b` done at each of evenly spaced scrolls between (0 and 1 at the
+ *  ends, implied): an eased fall, drawn in short straight steps. A path is a shape, not a distance: its keyframes are
+ *  written in the element's own ends (--shift-a, --shift-b), so a shift that moves its range or its ends keeps its
+ *  rule (a new @keyframes rule is a style pass over the whole page: 24–34 ms on a phone, CPU ×4, 7 Dec).
  *  Outside the range both ends hold (`fill: "both"`), or only the last one (`"forwards"`: before its range the element
  *  is left to its own styles). Never no end at all: an animation with nothing past its range is taken off the
  *  compositor once the scroll has gone past it, and is not given back (measured 7 Dec, a phone, 390 × 844: the red
  *  room, glued to the scroll on its way down, trailed the thumb by up to 116 px back up into its passage). */
 export type ScrollShift = {
-  from: number; to: number; a: number; b: number; via?: readonly number[]; fill?: "both" | "forwards";
+  from: number; to: number; a: number; b: number; path?: readonly number[]; fill?: "both" | "forwards";
 };
 
 let ok: boolean | null = null;
@@ -46,8 +49,8 @@ function dropRule(name: string) {
 }
 
 function setPath(el: HTMLElement, s: ScrollShift) {
-  const v = [s.a, ...(s.via ?? []), s.b], n = v.length - 1;
-  const text = v.map((y, k) => `${((100 * k) / n).toFixed(4)}% { transform: translate3d(0, ${y.toFixed(2)}px, 0); }`).join(" ");
+  const v = [0, ...(s.path ?? []), 1], n = v.length - 1;
+  const text = v.map((f, k) => `${((100 * k) / n).toFixed(4)}% { transform: translate3d(0, calc(var(--shift-a) + (var(--shift-b) - var(--shift-a)) * ${f.toFixed(5)}), 0); }`).join(" ");
   const had = paths.get(el);
   if (had?.text === text) return true;
   if (!sheet) {
@@ -115,7 +118,7 @@ export function setScrollShift(el: HTMLElement, s: ScrollShift) {
   put(el, "--shift-a", s.a.toFixed(2) + "px");
   put(el, "--shift-b", s.b.toFixed(2) + "px");
   put(el, "--shift-fill", s.fill ?? "both");
-  if (s.via?.length) {
+  if (s.path?.length) {
     if (!setPath(el, s)) { clearScrollShift(el); return false; }
   } else if (paths.has(el)) {
     el.style.removeProperty("--shift-name");
@@ -137,10 +140,10 @@ export function clearScrollShift(el: HTMLElement) {
 export function shiftAt(s: ScrollShift, y: number) {
   if (y <= s.from) return s.fill === "forwards" && y < s.from ? 0 : s.a;
   if (y >= s.to) return s.b;
-  const via = s.via ?? [], n = via.length + 1;
-  const at = (k: number) => k <= 0 ? s.a : k >= n ? s.b : via[k - 1];
+  const path = s.path ?? [], n = path.length + 1;
+  const at = (k: number) => k <= 0 ? 0 : k >= n ? 1 : path[k - 1];
   const t = ((y - s.from) / (s.to - s.from)) * n, k = Math.min(n - 1, Math.floor(t));
-  return at(k) + (at(k + 1) - at(k)) * (t - k);
+  return s.a + (s.b - s.a) * (at(k) + (at(k + 1) - at(k)) * (t - k));
 }
 
 /** Every owner is told once if the shifts are given back to the scripts (it repaints by script). */

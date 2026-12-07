@@ -14,6 +14,14 @@
  * and where the browser ties animations to the scroll its fall is a native path as well (lib/motion/scroll-shift.ts;
  * the scripts keep its size, its corners and its crop). Clip-paths and transforms only; no WebGL (a newly exposed
  * canvas can paint transparent in WebKit). Each frame reads three boxes and the scroll, then writes.
+ *
+ * Made ahead (7 Dec, night, « le scroll de l'empreinte vers du papier à l'écran, l'animation bug un peu sur mobile »):
+ * made on the pass's first frame, the layer and its native fall (a new path is a new @keyframes rule: a style pass
+ * over the whole page) held that frame 24–48 ms on a phone (CPU ×4), and again each time the pass was entered from
+ * above, since it was let go at its start. The caller makes it in a quiet moment as the room nears and keeps it while
+ * the room is near; `prime()` lays the layer and its fall where the boxes are then, without showing anything. (The
+ * room's plate may still be held at the top then, sticky: the pass's first frame lays the fall again where the plate
+ * really is, which only moves its ends: the path's rule stays.)
  */
 
 import { coverFit, insetFromRect, lerpRect } from "../../../lib/motion";
@@ -21,7 +29,7 @@ import {
   checkScrollShift, clearScrollShift, onScrollShiftLost, scrollShiftOk, setScrollShift, shiftAt, type ScrollShift,
 } from "../../../lib/motion/scroll-shift";
 
-export type VolEcran = { set(p: number): void; kill(): void };
+export type VolEcran = { set(p: number): void; prime(): void; kill(): void };
 
 type Box = { left: number; top: number; width: number; height: number };
 
@@ -64,6 +72,8 @@ export function volEcran(from: HTMLElement, to: HTMLElement, edge: () => number,
     pic.src = img.currentSrc || img.src;
     pic.alt = "";
     pic.decoding = "sync";
+    // (decoded now, off the main thread: the pass's first frame finds it ready)
+    pic.decode?.().catch(() => {});
     const [w, h] = base(img);
     pic.style.width = w + "px";
     pic.style.height = h + "px";
@@ -98,14 +108,16 @@ export function volEcran(from: HTMLElement, to: HTMLElement, edge: () => number,
     fallFrom = fallTo = fallDrop = NaN;
     panes.forEach(pane => clearScrollShift(pane.card));
   };
+  // the fall's shape: the share of the eased way done at each step. The same at every remake (only the range and the
+  // drop change then: a few properties of the two cards, no new rule; lib/motion/scroll-shift.ts)
+  const e0 = o.ease(0), e1 = o.ease(1) - e0;
+  const path = Array.from({ length: STEPS - 1 }, (_, k) => e1 ? (o.ease((k + 1) / STEPS) - e0) / e1 : (k + 1) / STEPS);
   const ensureFall = (s: Box, d: Box) => {
     const span = o.span?.() ?? null;
     if (!span || !(span[1] > span[0] + 1) || !scrollShiftOk()) { if (fall) dropFall(); return; }
     const drop = d.top - s.top;
     if (fall && near(span[0], fallFrom) && near(span[1], fallTo) && near(drop, fallDrop)) return;
-    const e0 = o.ease(0);
-    const via = Array.from({ length: STEPS - 1 }, (_, k) => drop * (o.ease((k + 1) / STEPS) - e0));
-    const next: ScrollShift = { from: span[0], to: span[1], a: 0, b: drop * (o.ease(1) - e0), via, fill: "both" };
+    const next: ScrollShift = { from: span[0], to: span[1], a: 0, b: drop * e1, path, fill: "both" };
     if (!panes.every(pane => setScrollShift(pane.card, next))) { dropFall(); return; }
     fall = next;
     fallFrom = span[0]; fallTo = span[1]; fallDrop = drop;
@@ -113,12 +125,25 @@ export function volEcran(from: HTMLElement, to: HTMLElement, edge: () => number,
     fallCheck = checkScrollShift(panes[0].card, () => fall);
   };
 
+  // read: the boxes in the page's own coordinates (their viewport box plus the scroll, both of this frame)
+  const read = () => {
+    const sy = window.scrollY;
+    const sr = from.getBoundingClientRect();   // (a hidden frame keeps its box)
+    const dr = to.getBoundingClientRect();
+    const s: Box = { left: sr.left, top: sr.top + sy, width: sr.width, height: sr.height };
+    const d: Box = { left: dr.left, top: dr.top + sy, width: dr.width, height: dr.height };
+    return { sy, s, d };
+  };
+
   let flying = false, landed = false, lastP = 0;
   const set = (p: number) => {
     lastP = p;
     const v = clamp01(p);
     if (v <= 0) {
-      if (flying) { flying = false; host.style.visibility = "hidden"; from.style.removeProperty("visibility"); }
+      // (from the landing too: a jump from below the pass to above it, the layer being kept, must give the room its
+      // photograph back)
+      if (flying || landed) { host.style.visibility = "hidden"; from.style.removeProperty("visibility"); }
+      flying = false;
       if (landed) { landed = false; o.onLeave?.(); }
       return;
     }
@@ -130,14 +155,9 @@ export function volEcran(from: HTMLElement, to: HTMLElement, edge: () => number,
       return;
     }
     if (landed) { landed = false; o.onLeave?.(); }
-    // read: the boxes in the page's own coordinates (their viewport box plus the scroll, both of this frame)
-    const sy = window.scrollY;
-    const sr = from.getBoundingClientRect();   // (a hidden frame keeps its box)
-    const dr = to.getBoundingClientRect();
+    const { sy, s, d } = read();
     const E = edge() + sy;
     const W = document.documentElement.clientWidth || window.innerWidth;
-    const s: Box = { left: sr.left, top: sr.top + sy, width: sr.width, height: sr.height };
-    const d: Box = { left: dr.left, top: dr.top + sy, width: dr.width, height: dr.height };
     // write
     place(s, d);
     ensureFall(s, d);
@@ -175,6 +195,7 @@ export function volEcran(from: HTMLElement, to: HTMLElement, edge: () => number,
 
   return {
     set,
+    prime() { const { s, d } = read(); place(s, d); ensureFall(s, d); },
     kill() { offLost(); dropFall(); host.remove(); from.style.removeProperty("visibility"); },
   };
 }
