@@ -962,7 +962,9 @@ export default function PageTransition() {
       photoTween = tl;
       // Another photograph at the destination: it dissolves inside the frame while the frame settles.
       if (two) tl.to(two, { opacity: 1, duration: 0.36, ease: "mm-ui" }, 0.08);
-      if (!full) tl.to(q, { p: 1, duration: mobile() ? 0.66 : 0.76, ease: "power3.inOut", onUpdate: tick }, 0.08);
+      // (the house's glide, from the first frame: power3.inOut covered 6 % of the way in its first quarter, and after
+      // .08 s of delay the picture seemed to wait full-bleed for another quarter second once the page was ready; 7 Dec.)
+      if (!full) tl.to(q, { p: 1, duration: mobile() ? 0.6 : 0.7, ease: "mm-glide", onUpdate: tick }, 0);
       emit("mm:photo", { step: "land", shared: rec.n, same, full });
       await tl.then();
       liftOnce();
