@@ -379,8 +379,7 @@ function focusTarget(el: Element | null) {
 
 /* One programmatic writer at a time. Several controllers may glide the page (the carousel's travel and drag in
    Galerie, an anchor glide here): the one that starts announces itself and the others stand down, so two glides never
-   write the scroll position on the same frame. (The home reel listens too: its scene follows the hand's and an
-   anchor's glides without the scroll's top speed, homeReel.ts.) */
+   write the scroll position on the same frame. */
 const claims = new Set<(owner: string) => void>();
 export function claimScroll(owner: string) { claims.forEach(fn => fn(owner)); }
 export function onScrollClaim(fn: (owner: string) => void) {

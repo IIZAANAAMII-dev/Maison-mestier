@@ -1,6 +1,6 @@
 import { gsap, ScrollTrigger } from "./gsap";
 import { offres } from "../offres";
-import { landingOf, onScrollClaim, scrollToTarget, setWheelScale } from "./scroll";
+import { landingOf, scrollToTarget, setWheelScale } from "./scroll";
 import { forceHeaderGround } from "./route";
 import { horsSelection } from "./hors-selection";
 import {
@@ -308,8 +308,8 @@ export function mountHomeReel(root: HTMLElement) {
   let clock = newClock();
   let timeline = gsap.timeline({ paused: true });
   /* The sections after the reel (« Trois études », « Du papier à l'écran », « Parlons projet ») scroll natively: their
-     arrivals (studyEntry, paper, contact) are read on the page itself, never through « la traîne », so the print that
-     lands in a study's frame and the paper that becomes a screen stay on the frame and the screen they meet. */
+     arrivals (studyEntry, paper, contact) are read on the page itself, so the print that lands in a study's frame and
+     the paper that becomes a screen stay on the frame and the screen they meet. */
   let pageLine = gsap.timeline({ paused: true });
   let raf = 0;
   let disposed = false;
@@ -336,101 +336,15 @@ export function mountHomeReel(root: HTMLElement) {
      stage, the dock read at the transfer) never see it. */
   const heroStage = hero.querySelector<HTMLElement>(".seuil-stage");
   let riseValue = "";
-  /* « La traîne » (7 Dec, « l'image vers le carrousel… c'est trop rapide, on comprend pas »). The stage's scene no
-     longer jumps with the scroll: its clock (the film, the image's flight, the walk into the ring, the ring, the
-     essentials) follows the scroll through a critically damped spring, never overshooting. Read at a reading pace it
-     is a few frames behind; a thumb's flick or a spun wheel, which crossed the whole flight in a tenth of a second,
-     now shows it at its own pace (over a second: « la traîne bornée », below). The spring is softest from the flight
-     to the ring's first card (the densest moment of the film), light on the ring (its own spring: monde/galerie.ts).
-     The page is untouched: native scroll, the sheet of « La Maison », the sections' anchors, the stage's own top and
-     the gestures' tests stay on the scroll itself. A jump (one frame moving the page more than a screen: a fragment,
-     a return, the scrollbar thrown, the keyboard's bridge) is a cut, never a fast-forward.
-     « La traîne bornée » (same day, measured 390 × 844): the spring alone still let a 600 px flick fold the room into
-     its card in ≈ 60 ms. The passages that tell something now have a top speed: the flight (the copy leaves, the
-     room folds into the image, the image flies to the ring's door) lasts at least FLIGHT s, the walk into the ring at
-     least WALK s, the ring's exit into « Nos essentiels » at least EXIT s, whatever the gesture; at a reading pace
-     the cap is never reached. The pause between flight and walk (« Nos ateliers. », where no scene moves) takes up
-     the delay unseen. Past a screen and a half of delay (a long throw) the cap opens by degrees, so the scene neither
-     falls further behind nor is ever cut.
-     « Une seule dynamique » (7 Dec, evening, « la dynamique du scroll va vite des fois et d'autres non, surtout au
-     carrousel »). Each passage's top speed was let go at its end, and the delay it had kept was paid at once in the
-     next one: after a flick through the walk the ring's first ateliers turned by in a few frames on the spring alone,
-     then the free ring ran into the exit's top speed in a frame or two, and the spring itself was softer over the
-     flight than anywhere else. Now one spring follows the page everywhere (on the ring it is stiffer by what the
-     ring's own mass adds, monde/galerie.ts, so it answers in the same time), and the top speed is one curve: each
-     passage that tells something keeps its least duration (the flight FLIGHT s, the walk WALK s, each atelier of the
-     ring CARD s, the exit EXIT s), and around them the top speed rises and falls at one acceleration, BRAKE screens
-     per second squared, never a step (a fast film slows into the flight, the scene leaves the exit by degrees). The
-     hand on the ring (its drag, the glide it lets go into, its keys) and an anchor's glide have their own ease: the
-     scene follows them on the spring alone, until the reader's own next scroll.
-     « Nos essentiels » too (same evening, a second reader's measure, 390 × 844, CPU ×4): a flick from the ring left
-     the scene two screens behind at the exit, and past the exit nothing held it any more: it crossed « Nos
-     essentiels » at up to five screens a second once the page was already at rest, the three notes in half a second.
-     The notes are a passage now, all three at least PLAN s together (about the ring's own pace): after a throw the
-     scene glides on at about the pace it kept and slows as it nears the page, never in a burst. */
-  const TRAIN = { film: 12, ring: 22 };
-  const FLIGHT = 1.1, WALK = .8, CARD = .5, EXIT = 1.2, PLAN = 2.4, BRAKE = 5;
-  let sceneY = NaN, sceneV = 0, sceneT = 0, sceneRaf = 0, paintedAt = 0, pageY = NaN;
-  const ramp = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-  function trainW(at: number) {
-    if (!marks) return TRAIN.film;
-    const pad = .15 * marks.height;
-    const ringK = ramp(marks.ringStart, marks.ringStart + pad, at) * (1 - ramp(marks.lastCard, marks.lastCard + pad, at));
-    return TRAIN.film + (TRAIN.ring - TRAIN.film) * ringK;
-  }
-  /** The passages that keep a least duration, from the reel's top: [from, to, their top speed in px/s] (measure). */
-  let passages: [from: number, to: number, top: number][] = [];
-  /** The scene's top speed at `at` (px/s), `lag` px behind the page: inside a passage its own; outside, the speed from
-   *  which the scene reaches the next passage's (or leaves the last one's) at BRAKE screens/s², v² = vₚ² + 2·a·d. A long
-   *  throw opens the passages' own speeds, never the acceleration between them. */
-  function capAt(at: number, lag: number) {
-    if (!marks || !passages.length) return Infinity;
-    const h = marks.height, a2 = 2 * BRAKE * h, open = Math.max(1, (lag / (1.5 * h)) ** 2);
-    let top = Infinity;
-    for (const [from, to, v] of passages) {
-      const d = at < from ? from - at : at > to ? at - to : 0, w = v * open;
-      top = Math.min(top, Math.sqrt(w * w + a2 * d));
-    }
-    return top;
-  }
-  let direct = false;
-  const offClaim = onScrollClaim(owner => { direct = owner === "galerie" || owner === "anchor"; });
-  const ownScroll = () => { direct = false; };
-  /** The scene's position for the scroll's `y` (both from the reel's top), one spring step since the last paint. */
-  function follow(y: number, now: number) {
-    const jump = Number.isFinite(pageY) ? Math.abs(y - pageY) : Infinity;
-    pageY = y;
-    if (!Number.isFinite(sceneY) || alignReturningCard || !marks || jump > 1.2 * marks.height || Math.abs(y - sceneY) > 4 * marks.height) {
-      sceneY = y; sceneV = 0;
-    } else {
-      const dt = Math.min(.064, Math.max(0, (now - sceneT) / 1000));
-      if (dt > 0) {
-        // the exact step of a critically damped spring (stable at any frame time: 30 fps, a long frame)
-        const w = trainW(sceneY), x = sceneY - y, k = (sceneV + w * x) * dt, e = Math.exp(-w * dt);
-        let next = y + (x + k) * e, v = (sceneV - w * k) * e;
-        // then the passage's top speed (the spring carries on from it once the scene is within reach again)
-        const cap = direct ? Infinity : capAt(sceneY, Math.abs(x));
-        if (Math.abs(next - sceneY) > cap * dt) {
-          next = sceneY + Math.sign(next - sceneY) * cap * dt;
-          v = Math.sign(v) * Math.min(Math.abs(v), cap);
-        }
-        sceneY = next; sceneV = v;
-      }
-      if (Math.abs(sceneY - y) < .3 && Math.abs(sceneV) < 6) { sceneY = y; sceneV = 0; }
-    }
-    sceneT = now;
-    return sceneY;
-  }
-  /** Until the scene has caught up with a page at rest, one paint per frame (never a second one in a scroll's frame). */
-  function trainTick(frameAt: number) {
-    sceneRaf = 0;
-    if (disposed || !marks) return;
-    if (paintedAt >= frameAt) {
-      if (sceneY !== window.scrollY - marks.top) sceneRaf = requestAnimationFrame(trainTick);
-      return;
-    }
-    paint();
-  }
+  /* « Une unification du scroll » (7 Dec 2026, night: « le scroll est pas le même entre le début et après le
+     carrousel… une unification du scroll »). The stage's scene is where the page is, everywhere: the film, the image's
+     flight, the walk into the ring, the ring, the exit and « Nos essentiels » move exactly as far as the scroll, like
+     « La Maison » before them and the studies after them, and nothing trails on once the page has stopped (the ring's
+     own mass, monde/galerie.ts, settles in a few frames, as before). « La traîne »
+     (ed27770 → d1386be, the same day) let the scene trail the scroll through a spring with a top speed in each passage
+     that tells something, so a flick still read the flight; but the reel then scrolled heavier than the page around
+     it, and the reader chose one scroll for the whole home, a hard flick crossing the flight as fast as the gesture.
+     What stays from it: a tenth of a screen more for the flight and for the walk (measure). */
   /* (6 Dec, « un gros blanc au scroll… sur téléphone ») A phone that folds its toolbars shows (lvh − svh) more screen
      under the 100svh stage, and the stage clipped there: « La Maison »'s lines and pictures stopped on a bare band.
      While the sheet runs through the stage's foot the stage stops clipping in height (home-reel.css, data-spill) and
@@ -487,17 +401,13 @@ export function mountHomeReel(root: HTMLElement) {
     }
     // (scrollY read once: a second read after the writes below forced a style and layout pass inside every scroll frame)
     const sy = window.scrollY, y = sy - marks.top;
-    // (« La traîne »: `ys` is where the scene is, `y` where the page is)
-    const now = performance.now();
-    const ys = follow(y, now);
-    paintedAt = now;
     const playedNow = Math.max(0, Math.min(marks.release, y)).toFixed(2) + "px";
     if (!played.length || !played[0].isConnected) collectPlayed();
     if (playedNow !== playedValue) {
       playedValue = playedNow;
       for (const el of played) el.style.setProperty("--reel-played", playedNow);
     }
-    timeline.time(Math.max(0, Math.min(timeline.duration(), ys)), true);
+    timeline.time(Math.max(0, Math.min(timeline.duration(), y)), true);
     pageLine.time(Math.max(0, Math.min(pageLine.duration(), y)), true);
     if (heroStage) {
       const riseEnd = marks.height + Math.min(64, (marks.pre - marks.height) / 2);
@@ -505,10 +415,10 @@ export function mountHomeReel(root: HTMLElement) {
       const riseNow = rise >= .5 ? `translate3d(0, ${(-rise).toFixed(1)}px, 0)` : "";
       if (riseNow !== riseValue) { riseValue = riseNow; heroStage.style.transform = riseNow; }
     }
-    const phase = ys < marks.transferStart ? "hero" : ys < marks.ringStart ? "arrival"
-      : ys <= marks.lastCard ? "ring" : ys < marks.release + marks.height ? "plan" : "after";
+    const phase = y < marks.transferStart ? "hero" : y < marks.ringStart ? "arrival"
+      : y <= marks.lastCard ? "ring" : y < marks.release + marks.height ? "plan" : "after";
     const { transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP } = clock;
-    const frame: HomeReelFrame = { hero: filmAt(marks, Math.max(0, Math.min(timeline.duration(), ys))), transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP, phase, absoluteY: sy, cardStep: marks.step,
+    const frame: HomeReelFrame = { hero: filmAt(marks, Math.max(0, Math.min(timeline.duration(), y))), transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP, phase, absoluteY: sy, cardStep: marks.step,
       stageTop: y < 0 ? -y : y > marks.release ? marks.release - y : 0,
       cut: marks.pre > 0 && y >= marks.height,
       covered: marks.pre > 0 && y > marks.height + 2 && y < marks.pre - 2,
@@ -533,14 +443,11 @@ export function mountHomeReel(root: HTMLElement) {
     // (after the film has drawn this frame: its foot is this frame's)
     const sol = solOf(y, frame);
     if (sol !== solValue) { solValue = sol; root.style.backgroundColor = sol; }
-    // the scene has not caught up with the page: the next frames paint it on, without a scroll
-    if (ys !== y && !sceneRaf) sceneRaf = requestAnimationFrame(trainTick);
   }
   function measure() {
     raf = 0;
     if (disposed) return;
     const previous = marks;
-    const scrolledFrom = window.scrollY;
     const height = stage.clientHeight;
     if (!height) return;
     const phone = matchMedia("(max-width: 767px)").matches;
@@ -555,7 +462,8 @@ export function mountHomeReel(root: HTMLElement) {
     // (the way from « Faire vivre » into the ring, client 6 Dec « trop longue »: the flight over the tail, then the
     // walk through the wall's opening; the reading durations before and after are untouched. 7 Dec, « l'image vers le
     // carrousel… trop rapide, on comprend pas »: a tenth of a screen more for the flight and for the walk, the way
-    // still a quarter shorter than the one judged too long; « la traîne » shows the rest at its own pace)
+    // still a quarter shorter than the one judged too long; a flick crosses it at the gesture's own speed, « une
+    // unification du scroll » above)
     const tail = Math.round((phone ? .55 : .65) * height);
     const shape = { pre, p0, filmRun, height, tail };
     const heroEnd = Math.round(filmY(shape, 1));
@@ -575,13 +483,6 @@ export function mountHomeReel(root: HTMLElement) {
     const top = position(root);
     collectPlayed();
     marks = { top, height, pre, p0, filmRun, tail, heroEnd, transferStart, entryStart, ringStart, step, lastCard, exitEnd, planStart, release };
-    passages = [
-      [transferStart, heroEnd, (heroEnd - transferStart) / FLIGHT],
-      [entryStart, ringStart, (ringStart - entryStart) / WALK],
-      [ringStart, lastCard, step / CARD],
-      [lastCard, exitEnd, (exitEnd - lastCard) / EXIT],
-      [exitEnd, release, (release - exitEnd) / PLAN],
-    ];
     root.style.setProperty("--reel-hero-run", filmRun + "px");
     root.style.setProperty("--reel-film-pre", pre + "px");
     root.style.setProperty("--reel-film-p0", String(p0));
@@ -652,8 +553,6 @@ export function mountHomeReel(root: HTMLElement) {
     }
     // « Le retour »: the place left, found again in the page as it is now measured
     comeback?.align();
-    // (a first measure, or one that moved the page: the scene is placed, not carried there)
-    if (!previous || Math.abs(window.scrollY - scrolledFrom) > 1) { sceneY = NaN; sceneV = 0; }
     paint();
   }
   function queueMeasure() { if (!raf) raf = requestAnimationFrame(measure); }
@@ -687,10 +586,6 @@ export function mountHomeReel(root: HTMLElement) {
   window.addEventListener("wheel", clearArrival, { passive: true });
   window.addEventListener("touchstart", clearArrival, { passive: true });
   window.addEventListener("hashchange", clearArrival);
-  // the reader's own scroll ends the hand's or an anchor's (a wheel is claimed by lib/motion/scroll.ts already)
-  window.addEventListener("touchstart", ownScroll, { passive: true });
-  window.addEventListener("wheel", ownScroll, { passive: true });
-  window.addEventListener("keydown", ownScroll, true);
   /* Keyboard (6 Dec, jury « Clavier, accueil »). Outside its phase a layer of the stage is inert (no pointer and no
      focus on what cannot be seen), so a Tab jumped from « La Maison » over the ring and « Nos essentiels » straight to
      the studies, and a Shift+Tab from the studies back over all three. A Tab whose next stop in the document lies in a
@@ -758,16 +653,11 @@ export function mountHomeReel(root: HTMLElement) {
     window.removeEventListener("wheel", clearArrival);
     window.removeEventListener("touchstart", clearArrival);
     window.removeEventListener("hashchange", clearArrival);
-    window.removeEventListener("touchstart", ownScroll);
-    window.removeEventListener("wheel", ownScroll);
-    window.removeEventListener("keydown", ownScroll, true);
-    offClaim();
     window.removeEventListener("keydown", bridgeTab, true);
     ScrollTrigger.removeEventListener("refresh", queueMeasure);
     window.removeEventListener("scroll", syncReel);
     window.removeEventListener("pageshow", queueMeasure);
     cancelAnimationFrame(raf);
-    cancelAnimationFrame(sceneRaf); sceneRaf = 0;
     sheetCheck?.(); sheetCheck = null; offShiftLost();
     const sheet = presentation();
     if (sheet) clearScrollShift(sheet);
