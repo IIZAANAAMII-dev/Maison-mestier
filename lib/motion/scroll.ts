@@ -377,8 +377,8 @@ function focusTarget(el: Element | null) {
   el.focus({ preventScroll: true });
 }
 
-/* One programmatic writer at a time. Several controllers may glide the page (the pose snap of the home in
-   lib/motion/homeSnap, the carousel's travel in Galerie, an anchor glide here): the one that starts announces
+/* One programmatic writer at a time. Several controllers may glide the page (the ring's rail on a phone's home,
+   the carousel's travel in Galerie, an anchor glide here): the one that starts announces
    itself and the others stand down, so two glides never write the scroll position on the same frame. */
 const claims = new Set<(owner: string) => void>();
 export function claimScroll(owner: string) { claims.forEach(fn => fn(owner)); }

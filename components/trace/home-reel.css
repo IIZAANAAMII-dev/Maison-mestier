@@ -70,12 +70,13 @@
 /* The browser resolves a fragment before React can install the shared stage.
    On an arrival at a card, place its ordinary, linked photograph at that same
    stop. « La Maison » (in flow here, at least a screen tall) is the reel's `pre`;
-   after it the first card rests at 528.53svh (filmRun 5.80 × (.85 − 46/600), the
-   tail .45, the walk in .35: homeReel.ts, 6 Dec), then each advances by 50svh
-   (mountHomeReel, phone). The existing hero fills the route up to that photograph. */
+   after it the first card rests at 583.53svh (filmRun 5.80 × (.85 − 46/600), the
+   tail .55, the hold under « Nos ateliers. » .35, the walk in .45: homeReel.ts,
+   7 Dec), then each advances by 50svh (mountHomeReel, phone). The existing hero
+   fills the route up to that photograph. */
 @media (max-width: 767px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
   .home-reel[data-reel-boot]:not([data-reel]) .seuil[data-film] .seuil-track {
-    height: calc(528.53svh + var(--reel-card, 0) * 50svh);
+    height: calc(583.53svh + var(--reel-card, 0) * 50svh);
   }
   .home-reel[data-reel-boot]:not([data-reel]) .seuil[data-film] + .gx { margin-top: 0; }
   .home-reel[data-reel-boot]:not([data-reel]) .gx-offres {

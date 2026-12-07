@@ -12,9 +12,11 @@ export type Tempo = "lent" | "pose" | "courant" | "vif";
 /** Distance of a notch against the browser's own (the home reel multiplies it by its own .8). */
 export const TEMPO: Record<Tempo, number> = { lent: .82, pose: .92, courant: 1, vif: 1.25 };
 
-/** The home reel's phases (its root's data-reel-phase): its transfer to the carousel is a passage (client, 6 Dec:
- *  « l'arrivée est trop longue »). */
-export const REEL_TEMPO: Record<string, Tempo> = { arrival: "vif" };
+/** The home reel's phases (its root's data-reel-phase). Its transfer to the carousel was a passage (« vif », client
+ *  6 Dec: « l'arrivée est trop longue »); on 7 Dec (« l'image vers le carrousel… trop rapide, on comprend pas ») the
+ *  wheel no longer hurries there: it is the densest moment of the film, read at the browser's own distance;
+ *  homeReel.ts gives it more scroll (the tail and the walk) and a least duration (« la traîne bornée »). */
+export const REEL_TEMPO: Record<string, Tempo> = {};
 
 export const PARTITION: readonly (readonly [selector: string, tempo: Tempo])[] = [
   // the home: « La Maison » is read, « Trois études » is looked at, « Du papier à l'écran » is played
