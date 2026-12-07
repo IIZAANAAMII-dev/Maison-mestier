@@ -40,7 +40,8 @@
 .hub-link[data-active] .hub-go { opacity: 1; transform: none; color: var(--maison); }
 .hub-row[data-active] { border-top-color: color-mix(in srgb, var(--maison) 38%, var(--line)); transition: border-color .35s var(--ease-ui); }
 @media (hover: hover) and (pointer: fine) { .hub-link:hover .hub-go { opacity: 1; transform: translateX(3px); } }
-.hub-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+/* (the same rounded ring as La Maison's rows, .lm-row: a square box around a whole row broke the house's corners) */
+.hub-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--r-s); }
 .hub-link:focus-visible .hub-go { opacity: 1; transform: translateX(3px); }
 .hub-thumb { display: none; }
 
