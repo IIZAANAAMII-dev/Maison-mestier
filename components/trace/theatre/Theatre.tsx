@@ -41,6 +41,7 @@ const TUNE: Record<"wide" | "stacked", Tune> = {
 };
 const ZOOM = 1.12;   // the photograph inside its frame (the relay lands at the same zoom)
 const HAIR = .004;   // hysteresis of a line's turn, in moves (≈ 2 px of a phone's scroll)
+const GAP = 48;      // a line never lights closer than this under a print that is not its own (px; its own sits 24 px)
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (t: number) => { const v = clamp01(t); return v * v * (3 - 2 * v); };
@@ -80,6 +81,7 @@ export default function Theatre({ tirages, head, nameAs: Name = "h3", relais = f
         cap: li.querySelector<HTMLElement>(".th-cap")!,
         mark: scope.querySelector<HTMLElement>(`.th-mark[data-k="${k}"]`)!,
         x: 0, w: 0, h: 0, bottom: 0, on: false,
+        capTop: 0, capL: 0, capR: 0, clear: 0,
       }));
       const seg = T.hold + T.move;
       const run = n * T.hold + (n - 1) * T.move;
@@ -108,7 +110,25 @@ export default function Theatre({ tirages, head, nameAs: Name = "h3", relais = f
         for (const it of items) {
           const p = it.print;   // offsets ignore transforms: the print's place on its mark
           it.w = p.offsetWidth; it.h = p.offsetHeight; it.x = p.offsetLeft + it.w / 2; it.bottom = p.offsetTop + it.h;
+          const cp = it.cap;    // the line's resting box (its offsets ignore the 14 px it waits lower)
+          it.capTop = cp.offsetTop; it.capL = cp.offsetLeft; it.capR = cp.offsetLeft + cp.offsetWidth;
         }
+        // How far each print must have flown before the next line may light: its foot, projected like the print
+        // itself (rotated about its top edge, then the item's perspective), GAP above that line's box, or no longer
+        // over it at all. On a desk the next line waits where the leaving print flies out, so this depends on the
+        // screen's shape (7 Dec. 2026: a fixed share left a 4:3 screen's line 18 % under the leaving print).
+        items.forEach((it, k) => {
+          const next = items[k + 1];
+          it.clear = 1;
+          if (!next) return;
+          for (let i = 0; i <= 200; i++) {
+            const d = i / 200, rx = d * T.tilt * Math.PI / 180;
+            const s = T.persp / (T.persp - d * T.near - it.h * Math.sin(rx));
+            const foot = VY + (it.bottom - it.h * (1 - Math.cos(rx)) - d * T.lift * H - VY) * s;
+            const l = VX + (it.x - it.w / 2 - VX) * s, r = VX + (it.x + it.w / 2 - VX) * s;
+            if (foot <= next.capTop - GAP || r <= next.capL || l >= next.capR) { it.clear = d; return; }
+          }
+        });
         // The floor's rails: world lines parallel to the dolly, projected with the prints' own perspective.
         const yb = items[0].bottom, fb = (H - VY) / Math.max(1, yb - VY), far = f(T.depth * 2.6);
         const yFar = VY + (yb - VY) * far, step = W / 7;
@@ -176,15 +196,16 @@ export default function Theatre({ tirages, head, nameAs: Name = "h3", relais = f
           put(it.mark, "opacity", mark.toFixed(3));
           if (mark > .002) put(it.mark, "transform", `translate3d(${(VX + (it.x - VX) * s - mw / 2).toFixed(1)}px,${(VY + (it.bottom - VY) * s).toFixed(1)}px,0) scaleX(${(mw / W).toFixed(4)})`);
           // A print keeps its line until the next one comes near the line's place (a fifth of the move), and the next
-          // print's line comes once the leaving print has cleared that line's box: never two names, never a name under
-          // the wrong picture. (6 Dec. 2026, night, the jury: the line left as soon as its print moved and came back
-          // once the next had settled, so a growing print had no name for the whole move, three stops out of six on a
-          // desk. Handing over halfway put « Le portique » under L'entracte's picture on a phone.) Measured on 7 Dec.:
-          // on a phone the line sits under the prints and the leaving one rises away from it, so the next line comes at
-          // once (it rises after the leaving one has gone, theatre.css); on a desk the leaving print clears the next
-          // line's box at about .3 of the move. The old .42 left 100–135 px of scroll with no name at all, where a
-          // flick could come to rest. A hair of hysteresis: a scroll resting on the turn does not make it flicker.
-          const lo = wide ? -.68 : -.78, hi = .22;
+          // print's line comes once the leaving print has cleared that line's box (`clear`, measured in layout()): never
+          // two names, never a name under the wrong picture. (6 Dec. 2026, night, the jury: the line left as soon as
+          // its print moved and came back once the next had settled, so a growing print had no name for the whole
+          // move, three stops out of six on a desk. Handing over halfway put « Le portique » under L'entracte's picture
+          // on a phone.) On 7 Dec.: on a phone the line sits under the prints and the leaving one rises away from it,
+          // so the next line comes at once (it rises after the leaving one has gone, theatre.css); on a desk the
+          // leaving print clears the next line's box between .3 and .4 of the move, by the screen's shape. The old
+          // fixed .42 left 100–135 px of scroll with no name at all, where a flick could come to rest. A hair of
+          // hysteresis: a scroll resting on the turn does not make it flicker.
+          const hi = .22, lo = Math.max(hi, k ? items[k - 1].clear : 0) - 1;
           const on = it.on ? d > lo - HAIR && d < hi + HAIR : d > lo + HAIR && d < hi - HAIR;
           if (on !== it.on) { it.on = on; it.cap.toggleAttribute("data-on", on); }
         });
