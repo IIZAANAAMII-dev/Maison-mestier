@@ -1,6 +1,6 @@
 /* « Études de création » on the home (Gallery.tsx), 6 Dec evening.
-   « La nuit tombe »: the vergé of « Nos essentiels » goes on into this section and turns to night over a screen of
-   scroll (.etudes-crepuscule): no sheet rising, no hem, no edge. « Planches »: one plate of night per study, full bleed;
+   « L'encre monte » (7 Dec, night): the vergé of « Nos essentiels » goes on into this section and the night rises
+   into it as ink into paper (.etudes-crepuscule): no sheet rising, no hem. « Planches »: one plate of night per study, full bleed;
    each comes up over the one before and holds while it is read, the one beneath recedes a little and dims (sticky
    plates, scroll-driven animations: both directions replay it, nothing runs on the main thread). After the plates,
    night to its last pixel: the white table of the numérique rises over its foot (.etudes-lisiere), the two grounds
@@ -14,35 +14,64 @@
   color: var(--on-dark);
 }
 
-/* ── « La nuit tombe ». The paper of « Nos essentiels » (its ground and its vergé, essentiels.css) goes down to the
-   night through the house's inks: the paper first holds, then greys with a little warmth, passes through the Encre
-   and ends in the night. Opaque stops (never a veil over the content), eased like a smoothstep. ─────────────── */
+/* ── « L'encre monte » (7 Dec, night; it was « La nuit tombe », a gradient). The paper of « Nos essentiels »
+   (essentiels.css) goes on into this block, and the night rises into it as ink soaks into paper. The ink is a layer of its own (.etudes-encre): its top is the front (graphics/encre-front, made once from
+   noise: a fibrous edge with a faint wash ahead of it, a band of Encre, then the night), the night under it. The
+   chapter's head is written on the ink, above it in the stack: its light inks are only ever seen on the night.
+   Opaque everywhere: never a veil over the content.
+   --papier is the paper above the head, --front the front's resting place (both from the block's top). With motion
+   (below), the front starts lower and climbs to its place over the first --course of this block's way up the
+   screen, half again as fast as the page at first, then with it: it comes in at the foot of the screen a little
+   before the head, which follows it on the ink, and draws away above it. (k = .5: it starts 1.5 × (--papier − 10 px)
+   down, so it is still ahead of the head's first line when that line comes in; --course = --descente / k.)
+   Transform only, on a layer painted once; both directions replay it. ── */
 .etudes-crepuscule {
-  position: relative; height: var(--crepuscule);
-  background:
-    repeating-linear-gradient(90deg, rgb(21 24 31 / .022) 0 1px, transparent 1px 136px),
-    repeating-linear-gradient(0deg, rgb(21 24 31 / .013) 0 1px, transparent 1px 5px),
-    linear-gradient(180deg, #F3F0EA 0%, #F3F0EA 6%, #E8E3DA 15%, #CBC4B9 25%, #9E978F 35%, #6C6764 45%, #45434A 54%,
-      #2D2D35 62%, #1A1B22 76%, #0E0E10 90%);
+  --papier: calc(var(--crepuscule) * .42);
+  --front: calc(var(--papier) * .25);
+  --descente: calc((var(--papier) - 10px) * 1.5 - var(--front));
+  --course: calc(var(--descente) * 2);
+  position: relative;
+  padding-top: var(--papier);
+  /* plain, as the stage's foot above it is when the reel lets it go (the vergé's lines stopped here, a seam) */
+  background: #F3F0EA;
 }
-@supports (background: linear-gradient(in oklab, red, blue)) {
-  .etudes-crepuscule {
-    background:
-      repeating-linear-gradient(90deg, rgb(21 24 31 / .022) 0 1px, transparent 1px 136px),
-      repeating-linear-gradient(0deg, rgb(21 24 31 / .013) 0 1px, transparent 1px 5px),
-      linear-gradient(180deg in oklab, #F3F0EA 0%, #F3F0EA 6%, #E8E3DA 15%, #CBC4B9 25%, #9E978F 35%, #6C6764 45%,
-        #45434A 54%, #2D2D35 62%, #1A1B22 76%, #0E0E10 90%);
+/* the paper part: the header keeps its ink while it is under it (HeaderClient reads data-ground) */
+.etudes-crepuscule__jour { position: absolute; inset: 0 0 auto; height: calc(var(--front) - 12px); }
+/* the strip is 160 px tall, its front about 58 px down (± the meanders), the night whole from about 150 px */
+.etudes-encre {
+  position: absolute; left: 0; right: 0; top: calc(var(--front) - 58px); bottom: 0; z-index: 0;
+  background: linear-gradient(var(--night), var(--night)) no-repeat 0 150px / 100% 100%;
+  pointer-events: none;
+}
+.etudes-encre picture { display: block; }
+.etudes-encre__front {
+  display: block; width: 100%; height: 160px; max-width: none;
+  object-fit: cover; object-position: 0 0;
+}
+/* the strip is 2000 px wide: past that, cover would scale it up and push its night below the box (a seam);
+   stretched across instead, the fibres only a little wider */
+@media (min-width: 2001px) { .etudes-encre__front { object-fit: fill; } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .etudes-crepuscule { view-timeline: --etudes-encre block; }
+    .etudes-encre {
+      animation: etudes-encre linear both; animation-timeline: --etudes-encre;
+      animation-range: cover 0px cover var(--course);
+    }
   }
 }
-/* the paper half: the header keeps its ink while it is under it (HeaderClient reads data-ground) */
-.etudes-crepuscule__jour { position: absolute; inset: 0 0 auto; height: 41%; }
+@keyframes etudes-encre {
+  from { transform: translate3d(0, var(--descente), 0); animation-timing-function: cubic-bezier(.25, .46, .45, .94); }
+  to { transform: none; }
+}
+@media print { .etudes-encre { animation: none !important; } }
 
-/* ── The chapter's head comes in with the night: it rides up into the dusk's last third, where the ground is already
-   dark enough for its light inks (the act's 13 px caption at 6 : 1 and more), so the dusk is never an empty screen. ── */
+/* ── The chapter's head, on the ink under the paper; it comes in right behind the front, so the dusk is never an
+   empty screen. ── */
 .ev-tete {
   position: relative; z-index: 1;
   max-width: calc(var(--content) + 2 * var(--margin));
-  margin: calc(var(--crepuscule) * -.34) auto 0;
+  margin: 0 auto;
   padding: 0 var(--margin) var(--s-10);
 }
 /* the act (passages/actes.ts), as the film's intertitles: its numeral in the serif's italic */
@@ -69,9 +98,10 @@
 @media (max-width: 767px) {
   /* (7 Dec, night, on an iPhone: « il y a un gros blanc là ») On a phone the dusk at 62svh, with the head only in its
      last third, left half a screen of plain paper under the last note of « Nos essentiels » (the stage's foot, then
-     the dusk's light half). The night falls over a third of a screen here: the head keeps its place in the dusk (the
-     same −.34, so its light inks still sit on the dark third) and comes up right after the note. */
+     the dusk's light half). The dusk is a third of a screen here, its paper two thirds of it, and the head comes up
+     right after the note. */
   .etudes { --crepuscule: clamp(240px, 34svh, 340px); }
+  .etudes-crepuscule { --papier: calc(var(--crepuscule) * .66); }
   .ev-tete { padding-bottom: var(--s-8); }
   .ev-acte { margin-bottom: var(--s-5); }
   .ev-acte i { font-size: 20px; }

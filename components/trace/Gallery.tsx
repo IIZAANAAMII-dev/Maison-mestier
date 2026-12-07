@@ -8,13 +8,16 @@ import { ACTES } from "./passages/actes";
 import { echauffer } from "../../lib/motion/echauffe";
 import { TextLink } from "../global/ui";
 import { TIRAGES } from "./theatre/tirages";
+import { path } from "../../lib/maison";
 import "./gallery.css";
 
 /*
  * « Études de création » on the home (6 Dec evening, after the Awwwards review: « Vasi »).
- *   In    « La nuit tombe »: no sheet rises over « Nos essentiels » any more. The vergé of the chapter goes on into
- *         this section and turns to night over a screen of scroll (.etudes-crepuscule, gallery.css): no edge, no
- *         hem, no grey screen (at every moment the screen holds the paper above and the night below).
+ *   In    « L'encre monte » (7 Dec, night, « rendre les transitions plus Awwwards »; it was « La nuit tombe », a
+ *         gradient): no sheet rises over « Nos essentiels ». The vergé of the chapter goes on into this section and
+ *         the night rises into it as ink soaks into paper, its fibrous front a little faster than the page; the
+ *         chapter's head is on the night, so the ink uncovers it (.etudes-crepuscule, gallery.css). At every moment
+ *         the screen holds the paper above and the night below; no hem, no grey screen.
  *   Plates « Planches »: one plate of night per study, full bleed, the photograph large and its caption beside it
  *         (under it on phones). Each plate comes up over the one before and holds while it is read; the one beneath
  *         recedes a little and dims under a veil, the next one's photograph settles and its name rises in its line.
@@ -314,18 +317,27 @@ export default function Gallery() {
 
   return <section ref={root} id="etudes" className="etudes" data-section="etudes" data-hour="nuit"
     data-chrome-ground="" data-ground="nuit" aria-labelledby="etudes-titre">
-    {/* « La nuit tombe »: the vergé of « Nos essentiels » turns to night over a screen of scroll; decorative. Its
-        light half is a ground of its own, so the header keeps its ink while the paper is under it. */}
-    <div className="etudes-crepuscule" aria-hidden="true">
-      <div className="etudes-crepuscule__jour" data-chrome-ground="" data-ground="jour"/>
-    </div>
-
-    <div className="ev">
+    {/* « L'encre monte » (7 Dec, night): the vergé of « Nos essentiels » goes on into this section and the night rises
+        into it as ink into paper, its front climbing a little faster than the page (gallery.css). The chapter's head
+        is written on the night: the ink uncovers it. The paper part is a ground of its own, so the header keeps its
+        ink while the paper is under it; the ink is decorative. */}
+    <div className="etudes-crepuscule">
+      <div className="etudes-crepuscule__jour" data-chrome-ground="" data-ground="jour" aria-hidden="true"/>
+      <div className="etudes-encre" aria-hidden="true">
+        <picture>
+          <source type="image/avif" srcSet={path("/graphics/encre-front.avif")}/>
+          <img className="etudes-encre__front" src={path("/graphics/encre-front.webp")} alt="" width={2000} height={160}
+            loading="lazy" decoding="async" draggable={false}/>
+        </picture>
+      </div>
       <header className="ev-tete">
         <p className="ev-acte" aria-hidden="true"><i>{ACTES.etudes.n}</i><b>·</b><span>{ACTES.etudes.title}</span></p>
         <h2 className="ev-titre t-statement" id="etudes-titre">Études de création</h2>
         <p className="ev-ligne t-lead">Des recherches de la Maison, avant tout projet de fabrication.</p>
       </header>
+    </div>
+
+    <div className="ev">
       {/* « Planches »: one plate per study; the photograph is a pointer alias of « Voir l'étude » (the one link per
           study that keys and screen readers meet, described by the study's name). */}
       <ol className="ev-liste" role="list" style={{ "--ev-n": TIRAGES.length } as CSSProperties}>
