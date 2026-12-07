@@ -171,6 +171,13 @@ const SLOW_FRAMES = 30;
 // swapping it for the flat strip mid-gesture. Only a sustained crawl (< 22 fps, back-to-back frames) gives the plates.
 const CRAWL_MS = 45;
 const CRAWL_FRAMES = 45;
+// The page's own pace (7 Dec): iOS draws animation frames at 30 fps in Low Power Mode or when the phone is hot, and
+// a browser may hold a page to a lower rate for its own reasons. Under such a cap every gap is ~33 ms whatever the
+// world draws, so the degrade above took a capable iPhone down to its blurriest level for nothing. A gap is now judged
+// against the page's pace: the interval between two ticks after two ticks without a draw (it owes nothing to the
+// world's GPU work), its low decile over the last CADENCE_N such intervals. At 60 Hz and above nothing changes.
+const CADENCE_N = 48;
+const CADENCE_MIN = 16;
 // A lost context (Opus, 4 Dec): iOS takes a page's GPU memory back on an app or tab switch, a return through the
 // back-forward cache, a memory warning; until now that loss was a fallback, and a fallback is final for the visit:
 // from then on the home showed the flat strip instead of its ring (« carrousel horizontal sporadique »). The page
@@ -214,6 +221,15 @@ class World implements Monde {
   private drawn = false; // a frame has been drawn: the world may rest behind the menu
   private warm = 24;
   private slow = 0;
+  // the page's pace: idle tick intervals (a ring), the ticks since the last draw, the low decile (0: not known yet)
+  private readonly cadence = new Float32Array(CADENCE_N);
+  private readonly cadenceSorted = new Float32Array(CADENCE_N);
+  private cadenceCount = 0;
+  private cadenceAt = 0;
+  private cadenceFresh = 0;
+  private lastTick = 0;
+  private idleTicks = 0;
+  private paceMs = 0;
   private readonly tickFn = (t: number, dt: number) => this.tick(t, dt);
   private contextLost = false;
   private losses = 0;
@@ -445,6 +461,11 @@ class World implements Monde {
 
   /* the clock */
   private tick(_t: number, dtMs: number) {
+    const now = performance.now();
+    const interval = now - this.lastTick;
+    this.lastTick = now;
+    if (this.idleTicks >= 2 && interval > 0 && interval < 250) this.notePace(interval);
+    this.idleTicks++;
     if (this.isFallback || this.contextLost || !this.cur || !this.visible || document.hidden) { this.renderedLast = false; return; }
     // The menu covers the page: once the world has drawn a frame, it keeps that last image and does not advance its
     // clock or run its callbacks. The ticker stays registered; the first tick after the attribute goes resumes with a draw.
@@ -469,6 +490,7 @@ class World implements Monde {
       const v = this.renderer.info.render.calls > 0 ? "visible" : "hidden";
       if (this.canvas.style.visibility !== v) this.canvas.style.visibility = v;
       this.drawn = true;
+      this.idleTicks = 0;
     } catch (err) {
       console.error("[monde]", err);
       this.fallback("error");
@@ -485,16 +507,18 @@ class World implements Monde {
     if (!this.renderedLast) { this.renderedLast = true; return; }
     if (this.warm > 0) { this.warm--; return; }
     if (gap > 250) return; // a pause, a tab switch: not a frame time
+    // judged against the page's own pace: under a 30 fps cap a 33 ms gap is the pace, not a slow frame
+    const slowMs = Math.max(SLOW_MS, this.paceMs * 1.25), crawlMs = Math.max(CRAWL_MS, this.paceMs * 1.6);
     if (this.quality.level === 2) {
       // Only a crawl counts now; an ordinary uneven phone frame pays it back at once.
-      if (gap > CRAWL_MS) this.slow++;
+      if (gap > crawlMs) this.slow++;
       else this.slow = Math.max(0, this.slow - 1);
       if (this.slow < CRAWL_FRAMES) return;
       this.slow = 0;
       if (!mondeForced()) this.fallback("slow");
       return;
     }
-    if (gap > SLOW_MS) this.slow++;
+    if (gap > slowMs) this.slow++;
     else this.slow = Math.max(0, this.slow - 0.5);
     if (this.slow < SLOW_FRAMES) return;
     this.slow = 0; this.warm = 24;
@@ -504,6 +528,19 @@ class World implements Monde {
     for (const l of this.layers) l.layer.quality?.(this.quality);
     for (const fn of this.qualityFns) fn(this.quality);
     this.dirty = true;
+  }
+
+  /** One idle tick interval into the ring; the low decile is re-read every 8 new ones (a sort of at most 48 floats). */
+  private notePace(ms: number) {
+    this.cadence[this.cadenceAt] = ms;
+    this.cadenceAt = (this.cadenceAt + 1) % CADENCE_N;
+    if (this.cadenceCount < CADENCE_N) this.cadenceCount++;
+    if (this.cadenceCount < CADENCE_MIN || ++this.cadenceFresh < 8) return;
+    this.cadenceFresh = 0;
+    const n = this.cadenceCount, sorted = this.cadenceSorted.subarray(0, n);
+    sorted.set(this.cadence.subarray(0, n));
+    sorted.sort();
+    this.paceMs = sorted[Math.floor(n * 0.1)];
   }
 
   renderNow() {
