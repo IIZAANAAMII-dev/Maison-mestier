@@ -11,7 +11,7 @@
 // Page changes inside the site are counted by Google Analytics itself (enhanced measurement: browser history events,
 // on by default in a web data stream). Advertising features and Google signals stay off; cookies last 13 months at most.
 import { useEffect } from "react";
-import { GA_ID, GTM_ID, MESURE_INSTALLEE, getConsent, onConsentChange } from "./consent";
+import { GA_ID, GA_MESURES, GTM_ID, MESURE_INSTALLEE, getConsent, onConsentChange } from "./consent";
 
 const COOKIE_EXPIRES_S = 390 * 24 * 3600; // 13 months, the CNIL ceiling
 const SETTINGS = {
@@ -25,9 +25,10 @@ let loaded = false;
 type Gtag = (...args: unknown[]) => void;
 type MesureWindow = Window & { dataLayer?: unknown[]; gtag?: Gtag; google_tag_manager?: Record<string, unknown> } & Record<string, unknown>;
 
-/** Every GA4 ID that may run on the page: the direct one, and those the container loaded. */
+/** Every GA4 ID that may run on the page: the build's own (the direct one, or the container's destinations), and any
+ *  other the container loaded. */
 function measureIds(w: MesureWindow) {
-  const ids = new Set<string>(GA_ID ? [GA_ID] : []);
+  const ids = new Set<string>(GA_MESURES);
   for (const key of Object.keys(w.google_tag_manager ?? {})) if (/^G-[A-Z0-9]+$/.test(key)) ids.add(key);
   return ids;
 }

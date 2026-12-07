@@ -18,17 +18,25 @@
 //   4. update the « Cookies » and « Confidentialité » pages (app/cookies, app/confidentialite).
 // The card then offers « Refuser », « Accepter » and « Personnaliser » at equal weight.
 
-// 7 Dec. 2026: the tool is Google Analytics. It comes through the Maison's Tag Manager container (GTM-KBR92NK5, whose
-// Google tag holds the GA4 ID: the Maison edits it in Tag Manager, no deploy needed), or directly by a GA4 ID at build
-// (NEXT_PUBLIC_GA_ID, « G-… », used only when no container is set). Both IDs are public: they show in the page.
+// 7 Dec. 2026: the tool is Google Analytics. It comes through the Maison's Tag Manager container, or directly by a GA4
+// ID at build (NEXT_PUBLIC_GA_ID, « G-… », used only when no container is set). Both IDs are public: they show in the page.
+// The container is GTM-MLDC5SM5 (« maisonmestier.fr », created with the GA4 property « maisonmestier.fr », measurement
+// ID G-ZR7V8N8TX7, 7 Dec. evening; the first one, GTM-KBR92NK5, could not be reached from that Google account). Its one
+// tag is that property's, on « Initialization – All Pages »; its settings: Google signals and ad personalisation off,
+// user-provided data off, Analytics cookies 13 months counted from the first visit. Edited in Tag Manager, no deploy.
 // NEXT_PUBLIC_GTM_ID="" at build switches the measure off (tests, previews): no tool, the note says so, version 1.
 // components/consent/Mesure.tsx loads it only after « Accepter », and the Cookies and Confidentialité pages name it.
-const GTM_RAW = (process.env.NEXT_PUBLIC_GTM_ID ?? "GTM-KBR92NK5").trim();
+const GTM_RAW = (process.env.NEXT_PUBLIC_GTM_ID ?? "GTM-MLDC5SM5").trim();
 const GA_RAW = (process.env.NEXT_PUBLIC_GA_ID || "").trim();
 /** The Tag Manager container, or "". */
 export const GTM_ID = /^GTM-[A-Z0-9]{4,12}$/.test(GTM_RAW) ? GTM_RAW : "";
 /** A Google Analytics measurement ID loaded directly (only without a container), or "". */
 export const GA_ID = !GTM_ID && /^G-[A-Z0-9]{4,20}$/.test(GA_RAW) ? GA_RAW : "";
+/** Where each container sends its measure (its GA4 destinations, public). This container's runtime does not list them
+ *  in window.google_tag_manager, so a withdrawal could not find them there to set ga-disable (seen 7 Dec. evening). */
+const DESTINATIONS: Record<string, readonly string[]> = { "GTM-MLDC5SM5": ["G-ZR7V8N8TX7"] };
+/** Every GA4 measurement ID this build may run: switched off at once (ga-disable) when the accord is withdrawn. */
+export const GA_MESURES: readonly string[] = GTM_ID ? (DESTINATIONS[GTM_ID] ?? []) : GA_ID ? [GA_ID] : [];
 /** True only once an audience-measurement tool is really installed (a container or a GA4 ID). */
 export const MESURE_INSTALLEE = GTM_ID !== "" || GA_ID !== "";
 /** The tool’s name, shown in the dialog once installed (e.g. its product name). */
