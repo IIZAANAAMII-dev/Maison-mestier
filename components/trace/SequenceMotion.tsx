@@ -945,8 +945,10 @@ function film(section: HTMLElement): () => void {
     const portraitPlate = useMaterial?.angle === 159;
     const releaseStart = sv(portraitPlate ? 23 : 46);
     const releaseEnd = sv(portraitPlate ? 105 : 92);
-    const drawingUnderPoints = glide(span(pre, sv(234), sv(284)));
-    const materialOn = !!useMaterial && pre > releaseStart && pre < sv(292);
+    // (7 Dec, night: the points' travel onto the drawing spans « Donner forme », matiere.ts; the drawing comes up under
+    // them as they arrive, and their canvas is drawn until they have faded, 330)
+    const drawingUnderPoints = glide(span(pre, sv(250), sv(316)));
+    const materialOn = !!useMaterial && pre > releaseStart && pre < sv(330);
     op(materialCanvas, materialOn ? 1 : 0);
     flag(sujet.rouge, "data-release", !!useMaterial && pre > releaseStart && pre < releaseEnd);
     scanBox.style.visibility = registered ? "hidden" : "";
@@ -987,10 +989,14 @@ function film(section: HTMLElement): () => void {
     }
     // the built stand rises from the floor up on the drawing's pixels (soft edge, 6 % feather)
     const topE = geo.sb[1] / geo.frame[1] - 0.06, bottomE = geo.sb[3] / geo.frame[1] + 0.06;
-    const b = has("bati-sujet") ? glide(buildAt(pre)) : 0;
+    // (7 Dec, night, the scroll map on a phone: eased, the wipe passed the top of the stand by 7970 and covered its
+    // last 40 % over the empty air above it; at an even pace it rises up the stand the whole way)
+    const b = has("bati-sujet") ? (registered ? buildAt(pre) : glide(buildAt(pre))) : 0;
 
     // ── « Le stand tourne »: the turntable takes over from the built plate on its first frame (the same picture)
-    const turnStartAt = shared ? .745 : TURN[0];
+    // (on a phone it starts as the lights have come on, 429, and the lights soften while it turns: its 44 frames
+    // over 661 px of scroll instead of 514, where the built stand used to wait)
+    const turnStartAt = shared ? (registered ? sv(429) : .745) : TURN[0];
     const turnEndAt = shared ? .85 : TURN[1];
     if (seqReady && !turnArmed) {
       if (p < turnStartAt || p >= 0.999 || !active) { turnArmed = true; turnFrom = turnStartAt; }
@@ -1026,7 +1032,9 @@ function film(section: HTMLElement): () => void {
     }
     if (canvas) {
       op(canvas, c);
-      if (turning && c > 0) seq!.draw(glide(span(p, turnFrom, turnEndAt)));
+      // (a phone's turn eases as a smoothstep: the glide's long tail held its last frame still before the flight)
+      const tt = span(p, turnFrom, turnEndAt);
+      if (turning && c > 0) seq!.draw(registered ? tt * tt * (3 - 2 * tt) : glide(tt));
     }
     if (!shared && dockPic && dockImg && (!turning || registered) && has("dock")) {
       const d = span(p, registered ? .94 : .975, .997);

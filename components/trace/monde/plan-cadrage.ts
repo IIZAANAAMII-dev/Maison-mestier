@@ -59,19 +59,41 @@ export function planCorner(w: number, h: number, phone: boolean) {
 }
 export type PlanSheet = PlanRect & { shade: number; bow: number; alpha: number; tilt: number; turn?: number; lift?: number };
 
-// One optical axis, with short rests at the three reading marks. Position is a
-// function of the scroll, not a velocity accumulator: reverse and flings resolve
+// One optical axis. Position is a function of the scroll, not a velocity accumulator: reverse and flings resolve
 // to precisely the same scene on resize, back and touch.
-export const PLAN_STOPS = [.22, .52, .83] as const;
-// Reprise iPhone (4 Dec, evening): the rhythm Kyliann approved before 0c30bcb, restored as it was.
-const PLAN_PASSES = [[.28, .46], [.58, .77], [.88, .997]] as const;
-export const PLAN_TURNS = PLAN_PASSES.map(([a, b]) => (a + b) / 2);
-export function planReveals(progress: number) {
-  return [1, ...PLAN_PASSES.map(([a, b]) => ramp(a, b, progress))];
+// « Un seul défilement » (7 Dec, night: « comme si c'était plusieurs sections, le scroll est différent sur chaque
+// section »): the chapter no longer stands still under the finger. The scroll map measured 1.8 screens of a phone's
+// scroll with nothing moving here (the rests between the turns, and the third note's 635 px). The two ways of the
+// prints now abut: the print on top starts to lift while its note is read and is flown at the turn, the next one
+// comes up under it, and its own way begins as it lies flat. Every way keeps a share of its mean speed at both ends
+// (PLAN_FLOOR): a slow motion where the rests were, never a stop. The turns (where the notes change) stay where the
+// iPhone reprise of 4 Dec put them, so every note is read over as much scroll as before; the second way ends at the
+// release, the third print settling as the page takes over (and the stage starts to leave with it before the release,
+// homeReel.ts RELEASE_EASE). (Same night, second pass: the map still found the prints still where a way starts or
+// ends, a print's pose barely changing there: half the mean speed at either end now, the first way starting as the
+// exit's frame settles (.19, the note already read there), and the poses answer with a straight share of their path.)
+export const PLAN_STOPS = [.19, .52, .96] as const;
+/** The ways of the prints: [start, end, turn]. The turn is where the way is half done (the note changes there). */
+const PLAN_PASSES = [[.19, .52, .37], [.52, 1, .675]] as const;
+const PLAN_FLOOR = .5;
+export const PLAN_TURNS = PLAN_PASSES.map(([, , turn]) => turn);
+/** The smoothstep's inverse: g with g²(3 − 2g) = s. */
+const unsmooth = (s: number) => .5 - Math.sin(Math.asin(1 - 2 * s) / 3);
+/** A way that never stands still: a smoothstep over a straight line (`floor` of the mean speed at either end), bent
+ *  (g) so that the whole of it, line and ease, is half done at its turn. */
+function way(progress: number, [a, b, turn]: readonly [number, number, number]) {
+  const u = clampPlan((progress - a) / (b - a)), at = (turn - a) / (b - a);
+  // g(u) = 1 - (1 - u)^k, with the ease's share at the turn what the line leaves to reach .5 there
+  const k = Math.log(1 - unsmooth((.5 - PLAN_FLOOR * at) / (1 - PLAN_FLOOR))) / Math.log(1 - at);
+  const g = 1 - Math.pow(1 - u, k);
+  return PLAN_FLOOR * u + (1 - PLAN_FLOOR) * g * g * (3 - 2 * g);
 }
-export function planCursor(progress: number, withStudy = true) {
-  const [, a, b, c] = planReveals(progress);
-  return a + b + (withStudy ? c : 0);
+export function planReveals(progress: number) {
+  return [1, ...PLAN_PASSES.map(pass => way(progress, pass))];
+}
+export function planCursor(progress: number) {
+  const [, a, b] = planReveals(progress);
+  return a + b;
 }
 
 /** The exit's last photograph provides the initial rectangle; camera motion
@@ -102,13 +124,15 @@ const UNDER_TURN = [.024, -.031, .037, -.022];
 function liassePose(frame: PlanRect, offset: number, exit: number, index: number): PlanSheet {
   const cx0 = frame.x + frame.w / 2, cy0 = frame.y + frame.h / 2;
   if (offset < 0) {
-    const d = Math.min(1.25, -offset), lift = ramp(0, 1, d), flex = Math.sin(Math.PI * Math.min(1, d));
+    // (« Un seul défilement », 7 Dec: the print answers the cursor from its first pixel, a straight share under the
+    // ease, and its path leaves sideways from the start; the cursor's way gives the rhythm. Same path, same end.)
+    const d = Math.min(1.25, -offset), t = Math.min(1, d), lift = .5 * t + .5 * ramp(0, 1, t), flex = Math.sin(Math.PI * t);
     const w = frame.w * (1 + .035 * flex), h = frame.h * (1 + .035 * flex);
-    const cx = cx0 - lift * lift * frame.w * 1.3, cy = cy0 - lift * frame.h * .2;
+    const cx = cx0 - lift * (.4 + .6 * lift) * frame.w * 1.3, cy = cy0 - lift * frame.h * .2;
     return { x: cx - w / 2, y: cy - h / 2, w, h, shade: 0, bow: frame.w * .055 * flex, tilt: 0,
       turn: lift * .13, alpha: 1 - ramp(.6, 1.05, d), lift: 1 };
   }
-  const depth = Math.min(2, offset), under = ramp(0, 1, depth);
+  const depth = Math.min(2, offset), under = .5 * Math.min(1, depth) + .5 * ramp(0, 1, depth);
   const scale = 1 - .04 * depth, w = frame.w * scale, h = frame.h * scale;
   const cx = cx0 + 6 * depth, cy = cy0 + 9 * depth;
   // the prints beneath arrive as the fold settles; a third one deep only shows a hair of its edge
@@ -134,9 +158,9 @@ export function printPose(frame: PlanRect, offset: number, exit: number, phone: 
     alpha: (1 - ramp(1.11, 1.72, distance)) * (offset > .01 ? lerp(rail, 1, forward) : 1),
   };
 }
-export function planSheets(progress: number, width: number, height: number, exit = 1, card = latestCard, withStudy = true): PlanSheet[] {
+export function planSheets(progress: number, width: number, height: number, exit = 1, card = latestCard): PlanSheet[] {
   const frame = planFrame(width, height, exit, card);
-  const cursor = planCursor(progress, withStudy);
+  const cursor = planCursor(progress);
   return [0, 1, 2].map((i) => printPose(frame, i - cursor, exit, width < 768, i));
 }
 

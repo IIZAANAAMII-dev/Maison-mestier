@@ -196,6 +196,21 @@
     .ev-item { view-timeline: --ev-plaque block; }
     .ev-img { animation: ev-pose linear both; animation-timeline: --ev-plaque; animation-range: entry 0% entry 100%; }
     .ev-nom__ligne { animation: ev-titre linear both; animation-timeline: --ev-plaque; animation-range: entry 52% entry 100%; }
+    /* « Un seul défilement » (7 Dec, night: « le scroll est différent sur chaque section »): a plate no longer stops
+       dead at the top for the time it is read (the scroll map: a quarter of a screen per plate where nothing moved
+       under the finger). It lands instead, like a sheet sliding to a stop: over the last --ev-tenue of its rise it
+       falls behind the finger, reaches the top at half its speed, a quarter of the tenue below its place
+       (--ev-lag), and covers that last stretch over its tenue, slowing to nothing as the next plate starts to
+       rise. Its speed falls in a straight line, from the finger's to none. It never goes above its place, so the
+       caption stays out of the header's safe area, no gap opens between plates, and once it has landed it is
+       exactly where it was (the flight of L'empreinte reads the same boxes). The list's own timeline: a stuck plate
+       has no scroll of its own. Plate n reaches the top at cover n·100svh + (n − 1)·--ev-tenue (rows of
+       100svh + --ev-tenue, no padding); its landing is the --ev-tenue on either side. */
+    .ev-liste { view-timeline: --ev-liste block; --ev-lag: calc(var(--ev-tenue) / 4); }
+    .ev-item { animation: ev-arrivee linear both; animation-timeline: --ev-liste; }
+    .ev-item:nth-child(1) { animation-range: cover calc(100svh - var(--ev-tenue)) cover calc(100svh + var(--ev-tenue)); }
+    .ev-item:nth-child(2) { animation-range: cover 200svh cover calc(200svh + 2 * var(--ev-tenue)); }
+    .ev-item:nth-child(3) { animation-range: cover calc(300svh + var(--ev-tenue)) cover calc(300svh + 3 * var(--ev-tenue)); }
   }
   @supports (animation-timeline: view()) and (timeline-scope: --ev) {
     .ev-liste { timeline-scope: --ev-2, --ev-3; }
@@ -216,9 +231,16 @@
   to { transform: none; }
 }
 @keyframes ev-recul { to { transform: scale(.955); } }
+/* (the lag behind the plate's place: u² as it rises, then (1 − v)² once at the top, both exact as these Béziers; the
+   plate's own speed is then the finger's at the start, half of it at the top, none at the end, in a straight line) */
+@keyframes ev-arrivee {
+  from { transform: none; animation-timing-function: cubic-bezier(.333, 0, .667, .333); }
+  50% { transform: translate3d(0, var(--ev-lag), 0); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  to { transform: none; }
+}
 @keyframes ev-ombre { to { opacity: .55; } }
 @media print {
-  .ev-img, .ev-nom__ligne, .ev-planche, .ev-voile { animation: none !important; }
+  .ev-img, .ev-nom__ligne, .ev-planche, .ev-voile, .ev-item { animation: none !important; }
   .ev-item { position: relative !important; height: auto !important; }
 }
 

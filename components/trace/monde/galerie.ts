@@ -185,13 +185,18 @@ const glide = (t: number) => { // cubic-bezier(.45, 0, .2, 1): mm-glide
 };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** The turn under the scroll: it rests on each atelier, 0 … `last`, over `rest` of the way at either end of each
- *  step. (7 Dec, evening) A phone's scroll is native on the ring now (no rail): there it rests over .22 at each end
- *  (44 % of each atelier's half screen of scroll is spent on it, the turn takes the rest), so a swipe that stops near
- *  an atelier shows it whole; the desk keeps its short rests (.1) under the wheel's own glide. */
-export const detent = (u: number, last = N - 1, rest = 0.1) => {
+ *  step. (7 Dec, evening) A phone's scroll is native on the ring now (no rail): there each atelier keeps a longer
+ *  settle at either end of its step (.16, the desk .1 under the wheel's own glide), so a swipe that stops near an
+ *  atelier shows it nearly whole.
+ *  (« Un seul défilement », 7 Dec, night: the rests stood the ring still under the finger, .17 of a screen per atelier
+ *  on a phone.) `floor`: the share of the mean speed the turn keeps through its rests, a slow motion that never
+ *  stops: the atelier passes its mark gently instead of waiting on it (on a phone, 7 % of a step between .16 before
+ *  and .16 after it). */
+export const detent = (u: number, last = N - 1, rest = 0.1, floor = 0) => {
   const c = Math.min(last, Math.max(0, u));
   const k = Math.max(0, Math.min(last - 1, Math.floor(c)));
-  return k + smooth(rest, 1 - rest, c - k);
+  const x = c - k;
+  return k + floor * x + (1 - floor) * smooth(rest, 1 - rest, x);
 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = (x: number, to: number, dt: number, tau: number) => { const n = x + (to - x) * (1 - Math.exp(-dt / tau)); return Math.abs(to - n) < 1e-4 ? to : n; };
@@ -754,7 +759,7 @@ export function mountGalerie(monde: Monde, opts: Opts): Galerie {
     grab += ((f.grab ? 1 : 0) - grab) * gk;
     if (Math.abs((f.grab ? 1 : 0) - grab) > 0.004) anim = true; else grab = f.grab ? 1 : 0;
     const uc = Math.min(LAST, Math.max(0, f.u));
-    rhoTo = -STEP * lerp(detent(f.u, LAST, phone ? 0.22 : 0.1), uc, grab) - STEP * 0.6 * away - STEP * 0.5 * clamp01(f.out ?? 0);
+    rhoTo = -STEP * lerp(detent(f.u, LAST, phone ? 0.16 : 0.1, phone ? 0.22 : 0.15), uc, grab) - STEP * 0.6 * away - STEP * 0.5 * clamp01(f.out ?? 0);
     const now = performance.now();
     // A cut from the plan back to its source must recover the actual last
     // photograph on the first rendered frame. Ordinary drags keep their spring.

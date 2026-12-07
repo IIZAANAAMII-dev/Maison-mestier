@@ -102,7 +102,7 @@ export function mountPlanScene(T: typeof Three, parent: Three.Group) {
         registration.copy(parentInverse).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
       }
       if (stack.visible) {
-        const poses = planSheets(frame.plan,width,height,frame.exit,card,false);
+        const poses = planSheets(frame.plan,width,height,frame.exit,card);
         leaves.forEach(({object,uniforms},i) => {
           const s=poses[i], fade = print;
           object.visible=!!uniforms.uPhoto.value && s.alpha*fade>.002;

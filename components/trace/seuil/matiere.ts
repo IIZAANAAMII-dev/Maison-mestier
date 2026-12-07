@@ -139,12 +139,18 @@ export function makeMatiere(canvas: HTMLCanvasElement, photo: HTMLImageElement, 
       ctx.clearRect(0, 0, WIDTH, HEIGHT);
       // The first two landing poses have the complete luminous silhouette.
       // Only after that reading hold do the points find the ink marks.
-      const intoLines = clamp((p - 218) / 64);
+      // (« Un seul défilement », 7 Dec, night: on a phone the finished drawing stood still for 640 px, its points gone
+      // at 292. They travel onto its lines across « Donner forme » now, 218 → 316, and fade while the cotes draw,
+      // 282 → 330: gone before the #maison still, 326.)
+      const intoLines = clamp((p - 218) / 98);
       const gather = .24 * intoLines + .76 * smooth(intoLines);
-      const settle = 1 - smooth((p - 246) / 46);
+      const settle = 1 - smooth((p - 282) / 48);
       if (settle <= 0) return edge;
       const arc = Math.sin(Math.PI * gather), loose = 1 - gather;
-      const sa = Math.sin(p * .022), ca = Math.cos(p * .022), sb = Math.sin(p * .028), cb = Math.cos(p * .028);
+      // (same night: the loose matter breathes with the scroll, four times faster and a quarter wider than it did, so
+      // the whole luminous stand held under « Écouter », 624 px of a phone's scroll, is never a frozen frame: about half
+      // a pixel per 16 px of scroll; it still stops with the scroll)
+      const sa = Math.sin(p * .085), ca = Math.cos(p * .085), sb = Math.sin(p * .105), cb = Math.cos(p * .105);
       // (edge − at + .016): ≤ 0 not lifted yet (and every later point either: they are sorted), ≥ .115 past the front
       const reach = edge + .016;
       for (let c = 0; c < packs.length; c++) {
@@ -157,8 +163,8 @@ export function makeMatiere(canvas: HTMLCanvasElement, photo: HTMLImageElement, 
           // Local lift is strongest *at* the moving front. Later the same samples bend towards their ink marks.
           const ripple = d >= .115 ? 0 : Math.sin(Math.PI * d / .115);
           const fold = lifted * loose;
-          const waveX = (sa * g.cy[i] + ca * g.sy[i]) * 1.9; // sin(p·.022 + y·.032)
-          const waveY = (g.sph[i] * cb + g.cph[i] * sb) * 1.5; // sin(phase + p·.028)
+          const waveX = (sa * g.cy[i] + ca * g.sy[i]) * 2.4; // sin(p·.085 + y·.032)
+          const waveY = (g.sph[i] * cb + g.cph[i] * sb) * 2; // sin(phase + p·.105)
           const drift = g.drift[i], lift = g.lift[i];
           const x = g.x[i] + g.dx[i] * gather + fold * (drift * ripple + waveX) + arc * drift;
           const y = g.y[i] + g.dy[i] * gather - fold * (lift * ripple + waveY) - arc * lift;

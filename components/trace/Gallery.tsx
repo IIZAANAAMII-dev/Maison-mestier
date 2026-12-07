@@ -117,8 +117,12 @@ export default function Gallery() {
         const step = liste.offsetHeight / items.length;
         const at = Math.round(liste.getBoundingClientRect().top + window.scrollY + k * step);
         const hold = Math.max(0, step - li.offsetHeight);
-        if (window.scrollY >= at - 2 && window.scrollY <= at + hold) return;
-        window.scrollTo({ top: at, behavior: "instant" });
+        // (« Un seul défilement », 7 Dec, night: a plate lands over its hold now, a quarter of the hold below its place
+        // as it reaches the top, gallery.css ev-arrivee; on a phone the link was cut by the screen's foot there. The
+        // keyboard takes it where it has landed: from the hold's middle on, a sixteenth of the hold from its place (15 px
+        // on a phone), and it goes to 80 % of the hold, within 3 px, the next plate still a fifth of the hold away.)
+        if (window.scrollY >= at + hold / 2 && window.scrollY <= at + hold) return;
+        window.scrollTo({ top: Math.round(at + .8 * hold), behavior: "instant" });
       };
       liste.addEventListener("focusin", onFocus);
       cleanups.push(() => liste.removeEventListener("focusin", onFocus));

@@ -87,6 +87,14 @@ const FILM_RESUME = 46 / 600;
 const TAIL_AT = 0.85;
 /** The first screen's rise under « La Maison », as a share of the sheet's own (mountHomeReel paint). */
 const HERO_RISE = 0.1;
+/** (« Un seul défilement », 7 Dec, night: the scroll map found the last note of « Nos essentiels » a frozen frame for
+ *  two thirds of a phone's screen before the page took over, at once, at the finger's full speed.) Over this share of
+ *  the stage's height before the release, the held stage starts to leave with the page: from standstill to the
+ *  finger's speed at the release, its speed rising in a straight line (a quadratic lead), so the page takes over
+ *  without a jolt. Afterwards it stays ahead of its place by half that distance; the reel's own box shows under it,
+ *  in the vergé's colour (solOf), then the dusk of « Trois études » comes as before. The note is read where it was:
+ *  it starts moving slowly late in its reading, and stays on screen a little less long after it. */
+const RELEASE_EASE = 0.5;
 /** The foot of the stage under a phone's folded toolbars (mountHomeReel solOf): the ring's red band has reached it from
  *  this share of the walk in, the vergé of « Nos essentiels » from this share of the way out (measured 6 Dec, 390 × 844:
  *  .75 → .83 and .14 → .17; between the two, the act's lacquered ribbon crosses the foot). */
@@ -335,7 +343,7 @@ export function mountHomeReel(root: HTMLElement) {
      it is back at rest, unseen, so the film resumes on a stage in place and the film's measures (relative to this
      stage, the dock read at the transfer) never see it. */
   const heroStage = hero.querySelector<HTMLElement>(".seuil-stage");
-  let riseValue = "";
+  let riseValue = "", leadValue = "";
   /* « Une unification du scroll » (7 Dec 2026, night: « le scroll est pas le même entre le début et après le
      carrousel… une unification du scroll »). The stage's scene is where the page is, everywhere: the film, the image's
      flight, the walk into the ring, the ring, the exit and « Nos essentiels » move exactly as far as the scroll, like
@@ -417,9 +425,15 @@ export function mountHomeReel(root: HTMLElement) {
     }
     const phase = y < marks.transferStart ? "hero" : y < marks.ringStart ? "arrival"
       : y <= marks.lastCard ? "ring" : y < marks.release + marks.height ? "plan" : "after";
+    // the release eased (RELEASE_EASE): the held stage's lead on its place, written only when it changes, in whole
+    // device pixels (a fractional one let the stage's night through its anti-aliased foot: a grey hairline)
+    const ease = RELEASE_EASE * marks.height, into = y - (marks.release - ease), dpr = window.devicePixelRatio || 1;
+    const lead = Math.round((into <= 0 ? 0 : into >= ease ? ease / 2 : into * into / (2 * ease)) * dpr) / dpr;
+    const leadNow = lead > 0 ? `translate3d(0, ${(-lead).toFixed(3)}px, 0)` : "";
+    if (leadNow !== leadValue) { leadValue = leadNow; stage.style.transform = leadNow; }
     const { transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP } = clock;
     const frame: HomeReelFrame = { hero: filmAt(marks, Math.max(0, Math.min(timeline.duration(), y))), transfer, entry, ring: ringP, exit, plan: planP, studyEntry, paper, contact: contactP, phase, absoluteY: sy, cardStep: marks.step,
-      stageTop: y < 0 ? -y : y > marks.release ? marks.release - y : 0,
+      stageTop: (y < 0 ? -y : y > marks.release ? marks.release - y : 0) - lead,
       cut: marks.pre > 0 && y >= marks.height,
       covered: marks.pre > 0 && y > marks.height + 2 && y < marks.pre - 2,
       sheetTop: marks.pre > 0 ? marks.height - Math.max(0, Math.min(marks.release, y)) : Infinity,
@@ -666,6 +680,7 @@ export function mountHomeReel(root: HTMLElement) {
     pageLine.kill();
     last = null; marks = null;
     heroStage?.style.removeProperty("transform");
+    stage.style.removeProperty("transform"); leadValue = "";
     stage.removeAttribute("data-spill"); spilling = false;
     root.style.removeProperty("background-color");
     hero.inert = false; ring.inert = false; plan.inert = false;

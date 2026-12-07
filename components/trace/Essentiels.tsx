@@ -150,7 +150,7 @@ export default function Essentiels() {
           entries.forEach((el, i) => { el.toggleAttribute("data-current", i === at); el.toggleAttribute("data-read", i < at); });
           nums.forEach((el, i) => { el.toggleAttribute("data-on", i === at); el.toggleAttribute("data-read", i < at); });
         }
-        const cursor = planCursor(plan, false);
+        const cursor = planCursor(plan);
         const reading = ramp(.5, .78, exit);
         put(notesEl, "opacity", reading.toFixed(3));
         scope.toggleAttribute("data-ne-reading", reading > .75 && Math.abs(cursor - at) < .32);
@@ -187,7 +187,7 @@ export default function Essentiels() {
 
         /* ── The prints, on the paper ───────────────────────────────────────────────────────────────────────── */
         const settle = ramp(.21, .83, exit);
-        const sheets = planSheets(plan, width, height, exit, source, false);
+        const sheets = planSheets(plan, width, height, exit, source);
         const ready = !!photos[0].naturalWidth && (!world || !!card);
         sheets.forEach((sheet, i) => {
           const img = photos[i];
