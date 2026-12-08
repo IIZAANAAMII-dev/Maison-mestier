@@ -87,10 +87,15 @@ export const notFoundTitle = "Rien n’est monté à cette adresse";
 export const siteTitle = SEO["/"].title;
 export const siteDescription = SEO["/"].description;
 
-/** Routes never indexed: the credits (other studios’ work), the 404, the kit; the cahier until identityComplete(). */
+/** Routes never indexed: the credits (other studios’ work), the 404, the kit; the cahier until identityComplete();
+ *  and (8 Dec. 2026) the pages the plan keeps out of the menus and of the sitemap (app/sitemap.ts): /laboratoire/
+ *  answered « index, follow » with no link pointing to it, a page a search engine could list though the site hides
+ *  it. Remove it from HIDDEN_ROUTES the day it is linked again (and list it in the sitemap). */
 const CAHIER_ROUTES = ["/mentions-legales/", "/confidentialite/", "/cgv/", "/cookies/"];
+const HIDDEN_ROUTES = ["/laboratoire/"];
 export const isIndexable = (route: string) =>
-  !noindexAll && route !== "/reperages/" && (!CAHIER_ROUTES.includes(route) || identityComplete());
+  !noindexAll && route !== "/reperages/" && !HIDDEN_ROUTES.includes(route) &&
+  (!CAHIER_ROUTES.includes(route) || identityComplete());
 
 /* ── The share cards (public/og/, 1200 × 630 JPEG, made by components/seo/og-cards.mjs) ─────────────── */
 const nbsp = " ";
