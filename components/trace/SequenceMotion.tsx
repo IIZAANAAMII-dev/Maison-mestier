@@ -241,7 +241,7 @@ function film(section: HTMLElement): () => void {
       if (ac.signal.aborted || !ink?.naturalWidth) return;
       const isPortrait = rougeImg.naturalWidth < rougeImg.naturalHeight;
       if (isPortrait !== (ink.naturalWidth < ink.naturalHeight)) return;
-      // the strips are cropped and scaled away from the main thread first (matiere.ts readStrips: ≈ 140 ms at the load)
+      // the strips are cropped and scaled first, away from the main thread where the engine can (matiere.ts readStrips)
       const strips = await readStrips(rougeImg, ink, isPortrait);
       if (ac.signal.aborted) return;
       material = makeMatiere(materialCanvas, rougeImg, ink, isPortrait, strips);

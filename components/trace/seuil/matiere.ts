@@ -54,18 +54,40 @@ function readBack(source: CanvasImageSource, w: number, h: number, crop: [number
 /**
  * The two strips (the photograph, the ink), read small. (6 Dec. 2026, night: drawn straight from the full plates into
  * a canvas read back on the CPU, each strip cost ≈ 70 ms of main thread on a desktop as the home loaded, the plate
- * decoded again in software.) createImageBitmap crops and scales them away from the main thread where the browser can
- * (bilinear, as the canvas did: the same samples, the same points); the plain way stays the fallback.
+ * decoded again in software.) createImageBitmap crops and scales them (bilinear, as the canvas did).
+ * (8 Dec.) In Chromium, from the plate's own bytes, which the HTTP cache holds since the plate is on the page: a blob
+ * is decoded on a worker thread, whereas from the <img> Chromium decoded the whole plate again on the main thread
+ * (measured: 81 + 56 ms on a phone's plates and 139 + 123 ms on a desktop's, four times that on a slow phone, in one
+ * task as the intro's sheet lifts; from the bytes, none). The cloud is the same but for one point in two hundred that
+ * takes the next tone. WebKit does the opposite (a blob is decoded on the main thread, 109 + 87 ms, where the <img> is
+ * already decoded, 16 + 30 ms), so everywhere else the <img> stays the source; the plain canvas stays the fallback.
  */
 export async function readStrips(photo: HTMLImageElement, drawing: HTMLImageElement, portrait: boolean) {
   const { WIDTH, HEIGHT, TOP, BOTTOM } = frameOf(portrait);
   const crop = (img: HTMLImageElement): [number, number, number, number] =>
     [0, TOP * img.naturalHeight, img.naturalWidth, (BOTTOM - TOP) * img.naturalHeight];
+  // (only Chromium has navigator.userAgentData)
+  const fromBytes = typeof navigator !== "undefined" && "userAgentData" in navigator;
   const small = async (img: HTMLImageElement) => {
+    const [x, y, w, h] = crop(img);
+    const to: ImageBitmapOptions = { resizeWidth: WIDTH, resizeHeight: HEIGHT, resizeQuality: "low" };
+    const read = (bmp: ImageBitmap) => {
+      try {
+        if (bmp.width !== WIDTH || bmp.height !== HEIGHT) throw new Error("size");
+        return readBack(bmp, WIDTH, HEIGHT, null);
+      } finally { bmp.close(); }
+    };
+    if (fromBytes) {
+      try {
+        const url = img.currentSrc || img.src;
+        if (!url) throw new Error("no source");
+        const res = await fetch(url, { cache: "force-cache" });
+        if (!res.ok) throw new Error(String(res.status));
+        return read(await createImageBitmap(await res.blob(), x, Math.round(y), w, Math.round(h), to));
+      } catch { /* the <img> itself */ }
+    }
     try {
-      const [x, y, w, h] = crop(img);
-      const bmp = await createImageBitmap(img, x, Math.round(y), w, Math.round(h), { resizeWidth: WIDTH, resizeHeight: HEIGHT, resizeQuality: "low" });
-      try { return readBack(bmp, WIDTH, HEIGHT, null); } finally { bmp.close(); }
+      return read(await createImageBitmap(img, x, Math.round(y), w, Math.round(h), to));
     } catch {
       return readBack(img, WIDTH, HEIGHT, crop(img));
     }
