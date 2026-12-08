@@ -545,6 +545,15 @@ function useSheet(onClosed?: () => void) {
     // A pre-selected chip is simply there: no check animation inside a card that is still moving.
     d.setAttribute("data-opening", "");
     window.setTimeout(() => d.removeAttribute("data-opening"), 240);
+    // The card turns visible BEFORE the dialog is shown, never after a style read (8 Dec, night). It used to follow the
+    // page's measure below: that read drew the dialog once under a hidden card and started the step's entrance there
+    // (« brief-in », no end keyframe: it ends on the element's own style). When only `visibility` or `color` changes
+    // on an ancestor, WebKit (every browser on an iPhone) copies each descendant's style as drawn, animation included,
+    // and takes that copy for the element's own style: the entrance then ended on its first frame, opacity 0. The
+    // sheet opened with its head and its action and nothing between them. Nothing above the step may change
+    // `visibility` or `color` while it enters.
+    gsap.set(c, { clearProps: "transform,opacity,visibility,clipPath" });
+    c.style.visibility = "visible";
     d.showModal();
     markModal(true); // the menu (if open) closes on this frame and hands the page back
     html.setAttribute("data-brief-open", "");
@@ -553,8 +562,6 @@ function useSheet(onClosed?: () => void) {
     st.page.measure();
     st.p.v = menuWasOpen ? 1 : 0;
     paint();
-    gsap.set(c, { clearProps: "transform,opacity,visibility,clipPath" });
-    c.style.visibility = "visible";
     place();
     (o.focus?.() ?? c)?.focus({ preventScroll: true });
     const reduce = prefersReducedMotion();
