@@ -150,6 +150,12 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
      scale, the line in viewport px, the farthest point of the screen from the line (the ink must reach it) ── */
   let W = 1, H = 1, s = 1, full = 1, dmax = 1, L = 1, bottomAbs = 0, overlap = 0, gap = 1;
   let sx = 0, sy = 0, sw = 1, sh = 1, sr = 0;
+  /* (8 Dec, evening) The screen as it stands now (H: the window at the last refresh). A phone folds its bars on the
+     way down and no refresh follows (lib/motion/gsap.ts, ignoreMobileResize): measured with the bars shown, the
+     opened screen's box stopped at the short screen's foot, and a band of the bench stayed under the red room, a
+     tenth of the screen high, until the clip let go (402 × 672 → 792, measured). The screen opens to the window of
+     the moment, read when the window changes (onScreen), never while scrolling. */
+  let Hv = 1;
   // the room's hold as a native shift (measure), or null: the script holds it (render)
   let pin: ScrollShift | null = null;
   let pinCheck: (() => void) | null = null;
@@ -178,7 +184,7 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
   // written on every frame of the passage (lib/motion/hors-selection.ts)
   horsSelection([room, tete, couture, relief, ...sortants]);
   const measure = () => {
-    W = document.documentElement.clientWidth || window.innerWidth; H = window.innerHeight;
+    W = document.documentElement.clientWidth || window.innerWidth; H = Hv = window.innerHeight;
     T = o.phone() ? PHONE : DESK; tAt = TAT.get(T)!;
     const narrow = W < 1024;
     // the screen: the optics hold at the top of the viewport while the passage plays, so the frame's offset in them
@@ -251,7 +257,7 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
      between two samples (the head never steps). ── */
   let parts: string[] = [];
   let px = 0, py = 0, pr = -1, cull = true;
-  const inside = (x: number, y: number, r: number) => !cull || (x + r > -4 && x - r < W + 4 && y + r > -4 && y - r < H + 4);
+  const inside = (x: number, y: number, r: number) => !cull || (x + r > -4 && x - r < W + 4 && y + r > -4 && y - r < Hv + 4);
   const add = (x: number, y: number, r: number) => {
     const vis = inside(x, y, r);
     if (r > 0.2 && vis) parts.push(`M${f1(x - r)} ${f1(y)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2 * r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2 * r)} 0Z`);
@@ -307,7 +313,7 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
         // its soft landing never leaves a rim of the page around the room)
         const S = smooth(span(v, T.soak)), O = T.glide(span(v, T.open));
         const k = Math.max(32, 0.06 * W);
-        const box = (q: number) => [lerp(sx, -k, q), lerp(sy, -k, q), lerp(sw, W + 2 * k, q), lerp(sh, H + 2 * k, q), lerp(sr, 0, q)] as const;
+        const box = (q: number) => [lerp(sx, -k, q), lerp(sy, -k, q), lerp(sw, W + 2 * k, q), lerp(sh, Hv + 2 * k, q), lerp(sr, 0, q)] as const;
         // phones, the screen all ink: from here the room's clip is that box (the same rounded rect as the SVG's own)
         if (S >= 1 && BOX && T === PHONE) setClip(xywh(...box(O)));
         else {
@@ -371,6 +377,15 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
   const offLost = onScrollShiftLost(() => { pin = null; render(at(), true); });
   measure();
   render(at(), true);
+  // the window changed (a phone's bars folding or coming back: no refresh follows): the frame again, to its height
+  const onScreen = () => {
+    const h = window.innerHeight;
+    if (h === Hv) return;
+    Hv = h;
+    render(at(), true);
+  };
+  window.addEventListener("resize", onScreen);
+  window.visualViewport?.addEventListener("resize", onScreen);
   // a keyboard visit into the room while it is still being written: land where it is whole
   const onFocus = () => {
     if (w >= T.done) return;
@@ -385,6 +400,8 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
       cancelAnimationFrame(again);
       pinCheck?.(); offLost(); clearScrollShift(room); pin = null;
       room.removeEventListener("focusin", onFocus);
+      window.removeEventListener("resize", onScreen);
+      window.visualViewport?.removeEventListener("resize", onScreen);
       cinema("projet", null);
       room.style.removeProperty("clip-path"); room.style.removeProperty("-webkit-clip-path"); room.style.removeProperty("transform");
       room.removeAttribute("data-trait-writing");

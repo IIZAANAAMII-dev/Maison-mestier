@@ -143,6 +143,14 @@
 @supports not ((backdrop-filter: grayscale(1)) or (-webkit-backdrop-filter: grayscale(1))) {
   .pp-voile { background: rgb(243 240 234 / .62); }
 }
+/* (8 Dec, evening) A phone that folds its bars shows more screen under the optics (one screen with the bars shown:
+   the held unit, or svh). The veil stopped at their foot: under it the strip ran on in colour, cut from the proof
+   above by a line across the screen (402 × 672 → 792: 120 px of it). The veil goes down to the foot of the tallest
+   screen (lvh; where the page itself is resized, the screen of the moment). Its hole is placed from its top: it does
+   not move. Nothing changes where the screen is the optics' height (desktops, bars shown: the rest lies below it). */
+@media (max-width: 1023px) {
+  .pp-voile { bottom: min(0px, calc(100% - 100lvh)); }
+}
 /* inside it, the light: the strip enters the screen through a line of light at its foot, where the laid lines
    become the screen’s raster; the glass takes a reflet under the pointer */
 .pp-reflet {
@@ -232,6 +240,10 @@
   .numerique[data-trait-suite] .pp-optique::before {
     content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--pp-ecran-top) + var(--pp-ecran-h));
     background: var(--verge); opacity: var(--trait-sortie, 0); pointer-events: none;
+  }
+  /* (its foot is the veil's: the foot of the tallest screen, bars folded) */
+  @supports (height: 100lvh) {
+    .numerique[data-trait-suite] .pp-optique::before { bottom: min(0px, calc(100% - 100lvh)); }
   }
 }
 
