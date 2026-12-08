@@ -29,7 +29,7 @@ import { path } from "../../lib/maison";
 import { EASE, MQ, gsap, onScroll, prefersReducedMotion, whenIntroDone, whenRouteSettled } from "../../lib/motion";
 import { Toggle, UiIcon, pillClass } from "../global/ui";
 import {
-  CONSENT_OPEN_EVENT, MESURE_INSTALLEE, MESURE_OUTIL, acknowledge, getConsent, onConsentChange, setConsent, type Consent,
+  CONSENT_OPEN_EVENT, MESURE_INSTALLEE, MESURE_OUTIL, MESURE_OUTILS, acknowledge, getConsent, onConsentChange, setConsent, type Consent,
 } from "./consent";
 import { useSheet } from "./sheet";
 import "./consent.css";
@@ -418,6 +418,7 @@ export default function CookieNote() {
   const done = () => { acknowledge(); sheet.close(); };
 
   const outil = MESURE_OUTIL ?? "un outil de mesure";
+  const compte = MESURE_OUTILS.length > 1 ? "comptent" : "compte"; // « A compte », « A et B comptent »
   const cookiesHref = path("/cookies/");
   const NNBSP = " ";
 
@@ -433,7 +434,7 @@ export default function CookieNote() {
               <span className="cookie-note__m">Mesure d’audience{NNBSP}: votre accord{NNBSP}?</span>
             </h2>
             <p className="cookie-note__text cookie-note__d">
-              Aucune publicité. Avec votre accord, {outil} compte les visites pour améliorer le site.
+              Aucune publicité. Avec votre accord, {outil} {compte} les visites pour améliorer le site.
             </p>
             <div className="cookie-note__acts cookie-note__acts--3">
               <button type="button" className={pillClass("tint", "sm")} onClick={() => answer(false)}><span className="pill__label">Refuser</span></button>
@@ -494,7 +495,7 @@ export default function CookieNote() {
             {ask
               ? <li className="consent-row consent-row--toggle">
                 <Toggle label="Mesure d’audience" checked={consent?.mesure === true}
-                  description={`${outil[0].toUpperCase() + outil.slice(1)} compte les visites, sans publicité ni suivi sur d’autres sites.`}
+                  description={`${outil[0].toUpperCase() + outil.slice(1)} ${compte} les visites, sans publicité ni suivi sur d’autres sites.`}
                   onChange={on => setConsent({ mesure: on })}/>
               </li>
               : <li className="consent-row">

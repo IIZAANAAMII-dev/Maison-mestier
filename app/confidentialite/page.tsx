@@ -2,7 +2,7 @@ import { path } from "../../lib/maison";
 import { routeMetadata } from "../../lib/seo";
 import { studioEmail } from "../../lib/pavillon";
 import { Facts, LegalPage } from "../../components/legal/LegalPage";
-import { GTM_ID, MESURE_INSTALLEE } from "../../components/consent/consent";
+import { COMPTAGE_INSTALLE, COMPTAGE_OUTIL, GTM_ID, MESURE_INSTALLEE, MESURE_OUTIL } from "../../components/consent/consent";
 import type { LegalArticle } from "../../components/legal/cahier";
 
 // « Confidentialité » (direction §4.17, §8 G-1). Owner: cahier.
@@ -36,7 +36,7 @@ const articles: LegalArticle[] = [
         ? ", hormis, avec votre accord, une mesure d’audience" : ""}.</p>
       <ul>
         {MESURE_INSTALLEE
-          ? <li>Aucune publicité. Une mesure d’audience, Google Analytics, seulement si vous l’acceptez.</li>
+          ? <li>Aucune publicité. Une mesure d’audience, {MESURE_OUTIL}, seulement si vous l’acceptez.</li>
           : <li>Aucun cookie, aucune mesure d’audience, aucune publicité.</li>}
         <li>Aucun bouton de réseau social, aucune vidéo ni carte intégrée depuis un autre site.</li>
         <li>Les polices de caractères et les images sont servies par le site lui-même&#8239;: {MESURE_INSTALLEE
@@ -69,7 +69,7 @@ const articles: LegalArticle[] = [
   ...(MESURE_INSTALLEE ? [{
     id: "mesure-audience", title: "La mesure d’audience", short: "Mesure d’audience",
     body: <>
-      <p>Si vous l’acceptez, et seulement dans ce cas, Google Analytics mesure la fréquentation du site. Vous pouvez retirer votre
+      <p>Si vous l’acceptez, et seulement dans ce cas, {MESURE_OUTIL} {COMPTAGE_INSTALLE ? "mesurent" : "mesure"} la fréquentation du site. Vous pouvez retirer votre
         accord à tout moment avec «&#8239;Gérer les cookies&#8239;» (page <a href={path("/cookies/")}>Cookies</a>)&#8239;: la mesure
         s’arrête et ses cookies sont effacés.</p>
       <Facts label="Mesure d’audience" rows={[
@@ -82,6 +82,18 @@ const articles: LegalArticle[] = [
         ["Durée de conservation", "Cookies : 13 mois au plus. Données détaillées : 14 mois au plus."],
         ["Destinataires", "Maison Mestier, et Google comme sous-traitant. Google peut traiter ces données aux États-Unis, dans le cadre du Data Privacy Framework UE–États-Unis."],
       ]}/>
+      {/* (8 Dec. 2026: the host's counter, under the same accord. Its rows say what Vercel publishes about it, and no
+          more: the page sends its address cut down to the path, components/consent/Comptage.tsx) */}
+      {COMPTAGE_INSTALLE
+        ? <Facts label="Compteur de visites" rows={[
+          ["Outil", `${COMPTAGE_OUTIL}, le compteur de visites de l’hébergeur du site, Vercel Inc. (États-Unis).`],
+          ["Finalité", "Compter les visites et les pages lues, pour améliorer le site. Ni publicité, ni recoupement avec d’autres sites."],
+          ["Base légale", "Votre consentement, que vous pouvez retirer à tout moment."],
+          ["Données", "Adresse de la page lue, sans ses paramètres, site d’où vous venez, date et heure, pays, région et ville approximative, système, navigateur et type d’appareil. Aucun cookie : Vercel indique distinguer deux visites par une empreinte calculée à partir de la requête, abandonnée après 24 heures."],
+          ["Durée de conservation", "Empreinte d’une visite : 24 heures. Statistiques, sans identifiant : consultables pendant un mois."],
+          ["Destinataires", "Maison Mestier, et Vercel comme sous-traitant. Vercel peut traiter ces données aux États-Unis, dans le cadre du Data Privacy Framework UE–États-Unis."],
+        ]}/>
+        : null}
     </>,
   } satisfies LegalArticle] : []),
   {

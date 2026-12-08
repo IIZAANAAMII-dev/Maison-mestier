@@ -2,7 +2,7 @@ import { path } from "../../lib/maison";
 import { routeMetadata } from "../../lib/seo";
 import { TextLink, pillClass } from "../../components/global/ui";
 import { STORAGE } from "../../components/consent/storage";
-import { GA_ID, MESURE_INSTALLEE } from "../../components/consent/consent";
+import { COMPTAGE_INSTALLE, COMPTAGE_OUTIL, GA_ID, MESURE_INSTALLEE } from "../../components/consent/consent";
 import { LegalPage } from "../../components/legal/LegalPage";
 import LiveStorage from "../../components/legal/LiveStorage";
 import type { LegalArticle } from "../../components/legal/cahier";
@@ -21,7 +21,8 @@ const articles: LegalArticle[] = [
     id: "en-bref", title: "Une mesure d’audience, avec votre accord",
     body: <>
       <p>Ce site ne dépose aucun cookie de publicité ni de réseau social. Un seul outil peut en déposer&#8239;: Google Analytics,
-        qui compte les visites, et seulement si vous l’acceptez.</p>
+        qui compte les visites, et seulement si vous l’acceptez.{COMPTAGE_INSTALLE
+          ? <> Le même accord vaut pour un second compteur, {COMPTAGE_OUTIL}, qui ne dépose aucun cookie.</> : null}</p>
       <p>Votre navigateur garde aussi, dans son propre stockage, ce qui fait marcher la visite. Ces informations restent sur
         votre appareil&#8239;: le site ne les transmet à personne.</p>
     </>,
@@ -91,7 +92,13 @@ const articles: LegalArticle[] = [
           </tbody>
         </table>
       </div>
-      <p>Si vous refusez, rien n’est chargé&#8239;: ni script de Google, ni cookie. Vous pouvez retirer votre accord à tout moment
+      {/* (8 Dec. 2026: the host's counter, under the same accord; what it reads is Vercel's own published list) */}
+      {COMPTAGE_INSTALLE
+        ? <p>Le même accord vaut pour {COMPTAGE_OUTIL}, le compteur de visites de l’hébergeur du site. Il ne dépose aucun cookie
+          et n’écrit rien dans votre navigateur&#8239;: il compte les pages lues et relève le site d’où vous venez, le pays, la région
+          et la ville approximative, le type d’appareil et de navigateur.</p>
+        : null}
+      <p>Si vous refusez, rien n’est chargé&#8239;: ni script de {COMPTAGE_INSTALLE ? "mesure" : "Google"}, ni cookie. Vous pouvez retirer votre accord à tout moment
         avec «&#8239;Gérer les cookies&#8239;»&#8239;: la mesure s’arrête et ses cookies sont effacés. La page{" "}
         <a href={path("/confidentialite/")}>Confidentialité</a> détaille ce traitement.</p>
     </>,

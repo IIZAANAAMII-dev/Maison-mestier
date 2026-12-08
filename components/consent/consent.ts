@@ -39,10 +39,24 @@ const DESTINATIONS: Record<string, readonly string[]> = { "GTM-MLDC5SM5": ["G-ZR
 export const GA_MESURES: readonly string[] = GTM_ID ? (DESTINATIONS[GTM_ID] ?? []) : GA_ID ? [GA_ID] : [];
 /** True only once an audience-measurement tool is really installed (a container or a GA4 ID). */
 export const MESURE_INSTALLEE = GTM_ID !== "" || GA_ID !== "";
-/** The tool’s name, shown in the dialog once installed (e.g. its product name). */
-export const MESURE_OUTIL: string | null = MESURE_INSTALLEE ? "Google Analytics" : null;
-/** Bump when the categories or the tools change: earlier answers no longer count (2: Google Analytics installed). */
-export const CONSENT_VERSION = MESURE_INSTALLEE ? 2 : 1;
+// 8 Dec. 2026: a second tool, outside Google: Vercel Web Analytics, the host's own visit counter. No cookie, nothing
+// written in the browser: Vercel tells one visit from another by a hash of the request, dropped after 24 hours. It runs
+// under the SAME accord as Google Analytics (components/consent/Comptage.tsx): nothing of it is requested before
+// « Accepter », nothing leaves after « Refuser ». It rides with Google's measure only (NEXT_PUBLIC_GTM_ID="" switches
+// both off). It must first be switched on in the Vercel project (Analytics → Enable), which adds the
+// /_vercel/insights/* routes at the next deployment: until then leave it off, or its script answers 404 and the pages
+// name a tool that does not run. NEXT_PUBLIC_COMPTAGE="1" at build installs it.
+/** True once the host's counter is installed too. */
+export const COMPTAGE_INSTALLE = MESURE_INSTALLEE && /^(1|true|yes)$/i.test((process.env.NEXT_PUBLIC_COMPTAGE ?? "").trim());
+/** The counter's name, as the pages write it. */
+export const COMPTAGE_OUTIL = "Vercel Web Analytics";
+/** Every installed tool, by its product name. */
+export const MESURE_OUTILS: readonly string[] = MESURE_INSTALLEE ? ["Google Analytics", ...(COMPTAGE_INSTALLE ? [COMPTAGE_OUTIL] : [])] : [];
+/** The tools’ names in one phrase, shown in the note and the dialog once installed (« A », or « A et B »). */
+export const MESURE_OUTIL: string | null = MESURE_OUTILS.length ? MESURE_OUTILS.join(" et ") : null;
+/** Bump when the categories or the tools change: earlier answers no longer count (2: Google Analytics installed;
+ *  3: the host's counter beside it, everyone is asked again with both tools named). */
+export const CONSENT_VERSION = !MESURE_INSTALLEE ? 1 : COMPTAGE_INSTALLE ? 3 : 2;
 /** Once a tool is installed, an answer is kept six months, then asked again (CNIL recommendation). */
 const ANSWER_LIFE_MS = 182 * 24 * 3600 * 1000;
 /** localStorage key (direction §4.11). Listed on the « Cookies » page. */
