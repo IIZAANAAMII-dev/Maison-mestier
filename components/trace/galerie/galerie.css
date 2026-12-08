@@ -418,11 +418,17 @@
 /* (6 Dec, coût par image) written on .gx-stage for this ::before only (lecteurs.ts): not inherited, so the stage's own
    subtree is not restyled on each frame of the arrival; the ::before takes it from the stage explicitly */
 @property --gx-ground-in { syntax: "<number>"; inherits: false; initial-value: 0; }
+/* (8 Dec, « la photo qui devient le carrousel… pas fluide » on an iPhone) The ground rising from the floor was a
+   porcelain sheet under a gradient mask rewritten every frame of the fold: a full-screen mask repainted each frame.
+   The same picture slides instead: a sheet 110 % of the stage high, its top 10 % of the stage (1/11 of the sheet) the
+   soft edge, pushed down by (1 − in) of its own height. Its foot stays under the floor (clipped by the stage), so a
+   fractional position shows no edge; only a transform changes, nothing is repainted. */
 .gx[data-gx-shared] .gx-stage::before {
   --gx-ground-in: inherit;
-  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background: var(--porcelain);
-  mask-image: linear-gradient(to top, #000 calc(110% * var(--gx-ground-in,0) - 10%), transparent calc(110% * var(--gx-ground-in,0)));
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 110%; z-index: 0; pointer-events: none;
+  background: linear-gradient(to top, var(--porcelain) calc(100% / 1.1), transparent);
+  transform: translate3d(0, calc((1 - var(--gx-ground-in, 0)) * 100%), 0);
+  will-change: transform;
 }
 .gx[data-gx-shared][data-gx-handoff] .gx-door { opacity: var(--seuil-door-alpha, 1); visibility: visible; }
 .gx[data-gx-shared]:is([data-gx-handoff],:not([data-gx-camera])) .gx-canvas { opacity: 0; }
@@ -537,7 +543,8 @@
 }
 /* The same native photograph receives the first leaf at its measured edges. */
 .gx[data-gx-shared][data-gx="folio"] .gx-stage::before {
-  background: color-mix(in srgb, var(--porcelain), #161618 calc(100% * var(--gx-flat-exit, 0)));
+  /* the sliding sheet keeps its soft top edge (the rule above) in the exit's colour */
+  background: linear-gradient(to top, color-mix(in srgb, var(--porcelain), #161618 calc(100% * var(--gx-flat-exit, 0))) calc(100% / 1.1), transparent);
 }
 .gx[data-gx-shared][data-gx="folio"] .gx-folio-slide[data-plan-source] .gx-folio-media {
   position: relative; border-radius: var(--r-l); box-shadow: none;
