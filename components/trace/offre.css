@@ -49,6 +49,10 @@
 }
 @keyframes numerique-meta-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .numerique-meta { animation: none; } }
+/* The note's cell and its gabarits (Offre.tsx). Beside the bench (desktop) the cell is not a box at all and the
+   gabarits are not drawn: the note is the copy's own item, as before. Reduced motion: one prototype, one note. */
+.numerique-metas { display: contents; }
+.numerique-meta--gabarit { display: none; }
 .numerique-stills { display: none; }
 
 .trace-home .numerique-fil {
@@ -69,6 +73,15 @@
 }
 @media (max-width: 767px) {
   .numerique .numerique-copy-wrap { padding-top: 36px; }
+}
+/* (8 Dec, evening) Above the bench the copy is in the flow, and its height is the bench's place: the three notes
+   share one cell, as tall as the tallest, so a change of prototype moves nothing under the reader (Offre.tsx says
+   what it moved). The note in view keeps its place and its width (the cell is as wide as the copy; each note starts
+   at its edge, no wider than its words). */
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .numerique-metas { display: grid; justify-self: stretch; }
+  .numerique-metas > .numerique-meta { grid-area: 1 / 1; justify-self: start; align-self: start; }
+  .numerique-meta--gabarit { display: grid; visibility: hidden; animation: none; pointer-events: none; }
 }
 
 /* Reduced motion: the three stills in flow, no bench (§5.7) */

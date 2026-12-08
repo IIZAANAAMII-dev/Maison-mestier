@@ -9,9 +9,9 @@
 // screen while « Le dernier trait » (passages/dernier-trait.ts) writes the Maison’s M on it and opens the red room.
 //
 // Reduced motion: the three stills in flow (no bench, no passage).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { path } from "../../lib/maison";
-import { MQ, scrollToTarget, useMotion } from "../../lib/motion";
+import { MQ, ScrollTrigger, scrollToTarget, useMotion } from "../../lib/motion";
 import { echauffer } from "../../lib/motion/echauffe";
 import { Pill, Segmented } from "../global/ui";
 import { Devices, MODES, examples, type Mode } from "../pavillon/DigitalShowcase";
@@ -27,6 +27,22 @@ type DockDetail = {
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (t: number) => { const v = clamp01(t); return v * v * (3 - 2 * v); };
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+/** A prototype's note: what it is for, and what it holds. */
+const note = (m: Mode) => <>
+  <p className="t-title numerique-meta__heading">{examples[m].heading}</p>
+  <ul className="numerique-meta__list">
+    {examples[m].features.map(feat => <li key={feat} className="t-caption numerique-meta__item">{feat}</li>)}
+  </ul>
+</>;
+/* (8 Dec, evening) The three notes as gabarits: never shown, never read, laid in the cell of the note in view where
+   the copy stands above the bench (tablets, phones: offre.css), so the cell is as tall as the tallest of the three
+   whichever prototype is under the screen. The copy was 32 px shorter with the site vitrine than with the two others
+   (402 × 874): each change of prototype, on the way down and back, changed the height of everything above the
+   bench, and a browser that does not anchor its scroll (Safari on iOS) moved the bench and the rest of the page by
+   as much under the reader, with every mark measured below it (the passage into the red room) out by 32 px. */
+const gabarits = MODES.map(m => <div key={m} className="numerique-meta numerique-meta--gabarit" aria-hidden="true">{note(m)}</div>);
 
 export function OffreDigitale() {
   const root = useRef<HTMLElement>(null);
@@ -36,6 +52,8 @@ export function OffreDigitale() {
   const go = useRef<((m: Mode) => void) | null>(null);
   const prototypes = path("/ateliers/digital/#prototypes");
 
+  /* Read after the mount, in its own task: the phone layouts are drawn once the page is in (the measure they owe the
+     page is asked for below, « La mesure due »). */
   useEffect(() => {
     const m = window.matchMedia(MQ.mobile);
     const set = () => setCompact(m.matches);
@@ -148,10 +166,23 @@ export function OffreDigitale() {
     };
     measure();
     ScrollTrigger.addEventListener("refreshInit", measure);
-    const triggers = reduce ? [] : marks.slice(1).map((el, k) => ScrollTrigger.create({
-      trigger: el, start: () => `bottom ${mid}px`, end: "max",
-      onToggle: self => setMode(MODES[self.isActive ? k + 1 : k]),
-    }));
+    /* The prototype named is the page under the screen's middle: as many pages down the strip as it has cuts above
+       that line, counted from the page's place each time a cut is crossed and each time the page is measured.
+       (8 Dec, evening. It was each cut's own trigger, active or not; a trigger that ends at the page's foot is no
+       longer active there, so a reader who had touched the foot of the page found « Site vitrine » named, in the
+       copy, on the control and on the frame, over the application all the way back up, and over the boutique after
+       a jump to the top: measured on phones and desks, pw/tenue2/note-pied.mjs.) */
+    const cuts: ReturnType<typeof ScrollTrigger.create>[] = [];
+    const name = (self: ReturnType<typeof ScrollTrigger.create>) => {
+      const y = self.scroll();
+      setMode(MODES[cuts.reduce((n, t) => n + (t.start > 0 && y >= t.start ? 1 : 0), 0)]);
+    };
+    const triggers = reduce ? [] : marks.slice(1).map(el => {
+      const cut = ScrollTrigger.create({ trigger: el, start: () => `bottom ${mid}px`, end: "max", onEnter: name, onLeaveBack: name, onRefresh: name });
+      cuts.push(cut);
+      return cut;
+    });
+    if (triggers.length) name(triggers[0]);
     go.current = (m: Mode) => {
       const i = MODES.indexOf(m);
       setMode(m);
@@ -224,6 +255,29 @@ export function OffreDigitale() {
     };
   }, [compact]);
 
+  /* « La mesure due » (8 Dec, evening). The phone layouts arrive a task or more after the mount, the bench 1 180 px
+     taller with them (402 × 874), and nothing told the page: where its refresh (a frame after the mount, Project.tsx)
+     had already passed and none followed, every mark under the bench kept the measure of the short one, and the
+     passage into the red room played more than a screen early for the whole visit (WebKit: about one load in seven,
+     pw/tenue2/course.mjs). From the commit that changes the bench the page is owed a measure: the first refresh that
+     comes pays it, or this one does, .4 s on, never under a finger. (Read in a layout effect instead, the phone
+     layouts were drawn in the task that mounts the page: one task of 1.4 s where the longest was .6 s, a mid-range
+     phone, pw/perf/charge-ab.mjs.) */
+  const drawn = useRef(false);
+  useIsoLayoutEffect(() => {
+    if (drawn.current === compact) return;
+    drawn.current = compact;
+    let owed = true;
+    // (a flag, the listener taken off later: taken off inside the dispatch, the listener after it would miss its call)
+    const paid = () => { owed = false; };
+    ScrollTrigger.addEventListener("refresh", paid);
+    const later = window.setTimeout(() => {
+      ScrollTrigger.removeEventListener("refresh", paid);
+      if (owed) ScrollTrigger.refresh(ScrollTrigger.isScrolling());
+    }, 400);
+    return () => { window.clearTimeout(later); ScrollTrigger.removeEventListener("refresh", paid); };
+  }, [compact]);
+
   const choose = (v: string) => {
     const m = v as Mode;
     if (go.current) go.current(m);
@@ -242,11 +296,9 @@ export function OffreDigitale() {
           <h2 id="numerique-title" className="t-statement numerique-title">Du papier à l’écran.</h2>
           <p className="t-lead numerique-lead">Trois prototypes de la Maison&#8239;: une boutique, un site vitrine et une application de suivi de projet.</p>
           {seg("numerique-seg numerique-seg--desk")}
-          <div className="numerique-meta" key={mode}>
-            <p className="t-title numerique-meta__heading">{examples[mode].heading}</p>
-            <ul className="numerique-meta__list">
-              {examples[mode].features.map(feat => <li key={feat} className="t-caption numerique-meta__item">{feat}</li>)}
-            </ul>
+          <div className="numerique-metas">
+            <div className="numerique-meta" key={mode}>{note(mode)}</div>
+            {gabarits}
           </div>
           <hr className="gaufrage-trait numerique-fil" aria-hidden="true"/>
           <Pill className="numerique-action" href={prototypes} variant="red" icon="fleche" magnetic>Voir les prototypes</Pill>
