@@ -25,8 +25,8 @@
 .pr-ruban > svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
 
 /* ── chapters ─────────────────────────────────────────────────────────────────────────────────────────────── */
-.pr-chapitre { position: relative; padding-block: clamp(64px, 11svh, 136px); }
-.pr-chapitre:first-child { padding-top: clamp(8px, 2svh, 24px); }
+.pr-chapitre { position: relative; padding-block: clamp(64px, calc(11 * var(--svh, 1svh)), 136px); }
+.pr-chapitre:first-child { padding-top: clamp(8px, calc(2 * var(--svh, 1svh)), 24px); }
 /* the fold between two chapters: a crease in the sheet (its hairline, its lit lip, a soft shade) */
 .pr-chapitre + .pr-chapitre::before {
   content: ""; position: absolute; top: 0; left: calc(-1 * var(--margin)); right: calc(-1 * var(--margin)); height: 18px;
@@ -34,7 +34,7 @@
   transform-origin: 0 0; pointer-events: none;
 }
 .pr-k {
-  display: flex; align-items: baseline; gap: .8em; margin: 0 0 clamp(24px, 4svh, 44px); padding-block: 2px;
+  display: flex; align-items: baseline; gap: .8em; margin: 0 0 clamp(24px, calc(4 * var(--svh, 1svh)), 44px); padding-block: 2px;
   overflow: hidden; color: var(--text-2); letter-spacing: .06em; text-transform: uppercase;
 }
 .pr-k__n { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -62,12 +62,12 @@
 }
 .pr-citation figcaption { display: flex; align-items: center; gap: 14px; margin-top: var(--s-5); color: var(--text-2); }
 .pr-citation figcaption::before { content: ""; width: 28px; height: 1px; background: currentColor; opacity: .5; }
-.pr-deux { display: grid; gap: var(--s-6); margin-top: clamp(64px, 10svh, 120px); }
+.pr-deux { display: grid; gap: var(--s-6); margin-top: clamp(64px, calc(10 * var(--svh, 1svh)), 120px); }
 .pr-texte { margin: 0; max-width: 34em; font-weight: 400; color: var(--ink); }
 .pr-approche { margin: 0; max-width: 36em; color: var(--text-2); }
 
 /* 02 · one scene per atelier: its name, its line, its picture inside the ribbon's shape */
-.pr-scenes { list-style: none; margin: 0; padding: 0; display: grid; row-gap: clamp(96px, 16svh, 176px); }
+.pr-scenes { list-style: none; margin: 0; padding: 0; display: grid; row-gap: clamp(96px, calc(16 * var(--svh, 1svh)), 176px); }
 .pr-scene { --p: 1; position: relative; display: grid; align-items: center; }
 .pr-atelier { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; row-gap: 14px; column-gap: var(--s-4);
   padding-block: 6px; color: var(--ink); text-decoration: none; }
@@ -96,7 +96,7 @@
 .pr-scene[data-forme="ecran"] .pr-vue__cadre { border-radius: 8px; }
 .pr-scene[data-forme="arche"] .pr-vue__cadre { border-radius: 50% 50% 12px 12px / 75% 75% 12px 12px; }
 
-.pr-socle { margin: clamp(88px, 14svh, 160px) 0 0; max-width: 38em; color: var(--ink); }
+.pr-socle { margin: clamp(88px, calc(14 * var(--svh, 1svh)), 160px) 0 0; max-width: 38em; color: var(--ink); }
 .pr-univers { margin: var(--s-4) 0 0; display: grid; gap: var(--s-2); color: var(--text-2); }
 
 /* 03 · two true stories, each on its card with its ink drawing */
@@ -131,7 +131,7 @@
   line-height: 1.3; color: var(--ink); text-wrap: pretty;
 }
 .pr-mot { font-style: italic; font-weight: 400; }
-.pr-equipe { margin: clamp(48px, 8svh, 96px) 0 0; max-width: 40em; color: var(--text-2); }
+.pr-equipe { margin: clamp(48px, calc(8 * var(--svh, 1svh)), 96px) 0 0; max-width: 40em; color: var(--text-2); }
 
 /* ── in motion (the script sets [data-pr-anim] on the sheet; never in reduced motion) ─────────────────────────── */
 [data-pr-anim] .pr-chapitre + .pr-chapitre::before { transform: scaleX(0); transition: transform 1.6s cubic-bezier(.65, 0, .2, 1); }
@@ -211,7 +211,7 @@
    speed of the scroll (the reel's own playhead, never a timed animation: it reverses exactly). While it covers the
    stand the film moves on underneath; it leaves upward and uncovers the survey. */
 .home-reel[data-reel] #presentation {
-  position: absolute; z-index: 6; inset-inline: 0; top: 100%; min-height: 100svh;
+  position: absolute; z-index: 6; inset-inline: 0; top: 100%; min-height: calc(100 * var(--svh, 1svh));
   transform: translate3d(0, calc(-1 * var(--reel-played, 0px)), 0);
   box-shadow: 0 -18px 48px -30px rgb(0 0 0 / .45);
 }

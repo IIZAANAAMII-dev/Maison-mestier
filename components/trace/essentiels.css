@@ -141,15 +141,21 @@
   .ne[data-ne-reel] .ne-w { display: inline; }
   .ne[data-ne-reel] .ne-notes { width: auto; left: var(--margin); right: var(--margin); bottom: max(5%,env(safe-area-inset-bottom)); }
   .ne[data-ne-reel] .ne-notes::before {
-    content: ""; z-index: -1; position: absolute; inset: -30px calc(-1 * var(--margin)) -12svh; pointer-events: none;
+    content: ""; z-index: -1; position: absolute; inset: -30px calc(-1 * var(--margin)) calc(-12 * var(--svh, 1svh)); pointer-events: none;
     background: linear-gradient(rgb(243 240 234 / 0), var(--ne-ground) 30px);
   }
   .ne[data-ne-reel] .ne-step h3 { font-size: clamp(1.52rem,6.6vw,2.4rem); }
   .ne[data-ne-reel] .ne-offers { margin-top: 2px; gap: 0 15px; }
   .ne[data-ne-reel] .ne-index { gap: 26px; }
 }
+/* Short phones (at most 665 px with their bars shown): decided once by the reel from the height it holds (homeReel.ts,
+   data-reel-court; sequence.css says why), never by a live query that a folding bar flips while the notes are read. */
 @media (max-width: 767px) and (max-height: 665px) {
-  .ne[data-ne-reel] .ne-notes { bottom: max(1.5%,env(safe-area-inset-bottom)); }
-  .ne[data-ne-reel] .ne-detail { line-height: 1.32; }
+  .ne[data-ne-reel]:where(:not(.home-reel[data-reel-court] *)) .ne-notes { bottom: max(1.5%,env(safe-area-inset-bottom)); }
+  .ne[data-ne-reel]:where(:not(.home-reel[data-reel-court] *)) .ne-detail { line-height: 1.32; }
+}
+@media (max-width: 767px) {
+  :where(.home-reel[data-reel-court~="665"]) .ne[data-ne-reel] .ne-notes { bottom: max(1.5%,env(safe-area-inset-bottom)); }
+  :where(.home-reel[data-reel-court~="665"]) .ne[data-ne-reel] .ne-detail { line-height: 1.32; }
 }
 @media print { .ne-ruban, .ne-signet { display: none !important; } }

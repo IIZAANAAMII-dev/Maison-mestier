@@ -73,7 +73,9 @@ export function parallax(el: Element | null, { amount = 12, scale = 1, trigger: 
 /** Re-measure every ScrollTrigger once fonts and late images have settled. */
 export function refreshWhenSettled() {
   if (typeof window === "undefined") return;
-  const refresh = () => ScrollTrigger.refresh();
+  // (8 Dec) never in the middle of a scroll: a forced refresh rewinds the page to its top and back, and a phone ends
+  // a swipe's glide on it (the load event can come seconds into the first swipes). Then it waits for the scroll's end.
+  const refresh = () => ScrollTrigger.refresh(ScrollTrigger.isScrolling());
   document.fonts?.ready.then(refresh);
   if (document.readyState !== "complete") window.addEventListener("load", refresh, { once: true });
 }

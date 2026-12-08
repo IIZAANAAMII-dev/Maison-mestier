@@ -8,7 +8,7 @@
 .gx {
   --blanc: #FFFFFF;
   --gx-door-w: min(640px, calc((100cqw - 2 * var(--margin) - var(--gutter)) / 2));
-  --gx-door-top: max(calc(var(--head) + 24px), calc(50svh - var(--gx-door-w) / 3));
+  --gx-door-top: max(calc(var(--head) + 24px), calc(calc(50 * var(--svh, 1svh)) - var(--gx-door-w) / 3));
   /* the copy block on the lacquer: caption 18 · 24 · line ≤ 2 × 30 · 32 · pill 48; its foot at 12 svh (§9.19) */
   --gx-band-h: 186px;
   --gx-foot: max(var(--pin-air), calc(var(--safe-b) + 24px));
@@ -41,7 +41,7 @@
 
 /* ── The stage ───────────────────────────────────────────────────────────────────────────────────────── */
 .gx-track { position: relative; }
-.gx-stage { position: relative; height: 100svh; min-height: 560px; overflow: clip; }
+.gx-stage { position: relative; height: calc(100 * var(--svh, 1svh)); min-height: 560px; overflow: clip; }
 .gx-canvas { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .gx-salle, .gx-noms { display: none; }
 
@@ -86,7 +86,7 @@
 .gx-hit img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; -webkit-user-drag: none; }
 
 /* ═════════════════════ The world (default) ═════════════════════ */
-.gx[data-gx="monde"] .gx-track { height: calc(100svh + var(--gx-travel-d) + var(--gx-hold)); }
+.gx[data-gx="monde"] .gx-track { height: calc(calc(100 * var(--svh, 1svh)) + var(--gx-travel-d) + var(--gx-hold)); }
 .gx[data-gx="monde"] .gx-stage { position: sticky; top: 0; min-height: 0; touch-action: pan-y; }
 .gx[data-gx="monde"] .gx-strip { display: none; }
 
@@ -232,7 +232,7 @@
 /* the lacquer band under the strip, carrying the index in ivory */
 .gx-strip-foot {
   --text-2: var(--on-red-2); --focus: var(--on-red);
-  display: flex; align-items: center; min-height: max(220px, 30svh); padding: var(--s-7) var(--margin);
+  display: flex; align-items: center; min-height: max(220px, calc(30 * var(--svh, 1svh))); padding: var(--s-7) var(--margin);
 }
 .gx-strip-foot .gx-index { flex-wrap: wrap; gap: var(--s-5) var(--s-8); }
 .gx-strip-foot .gx-ix { color: var(--on-red-2); }
@@ -252,7 +252,7 @@
     /* caption 18 · 12 · line 2 × 24 · 24 · pill 48 · 24 · chips 48 */
     --gx-band-h: 224px;
     /* the chips sit just above the place of the thin bars (5 %), in thumb reach */
-    --gx-foot: max(calc(5svh + 12px), calc(var(--safe-b) + 12px));
+    --gx-foot: max(calc(calc(5 * var(--svh, 1svh)) + 12px), calc(var(--safe-b) + 12px));
     --gx-ring-gap: 32px;
     --gx-gorge: 18px;
   }
@@ -260,7 +260,7 @@
 
   .gx-head { right: var(--margin); width: auto; top: calc(var(--head) + 28px); }
   .gx-lead { margin-top: 14px; }
-  .gx[data-gx="monde"] .gx-track { height: calc(100svh + var(--gx-travel-m) + var(--gx-hold)); }
+  .gx[data-gx="monde"] .gx-track { height: calc(calc(100 * var(--svh, 1svh)) + var(--gx-travel-m) + var(--gx-hold)); }
   .gx[data-gx="monde"] .gx-noms { top: calc(var(--head) + 24px); height: 92px; }
   .gx[data-gx="monde"] .gx-nom { font-size: 44px; line-height: 1.02; }
   .gx[data-gx="monde"] .gx-band { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; row-gap: 24px; align-items: stretch; }
@@ -300,10 +300,10 @@
   width: 1px; height: 1px; pointer-events: none; scroll-margin-top: calc(var(--head) + 24px);
 }
 /* Advance past subpixel svh rounding so ←/→ work on direct arrival. */
-.gx[data-gx="monde"] { --gx-ring-at: calc(90svh + 2px); }
+.gx[data-gx="monde"] { --gx-ring-at: calc(calc(90 * var(--svh, 1svh)) + 2px); }
 @media (min-width: 768px) {
   /* The flat desktop strip follows its opening stage in the document. */
-  .gx:not([data-gx="monde"]) { --gx-ring-at: calc(max(100svh, 560px) + var(--s-7) - var(--head) - 24px); }
+  .gx:not([data-gx="monde"]) { --gx-ring-at: calc(max(calc(100 * var(--svh, 1svh)), 560px) + var(--s-7) - var(--head) - 24px); }
 }
 .gx-folio, .gx-folio-list, .gx-folio-slide[data-first] { display: contents; }
 .gx-folio-frame, .gx-folio-slide:not([data-first]), .gx-folio-copy, .gx-folio-controls,
@@ -311,7 +311,7 @@
 
 @media (max-width: 767px) {
   .gx-offres { justify-content: space-between; gap: 0 8px; padding-block: max(var(--head), env(safe-area-inset-top)) .6rem; }
-  .gx[data-gx="monde"] { --gx-ring-at: calc(48svh + 2px); }
+  .gx[data-gx="monde"] { --gx-ring-at: calc(calc(48 * var(--svh, 1svh)) + 2px); }
   .gx[data-gx="monde"] .gx-folio-frame {
     position: absolute; display: block; right: var(--margin); top: var(--gx-door-top); width: var(--gx-door-w);
     aspect-ratio: 3 / 2; visibility: hidden; pointer-events: none;
@@ -454,7 +454,7 @@
 .gx[data-gx-shared][data-gx="folio"] .gx-folio-frame { position: static; }
 @media(max-width: 767px) {
   .gx[data-gx-shared] .gx-head { top: calc(var(--head-safe) + 48px); }
-  .gx[data-gx-shared][data-gx="folio"] .gx-folio { padding-top: clamp(110px,22svh,170px); }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio { padding-top: clamp(110px,calc(22 * var(--svh, 1svh)),170px); }
   .gx[data-gx-shared][data-gx="folio"] .gx-folio::before {
     background: linear-gradient(var(--paper) 24%,var(--porcelain) 50%,var(--maison) 50.2%);
   }
@@ -462,7 +462,7 @@
 @media(min-width: 768px) {
   .gx[data-gx-shared][data-gx="folio"] { --front: min(40cqw, 540px); --aisle: 18px; --wing: calc((100cqw - var(--front)) / 2 - var(--aisle)); }
   .gx[data-gx-shared][data-gx="folio"] .gx-strip { display: none; }
-  .gx[data-gx-shared][data-gx="folio"] .gx-folio { display: grid; grid-template-columns: minmax(0,1fr); padding-top: 10svh; }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio { display: grid; grid-template-columns: minmax(0,1fr); padding-top: calc(10 * var(--svh, 1svh)); }
   .gx[data-gx-shared][data-gx="folio"] .gx-folio-list { grid-area: 1/1; display: flex; gap: var(--aisle); overflow-x: auto; padding: 0; margin: 0; list-style: none; scroll-snap-type: x proximity; scrollbar-width: none; }
   .gx[data-gx-shared][data-gx="folio"] .gx-folio-slide { display: flex; flex: 0 0 var(--front); min-width: 0; flex-direction: column; scroll-snap-align: center; }
   .gx[data-gx-shared][data-gx="folio"] .gx-folio-bookend { display: block; flex: 0 0 var(--wing); overflow: hidden; }
@@ -494,7 +494,7 @@
 }
 .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-top {
   position: absolute; left: var(--margin); right: var(--margin);
-  bottom: calc(100% - var(--gx-rest-y) + clamp(18px, 2.8svh, 34px));
+  bottom: calc(100% - var(--gx-rest-y) + clamp(18px, calc(2.8 * var(--svh, 1svh)), 34px));
   translate: 0 calc((1 - var(--gx-arrival, 0)) * 14px); will-change: translate;
 }
 .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-top .gx-title { font-size: clamp(36px, 4.2vw, 80px); }
@@ -502,7 +502,7 @@
 .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-head :is(.gx-thread, .gx-lead) { color: var(--ink); }
 .gx[data-gx="monde"][data-gx-shared][data-gx-ring-door] .gx-arrival-head .gx-lead {
   position: absolute; left: 50%; width: min(40em, calc(100% - 2 * var(--margin))); max-width: none; margin: 0;
-  top: calc(var(--gx-rest-y) + var(--gx-rest-h) + clamp(20px, 3svh, 36px));
+  top: calc(var(--gx-rest-y) + var(--gx-rest-h) + clamp(20px, calc(3 * var(--svh, 1svh)), 36px));
   translate: -50% calc((1 - var(--gx-arrival, 0)) * -10px); text-wrap: balance; will-change: translate;
 }
 /* (6 Dec) Phones: the lower half stayed bare for 160 px of scroll while the card flew to its rest (the blancs sweep,
@@ -535,7 +535,7 @@
 .gx[data-gx-shared][data-gx="folio"]:not([data-gx-opening]) .gx-offres { visibility:hidden; }
 @media(max-width:767px) {
   .gx[data-gx-shared] .gx-arrival-head {
-    width:calc(100% - 2 * var(--margin)); top:calc(var(--gx-door-top) + var(--gx-door-w) / 1.5 + clamp(12px, 2.4svh, 24px));
+    width:calc(100% - 2 * var(--margin)); top:calc(var(--gx-door-top) + var(--gx-door-w) / 1.5 + clamp(12px, calc(2.4 * var(--svh, 1svh)), 24px));
   }
   .gx[data-gx-shared] .gx-arrival-head .gx-title { font-size:clamp(30px,8.1vw,48px); }
   .gx[data-gx-shared] .gx-arrival-head .gx-thread { margin-bottom:6px; }
@@ -558,14 +558,14 @@
    under the photograph, in the lacquer that grows from that card's sill. */
 .gx[data-gx-shared][data-gx="folio"] .gx-arrival-head { display:none; }
 .gx[data-gx-shared][data-gx="folio"] .gx-folio {
-  --flat-top:10svh; position:relative; padding-top:var(--flat-top);
+  --flat-top:calc(10 * var(--svh, 1svh)); position:relative; padding-top:var(--flat-top);
 }
 .gx[data-gx-shared][data-gx="folio"] .gx-folio::before {
-  height:auto; bottom:-100svh;
+  height:auto; bottom:calc(-100 * var(--svh, 1svh));
   --sill:calc(var(--flat-top) + var(--front) / 1.5 - 18px);
   /* The intro's red and its lamp (impression.css .trait-light): the palette token is the body of the floor, lit from
      the upper left and deep toward the lower right, as the WebGL track is (galerie-shaders.ts). The sill is a mask. */
-  background:radial-gradient(150vw 96svh at 16% var(--sill), var(--maison-lit) 0, var(--maison) 54%, var(--maison-deep) 100%);
+  background:radial-gradient(150vw calc(96 * var(--svh, 1svh)) at 16% var(--sill), var(--maison-lit) 0, var(--maison) 54%, var(--maison-deep) 100%);
   -webkit-mask-image:linear-gradient(to bottom, transparent calc(var(--sill) - 1px), #000 var(--sill));
   mask-image:linear-gradient(to bottom, transparent calc(var(--sill) - 1px), #000 var(--sill));
   opacity:calc(var(--gx-flat-floor,0) * (1 - var(--gx-flat-exit,0)));
@@ -574,7 +574,7 @@
   opacity:calc(max(var(--gx-introduction,0),var(--gx-flat-in,0)) * (1 - var(--gx-flat-exit,0)));
 }
 @media(max-width:767px) {
-  .gx[data-gx-shared][data-gx="folio"] .gx-folio { --flat-top:clamp(110px,22svh,170px); }
+  .gx[data-gx-shared][data-gx="folio"] .gx-folio { --flat-top:clamp(110px,calc(22 * var(--svh, 1svh)),170px); }
 }
 
 /* A fast scrub may place the DOM on the first detent one paint before the
@@ -618,7 +618,7 @@
    underneath exists only to preserve native panning and the last-card anchor. */
 @media (prefers-reduced-motion: no-preference) {
   .gx[data-gx-orbit][data-gx="folio"] .gx-folio-list {
-    --gx-orbit-air: min(80px, 10svh);
+    --gx-orbit-air: min(80px, calc(10 * var(--svh, 1svh)));
     margin-top: calc(-1 * var(--gx-orbit-air));
     padding-top: var(--gx-orbit-air);
     scroll-snap-type: none;
@@ -651,7 +651,7 @@
     opacity: calc(var(--gx-orbit-alpha, 0) * clamp(0, 1 - var(--gx-flat-exit, 0) / .18, 1));
   }
   @media (max-width: 767px) {
-    .gx[data-gx-orbit][data-gx="folio"] .gx-folio-list { --gx-orbit-air: min(48px, 7svh); }
+    .gx[data-gx-orbit][data-gx="folio"] .gx-folio-list { --gx-orbit-air: min(48px, calc(7 * var(--svh, 1svh))); }
   }
 }
 /* A stationary pointer can still have the retired WebGL label in flight

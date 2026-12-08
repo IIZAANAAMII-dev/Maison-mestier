@@ -1,12 +1,15 @@
 /* Server HTML, short windows and reduced motion keep the reading order. */
+/* --svh (8 Dec): one hundredth of the small viewport's height as the reel holds it, in px (homeReel.ts,
+   holdViewport). The stage and everything laid out in it are built from it, so a browser that resizes the page when
+   its bars fold (Chrome on iOS) leaves the stage as it is. Without the reel it is not set: the browser's own svh. */
 .home-reel, .home-reel-stage, .home-reel-stage .reel-room { display: contents; }
 .home-reel[data-reel] {
   display: block;
   position: relative;
-  height: calc(var(--reel-run, 680svh) + 100svh);
+  height: calc(var(--reel-run, calc(680 * var(--svh, 1svh))) + calc(100 * var(--svh, 1svh)));
 }
 .home-reel[data-reel] > .home-reel-stage {
-  display: block; position: sticky; top: 0; height: 100svh;
+  display: block; position: sticky; top: 0; height: calc(100 * var(--svh, 1svh));
   overflow: clip; isolation: isolate; background: var(--night);
 }
 /* (6 Dec) While « La Maison » runs through the stage's foot (homeReel.ts, data-spill), the stage stops clipping in

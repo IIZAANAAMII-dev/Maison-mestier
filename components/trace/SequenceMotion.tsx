@@ -1360,7 +1360,8 @@ function film(section: HTMLElement): () => void {
     target = mobileCopyAt(p);
     if (target !== "hero") { blocks.hero.tl.progress(0); heroBox.setAttribute("data-away", ""); cur = null; }
     director();
-    measure(); dirty = true; ScrollTrigger.refresh();
+    // (in the middle of a scroll the triggers wait for its end: lib/motion/reveal.ts, refreshWhenSettled)
+    measure(); dirty = true; ScrollTrigger.refresh(ScrollTrigger.isScrolling());
   });
 
   // Load the rest of the film after the first screen (and after the intro, which covers the first plates).

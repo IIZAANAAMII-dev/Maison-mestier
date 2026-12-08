@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { carnetAteliers } from "../lib/maison";
+import { carnetAteliers, path } from "../lib/maison";
 import { layoutMetadata } from "../lib/seo";
 import JsonLd from "../components/seo/JsonLd";
 import Header from "../components/pavillon/Header";
@@ -94,11 +94,19 @@ const fontVars = [sans, sansItalic, sansExt, serif, serifItalic, serifExt].map(f
 export const metadata: Metadata = layoutMetadata;
 export const viewport: Viewport = { themeColor: "#F6F3ED", colorScheme: "only light", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
+/* The window as the document was loaded, a phone's bars shown (homeReel.ts, holdViewport: a browser that resizes the
+   page when its bars fold says nothing else of that height once they are folded). */
+const vhBoot = `(function(){try{window.__mmVh={w:window.innerWidth,h:window.innerHeight}}catch(e){}})();`;
+// « Le diagnostic » (8 Dec. 2026): ?diag=1 loads public/diag.js, a probe for a test on a real phone (the viewport's
+// height through a scroll, the frames, the jumps). It sends nothing; without the parameter nothing is loaded. To be
+// taken out once the home's passages are confirmed on an iPhone.
+const diagBoot = `(function(){try{if(/[?&]diag=1(&|$)/.test(location.search)){var s=document.createElement("script");s.src=${JSON.stringify(path("/diag.js"))};document.head.appendChild(s)}}catch(e){}})();`;
+
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
   const entries = carnetAteliers.map(({ name, slug }) => ({ name, slug }));
   return <html lang="fr" data-scroll-behavior="smooth" className={fontVars} suppressHydrationWarning>
     {/* the opening (lib/ouverture.ts) runs first: before 7 Dec. 2026 at 8:30, the countdown stands in front of every page */}
-    <head><script dangerouslySetInnerHTML={{ __html: ouvertureBoot + photoBoot + curtainBoot }}/></head>
+    <head><script dangerouslySetInnerHTML={{ __html: vhBoot + ouvertureBoot + photoBoot + curtainBoot + diagBoot }}/></head>
     <body id="haut">
       <a className="skip" href="#contenu">Aller au contenu</a>
       <Header />

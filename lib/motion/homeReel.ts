@@ -139,6 +139,9 @@ type Marks = { top: number; height: number; pre: number; p0: number; filmRun: nu
 const listeners = new Set<(frame: HomeReelFrame) => void>();
 let last: HomeReelFrame | null = null;
 let marks: Marks | null = null;
+/** A phone's screen with its bars shown, as a reel of this document last held it (mountHomeReel, holdViewport): a
+ *  later mount that finds the bars folded starts from it. */
+let barsShown: { w: number; h: number } | null = null;
 
 export function usesHomeReel(el: Element) {
   return !!el.closest(".trace-home")?.querySelector(".home-reel") && matchMedia(homeReelMedia).matches;
@@ -559,7 +562,7 @@ export function mountHomeReel(root: HTMLElement) {
       // the page below the reel moved: every later trigger (the études' night → day light, the theatre, the
       // numérique) is measured again, or the day rises over « Trois études » while its ivory copy is on screen
       // (seen 5 Dec: the copy of L'empreinte unreadable on porcelain)
-      queueTriggers();
+      queueTriggers(!!previous && previous.height !== height);
     }
     timeline.kill();
     pageLine.kill();
@@ -614,12 +617,78 @@ export function mountHomeReel(root: HTMLElement) {
     paint();
   }
   function queueMeasure() { if (!raf) raf = requestAnimationFrame(measure); }
-  let triggersT = 0;
-  function queueTriggers() {
+  /* A forced refresh rewinds the page to its top and back, and a phone ends a swipe's glide on any scripted scroll.
+     Under a finger and in the glide after it, the refresh waits for the page to rest (ScrollTrigger's own « safe »
+     refresh: the scroll's end, the pointer up); the triggers it measures again are those below the reel. At rest,
+     with a wheel or the keyboard, and on a return (homeReturn), it is immediate as before; and so it is when the
+     stage itself took another height (`resized`): the film measures its plates and the door on that refresh
+     (SequenceMotion, refreshReel), and a film left on the old stage lands its picture beside the door. */
+  let triggersT = 0, triggersNow = false, byFinger = false;
+  const fingerOn = () => { byFinger = true; }, fingerOff = () => { byFinger = false; };
+  function queueTriggers(resized = false) {
     window.clearTimeout(triggersT);
-    triggersT = window.setTimeout(() => { if (!disposed) ScrollTrigger.refresh(); }, 160);
+    triggersNow ||= resized;
+    triggersT = window.setTimeout(() => {
+      if (disposed) return;
+      const safe = !triggersNow && byFinger && ScrollTrigger.isScrolling();
+      triggersNow = false;
+      ScrollTrigger.refresh(safe);
+    }, 160);
   }
+  /* (8 Dec, on an iPhone in Chrome: « l'animation de faire vivre fait le carrousel, et donc la première étape nos
+     essentiels, bug au scroll ») The stage is the small viewport: the screen with the browser's bars shown. Safari
+     keeps that height while its bars fold (svh). A browser built on a web view that does not tell WebKit the size of
+     its bars (Chrome and others on iOS: WebKit bug 279998) resizes the page itself instead, and there svh is the
+     screen of the moment. Each fold in the middle of a swipe then gave the stage another height: every mark of the
+     reel moved (some eleven screens of them), the page was put back on its place by a scripted scroll under the
+     finger, the triggers below were refreshed through a rewind to the top, and the rules for short phones flipped
+     (sequence.css): 12 to 16 scripted positions for one round trip of the bars (measured 8 Dec, 672 ↔ 792 px), while
+     the film was landing its picture on a door that had just moved.
+     So the height is held. The reel reads svh on a probe and writes it, in px, as the unit its stage is built from
+     (--svh: home-reel.css, sequence.css, galerie.css, presentation.css, essentiels.css), with the short phones'
+     thresholds beside it (data-reel-court). On a phone (touch only, the phone's width), a taller screen of the same
+     width, up to a quarter more (the bars folding: ScrollTrigger's own rule, ignoreMobileResize), changes nothing:
+     the stage keeps the height of the screen with its bars, and the strip under it takes the stage's ground (solOf),
+     as in Safari. A shorter screen, another width, a tablet's or a desk's window: adopted at once, the page kept on
+     its place as before. */
+  const mark = (unit: "svh" | "lvh") => {
+    const el = document.createElement("div");
+    el.setAttribute("aria-hidden", "true");
+    el.style.cssText = `position:fixed;left:0;top:0;width:1px;height:100${unit};visibility:hidden;pointer-events:none;contain:strict`;
+    root.append(el);
+    return el;
+  };
+  const probe = mark("svh"), probeLarge = mark("lvh");
+  let heldHeight = 0, heldWidth = 0;
+  function holdViewport() {
+    if (disposed) return;
+    let seen = probe.getBoundingClientRect().height;
+    const width = window.innerWidth;
+    if (!(seen > 0)) return;
+    const phone = ScrollTrigger.isTouch === 1 && matchMedia("(max-width: 767px)").matches;
+    if (heldHeight && width === heldWidth) {
+      const grown = seen - heldHeight;
+      if (Math.abs(grown) < .05 || (phone && grown > 0 && grown <= .25 * heldHeight)) return;
+    } else if (phone && Math.abs(probeLarge.getBoundingClientRect().height - seen) < .5) {
+      /* A first reading can find the bars already folded: the home reached by a link from another page (a load
+         always shows them). Where svh is the screen of the moment it then says the tall screen, and svh = lvh there
+         (the units know nothing of the bars). The screen with its bars was seen before: at the document's load
+         (app/layout.tsx, vhBoot: the window's height, whole px) or by an earlier reel. That is the height to hold. */
+      const boot = (window as Window & { __mmVh?: { w: number; h: number } }).__mmVh;
+      const before = [boot, barsShown].filter((v): v is { w: number; h: number } =>
+        !!v && v.w === width && v.h > 300 && seen - v.h > 1 && seen - v.h <= .25 * v.h).map(v => v.h);
+      if (before.length) seen = Math.min(...before);
+    }
+    heldHeight = seen; heldWidth = width;
+    if (phone) barsShown = { w: width, h: seen };
+    root.style.setProperty("--svh", (seen / 100).toFixed(4) + "px");
+    const court = [690, 665].filter(limit => seen <= limit).join(" ");
+    if (root.getAttribute("data-reel-court") !== court) root.setAttribute("data-reel-court", court);
+  }
+  const viewportWatch = new ResizeObserver(holdViewport);
   root.dataset.reel = "on";
+  holdViewport();
+  viewportWatch.observe(probe);
   measure();
   // A scripted scroll may not dispatch a timely native scroll event on
   // a heavily loaded renderer. Paint the actual offset without doubling work.
@@ -644,6 +713,10 @@ export function mountHomeReel(root: HTMLElement) {
   window.addEventListener("wheel", clearArrival, { passive: true });
   window.addEventListener("touchstart", clearArrival, { passive: true });
   window.addEventListener("hashchange", clearArrival);
+  // (whose scroll it is, for queueTriggers)
+  window.addEventListener("touchstart", fingerOn, { passive: true });
+  window.addEventListener("wheel", fingerOff, { passive: true });
+  window.addEventListener("keydown", fingerOff);
   /* Keyboard (6 Dec, jury « Clavier, accueil »). Outside its phase a layer of the stage is inert (no pointer and no
      focus on what cannot be seen), so a Tab jumped from « La Maison » over the ring and « Nos essentiels » straight to
      the studies, and a Shift+Tab from the studies back over all three. A Tab whose next stop in the document lies in a
@@ -711,6 +784,13 @@ export function mountHomeReel(root: HTMLElement) {
     window.removeEventListener("wheel", clearArrival);
     window.removeEventListener("touchstart", clearArrival);
     window.removeEventListener("hashchange", clearArrival);
+    window.removeEventListener("touchstart", fingerOn);
+    window.removeEventListener("wheel", fingerOff);
+    window.removeEventListener("keydown", fingerOff);
+    viewportWatch.disconnect();
+    probe.remove(); probeLarge.remove();
+    root.style.removeProperty("--svh");
+    root.removeAttribute("data-reel-court");
     window.removeEventListener("keydown", bridgeTab, true);
     ScrollTrigger.removeEventListener("refresh", queueMeasure);
     window.removeEventListener("scroll", syncReel);

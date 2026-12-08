@@ -300,7 +300,11 @@ class World implements Monde {
         const s = this.stages.find(r => r.el === e.target);
         if (s) { s.w = s.el.clientWidth; s.h = s.el.clientHeight; }
       }
-      this.resize();
+      // (8 Dec) A canvas given another size is emptied, and the next draw came with the next tick: one frame of bare
+      // page at every step of a stage that changes size (a window being resized, a phone that resizes the page while
+      // its bars fold: the scene « se vide » through the fold). The observer runs before this frame is painted: the
+      // scene is drawn again here, in the frame that resized it.
+      if (this.resize() && this.visible) this.renderNow();
     });
     gsap.ticker.add(this.tickFn);
   }
@@ -374,13 +378,14 @@ class World implements Monde {
     return Math.max(1, Math.min(cap, Math.sqrt(budget / Math.max(1, W * H))));
   }
 
+  /** True when the canvas took another size (it is empty until the next draw). */
   private resize() {
     const cur = this.cur, el = cur?.el;
-    if (!cur || !el || this.isFallback) return;
+    if (!cur || !el || this.isFallback) return false;
     // (the observed size; a box not yet reported is read once)
     const W = Math.max(1, cur.w || el.clientWidth), H = Math.max(1, cur.h || el.clientHeight);
     const dpr = this.dprFor(W, H);
-    if (W === this.size.W && H === this.size.H && dpr === this.size.dpr) return;
+    if (W === this.size.W && H === this.size.H && dpr === this.size.dpr) return false;
     this.size = { W, H, dpr };
     this.quality = { ...this.quality, dpr };
     this.renderer.setPixelRatio(dpr);
@@ -388,6 +393,7 @@ class World implements Monde {
     this.uniforms.uMondeDpr.value = dpr;
     for (const l of this.layers) l.layer.resize?.(W, H, dpr);
     this.dirty = true;
+    return true;
   }
 
   /* layers and hooks */

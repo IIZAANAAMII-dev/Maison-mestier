@@ -10,7 +10,7 @@
 
 /* ── The stage ───────────────────────────────────────────────────────────────────────────────────────── */
 .seuil-stage {
-  position: relative; height: 100svh; min-height: 520px; overflow: clip; container-type: size;
+  position: relative; height: calc(100 * var(--svh, 1svh)); min-height: 520px; overflow: clip; container-type: size;
   /* the plate geometry: a frame the size of the plate (with its overscan) that covers the stage */
   --fw: max(110cqw, 176cqh);
   --plate-ar: 3168 / 1980;
@@ -266,7 +266,7 @@ html[data-cookie-note] .seuil-cue { opacity: 0; }
 
 /* « Un projet, trois gestes. »: in the masthead's place, on the night */
 .seuil-title {
-  position: absolute; left: var(--margin); right: var(--margin); top: calc(var(--head, 72px) + 6svh);
+  position: absolute; left: var(--margin); right: var(--margin); top: calc(var(--head, 72px) + calc(6 * var(--svh, 1svh)));
   display: grid; justify-items: center; gap: 24px; text-align: center; color: var(--on-dark);
 }
 .seuil-lit { margin: 0; max-width: 16ch; text-wrap: balance; color: var(--on-dark); }
@@ -279,7 +279,7 @@ html[data-cookie-note] .seuil-cue { opacity: 0; }
 /* The column (columns 1–4): 01 · 02 · 03 over their hairlines, then one gesture at a time. Each line turns ink
    as the day passes behind it ([data-lit], written by the film): never ivory on ivory, never ink on the night. */
 .seuil-column {
-  position: absolute; left: var(--margin); bottom: max(14svh, 96px);
+  position: absolute; left: var(--margin); bottom: max(calc(14 * var(--svh, 1svh)), 96px);
   width: max(340px, calc(4 * var(--col) + 3 * var(--gutter)));
   color: var(--on-dark); --focus: var(--on-dark);
   /* (6 Dec, contrast measured on the render: 66 % gave 3.3–4.2 : 1 on the day room; 80 % keeps ≥ 4.5 : 1) */
@@ -366,7 +366,7 @@ html[data-cookie-note] .seuil-cue { opacity: 0; }
 }
 /* under the letterbox the pointer's link is on the bottom bar; the keyboard's is this one, shown above the bar */
 .seuil-shortcut:focus-within { opacity: 1 !important; visibility: visible !important; }
-html[data-cine] .seuil-shortcut:focus-within { bottom: calc(11svh + 24px); }
+html[data-cine] .seuil-shortcut:focus-within { bottom: calc(calc(11 * var(--svh, 1svh)) + 24px); }
 html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); --focus: var(--on-dark); }
 .seuil-shortcut .link-go { color: var(--on-dark-2); }
 .seuil-shortcut[data-tone="red"] .link-go { color: var(--on-red); --focus: var(--on-red); }
@@ -375,13 +375,13 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 
 /* ── Anchors of the hash API (#ecouter, #maison, #montage) and the hours of the light watcher ──────────── */
 .seuil-anchor { position: absolute; left: 0; width: 1px; height: 1px; top: 0; pointer-events: none; }
-.seuil[data-film] .seuil-anchor { top: calc(var(--at) * (100% - 100svh)); scroll-margin-top: 0; }
+.seuil[data-film] .seuil-anchor { top: calc(var(--at) * (100% - calc(100 * var(--svh, 1svh)))); scroll-margin-top: 0; }
 .seuil-hour { display: none; }
-.seuil[data-film] .seuil-hour { display: block; position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; top: calc(var(--at) * (100% - 100svh) + 50svh); }
+.seuil[data-film] .seuil-hour { display: block; position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; top: calc(var(--at) * (100% - calc(100 * var(--svh, 1svh))) + calc(50 * var(--svh, 1svh))); }
 
 /* ── Film mode ─────────────────────────────────────────────────────────────────────────────────────────── */
-.seuil[data-film] { background: linear-gradient(var(--porcelain), var(--porcelain)) top / 100% calc(100% - 100svh) no-repeat; }
-.seuil[data-film] .seuil-track { height: 770svh; }
+.seuil[data-film] { background: linear-gradient(var(--porcelain), var(--porcelain)) top / 100% calc(100% - calc(100 * var(--svh, 1svh))) no-repeat; }
+.seuil[data-film] .seuil-track { height: calc(770 * var(--svh, 1svh)); }
 .seuil[data-film] .seuil-stage { position: sticky; top: 0; min-height: 0; }
 .seuil[data-film] .seuil-stills { display: none; }
 .seuil[data-film] :is(.seuil-plate--jour, .seuil-plate--trait, .seuil-plate--trait-nuit, .seuil-plate--bati, .seuil-plane--avant) { opacity: 0; visibility: hidden; }
@@ -435,7 +435,7 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
     .seuil-hero .seuil-lead {
       /* the plinth corner sinks half as fast as the copy when the window grows: above 722 px the lead climbs
          faster (1536 × 800: « vos produits » sat on the corner of the plinth) */
-      font-size: 19px; text-wrap: pretty; margin-bottom: clamp(56px, max(14svh, 50svh - 260px), 180px);
+      font-size: 19px; text-wrap: pretty; margin-bottom: clamp(56px, max(calc(14 * var(--svh, 1svh)), calc(50 * var(--svh, 1svh)) - 260px), 180px);
     }
   }
 }
@@ -449,14 +449,14 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 
 /* ── Phones and tablets held upright: two floors that never overlap (the stand above, the copy below) ──── */
 @media (max-width: 767px) {
-  .seuil[data-film] .seuil-track { height: 590svh; }
+  .seuil[data-film] .seuil-track { height: calc(590 * var(--svh, 1svh)); }
   .seuil-hero {
     left: var(--margin); right: var(--margin); width: auto; min-width: 0;
     bottom: max(40px, calc(env(safe-area-inset-bottom) + 16px)); text-align: center;
   }
   .seuil-hero .seuil-acte { margin-bottom: 8px; }
   .seuil[data-film] .seuil-acte--m {
-    display: block; position: absolute; left: var(--margin); right: var(--margin); bottom: max(15svh, 96px); margin: 0;
+    display: block; position: absolute; left: var(--margin); right: var(--margin); bottom: max(calc(15 * var(--svh, 1svh)), 96px); margin: 0;
     text-align: center; font-size: 16px; opacity: 0; visibility: hidden;
   }
   .seuil-lead { font-size: 17px; line-height: 1.38; margin: 0 auto 24px; max-width: 30ch; }
@@ -536,7 +536,7 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
    The opaque portrait artwork spans 35.6%–58.7% of the source height. */
 @media (max-width: 767px) and (max-aspect-ratio: 4/5) {
   .trace-home { overflow-x: clip; }
-  .seuil-stage { --opening-rise: clamp(20px, 3svh, 28px); --signature-offset: 260px; }
+  .seuil-stage { --opening-rise: clamp(20px, calc(3 * var(--svh, 1svh)), 28px); --signature-offset: 260px; }
   .seuil-plane--mast { translate: 0 calc(12px - var(--opening-rise)); }
   .seuil-plate--rouge, .seuil-sheen { translate: 0 calc(-1 * var(--opening-rise)); }
   .seuil-frame--sujet {
@@ -551,10 +551,21 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
   }
   .seuil-hero .seuil-acte { color: #fff5e9; }
 }
+/* Short phones: the screen with its bars shown is at most 690 px tall. (8 Dec, on an iPhone in Chrome: « l'animation
+   de faire vivre fait le carrousel… bug au scroll ») A phone whose bars fold while it scrolls crosses 690 px there
+   (≈ 680 ↔ 790 on an iPhone Pro): as a live query these rules flipped under the thumb, the opening recomposed and the
+   door 68 px lower while the film was landing its picture on it. Once the reel is mounted it decides, once, from the
+   height it holds (homeReel.ts, data-reel-court); before it, and without it, the window's own height, as before.
+   (:where keeps each rule's weight.) */
 @media (max-width: 767px) and (max-aspect-ratio: 4/5) and (max-height: 690px) {
-  .seuil-stage { --opening-rise: 36px; --signature-offset: 222px; --stand-scale: .84; }
-  .seuil-hero { bottom: max(12px, env(safe-area-inset-bottom)); }
-  .seuil-lead { margin-bottom: 14px; }
+  .seuil-stage:where(:not(.home-reel[data-reel-court] *)) { --opening-rise: 36px; --signature-offset: 222px; --stand-scale: .84; }
+  .seuil-hero:where(:not(.home-reel[data-reel-court] *)) { bottom: max(12px, env(safe-area-inset-bottom)); }
+  .seuil-lead:where(:not(.home-reel[data-reel-court] *)) { margin-bottom: 14px; }
+}
+@media (max-width: 767px) and (max-aspect-ratio: 4/5) {
+  :where(.home-reel[data-reel-court~="690"]) .seuil-stage { --opening-rise: 36px; --signature-offset: 222px; --stand-scale: .84; }
+  :where(.home-reel[data-reel-court~="690"]) .seuil-hero { bottom: max(12px, env(safe-area-inset-bottom)); }
+  :where(.home-reel[data-reel-court~="690"]) .seuil-lead { margin-bottom: 14px; }
 }
 @media (max-width: 767px) {
   .seuil[data-film] .seuil-column[data-o="0.000"] { visibility: hidden !important; }
@@ -562,7 +573,7 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
 
 @media (max-width: 767px) and (max-aspect-ratio: 4/5) {
   .seuil-plane--sujet .seuil-plate--rouge { translate: none; }
-  .seuil[data-film] + .gx { margin-top: -100svh; }
+  .seuil[data-film] + .gx { margin-top: calc(-100 * var(--svh, 1svh)); }
   /* (the film's own hand-over only, SequenceMotion: on the home's shared ring --gx-arrival is a 0–1 value of the
      arrival's head, written on its readers, lecteurs.ts) */
   .seuil[data-film] + .gx:not([data-gx-shared]) > :is(.gx-offres, .gx-track) { translate: 0 var(--gx-arrival, 0px); }
@@ -577,8 +588,12 @@ html[data-cine] .seuil-shortcut:focus-within .link-go { color: var(--on-dark); -
   .seuil[data-film] + .gx .gx-offres { padding-top: max(var(--head), env(safe-area-inset-top)); }
 }
 
+/* (the short phones' door: the same rule as the opening's, above) */
 @media (max-width: 767px) and (max-height: 690px) and (max-aspect-ratio: 4/5) {
-  .seuil[data-film] + .gx { --gx-door-top: calc(var(--head) + 168px); }
+  .seuil[data-film] + .gx:where(:not(.home-reel[data-reel-court] *)) { --gx-door-top: calc(var(--head) + 168px); }
+}
+@media (max-width: 767px) and (max-aspect-ratio: 4/5) {
+  :where(.home-reel[data-reel-court~="690"]) .seuil[data-film] + .gx { --gx-door-top: calc(var(--head) + 168px); }
 }
 
 /* The shared stage supplies the scroll runway and the first atelier owns the
