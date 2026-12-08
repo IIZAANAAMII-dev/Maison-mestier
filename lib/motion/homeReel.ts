@@ -408,8 +408,8 @@ export function mountHomeReel(root: HTMLElement) {
   // the red room at its share over the night (alpha compositing, as the browser draws it)
   const solMix = (red: number) => !LAQUE || !NUIT ? (red >= .5 ? SOL.laque : SOL.nuit)
     : `rgb(${LAQUE.map((v, i) => Math.round(NUIT[i] + (v - NUIT[i]) * red)).join(", ")})`;
-  let solValue = "";
-  const solOf = (y: number, frame: HomeReelFrame) => {
+  let solValue = "", groundValue = "";
+  const solOf =(y: number, frame: HomeReelFrame) => {
     if (!marks || frame.phase === "after") return "";
     // « La Maison » over the stage's foot: it rises from it, covers the stage, then leaves upward
     if (frame.sheetTop < marks.height - 1 && frame.sheetBottom > marks.height - 1) return SOL.jour;
@@ -488,6 +488,15 @@ export function mountHomeReel(root: HTMLElement) {
     // (after the film has drawn this frame: its foot is this frame's)
     const sol = solOf(y, frame);
     if (sol !== solValue) { solValue = sol; root.style.backgroundColor = sol; }
+    // (8 Dec, on an iPhone: « la photo qui devient le carrousel… pas fluide », a screenshot with the night over the top
+    // half) The stage's own ground is the night (home-reel.css), seen only around what recedes. From the film's fold to
+    // the release nothing recedes onto it: the film's porcelain, then the gallery's ground risen from the floor, then
+    // « Nos essentiels » cover it. A phone that paints one of those layers a frame late (the film hidden at the landing
+    // while the gallery's ground had not reached the top) showed that night above the landing card. Through those
+    // passages the stage's ground is the day they paint, so a late layer shows the same paper.
+    const day = phase === "arrival" || phase === "ring" || phase === "plan";
+    const ground = day ? (frame.exit > SOL_EXIT ? SOL.verge : SOL.jour) : "";
+    if (ground !== groundValue) { groundValue = ground; stage.style.backgroundColor = ground; }
   }
   function measure() {
     raf = 0;
@@ -717,6 +726,7 @@ export function mountHomeReel(root: HTMLElement) {
     heroStage?.style.removeProperty("transform");
     stage.style.removeProperty("transform"); leadValue = "";
     stage.removeAttribute("data-spill"); spilling = false;
+    stage.style.removeProperty("background-color"); groundValue = "";
     root.style.removeProperty("background-color");
     hero.inert = false; ring.inert = false; plan.inert = false;
     for (const name of ["data-reel", "data-reel-phase", "data-reel-arrival", "data-reel-landed", "data-reel-exit"]) root.removeAttribute(name);
