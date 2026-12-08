@@ -650,7 +650,12 @@ export function mountHomeReel(root: HTMLElement) {
      width, up to a quarter more (the bars folding: ScrollTrigger's own rule, ignoreMobileResize), changes nothing:
      the stage keeps the height of the screen with its bars, and the strip under it takes the stage's ground (solOf),
      as in Safari. A shorter screen, another width, a tablet's or a desk's window: adopted at once, the page kept on
-     its place as before. */
+     its place as before.
+     (8 Dec, afternoon) The rooms after the reel are built from the same unit (gallery.css, papier.css, offre.css,
+     the red room's place over the table in correspondance.css): it is written on the home as well, so they inherit
+     it. Left on svh, each fold of the bars gave « Trois études » and « Du papier à l'écran » another height under a
+     reader who was past them (measured, 402 × 672 ↔ 792: 480 px then 805 px of page moving under the eye with the
+     scroll unchanged, and every trigger down there, measured with the bars shown, out by as much). */
   const mark = (unit: "svh" | "lvh") => {
     const el = document.createElement("div");
     el.setAttribute("aria-hidden", "true");
@@ -681,7 +686,9 @@ export function mountHomeReel(root: HTMLElement) {
     }
     heldHeight = seen; heldWidth = width;
     if (phone) barsShown = { w: width, h: seen };
-    root.style.setProperty("--svh", (seen / 100).toFixed(4) + "px");
+    const unit = (seen / 100).toFixed(4) + "px";
+    root.style.setProperty("--svh", unit);
+    home.style.setProperty("--svh", unit);
     const court = [690, 665].filter(limit => seen <= limit).join(" ");
     if (root.getAttribute("data-reel-court") !== court) root.setAttribute("data-reel-court", court);
   }
@@ -790,6 +797,7 @@ export function mountHomeReel(root: HTMLElement) {
     viewportWatch.disconnect();
     probe.remove(); probeLarge.remove();
     root.style.removeProperty("--svh");
+    home.style.removeProperty("--svh");
     root.removeAttribute("data-reel-court");
     window.removeEventListener("keydown", bridgeTab, true);
     ScrollTrigger.removeEventListener("refresh", queueMeasure);

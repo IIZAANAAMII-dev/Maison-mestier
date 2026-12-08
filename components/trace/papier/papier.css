@@ -8,7 +8,14 @@
    hole, just under the header, so the paper feeds into the screen from below, through a line of light at its foot.
    The pages’ bars (and the application’s sidebar) stick to the screen’s top edge as on a real screen; the last page
    stays under the screen while the passage plays. All of it is CSS: the vars below place the screen, and every other
-   piece reads them. */
+   piece reads them.
+
+   (8 Dec, afternoon) « One screen » is counted in the home's held unit (--svh, lib/motion/homeReel.ts, holdViewport:
+   the screen with the browser's bars shown, in px; plain svh without the reel). In a browser that resizes the page
+   as its bars fold, svh is the screen of the moment: on a phone the proofs took the phone's new size
+   (--pp-page), the bench 445 px more or less under a reader who was past it (402 × 672 ↔ 792), and the page jumped by
+   as much with the scroll unchanged. The selector's lift over the film's bar (--pp-cine) stays on svh: the bar is
+   fixed to the real screen (passages/cinema.css), and the lift is its height. */
 
 .pp-banc {
   --pp-marge: 28px;          /* the strip’s paper on either side of the pages */
@@ -17,9 +24,9 @@
   --pp-rive: 8px;            /* the frame’s rim */
   --pp-r: var(--r-s);        /* the screen’s corner */
   --pp-bas: 0px;             /* kept under the frame: the prototype bar (tablets, phones) */
-  --pp-haut: clamp(24px, 4svh, 44px);   /* the breath between the header and the frame (offre.css aligns the copy on it) */
+  --pp-haut: clamp(24px, calc(4 * var(--svh, 1svh)), 44px);   /* the breath between the header and the frame (offre.css aligns the copy on it) */
   --pp-ecart: 56px;          /* between two proofs: a cut and its cartouche */
-  --pp-tenue: 12svh;         /* the last proof, held under the screen before the passage begins */
+  --pp-tenue: calc(12 * var(--svh, 1svh));   /* the last proof, held under the screen before the passage begins */
   --verge: #F3F0EA;
   /* the line of light (the screen’s foot, the light-up’s front): six stops, gold 0 → champagne .95 at 16 % → blue .9
      at 40 % → violet .85 at 58 % → rose .85 at 78 % → gold 0, as a picture 96 × 1 interpolated as CSS does (sRGB,
@@ -34,7 +41,7 @@
   --pp-l: calc(min(100cqi, var(--pp-page) + 2 * var(--pp-marge)) - 2 * var(--pp-marge));   /* the screen’s width */
   --pp-ecran-top: calc(var(--head) + var(--pp-haut) + var(--pp-barre));
   /* about 3 : 2, and a fifth of the height left under it for the paper that feeds it */
-  --pp-ecran-h: max(220px, min(calc(var(--pp-l) * .66), calc(100svh - var(--pp-ecran-top) - var(--pp-rive) - var(--pp-bas) - 20svh)));
+  --pp-ecran-h: max(220px, min(calc(var(--pp-l) * .66), calc(100 * var(--svh, 1svh) - var(--pp-ecran-top) - var(--pp-rive) - var(--pp-bas) - 20 * var(--svh, 1svh))));
 }
 @media (min-width: 1440px) { .pp-banc { --pp-page: 880px; } }
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -45,7 +52,7 @@
   .pp-banc {
     --pp-marge: 14px; --pp-barre: 6px; --pp-rive: 6px; --pp-r: 24px; --pp-bas: 76px; --pp-ecart: 44px;
     --pp-haut: 18px;
-    --pp-page: min(62vw, calc((100svh - var(--head) - var(--pp-bas) - 2 * var(--pp-haut)) * 9 / 19.5 - 12px));
+    --pp-page: min(62vw, calc((100 * var(--svh, 1svh) - var(--head) - var(--pp-bas) - 2 * var(--pp-haut)) * 9 / 19.5 - 12px));
   }
   .pp-bande, .pp-optique {
     --pp-l: var(--pp-page);
@@ -94,7 +101,7 @@
    so the paper under the frame is still its own while the passage plays (its sidebar’s ink goes down with it). */
 .pp-feuille[data-feuille="app"] {
   position: sticky; top: var(--pp-ecran-top);
-  min-height: calc(100svh - var(--pp-ecran-top)); background: var(--paper);
+  min-height: calc(100 * var(--svh, 1svh) - var(--pp-ecran-top)); background: var(--paper);
 }
 .pp-banc:not([data-compact]) .pp-feuille[data-feuille="app"],
 .pp-bande .ds-screen--app:not(.ds-screen--compact) { background: linear-gradient(90deg, var(--ink) 17.1875%, var(--paper) 0); }
@@ -115,7 +122,7 @@
 .pp-bande .ds-screen--app:not(.ds-screen--compact) .ds-page { grid-area: 1 / 2; left: auto; }
 
 /* ── The optics: veil, light, frame ────────────────────────────────────────────────────────────────────── */
-.pp-optique { position: sticky; top: 0; z-index: 1; align-self: start; height: 100svh; }
+.pp-optique { position: sticky; top: 0; z-index: 1; align-self: start; height: calc(100 * var(--svh, 1svh)); }
 .pp-optique > :not(.pp-seg) { pointer-events: none; }
 .pp-voile, .pp-reflet { position: absolute; inset: 0; }
 /* Outside the screen the pages are a proof: ink on vergé (the chamfered hole keeps inside the frame’s rim). The hole’s

@@ -678,8 +678,11 @@ button.brief-geste__in:focus-visible { outline: 2px solid var(--focus); outline-
 /* « Le dernier trait » (direction §9.23; passages/dernier-trait.ts, Papier & Projet, 6 Dec 2026): on the home the room
    no longer rises as a sheet. It lies over the numérique's last screen (100 svh, phones included), square, and the
    Maison's brush M, written on the bench's screen, is the room seen through the ink: held at the top of the screen,
-   released into the scroll at the frame it sits there. */
-.projet[data-trait] { margin-top: -100svh; border-top-left-radius: 0; border-top-right-radius: 0; }
+   released into the scroll at the frame it sits there.
+   (8 Dec, afternoon) That screen is counted in the home's held unit (--svh, lib/motion/homeReel.ts, holdViewport),
+   as the bench it lies over (papier.css): on svh, in a browser that resizes the page as its bars fold, the room
+   moved 120 px over the table at each fold (402 × 672 ↔ 792), and the page under the reader with it. */
+.projet[data-trait] { margin-top: calc(-100 * var(--svh, 1svh)); border-top-left-radius: 0; border-top-right-radius: 0; }
 .projet[data-trait].sheet-rise::before { content: none; }
 .projet[data-trait-writing] { pointer-events: none; }
 /* Let the title settle inside the lacquer before showing interactive paper.

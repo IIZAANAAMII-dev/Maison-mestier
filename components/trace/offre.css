@@ -24,11 +24,12 @@
   position: relative;
   display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
 }
-/* (desktop: the copy hangs from the frame’s top edge, papier.css --pp-haut: the thread line level with the bar) */
+/* (desktop: the copy hangs from the frame’s top edge, papier.css --pp-haut: the thread line level with the bar)
+   (8 Dec, afternoon: one screen in the home's held unit, --svh, as the bench beside it; papier.css says why) */
 .numerique-copy-wrap {
   grid-column: 1 / span 5; grid-row: 1; align-self: start;
-  position: sticky; top: 0; z-index: 2; height: 100svh;
-  display: flex; align-items: flex-start; padding-top: calc(var(--head) + clamp(24px, 4svh, 44px));
+  position: sticky; top: 0; z-index: 2; height: calc(100 * var(--svh, 1svh));
+  display: flex; align-items: flex-start; padding-top: calc(var(--head) + clamp(24px, calc(4 * var(--svh, 1svh)), 44px));
 }
 .numerique-copy { display: grid; justify-items: start; }
 .numerique-scene > .pp-banc { grid-column: 6 / span 7; grid-row: 1; }
@@ -98,8 +99,8 @@
    written on it; the room lies over the section’s last screen (correspondance.css). --pp-fin is the passage’s length
    (TRAIT_SVH in dernier-trait.ts: the same values). As the beat begins, the section’s red action and its rule step
    back (--trait-sortie, 0 → 1): the ink is the one red on the screen. A keyboard visit still finds the action. */
-.numerique[data-trait-suite] { --pp-fin: 72svh; z-index: 0; isolation: isolate; }   /* (the room above it, whole) */
-@media (max-width: 767px) { .numerique[data-trait-suite] { --pp-fin: 128svh; } }
+.numerique[data-trait-suite] { --pp-fin: calc(72 * var(--svh, 1svh)); z-index: 0; isolation: isolate; }   /* (the room above it, whole) */
+@media (max-width: 767px) { .numerique[data-trait-suite] { --pp-fin: calc(128 * var(--svh, 1svh)); } }
 .numerique[data-trait-suite] :is(.numerique-action, .numerique-fil) {
   opacity: calc(1 - var(--trait-sortie, 0));
   translate: 0 calc(var(--trait-sortie, 0) * -10px);

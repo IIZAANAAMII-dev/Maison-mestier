@@ -4,10 +4,14 @@
    each comes up over the one before and holds while it is read, the one beneath recedes a little and dims (sticky
    plates, scroll-driven animations: both directions replay it, nothing runs on the main thread). After the plates,
    night to its last pixel: the white table of the numérique rises over its foot (.etudes-lisiere), the two grounds
-   never mix. Reduced motion and short screens: the plates in flow, still. */
+   never mix. Reduced motion and short screens: the plates in flow, still.
+   (8 Dec, afternoon) Every height here is counted in the home's held unit (--svh, lib/motion/homeReel.ts,
+   holdViewport: the screen with the browser's bars shown, in px; plain svh without it). In a browser that resizes
+   the page as its bars fold, svh is the screen of the moment: the room took 480 px more or less under a reader who
+   was past it (402 × 672 ↔ 792), and the page jumped by as much with the scroll unchanged. */
 
 .etudes {
-  --crepuscule: clamp(300px, 62svh, 700px);
+  --crepuscule: clamp(300px, calc(62 * var(--svh, 1svh)), 700px);
   --ev-plaque: #141417;                 /* a plate: a breath above the section's night, so its edge reads */
   position: relative; z-index: var(--z-section);
   background: var(--night);
@@ -100,7 +104,7 @@
      last third, left half a screen of plain paper under the last note of « Nos essentiels » (the stage's foot, then
      the dusk's light half). The dusk is a third of a screen here, its paper two thirds of it, and the head comes up
      right after the note. */
-  .etudes { --crepuscule: clamp(240px, 34svh, 340px); }
+  .etudes { --crepuscule: clamp(240px, calc(34 * var(--svh, 1svh)), 340px); }
   .etudes-crepuscule { --papier: calc(var(--crepuscule) * .66); }
   .ev-tete { padding-bottom: var(--s-8); }
   .ev-acte { margin-bottom: var(--s-5); }
@@ -196,12 +200,13 @@
 /* ── The plates stacked: a screen tall, stuck at the top, each one's grid area running to the end of the list ── */
 @media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
   .ev-liste {
-    --ev-tenue: 28svh;                  /* the time a plate holds alone, whole, before the next one comes */
+    --ev-ecran: calc(100 * var(--svh, 1svh));   /* a plate: one screen, in the home's held unit */
+    --ev-tenue: calc(28 * var(--svh, 1svh));    /* the time a plate holds alone, whole, before the next one comes */
     display: grid; grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(var(--ev-n, 3), calc(100svh + var(--ev-tenue)));
+    grid-template-rows: repeat(var(--ev-n, 3), calc(var(--ev-ecran) + var(--ev-tenue)));
     padding: 0;
   }
-  .ev-item { grid-column: 1; align-self: start; position: sticky; top: 0; height: 100svh; }
+  .ev-item { grid-column: 1; align-self: start; position: sticky; top: 0; height: var(--ev-ecran); }
   .ev-item + .ev-item { margin-top: 0; }
   .ev-planche {
     height: 100%;
@@ -239,13 +244,22 @@
        rise. Its speed falls in a straight line, from the finger's to none. It never goes above its place, so the
        caption stays out of the header's safe area, no gap opens between plates, and once it has landed it is
        exactly where it was (the flight of L'empreinte reads the same boxes). The list's own timeline: a stuck plate
-       has no scroll of its own. Plate n reaches the top at cover n·100svh + (n − 1)·--ev-tenue (rows of
-       100svh + --ev-tenue, no padding); its landing is the --ev-tenue on either side. */
+       has no scroll of its own. Plate n reaches the top (n − 1) rows after the list does (rows of
+       --ev-ecran + --ev-tenue, no padding); its landing is the --ev-tenue on either side.
+       (8 Dec, afternoon) The first term is the screen of the moment, and stays on svh: « cover » counts from the
+       list's entry at the foot of the real screen, and the list reaches the top one such screen later. The rows
+       after it are counted in the held unit. One and the same wherever svh is the unit (the very offsets of
+       before, to the px). Where the unit is held and the bars are folded, the screen is 120 px taller than a
+       plate: counted in plates from the foot, each landing came 120 px early there, the plate slowed then caught
+       the finger up at one and a half times its speed before it reached the top (measured, 402 × 672 → 792).
+       (Counted from the list's arrival at the top instead, entry 100% with no inset, the landing is the same
+       sample for sample, but the compositor rounds another way: 50 px of a photograph's edge differ at rest at
+       one place in twenty-five, 390 × 844. Not kept.) */
     .ev-liste { view-timeline: --ev-liste block; --ev-lag: calc(var(--ev-tenue) / 4); }
     .ev-item { animation: ev-arrivee linear both; animation-timeline: --ev-liste; }
     .ev-item:nth-child(1) { animation-range: cover calc(100svh - var(--ev-tenue)) cover calc(100svh + var(--ev-tenue)); }
-    .ev-item:nth-child(2) { animation-range: cover 200svh cover calc(200svh + 2 * var(--ev-tenue)); }
-    .ev-item:nth-child(3) { animation-range: cover calc(300svh + var(--ev-tenue)) cover calc(300svh + 3 * var(--ev-tenue)); }
+    .ev-item:nth-child(2) { animation-range: cover calc(100svh + var(--ev-ecran)) cover calc(100svh + var(--ev-ecran) + 2 * var(--ev-tenue)); }
+    .ev-item:nth-child(3) { animation-range: cover calc(100svh + 2 * var(--ev-ecran) + var(--ev-tenue)) cover calc(100svh + 2 * var(--ev-ecran) + 3 * var(--ev-tenue)); }
   }
   @supports (animation-timeline: view()) and (timeline-scope: --ev) {
     .ev-liste { timeline-scope: --ev-2, --ev-3; }

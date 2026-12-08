@@ -223,7 +223,14 @@ export function dernierTrait(room: HTMLElement, table: HTMLElement, o: { phone: 
       dmax = Math.max(dmax, Math.sqrt(d));
     }
     dmax += step;
-    L = ((T === PHONE ? TRAIT_SVH.phone : TRAIT_SVH.desk) * H) / 100;
+    // (8 Dec, afternoon) the passage is as long as the bench leaves it (--pp-fin, offre.css): in screens as the layout
+    // counts them (the home's held unit; the optics are one such screen tall, papier.css), not in the window's height
+    // of this refresh. The two are one, and the window's is kept, wherever they agree to the px. Where a refresh finds
+    // a phone's bars folded, the window is up to a quarter taller than the layout's screen: counted in windows, the
+    // passage was that much longer than the room the bench leaves it, and the pen began before the last proof was held.
+    const optique = table.querySelector<HTMLElement>(".pp-optique")?.offsetHeight || 0;
+    const unEcran = optique && Math.abs(optique - H) > 1 ? optique : H;
+    L = ((T === PHONE ? TRAIT_SVH.phone : TRAIT_SVH.desk) * unEcran) / 100;
     overlap = table.offsetTop + table.offsetHeight - room.offsetTop;
     bottomAbs = table.getBoundingClientRect().bottom + window.scrollY;
     /* (7 Dec, « le scroll en mobile fait bouger les animations ») The room held at the top while the pen writes is a
