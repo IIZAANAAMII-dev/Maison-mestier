@@ -703,6 +703,21 @@ function film(section: HTMLElement): () => void {
    *  Only near its moment (`near`): a drawn layer costs the GPU a pass every frame. */
   const WARM = "0.0015";
   const decoded = new WeakSet<HTMLElement>(), decoding = new WeakSet<HTMLElement>();
+  /** (8 Dec) At the rehearsal a plate is first drawn for a frame at a fiftieth of its size, then at its own. A
+   *  browser sizes a picture for the page's « largest contentful paint » the first time it paints it, at any opacity
+   *  above zero: the ink plate, rehearsed whole and invisible, measured 2 % more than the hero under the intro's pose
+   *  and was reported as the home's largest picture at 7.5–8.8 s on phones, where the hero had been drawn at 1.9 s.
+   *  (A fiftieth: smaller than any line of the hero's copy. At four tenths the plate, which a desktop ignores whole
+   *  because it fills the window, outweighed the hero's copy there.) Only at the top of the page (the figure is
+   *  closed by the reader's first gesture), and cleared by its own frame callback, whatever the film does meanwhile.
+   *  A layer of its own (sequence.css), so its raster is the same. */
+  const drawnSmall = new WeakSet<HTMLElement>();
+  const drawSmallFirst = (el: HTMLElement) => {
+    if (drawnSmall.has(el) || rehearsal !== "on" || p > sv(100)) return;
+    drawnSmall.add(el);
+    el.style.scale = ".02";
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.scale = ""; }));
+  };
   const warm = (el: HTMLElement | null, name: string, near: boolean) => {
     if (!el || el.dataset.o !== "0.000" || !has(name)) return;
     if (!near) {
@@ -719,7 +734,7 @@ function film(section: HTMLElement): () => void {
       }
       return;
     }
-    if (el.style.opacity !== WARM) { el.style.opacity = WARM; el.style.visibility = "visible"; }
+    if (el.style.opacity !== WARM) { drawSmallFirst(el); el.style.opacity = WARM; el.style.visibility = "visible"; }
   };
   const refreshed = new WeakSet<HTMLElement>();
   const refresh = (el: HTMLElement | null, now: boolean) => {

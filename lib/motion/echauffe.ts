@@ -17,6 +17,13 @@
 //     a mouse; QUIET_TOUCH on touch, a pause to read rather than the gap between two flicks: a copy drawn on the
 //     opening, or between two flicks, froze the flick that followed, 6 Dec, phone emulation).
 // A copy for a section already within reach is dropped (its build returns false): there is nothing left to prepare.
+//
+// (8 Dec) A copy is first drawn for one frame at a fiftieth of its size, then for its frames at its own. A browser
+// sizes a picture for the page's « largest contentful paint » the first time it paints it, whatever its opacity above
+// zero: the études' first photograph, in its copy at 2 %, was reported as the largest picture of the home 8.2 s after
+// the load on a phone, where the hero had been drawn at 1.9 s (and a search engine reads that figure). Drawn tiny
+// first (smaller than any line of the hero: at four tenths a plate still outweighed the hero's copy on a desktop),
+// a copy never counts; the frames at its own size pay the same bills as before.
 import { whenIntroDone } from "./route";
 
 export type Echauffement = {
@@ -96,14 +103,17 @@ async function run() {
   host.setAttribute("aria-hidden", "true");
   host.inert = true;
   host.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100svh;opacity:.02;pointer-events:none;"
-    + "z-index:2147483647;contain:strict;isolation:isolate;";
+    + "z-index:2147483647;contain:strict;isolation:isolate;transform-origin:0 0;scale:.02;";
   let hook: ReturnType<Echauffement["build"]>;
   try { hook = job.build(host); } catch { hook = false; }
   if (hook === false) { busy = false; moved(); return; }
   document.body.appendChild(host);
   const frame = hook && typeof hook === "object" ? hook.frame : undefined;
-  let n = 0;
+  let n = -1;
   const tick = () => {
+    // the frame drawn tiny (in the copy's first state), then the copy at its own size
+    if (n < 0) { try { frame?.(0); } catch { /* the copy is only a rehearsal */ } n = 0; requestAnimationFrame(tick); return; }
+    if (n === 0) host.style.scale = "";
     if (n < FRAMES) { try { frame?.(n); } catch { /* the copy is only a rehearsal */ } n++; requestAnimationFrame(tick); return; }
     host.remove();
     busy = false; moved();
