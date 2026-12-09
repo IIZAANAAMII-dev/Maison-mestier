@@ -198,6 +198,57 @@ const TAGS: Record<string, Expertise[]> = {
 };
 
 /**
+ * « Réassurances » (Anne-Laure, 9 déc. 2026: « des petits macarons de crédibilité », « des réassurances », en attendant
+ * de pouvoir montrer deux ou trois projets). Two bands under the prototypes, before the action:
+ *   claims  what a client can expect, one plain sentence each. Every one restates a sentence the site already says
+ *           (ateliers.json: Digital’s chapters, Visibilité’s deliverables; the intendance FAQ; the cookie note):
+ *           nothing new is promised, nothing is borrowed from a third party, no figure, no client, no review.
+ *   tools   the tools the atelier works with. « Next.js, React, TypeScript, GSAP, Three.js » are this very site
+ *           (package.json). « WordPress » and « Shopify » come from the developer and Anne-Laure: TO VALIDATE, each
+ *           name must be a tool the developer really masters. Delete a line here and it leaves the band.
+ * A partner’s badge is NOT in these lists: see `partnerBadges`.
+ */
+export type Assurance = { label: string; text: string };
+export type Tool = { label: string; accent?: boolean };
+export type AssuranceBand = { title: string; claims: Assurance[]; toolsTitle: string; toolsLead: string; tools: Tool[] };
+
+const BANDS: Record<string, AssuranceBand> = {
+  digital: {
+    title: "Ce que vous pouvez attendre.",
+    claims: [
+      { label: "Un seul interlocuteur", text: "Du premier échange au dernier détail." },
+      { label: "Design et code, même équipe", text: "Direction artistique et développement travaillent ensemble." },
+      { label: "Un prototype avant de coder", text: "On le prépare autour de votre travail réel." },
+      { label: "Vous gardez la main", text: "Textes, produits, réalisations : tout se modifie depuis l’administration." },
+      { label: "Testé avant la mise en ligne", text: "Mobile, ordinateur, clavier et temps de chargement." },
+      { label: "Relié à vos outils", text: "CRM, logiciel de gestion, selon les interfaces disponibles." },
+      { label: "Écrit pour être trouvé", text: "Des pages pensées pour les recherches qui comptent dans votre métier." },
+      { label: "Un rapport chaque mois", text: "Pour la visibilité : demandes reçues, coût par contact, ventes." },
+      { label: "Mise en ligne accompagnée", text: "On prépare la mise en ligne et la prise en main." },
+      { label: "Un site qui évolue", text: "Maintenance et évolutions peuvent être prévues ensuite." },
+      { label: "Aucun cookie de suivi", text: "Ce site n’en dépose aucun." },
+    ],
+    toolsTitle: "Avec vos outils.",
+    toolsLead: "On construit avec ce que vous utilisez déjà, ou on vous conseille le bon. Ce site, par exemple, est fait avec Next.js, React, TypeScript, GSAP et Three.js.",
+    tools: [
+      { label: "WordPress" }, { label: "Shopify" }, { label: "Next.js" }, { label: "React" }, { label: "TypeScript" },
+      { label: "GSAP" }, { label: "Three.js" }, { label: "Sur mesure" }, { label: "Et le vôtre", accent: true },
+    ],
+  },
+};
+
+/**
+ * Official partner badges (Shopify Partner, Google Partner…). EMPTY ON PURPOSE.
+ * A badge goes here only when ALL of these are true: the partner account exists and the partner has confirmed the
+ * status; the official asset (downloaded from the partner’s own resources) is in public/partenaires/; it is shown
+ * exactly as supplied (no recolour, crop, border, shadow or animation) and never worded as the partner’s endorsement.
+ * Shopify’s own rules say the same (help.shopify.com/partners/partner-program/shopify-branding). Never draw a lookalike.
+ *   { name: "Shopify Partner", src: "/partenaires/shopify-partner.svg", width: 160, height: 48, href: "<the link the partner gives>" }
+ */
+export type PartnerBadge = { name: string; src: string; width: number; height: number; href?: string };
+export const partnerBadges: PartnerBadge[] = [];
+
+/**
  * The caption under the window while it shows the atelier’s drawing (« Le trait de l’atelier », §9.11, placement
  * I1): what the drawing is, in plain words, in the style of the stand’s « Le plan coté » (nouveau, to validate).
  */
@@ -240,6 +291,8 @@ export type AtelierView = {
   receive: string[];
   /** « Expertises, en clair »: the services as search words, each explained (tags under the intro). */
   tags: Expertise[];
+  /** The reassurance band and the tools band (Digital only for now), null elsewhere. */
+  band: AssuranceBand | null;
   faq: { q: string; a: string }[];
   related: { slug: string; name: string; href: string }[];
   alt: string;
@@ -267,6 +320,11 @@ export function atelierView(slug: string): AtelierView | null {
     steps: item.chapters.map(c => ({ title: fr(c.title), body: fr(c.body) })),
     receive: (RECEIVE[slug] ?? []).map(fr),
     tags: (TAGS[slug] ?? []).map(t => ({ ...t, label: fr(t.label), title: fr(t.title), text: fr(t.text), href: t.href && atelierPath(t.href) })),
+    band: BANDS[slug] ? {
+      title: fr(BANDS[slug].title), toolsTitle: fr(BANDS[slug].toolsTitle), toolsLead: fr(BANDS[slug].toolsLead),
+      claims: BANDS[slug].claims.map(c => ({ ...c, label: fr(c.label), text: fr(c.text) })),
+      tools: BANDS[slug].tools.map(t => ({ ...t, label: fr(t.label) })),
+    } : null,
     faq: (FAQ[slug] ?? []).map(({ q, a }) => ({ q: fr(q), a: fr(a) })),
     related,
     alt: plate.window.alt,

@@ -6,6 +6,7 @@ import { Pill, TextLink, UiIcon } from "../../../components/global/ui";
 import WorkshopChapters from "../../../components/pavillon/WorkshopChapters";
 import DigitalShowcase from "../../../components/pavillon/DigitalShowcase";
 import Expertises from "../../../components/pavillon/Expertises";
+import Reassurances from "../../../components/pavillon/Reassurances";
 import { DESSINS_ATELIERS, type Pilote } from "../../../components/dessins";
 import { Crumbs } from "../../_salles/Salle";
 import { path } from "../../../lib/maison";
@@ -14,7 +15,7 @@ import {
   type PointsReveal,
 } from "../../../lib/motion";
 import { navigate } from "../../../lib/motion/route";
-import { atelierView, details, nextOf, pic, standFrame, traitCaption, windowViews, type AtelierView, type WindowView } from "./data";
+import { atelierView, details, nextOf, partnerBadges, pic, standFrame, traitCaption, windowViews, type AtelierView, type WindowView } from "./data";
 
 /*
  * Atelier page « Un atelier, une manière de faire » (owner: intérieurs · direction §4.13, §9.2.3, §9.7, §9.11, §9.14).
@@ -36,6 +37,8 @@ import { atelierView, details, nextOf, pic, standFrame, traitCaption, windowView
  *   2 Ce que nous faisons  the intro, the page’s one lit paragraph (litWords under the scroll).
  *   3 Comment ça se passe  the chapters as steps 01 · 02 · 03, a 2 px ink line filling along their rail.
  *   4 Ce que vous recevez · Questions fréquentes (details/summary: find-in-page opens them), beside the window.
+ *   4b Réassurances (the Digital atelier only, after its prototypes): « Ce que vous pouvez attendre » and « Avec vos
+ *                 outils », two marquees (components/pavillon/Reassurances.tsx; a plain list under reduced motion).
  *   5 L’action    « la salle rouge de l’atelier » (§9.17, the page’s one red ground): a lacquer panel with the cta
  *                 sentence set big in ivory, the ivory pill (the brief opens with this atelier ticked; the room
  *                 is the red, the pill never is), the atelier’s drawing in ivory beside the sentence (placement
@@ -654,6 +657,9 @@ export default function Atelier({ slug }: { slug: string }) {
 
     {/* The digital atelier: after the drawing, the live prototypes are its matter (§9.14). */}
     {slug === "digital" && <div className="ws-grid ws-prototypes"><DigitalShowcase /></div>}
+
+    {/* What the atelier promises and what it works with (Anne-Laure, 9 Dec 2026): two marquees, then the red room. */}
+    {item.band && <Reassurances band={item.band} partners={partnerBadges} />}
 
     {/* 5 · The one action, in the atelier’s red room (§9.17). */}
     <section className="ws-action" aria-labelledby="atelier-action" data-hour={item.laque ? "laque" : "jour"}>

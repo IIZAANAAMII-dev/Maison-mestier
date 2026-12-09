@@ -1,0 +1,89 @@
+/* « Réassurances » (components/pavillon/Reassurances.tsx). Papier & Encre: an ink room for the sentences, the Maison’s
+   serif for the tools, the Maison’s red only on the porcelain (on ink it cannot be read), the signs from the house family.
+   Tokens only; the type roles are the site’s (t-index, t-lead, t-ui, t-caption, t-statement): no size is invented here.
+
+   Default = the static list (no script, or « reduce motion »): the sentences in a grid, the tools wrapped on lines,
+   no copies, no button. With [data-live] the two bands become marquees: the engine writes the transform of .bd-track. */
+
+.bd { --bd-gap: var(--s-4); padding-block: var(--s-9); }
+.bd-tools { margin-top: var(--s-10); }
+
+/* ── Heads ── */
+.bd-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-4) var(--s-7); }
+.bd-title { max-width: 16em; }
+.bd-head__copy { display: grid; gap: var(--gap-title); max-width: 34em; }
+.bd-lead { color: var(--text-2); }
+.bd-pause { display: none; }
+.bd[data-live] .bd-pause { display: block; flex: none; }
+
+/* ── The sentences: an ink room (a room, not a band, like the red one), inset the same way ── */
+.bd-room { --r: var(--r-l); position: relative; margin: var(--s-7) var(--ws-inset) 0; padding: var(--s-5); background: var(--ink); overflow: hidden; }
+.bd-set { margin: 0; padding: 0; list-style: none; }
+.bd-set--claims { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--s-3); }
+.bd-card { --r: var(--r-m); display: flex; align-items: center; gap: 14px; padding: 16px 20px 16px 16px; background: var(--fill); border: 1px solid var(--line); }
+.bd-card__tick {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px;
+  border: 1px solid var(--line-strong); border-radius: 50%; color: var(--on-dark);
+}
+.bd-card__text { display: grid; gap: 4px; min-width: 0; }
+.bd-card__label { color: var(--on-dark); line-height: 1.25; }
+.bd-card__note { color: var(--text-2); }
+
+/* ── The tools: the Maison’s serif, filled then drawn in outline, one word in the Maison’s red ── */
+.bd-words { margin-top: var(--s-8); }
+.bd-set--tools { display: flex; flex-wrap: wrap; align-items: center; margin-inline: var(--margin); padding-block: .16em; }
+.bd-word { display: inline-flex; align-items: center; flex: none; white-space: nowrap; }
+.bd-set--tools { column-gap: .55em; }
+.bd-word__t { color: var(--ink); }
+.bd-word:nth-child(even) .bd-word__t { color: transparent; -webkit-text-stroke: 1px var(--ink); }
+.bd-word.bd-word--accent .bd-word__t { color: var(--maison); -webkit-text-stroke: 0; }
+
+/* ── Official partner badges: shown exactly as supplied (no filter, no border, no opacity, no motion) ── */
+.bd-badges { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-5) var(--s-7); margin: var(--s-8) 0 0; padding: 0; list-style: none; }
+.bd-badges img { display: block; width: auto; height: auto; max-height: 56px; }
+.bd-badges a { display: block; }
+.bd-badges a:focus-visible { outline: 2px solid var(--maison); outline-offset: 4px; }
+
+/* ── The marquees ── */
+.bd[data-live] .bd-view {
+  position: relative; overflow: hidden; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);
+          mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);
+}
+.bd[data-live] .bd-view[data-drag] { cursor: grabbing; }
+.bd[data-live] .bd-track { display: flex; width: max-content; will-change: transform; }
+.bd[data-live] .bd-track { transform-origin: 0 50%; }
+.bd[data-live] .bd-set { display: flex; flex: none; gap: var(--bd-gap); padding-right: var(--bd-gap); }
+.bd[data-live] .bd-room { padding-inline: 0; }
+.bd[data-live] .bd-card { flex: none; width: clamp(316px, 27vw, 380px); }
+.bd[data-live] .bd-set--tools { margin-inline: 0; flex-wrap: nowrap; }
+.bd[data-live] .bd-view--tools { --bd-gap: 0px; }
+/* sliding, the words are told apart by a hairline (wrapped, they would hang at the ends of the lines) */
+.bd[data-live] .bd-word { padding-right: .9em; }
+.bd[data-live] .bd-word::after { content: ""; display: block; width: .7em; height: 1px; margin-left: .9em; background: var(--line-strong); }
+
+@media (hover: hover) and (pointer: fine) {
+  .bd[data-live] .bd-card { transition: background .35s var(--ease-out), border-color .35s var(--ease-out); }
+  .bd[data-live] .bd-card__tick { transition: background .3s var(--ease-out), border-color .3s var(--ease-out), color .3s var(--ease-out); }
+  .bd[data-live] .bd-card:hover { background: var(--fill-hover); border-color: var(--line-hover); }
+  .bd[data-live] .bd-card:hover .bd-card__tick { background: var(--on-dark); border-color: var(--on-dark); color: var(--ink); }
+  /* a word under the pointer swaps its drawing: the filled ones go to outline, the outlined ones fill in */
+  .bd[data-live] .bd-word__t { transition: color .4s var(--ease-out), -webkit-text-stroke-color .4s var(--ease-out); }
+  .bd[data-live] .bd-word:nth-child(odd):hover .bd-word__t { color: transparent; -webkit-text-stroke: 1px var(--ink); }
+  .bd[data-live] .bd-word:nth-child(even):hover .bd-word__t { color: var(--ink); }
+  .bd[data-live] .bd-word.bd-word--accent:hover .bd-word__t { color: transparent; -webkit-text-stroke: 1px var(--maison); }
+}
+
+/* ── Phones ── */
+@media (max-width: 767px) {
+  .bd { padding-block: var(--s-8); }
+  .bd-tools { margin-top: var(--s-9); }
+  .bd-head { align-items: flex-start; }
+  .bd-room { margin-top: var(--s-6); }
+  .bd-set--claims { grid-template-columns: 1fr; }
+  .bd-words { margin-top: var(--s-7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-card, .bd-card__tick, .bd-word__t { transition: none; }
+}
