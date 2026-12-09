@@ -106,6 +106,21 @@
   padding-top: max(0px, calc(var(--section) - (100svh - var(--win-top) - var(--win-h))));
 }
 .ws-faire__text { margin-top: var(--gap-title); max-width: 26em; color: var(--ink); text-wrap: pretty; }
+/* « Expertises »: the services as small paper tags (indexable words, not buttons; a linked tag leads to its page) */
+.ws-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: var(--s-6) 0 0; padding: 0; list-style: none; max-width: 34em; }
+.ws-tag {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 6px 14px;
+  border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); background: transparent;
+  white-space: nowrap; text-decoration: none;
+}
+.ws-tag--link { transition: border-color .2s var(--ease-out, ease), color .2s var(--ease-out, ease), background-color .2s var(--ease-out, ease); }
+.ws-tag--link::after { content: "\2192"; margin-left: 6px; color: var(--maison); }
+@media (hover: hover) and (pointer: fine) {
+  .ws-tag--link:hover { border-color: var(--maison); color: var(--maison); background: rgb(142 42 35 / .05); }
+}
+.ws-tag--link:focus-visible { outline: 2px solid var(--maison); outline-offset: 2px; }
+@media (max-width: 767px) { .ws-tag { white-space: normal; } }
+@media (prefers-reduced-motion: reduce) { .ws-tag--link { transition: none; } }
 
 /* ── 3 · « Comment ça se passe »: steps 01 · 02 · 03 along a rail ───────────────────────────────── */
 .ws-steps { grid-column: 1 / span 5; grid-row: 3; padding-top: var(--section); }

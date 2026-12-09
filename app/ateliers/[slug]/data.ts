@@ -161,6 +161,27 @@ const FAQ: Record<string, { q: string; a: string }[]> = {
 };
 
 /**
+ * « Expertises » (Anne-Laure, 9 déc. 2026): the services in plain search words, as small tags under « Ce que nous
+ * faisons ». Indexable text that says what the atelier does. Each tag names a service already written in
+ * ateliers.json (Digital’s chapters; SEO, GEO and ads from Visibilité, which the four-offer brief folds into Digital):
+ * nothing is promised here that the pages do not already say. A tag with an href leads to the page that explains it.
+ */
+const TAGS: Record<string, { label: string; href?: string }[]> = {
+  digital: [
+    { label: "Sites vitrines" },
+    { label: "E-commerce" },
+    { label: "Applications web et mobiles" },
+    { label: "Espaces clients et extranets" },
+    { label: "Intégration CRM et logiciels métier" },
+    { label: "Configurateurs et modèles 3D" },
+    { label: "Référencement naturel (SEO)", href: "visibilite" },
+    { label: "Visibilité dans les IA (GEO)", href: "visibilite" },
+    { label: "Google Ads et LinkedIn Ads", href: "visibilite" },
+    { label: "Maintenance et évolutions" },
+  ],
+};
+
+/**
  * The caption under the window while it shows the atelier’s drawing (« Le trait de l’atelier », §9.11, placement
  * I1): what the drawing is, in plain words, in the style of the stand’s « Le plan coté » (nouveau, to validate).
  */
@@ -201,6 +222,8 @@ export type AtelierView = {
   action: string;
   steps: { title: string; body: string }[];
   receive: string[];
+  /** « Expertises »: the services as search words (tags under the intro); href = another atelier’s page. */
+  tags: { label: string; href?: string }[];
   faq: { q: string; a: string }[];
   related: { slug: string; name: string; href: string }[];
   alt: string;
@@ -227,6 +250,7 @@ export function atelierView(slug: string): AtelierView | null {
     action: ACTION[slug] ?? plate.action,
     steps: item.chapters.map(c => ({ title: fr(c.title), body: fr(c.body) })),
     receive: (RECEIVE[slug] ?? []).map(fr),
+    tags: (TAGS[slug] ?? []).map(t => ({ label: fr(t.label), href: t.href && atelierPath(t.href) })),
     faq: (FAQ[slug] ?? []).map(({ q, a }) => ({ q: fr(q), a: fr(a) })),
     related,
     alt: plate.window.alt,

@@ -618,6 +618,16 @@ export default function Atelier({ slug }: { slug: string }) {
         <section className="ws-faire" aria-labelledby="atelier-faire">
           <h2 className="t-index ws-h2" id="atelier-faire">Ce que nous faisons</h2>
           <p className="t-lead ws-faire__text">{item.intro}</p>
+          {item.tags.length > 0 && <>
+            <h3 className="sr-only" id="atelier-expertises">Nos expertises</h3>
+            <ul className="ws-tags" role="list" aria-labelledby="atelier-expertises" data-reveal="rise">
+              {item.tags.map(t => <li key={t.label}>
+                {t.href
+                  ? <a className="t-caption ws-tag ws-tag--link" href={t.href}>{t.label}</a>
+                  : <span className="t-caption ws-tag">{t.label}</span>}
+              </li>)}
+            </ul>
+          </>}
         </section>
 
         <section className="ws-steps" aria-labelledby="atelier-etapes">
