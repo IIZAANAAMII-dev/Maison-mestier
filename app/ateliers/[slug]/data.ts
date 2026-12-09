@@ -161,23 +161,39 @@ const FAQ: Record<string, { q: string; a: string }[]> = {
 };
 
 /**
- * « Expertises » (Anne-Laure, 9 déc. 2026): the services in plain search words, as small tags under « Ce que nous
- * faisons ». Indexable text that says what the atelier does. Each tag names a service already written in
- * ateliers.json (Digital’s chapters; SEO, GEO and ads from Visibilité, which the four-offer brief folds into Digital):
- * nothing is promised here that the pages do not already say. A tag with an href leads to the page that explains it.
+ * « Expertises, en clair » (Anne-Laure, 9 déc. 2026): the services in plain search words, each explained in one
+ * sentence for someone who does not know the trade, with a small drawn scene (components/pavillon/Expertises.tsx).
+ * Indexable text that says what the atelier does. Every tag and sentence restates a service already written in
+ * ateliers.json (Digital’s chapters; SEO, GEO and ads from Visibilité, which the four-offer brief folds into
+ * Digital): nothing is promised that the pages do not already say, no ranking, no figure. `href` leads to the
+ * page that explains it in full.
  */
-const TAGS: Record<string, { label: string; href?: string }[]> = {
+export type Expertise = { label: string; title: string; text: string; art: string; href?: string; hrefLabel?: string };
+const TAGS: Record<string, Expertise[]> = {
   digital: [
-    { label: "Sites vitrines" },
-    { label: "E-commerce" },
-    { label: "Applications web et mobiles" },
-    { label: "Espaces clients et extranets" },
-    { label: "Intégration CRM et logiciels métier" },
-    { label: "Configurateurs et modèles 3D" },
-    { label: "Référencement naturel (SEO)", href: "visibilite" },
-    { label: "Visibilité dans les IA (GEO)", href: "visibilite" },
-    { label: "Google Ads et LinkedIn Ads", href: "visibilite" },
-    { label: "Maintenance et évolutions" },
+    { art: "vitrine", label: "Sites vitrines", title: "Votre offre, claire en quelques secondes",
+      text: "Quelques pages qui disent ce que vous faites, pour qui, et comment vous joindre. Vous changez vous-même vos textes et vos réalisations." },
+    { art: "boutique", label: "E-commerce", title: "Une boutique ouverte jour et nuit",
+      text: "Un catalogue, un panier, le paiement. Vos clients commandent ou demandent un devis quand ils veulent ; vous gérez vos produits depuis l’administration." },
+    { art: "app", label: "Applications web et mobiles", title: "Un outil taillé pour votre façon de travailler",
+      text: "Suivre des commandes, partager des documents, coordonner un événement. On construit d’abord un prototype autour de votre travail réel, puis l’application." },
+    { art: "extranet", label: "Espaces clients et extranets", title: "Un espace privé pour chaque client",
+      text: "Chacun se connecte et retrouve ses documents, ses commandes, son suivi. Les droits d’accès décident de qui voit quoi." },
+    { art: "crm", label: "Intégration CRM et logiciels métier", title: "Votre site parle à vos outils",
+      text: "Une demande arrive dans votre CRM, une commande dans votre logiciel de gestion, selon les interfaces disponibles. Moins de ressaisie à la main." },
+    { art: "trois-d", label: "Configurateurs et modèles 3D", title: "Faire tourner le produit avant de l’acheter",
+      text: "Vos clients font pivoter une machine, choisissent une finition ou visitent un showroom, depuis leur écran." },
+    { art: "seo", label: "Référencement naturel (SEO)", title: "Être trouvé par ceux qui cherchent déjà",
+      text: "On corrige ce qui freine votre site, on choisit les recherches qui comptent dans votre métier et on écrit les pages qui y répondent.",
+      href: "visibilite", hrefLabel: "L’atelier Visibilité" },
+    { art: "geo", label: "Visibilité dans les IA (GEO)", title: "Que les IA citent votre nom",
+      text: "ChatGPT, Perplexity ou Gemini répondent en s’appuyant sur des sources. On travaille vos contenus pour que votre nom en fasse partie, et on suit ces mentions.",
+      href: "visibilite", hrefLabel: "L’atelier Visibilité" },
+    { art: "ads", label: "Google Ads et LinkedIn Ads", title: "Des annonces qui visent juste",
+      text: "Google Ads pour ceux qui cherchent, LinkedIn Ads pour les décideurs des entreprises visées. Un rapport mensuel clair : demandes reçues, coût par contact.",
+      href: "visibilite", hrefLabel: "L’atelier Visibilité" },
+    { art: "suivi", label: "Maintenance et évolutions", title: "Un site qui reste en forme",
+      text: "On teste sur mobile, ordinateur et au clavier, on met en ligne et on vous le confie. Maintenance et évolutions peuvent être prévues ensuite." },
   ],
 };
 
@@ -222,8 +238,8 @@ export type AtelierView = {
   action: string;
   steps: { title: string; body: string }[];
   receive: string[];
-  /** « Expertises »: the services as search words (tags under the intro); href = another atelier’s page. */
-  tags: { label: string; href?: string }[];
+  /** « Expertises, en clair »: the services as search words, each explained (tags under the intro). */
+  tags: Expertise[];
   faq: { q: string; a: string }[];
   related: { slug: string; name: string; href: string }[];
   alt: string;
@@ -250,7 +266,7 @@ export function atelierView(slug: string): AtelierView | null {
     action: ACTION[slug] ?? plate.action,
     steps: item.chapters.map(c => ({ title: fr(c.title), body: fr(c.body) })),
     receive: (RECEIVE[slug] ?? []).map(fr),
-    tags: (TAGS[slug] ?? []).map(t => ({ label: fr(t.label), href: t.href && atelierPath(t.href) })),
+    tags: (TAGS[slug] ?? []).map(t => ({ ...t, label: fr(t.label), title: fr(t.title), text: fr(t.text), href: t.href && atelierPath(t.href) })),
     faq: (FAQ[slug] ?? []).map(({ q, a }) => ({ q: fr(q), a: fr(a) })),
     related,
     alt: plate.window.alt,
