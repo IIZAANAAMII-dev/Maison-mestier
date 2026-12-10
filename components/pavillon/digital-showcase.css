@@ -288,6 +288,20 @@
 .ds-showcase__features { display: grid; gap: var(--gap-item); margin-top: 0; padding: 0; list-style: none; }
 .ds-showcase__features li { display: flex; align-items: center; gap: var(--s-3); line-height: 1.3; }
 .ds-showcase__features svg { flex: none; color: var(--text-2); }
+/* Tablets and desktops: the phone over the browser’s lower-right edge, as in the window (one composition on the page),
+   the stage no taller than the browser and its 9 % of overhang. Desktops: two columns, the title, the choice and the
+   prototype’s words on the left (five columns), the frames on the right: one screen, not two. */
+@media (min-width: 768px) {
+  .ds-showcase__stage .ds-devices { padding-bottom: 9%; }
+  .ds-showcase__stage .ds-devices__browser { margin-left: 0; width: 84%; }
+  .ds-showcase__stage .ds-devices__phone { left: auto; right: 0; width: 22%; }
+}
+@media (min-width: 1024px) {
+  .ds-showcase { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--gap-cols-media); row-gap: var(--s-8); align-items: start; }
+  .ds-showcase__head { grid-column: 1; grid-row: 1; }
+  .ds-showcase__details { grid-column: 1; grid-row: 2; grid-template-columns: minmax(0, 1fr); justify-self: stretch; max-width: none; }
+  .ds-showcase__stage { grid-column: 2; grid-row: 1 / span 2; align-self: center; max-width: none; }
+}
 @media (max-width: 767px) {
   .ds-showcase { gap: 32px; padding-block: 96px; }
   .ds-showcase__stage .ds-devices { padding-bottom: 0; }

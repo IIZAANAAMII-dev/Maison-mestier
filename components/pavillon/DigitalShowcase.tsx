@@ -318,7 +318,7 @@ export default function DigitalShowcase() {
 
   return <section id="prototypes" className="ds-showcase" aria-labelledby="prototypes-title" data-mode={mode} ref={root}>
     <div className="ds-showcase__head">
-      <h2 id="prototypes-title" className="t-statement">Les prototypes.</h2>
+      <h2 id="prototypes-title" className="t-index ws-h2">Les prototypes</h2>
       <p className="t-lead t-2">Trois exemples conçus à l’atelier : une boutique, un site vitrine et une application de suivi de projet. Le même écran, sur un ordinateur et sur un téléphone.</p>
       <Segmented label="Choisir un prototype" value={mode} onChange={v => setMode(v as Mode)}
         options={MODES.map(m => ({ value: m, label: examples[m].label }))}/>

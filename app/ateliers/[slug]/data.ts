@@ -218,7 +218,7 @@ export type AssuranceBand = {
 
 const BANDS: Record<string, AssuranceBand> = {
   digital: {
-    title: "Ce que vous pouvez attendre.",
+    title: "Ce que vous pouvez attendre",
     claims: [
       { label: "Un seul interlocuteur", text: "Du premier échange au dernier détail." },
       { label: "Design et code, même équipe", text: "Direction artistique et développement travaillent ensemble." },
@@ -232,7 +232,7 @@ const BANDS: Record<string, AssuranceBand> = {
       { label: "Un site qui évolue", text: "Maintenance et évolutions peuvent être prévues ensuite." },
       { label: "Aucun cookie de suivi", text: "Ce site n’en dépose aucun." },
     ],
-    toolsTitle: "Avec vos outils.",
+    toolsTitle: "Avec vos outils",
     toolsLead: "On construit avec ce que vous utilisez déjà, ou on vous conseille le bon. Ce site, par exemple, est fait avec Next.js, React, TypeScript, GSAP et Three.js.",
     tools: [
       { label: "WordPress" }, { label: "Shopify" }, { label: "Next.js" }, { label: "React" }, { label: "TypeScript" },
