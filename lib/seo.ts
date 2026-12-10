@@ -11,8 +11,9 @@ import { atelierView } from "../app/ateliers/[slug]/data";
    - the JSON-LD graph of each route (`routeGraph`), mounted once by components/seo/JsonLd.tsx in the layout.
    ════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
-/** The production origin. Set NEXT_PUBLIC_SITE_URL in Vercel (Production) the day the domain is live. */
-export const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || "https://maison-mestier.vercel.app").trim().replace(/\/+$/, "");
+/** The production origin: maisonmestier.fr is live (verified on the Vercel project, 9 Dec 2026). NEXT_PUBLIC_SITE_URL
+ * overrides it; without it, a build from Git must still never advertise the vercel.app copy as canonical. */
+export const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || "https://maisonmestier.fr").trim().replace(/\/+$/, "");
 /** Any mirror (a basePath copy, a staging host) sets NEXT_PUBLIC_NOINDEX=1: every page then says noindex. */
 export const noindexAll = /^(1|true|yes)$/i.test(process.env.NEXT_PUBLIC_NOINDEX ?? "");
 export const siteName = "Maison Mestier";
