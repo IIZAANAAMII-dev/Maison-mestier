@@ -161,39 +161,50 @@ const FAQ: Record<string, { q: string; a: string }[]> = {
 };
 
 /**
- * « Expertises, en clair » (Anne-Laure, 9 déc. 2026): the services in plain search words, each explained in one
- * sentence for someone who does not know the trade, with a small drawn scene (components/pavillon/Expertises.tsx).
- * Indexable text that says what the atelier does. Every tag and sentence restates a service already written in
- * ateliers.json (Digital’s chapters; SEO, GEO and ads from Visibilité, which the four-offer brief folds into
- * Digital): nothing is promised that the pages do not already say, no ranking, no figure. `href` leads to the
- * page that explains it in full.
+ * « Expertises, en détail » (Anne-Laure, 9 déc. 2026; the developer, 10 déc.: « l’explication en détails »): the
+ * services in plain search words, each explained for someone who does not know the trade, with a drawn scene and
+ * what it covers in practice (components/pavillon/Expertises.tsx, the night room under the cover).
+ * Indexable text that says what the atelier does. Every tag, sentence and point restates what the site already
+ * writes (ateliers.json: Digital’s chapters, and Visibilité’s for SEO, GEO and ads, which the four-offer brief
+ * folds into Digital; the prototypes’ lists in DigitalShowcase): nothing is promised that the pages do not
+ * already say, no ranking, no figure. `href` leads to the page that explains it in full.
  */
-export type Expertise = { label: string; title: string; text: string; art: string; href?: string; hrefLabel?: string };
+export type Expertise = { label: string; title: string; text: string; points: string[]; art: string; href?: string; hrefLabel?: string };
 const TAGS: Record<string, Expertise[]> = {
   digital: [
     { art: "vitrine", label: "Sites vitrines", title: "Votre offre, claire en quelques secondes",
-      text: "Quelques pages qui disent ce que vous faites, pour qui, et comment vous joindre. Vous changez vous-même vos textes et vos réalisations." },
+      text: "Quelques pages qui disent ce que vous faites, pour qui, et comment vous joindre. Vous changez vous-même vos textes et vos réalisations.",
+      points: ["Site et direction artistique sur mesure", "Gestion des contenus", "Formulaires et connexion CRM"] },
     { art: "boutique", label: "E-commerce", title: "Une boutique ouverte jour et nuit",
-      text: "Un catalogue, un panier, le paiement. Vos clients commandent ou demandent un devis quand ils veulent ; vous gérez vos produits depuis l’administration." },
+      text: "Un catalogue, un panier, le paiement. Vos clients commandent ou demandent un devis quand ils veulent ; vous gérez vos produits depuis l’administration.",
+      points: ["Catalogue, variantes et stock", "Panier et paiement en ligne", "Gestion des commandes et des livraisons"] },
     { art: "app", label: "Applications web et mobiles", title: "Un outil taillé pour votre façon de travailler",
-      text: "Suivre des commandes, partager des documents, coordonner un événement. On construit d’abord un prototype autour de votre travail réel, puis l’application." },
+      text: "Suivre des commandes, partager des documents, coordonner un événement. On construit d’abord un prototype autour de votre travail réel, puis l’application.",
+      points: ["Un prototype autour de votre travail réel", "Application web ou mobile", "Tableaux de bord et intégrations métier"] },
     { art: "extranet", label: "Espaces clients et extranets", title: "Un espace privé pour chaque client",
-      text: "Chacun se connecte et retrouve ses documents, ses commandes, son suivi. Les droits d’accès décident de qui voit quoi." },
+      text: "Chacun se connecte et retrouve ses documents, ses commandes, son suivi. Les droits d’accès décident de qui voit quoi.",
+      points: ["Comptes et droits d’accès", "Documents, commandes et suivi", "Tableaux de bord"] },
     { art: "crm", label: "Intégration CRM et logiciels métier", title: "Votre site parle à vos outils",
-      text: "Une demande arrive dans votre CRM, une commande dans votre logiciel de gestion, selon les interfaces disponibles. Moins de ressaisie à la main." },
+      text: "Une demande arrive dans votre CRM, une commande dans votre logiciel de gestion, selon les interfaces disponibles. Moins de ressaisie à la main.",
+      points: ["Les demandes du site dans votre CRM", "Les commandes dans votre logiciel de gestion", "Vos outils internes, selon les interfaces"] },
     { art: "trois-d", label: "Configurateurs et modèles 3D", title: "Faire tourner le produit avant de l’acheter",
-      text: "Vos clients font pivoter une machine, choisissent une finition ou visitent un showroom, depuis leur écran." },
+      text: "Vos clients font pivoter une machine, choisissent une finition ou visitent un showroom, depuis leur écran.",
+      points: ["Faire tourner une machine", "Configurer un produit, choisir une finition", "Faire visiter un showroom"] },
     { art: "seo", label: "Référencement naturel (SEO)", title: "Être trouvé par ceux qui cherchent déjà",
       text: "On corrige ce qui freine votre site, on choisit les recherches qui comptent dans votre métier et on écrit les pages qui y répondent.",
+      points: ["Ce qui freine votre site, corrigé", "Les recherches qui comptent dans votre métier", "Dans votre région comme à l’international"],
       href: "visibilite", hrefLabel: "L’atelier Visibilité" },
     { art: "geo", label: "Visibilité dans les IA (GEO)", title: "Que les IA citent votre nom",
       text: "ChatGPT, Perplexity ou Gemini répondent en s’appuyant sur des sources. On travaille vos contenus pour que votre nom en fasse partie, et on suit ces mentions.",
+      points: ["Vos contenus retravaillés", "Votre présence sur d’autres sites", "Le suivi des mentions"],
       href: "visibilite", hrefLabel: "L’atelier Visibilité" },
     { art: "ads", label: "Google Ads et LinkedIn Ads", title: "Des annonces qui visent juste",
       text: "Google Ads pour ceux qui cherchent, LinkedIn Ads pour les décideurs des entreprises visées. Un rapport mensuel clair : demandes reçues, coût par contact.",
+      points: ["Google Ads pour ceux qui cherchent", "LinkedIn Ads pour les décideurs visés", "Avant un salon, des campagnes vers les visiteurs attendus"],
       href: "visibilite", hrefLabel: "L’atelier Visibilité" },
     { art: "suivi", label: "Maintenance et évolutions", title: "Un site qui reste en forme",
-      text: "On teste sur mobile, ordinateur et au clavier, on met en ligne et on vous le confie. Maintenance et évolutions peuvent être prévues ensuite." },
+      text: "On teste sur mobile, ordinateur et au clavier, on met en ligne et on vous le confie. Maintenance et évolutions peuvent être prévues ensuite.",
+      points: ["Tests sur mobile, ordinateur et clavier", "Temps de chargement vérifiés", "Mise en ligne et prise en main"] },
   ],
 };
 
@@ -325,7 +336,7 @@ export function atelierView(slug: string): AtelierView | null {
     action: ACTION[slug] ?? plate.action,
     steps: item.chapters.map(c => ({ title: fr(c.title), body: fr(c.body) })),
     receive: (RECEIVE[slug] ?? []).map(fr),
-    tags: (TAGS[slug] ?? []).map(t => ({ ...t, label: fr(t.label), title: fr(t.title), text: fr(t.text), href: t.href && atelierPath(t.href) })),
+    tags: (TAGS[slug] ?? []).map(t => ({ ...t, label: fr(t.label), title: fr(t.title), text: fr(t.text), points: t.points.map(fr), href: t.href && atelierPath(t.href) })),
     band: BANDS[slug] ? {
       title: fr(BANDS[slug].title), toolsTitle: fr(BANDS[slug].toolsTitle), toolsLead: fr(BANDS[slug].toolsLead),
       claims: BANDS[slug].claims.map(c => ({ ...c, label: fr(c.label), text: fr(c.text) })),

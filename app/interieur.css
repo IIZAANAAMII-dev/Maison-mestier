@@ -329,3 +329,6 @@
 }
 .ws-door:not([data-scene]) .ws-door__go { position: static; margin-top: var(--gap-action); }
 @media (max-width: 767px) { .ws-door:not([data-scene]) .ws-door__go { display: block; } }
+
+/* « Ce que nous faisons » → « En détail » (Digital): the way down to the night room of the expertises. */
+.ws-faire__more { margin-top: var(--gap-action); }
