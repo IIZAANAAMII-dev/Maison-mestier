@@ -134,7 +134,7 @@ export default function Expertises({ items }: { items: Expertise[] }) {
                 <span className="t-index xp-row__num" aria-hidden="true">{pad(i + 1)}</span>
                 <span className="xp-row__words">
                   <span className="t-index xp-row__label">{t.label}</span>
-                  <span className="t-lead xp-row__title">{t.title}</span>
+                  <span className="t-lead xp-row__title"><span className="sr-only">{"\u202F: "}</span>{t.title}</span>
                 </span>
                 <span className="xp-row__icon" aria-hidden="true">
                   <span className="xp-row__plus"><UiIcon name="plus" size={20} /></span>
@@ -142,7 +142,7 @@ export default function Expertises({ items }: { items: Expertise[] }) {
                 </span>
               </button>
             </h3>
-            <div className="xp-panel" id={`${id}p${i}`} data-on={on(i) ? "" : undefined}>
+            <div className="xp-panel" id={`${id}p${i}`} data-on={on(i) ? "" : undefined} data-fil-avoid="">
               <div className="xp-panel__clip">
                 <div className="xp-sheet on-light sq gaufrage-papier">
                   <div className={"xp-art xp-art--" + t.art} aria-hidden="true"><Art name={t.art} /></div>

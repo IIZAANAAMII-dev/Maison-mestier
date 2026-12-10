@@ -332,3 +332,5 @@
 
 /* « Ce que nous faisons » → « En détail » (Digital): the way down to the night room of the expertises. */
 .ws-faire__more { margin-top: var(--gap-action); }
+/* « Le fil » and shared links (#atelier-etapes…): a chapter lands under the header, script or not. */
+.ws :is(h2[id], section[id], #atelier-action) { scroll-margin-top: var(--head-safe); }

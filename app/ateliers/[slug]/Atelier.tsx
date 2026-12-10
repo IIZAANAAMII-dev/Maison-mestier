@@ -8,6 +8,7 @@ import DigitalShowcase, { DigitalWindow, WINDOW_REST, WINDOW_STEPS, type Mode } 
 import { addToBrief, siteAddress, siteLine } from "../../../components/pavillon/Project";
 import Expertises from "../../../components/pavillon/Expertises";
 import Reassurances from "../../../components/pavillon/Reassurances";
+import Fil, { type Chapter } from "../../../components/pavillon/Fil";
 import { DESSINS_ATELIERS, type Pilote } from "../../../components/dessins";
 import { Crumbs } from "../../_salles/Salle";
 import { path } from "../../../lib/maison";
@@ -196,6 +197,22 @@ export default function Atelier({ slug }: { slug: string }) {
   // shows the prototypes themselves (DigitalWindow)
   const regard = slug === "digital";
   const badges = item.band?.badges ?? [];
+  // « Le fil » (the developer, 10 déc. 2026: « un guidage UX ultra clair »): the Digital page’s chapters in their
+  // order, each with what it holds (counts from the data, so they stay true). The FAQ stays beside the window
+  // (§9.10 #17: never a text chapter without its image); the fil reaches it from anywhere.
+  const fil: Chapter[] = !regard ? [] : [
+    { id: "atelier-faire", label: "Ce que nous faisons", note: "L’atelier en quelques lignes" },
+    { id: "atelier-etapes", label: "Comment ça se passe", note: `Les ${item.steps.length} étapes de l’atelier` },
+    ...(item.receive.length ? [{ id: "atelier-recevez", label: "Ce que vous recevez", note: `${item.receive.length} livrables` }] : []),
+    ...(item.faq.length ? [{ id: "atelier-faq", label: "Questions fréquentes", note: `${item.faq.length} questions et leurs réponses` }] : []),
+    ...(item.tags.length ? [{ id: "expertises", label: "En détail", note: `Les ${item.tags.length} expertises, une par une` }] : []),
+    { id: "prototypes", label: "Les prototypes", note: "Une boutique, un site vitrine, une application" },
+    ...(item.band ? [
+      { id: "atelier-attendre", label: item.band.title, note: `${item.band.claims.length} points, dits simplement` },
+      { id: "atelier-outils", label: item.band.toolsTitle, note: "Les outils de l’atelier, et le vôtre" },
+    ] : []),
+    { id: "atelier-action", label: "Votre projet", note: item.action },
+  ];
 
   useMotion(root, ({ reduce, scope, mm }) => {
     const html = document.documentElement;
@@ -728,6 +745,8 @@ export default function Atelier({ slug }: { slug: string }) {
   };
 
   return <main ref={root} id="contenu" className="ws" tabIndex={-1} data-atelier={slug}>
+    {/* 0 · The fil: the chapters at hand (first in the keyboard’s order, shown when focused) */}
+    {fil.length > 0 && <Fil chapters={fil} />}
     {/* 1–4 · The room: the window stays beside the cover, the lit paragraph, the steps, what you receive and the questions. */}
     <div className="ws-room" data-hour="jour">
       <div className="ws-grid">

@@ -1,0 +1,113 @@
+/* « Le fil » (components/pavillon/Fil.tsx): the page’s chapters, a glass pill in the thumb zone and the house sheet.
+   The cahier’s « Sommaire » pill is its model (app/legal.css): the same height grammar, glass, hairline and sheet.
+   Tokens only; the type roles are the site’s (t-ui in the pill; t-ui, t-lead and t-caption in the sheet). */
+
+/* ── The pill: fixed in the thumb zone, every size ── */
+.fil {
+  position: fixed; left: 0; right: 0; bottom: calc(var(--s-4) + var(--safe-b)); z-index: calc(var(--z-header) - 2);
+  display: flex; justify-content: center; padding-inline: var(--s-4); pointer-events: none;
+  opacity: 0; transform: translate3d(0, 16px, 0);
+  transition: opacity var(--t-ui) var(--ease-in), transform var(--t-ui) var(--ease-in);
+}
+/* shown once the first chapter is being read, or as soon as the keyboard reaches it (like a skip link) */
+.fil[data-on], .fil:focus-within {
+  opacity: 1; transform: none;
+  transition: opacity var(--t-ui) var(--ease-out), transform var(--t-ui) var(--ease-out);
+}
+.fil[data-on] .fil-pill, .fil:focus-within .fil-pill { pointer-events: auto; }
+html:is([data-menu-open], [data-modal], [data-route]) .fil { opacity: 0; }
+html:is([data-menu-open], [data-modal], [data-route]) .fil .fil-pill { pointer-events: none; }
+/* the cookie note takes the bottom of smaller screens while it is open */
+@media (max-width: 1199px) {
+  html[data-cookie-note] .fil:not(:focus-within) { opacity: 0; }
+  html[data-cookie-note] .fil:not(:focus-within) .fil-pill { pointer-events: none; }
+}
+
+.fil-pill {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: inline-flex; align-items: center; gap: var(--s-3); max-width: 100%; height: 52px; padding: 0 12px 0 22px;
+  border-radius: var(--r-pill); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--t-press) linear;
+}
+/* (its glass and its ink come from the ground under it: .glass, .glass-dark.on-dark or .glass-red.on-red, Fil.tsx) */
+.fil-pill:active { transform: scale(.97); }
+.fil-pill:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* every name in one cell (the pill keeps the longest one’s width); the current one in place, the others above or
+   below it, by the way the page goes */
+.fil-pill__names { display: grid; min-width: 0; overflow: clip; padding-block: 6px; margin-block: -6px; }
+.fil-pill__name { grid-area: 1 / 1; display: flex; align-items: baseline; min-width: 0; white-space: nowrap; }
+.fil-pill__name[data-at="before"] { transform: translate3d(0, -130%, 0); opacity: 0; }
+.fil-pill__name[data-at="after"] { transform: translate3d(0, 130%, 0); opacity: 0; }
+.fil-pill__n { flex: none; margin-right: 10px; color: var(--text-2); font-variant-numeric: tabular-nums lining-nums; }
+.fil-pill__icon {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--fill);
+}
+.fil-pill__icon svg { transform: rotate(180deg); } /* it opens upwards */
+@media (hover: hover) and (pointer: fine) { .fil-pill:hover .fil-pill__icon { background: var(--fill-hover); } }
+
+/* the reading: one segment per chapter, each as long as its chapter (Fil.tsx sets flex-grow) */
+.fil-pill__bar { position: absolute; left: 22px; right: 22px; bottom: 7px; height: 2px; display: flex; gap: 3px; }
+.fil-pill__seg { position: relative; flex: 1 1 0; min-width: 3px; overflow: hidden; border-radius: 1px; background: var(--line-strong); }
+.fil-pill__fill { position: absolute; inset: 0; background: currentColor; transform-origin: 0 50%; transform: scaleX(0); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* a change of ground: the glass turns in the house’s .45 s (the blur itself never animates, §9.10) */
+  .fil-pill {
+    transition: transform var(--t-press) linear, background-color var(--t-ui) var(--ease-ui),
+      color var(--t-ui) var(--ease-ui), box-shadow var(--t-ui) var(--ease-ui);
+  }
+  .fil-pill__name { transition: transform .55s var(--ease-out), opacity .35s var(--ease-ui); }
+  .fil-pill__icon { transition: background-color var(--t-hover) var(--ease-ui); }
+}
+
+/* ── The sheet « Chapitres » ── */
+@media (min-width: 768px) {
+  .fil-sheet .mmc-sheet__card, .fil-sheet .mmc-sheet__shade { width: min(880px, calc(100vw - 48px)); }
+  /* two columns, read down: the first half of the page on the left */
+  .fil-sheet__list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 5), auto); grid-template-columns: 1fr 1fr; column-gap: var(--gap-cols); }
+}
+.fil-sheet__titles { display: grid; gap: var(--s-1); min-width: 0; }
+.fil-sheet__where { color: var(--text-2); }
+.fil-sheet__body { padding-top: var(--s-4); }
+.fil-sheet__list { margin: 0; padding: 0; list-style: none; }
+.fil-sheet__link {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: var(--gap-num);
+  padding-block: var(--s-4); border-top: 1px solid var(--line); color: var(--ink); -webkit-tap-highlight-color: transparent;
+}
+.fil-sheet__n { min-width: 2ch; color: var(--text-3); font-variant-numeric: tabular-nums lining-nums; }
+.fil-sheet__words { display: grid; gap: var(--s-1); min-width: 0; }
+.fil-sheet__label { color: var(--ink); }
+.fil-sheet__note { color: var(--text-2); }
+.fil-sheet__go {
+  align-self: center; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  color: var(--ink); opacity: 0; transform: translate3d(-6px, 0, 0);
+}
+/* the chapter being read: its number in ink and the current-page dot */
+.fil-sheet__link[aria-current] .fil-sheet__n { color: var(--ink); }
+.fil-sheet__link[aria-current] .fil-sheet__label::after {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 12px; vertical-align: .32em;
+  border-radius: 50%; background: var(--maison);
+}
+.fil-sheet__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.fil-sheet__link:focus-visible .fil-sheet__go { opacity: 1; transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .fil-sheet__link:hover .fil-sheet__n { color: var(--ink); }
+  .fil-sheet__link:hover .fil-sheet__go { opacity: 1; transform: none; background: var(--fill); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fil-sheet__n { transition: color var(--t-hover) var(--ease-ui); }
+  .fil-sheet__go { transition: opacity var(--t-hover) var(--ease-ui), transform var(--t-ui) var(--ease-out), background-color var(--t-hover) var(--ease-ui); }
+  /* the chapters arrive one after the other as the sheet opens */
+  .fil-sheet[open] .fil-sheet__list > li { animation: fil-in .6s var(--ease-out) both; animation-delay: calc(.12s + var(--i, 0) * 35ms); }
+}
+@keyframes fil-in { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
+
+@media (max-width: 767px) {
+  .fil-pill { height: 48px; padding: 0 8px 0 18px; }
+  .fil-pill__bar { left: 18px; right: 18px; bottom: 6px; }
+  .fil-sheet__link { padding-block: var(--s-3); }
+}
+
+@media print { .fil { display: none; } }

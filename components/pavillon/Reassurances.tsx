@@ -23,7 +23,7 @@
 //   · a fine pointer slows a band (hover), a drag moves it by hand and lets it go with inertia; the page keeps its
 //     native scroll (touch-action: pan-y; a drag starts only on a mostly horizontal gesture);
 //   · sleeps off screen, and one button pauses both bands (WCAG 2.2.2).
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PillButton, UiIcon } from "../global/ui";
 import { gsap, onScroll, ScrollTrigger } from "../../lib/motion";
 import { path } from "../../lib/maison";
@@ -200,7 +200,6 @@ function Marquee({ name, dir, speed, lean, sets, echo, className, children }: {
 }
 
 export default function Reassurances({ band, partners = [] }: { band: AssuranceBand; partners?: PartnerBadge[] }) {
-  const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);      // motion allowed and the engine running; false = still
   const [copies, setCopies] = useState(2);
@@ -234,10 +233,10 @@ export default function Reassurances({ band, partners = [] }: { band: AssuranceB
   const sets = live ? copies : 1;
 
   return <div className="bd" ref={root} data-live={live ? "" : undefined} data-paused={paused ? "" : undefined}>
-    <section className="bd-claims" aria-labelledby={id + "a"}>
+    <section className="bd-claims" aria-labelledby="atelier-attendre">
       <div className="ws-grid">
         <header className="bd-head">
-          <h2 className="t-index ws-h2 bd-title" id={id + "a"}>{band.title}</h2>
+          <h2 className="t-index ws-h2 bd-title" id="atelier-attendre">{band.title}</h2>
           <div className="bd-pause">
             <PillButton variant="tint" size="sm" iconStart={paused ? "lecture" : "pause"} onClick={() => setPaused(p => !p)}
               aria-label={paused ? "Reprendre les défilements" : "Mettre en pause les défilements"}>
@@ -269,11 +268,11 @@ export default function Reassurances({ band, partners = [] }: { band: AssuranceB
       </div>
     </section>
 
-    <section className="bd-tools" aria-labelledby={id + "b"}>
+    <section className="bd-tools" aria-labelledby="atelier-outils">
       <div className="ws-grid">
         <header className="bd-head bd-head--tools">
           <div className="bd-head__copy">
-            <h2 className="t-index ws-h2 bd-title" id={id + "b"}>{band.toolsTitle}</h2>
+            <h2 className="t-index ws-h2 bd-title" id="atelier-outils">{band.toolsTitle}</h2>
             <p className="t-lead bd-lead">{band.toolsLead}</p>
           </div>
         </header>
