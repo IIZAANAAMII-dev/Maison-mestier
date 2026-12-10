@@ -41,7 +41,7 @@
 /* Labels: Inter (the « MM Sans » of the house), 12 px on screen whatever the drawing's size (--dk is the
    viewBox width over the rendered width, written by anime.ts), tabular figures, a halo of the ground. */
 .dessin .d-legende {
-  font-family: var(--sans, "MM Sans"), system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-sans);
   font-size: calc(12px * var(--dk, 1));
   font-weight: 500;
   letter-spacing: 0.004em;

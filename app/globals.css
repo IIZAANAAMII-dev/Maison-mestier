@@ -160,9 +160,11 @@
     radial-gradient(circle, currentColor 0 .85px, transparent 1.25px) 13px 100% / 43px 3px repeat-x;
   --points-vif: color-mix(in srgb, var(--maison) 42%, var(--ink)); /* the wave's ink on light grounds: deeper, warmer */
 
-  /* ── Type stacks: next/font sets --sans (Inter, « MM Sans ») and --serif (Newsreader, « MM Serif ») ── */
-  --font-sans: var(--sans, "MM Sans", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif);
-  --font-serif: var(--serif, "MM Serif", Georgia, "Times New Roman", serif);
+  /* ── Type stacks: next/font declares the faces as « MM Sans » (Inter) and « MM Serif » (Newsreader) (app/layout.tsx,
+        declarations); --sans and --serif start with next/font’s own family name, which no face carries, then its
+        metric-adjusted fallback. So the house names come first and the variables keep the fallbacks for the swap. ── */
+  --font-sans: "MM Sans", var(--sans, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif);
+  --font-serif: "MM Serif", var(--serif, Georgia, "Times New Roman", serif);
 
   /* ── Chrome tone (written by html[data-hour], below) ── */
   --chrome-fg: var(--ink);

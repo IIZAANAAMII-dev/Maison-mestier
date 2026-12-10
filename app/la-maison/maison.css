@@ -75,7 +75,7 @@
 /* one gesture per screen: each step centres itself in 64 svh, never closer than --s-8 to its neighbours */
 .lm-geste { min-height: 64svh; display: flex; flex-direction: column; justify-content: center; padding: var(--s-8) 0; }
 .lm-geste__n {
-  margin: 0; font-family: var(--serif); font-weight: 300; font-size: clamp(30px, 3vw, 44px); line-height: 1;
+  margin: 0; font-family: var(--font-serif); font-weight: 300; font-size: clamp(30px, 3vw, 44px); line-height: 1;
   letter-spacing: -.018em; font-variant-numeric: tabular-nums lining-nums; color: var(--text-3);
   transition: color var(--t-hover) var(--ease-ui);
 }
