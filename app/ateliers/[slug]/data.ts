@@ -220,7 +220,7 @@ const TAGS: Record<string, Expertise[]> = {
  * A partner’s badge is NOT in these lists: see `partnerBadges`.
  */
 export type Assurance = { label: string; text: string };
-export type Tool = { label: string; accent?: boolean };
+export type Tool = { label: string; note: string; accent?: boolean };
 export type AssuranceBand = {
   title: string; claims: Assurance[]; toolsTitle: string; toolsLead: string; tools: Tool[];
   /** The few claims shown at once on the cover, under the action (labels of `claims`: a label that is not one is dropped). */
@@ -245,9 +245,12 @@ const BANDS: Record<string, AssuranceBand> = {
     ],
     toolsTitle: "Avec vos outils",
     toolsLead: "On construit avec ce que vous utilisez déjà, ou on vous conseille le bon. Ce site, par exemple, est fait avec Next.js, React, TypeScript, GSAP et Three.js.",
+    // `note`: what the tool is for, said plainly (a category, not a claim)
     tools: [
-      { label: "WordPress" }, { label: "Shopify" }, { label: "Next.js" }, { label: "React" }, { label: "TypeScript" },
-      { label: "GSAP" }, { label: "Three.js" }, { label: "Sur mesure" }, { label: "Et le vôtre", accent: true },
+      { label: "WordPress", note: "Gestion de contenu" }, { label: "Shopify", note: "Boutique en ligne" },
+      { label: "Next.js", note: "Sites et applications" }, { label: "React", note: "Interfaces" },
+      { label: "TypeScript", note: "Langage" }, { label: "GSAP", note: "Animations" }, { label: "Three.js", note: "3D" },
+      { label: "Sur mesure", note: "Développé pour vous" }, { label: "Et le vôtre", note: "Ce que vous utilisez déjà", accent: true },
     ],
     // two columns on the cover: the short labels on the left (they hold on one line from 1 280 px)
     badges: ["Un seul interlocuteur", "Un prototype avant de coder", "Vous gardez la main", "Testé avant la mise en ligne"],
@@ -340,7 +343,7 @@ export function atelierView(slug: string): AtelierView | null {
     band: BANDS[slug] ? {
       title: fr(BANDS[slug].title), toolsTitle: fr(BANDS[slug].toolsTitle), toolsLead: fr(BANDS[slug].toolsLead),
       claims: BANDS[slug].claims.map(c => ({ ...c, label: fr(c.label), text: fr(c.text) })),
-      tools: BANDS[slug].tools.map(t => ({ ...t, label: fr(t.label) })),
+      tools: BANDS[slug].tools.map(t => ({ ...t, label: fr(t.label), note: fr(t.note) })),
       badges: BANDS[slug].badges.filter(b => BANDS[slug].claims.some(c => c.label === b)).map(fr),
     } : null,
     faq: (FAQ[slug] ?? []).map(({ q, a }) => ({ q: fr(q), a: fr(a) })),
