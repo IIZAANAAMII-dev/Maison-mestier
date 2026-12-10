@@ -37,7 +37,8 @@
 /* ── 1 · The cover: crumbs on top, the name and its line bottom-aligned with the window ─────────── */
 .ws-frame__copy {
   grid-column: 1 / span 5; grid-row: 1;
-  display: flex; flex-direction: column; justify-content: space-between;
+  /* (the gap only matters when the cover is taller than the screen: the crumbs never touch the family) */
+  display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-6);
   min-height: 100svh;
   padding-top: var(--ws-top);
   /* the headline’s last line rests on the window’s lower edge */
@@ -65,6 +66,33 @@
 .ws-overview__k { color: var(--text-2); }
 .ws-overview__v { color: var(--maison); font-variant-numeric: tabular-nums; font-weight: 600; }
 .ws-cover__title[tabindex="-1"]:focus { outline: none; }
+/* Digital: « un premier regard » (the visitor’s site joins the brief, which opens) and, in place of the counts, a few
+   claims of the reassurance band seen at once: the overview’s embossed paper, a red tick each (as its red numbers). */
+.ws-cover__actions--regard { display: block; }
+.ws-regard { display: grid; gap: var(--s-2); max-width: 34rem; }
+.ws-regard__opt { font-weight: 400; color: var(--text-3); }
+.ws-regard__row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.ws-regard__field { flex: 1 1 10rem; width: auto; height: 48px; border-radius: var(--r-pill); padding-inline: 20px; }
+.ws-regard .pill { flex: none; }
+.ws-badges {
+  margin: 20px 0 0; padding: 0; list-style: none;
+  display: inline-grid; grid-template-columns: repeat(2, auto); border-radius: var(--r-m); overflow: hidden;
+}
+.ws-badge { display: flex; align-items: center; gap: 10px; padding: 10px 18px 10px 12px; }
+.ws-badge:nth-child(even) { border-left: 1px solid var(--line); }
+.ws-badge:nth-child(n + 3) { border-top: 1px solid var(--line); }
+.ws-badge__tick {
+  flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--maison);
+}
+.ws-badge__label { font-size: 14px; line-height: 1.25; color: var(--ink); }
+/* a laptop’s short screen: the digital cover keeps its form and its claims beside the window (tighter, never smaller) */
+@media (min-width: 768px) and (max-height: 880px) {
+  .ws-cover:has(.ws-regard) .ws-cover__title { margin-top: var(--s-5); }
+  .ws-cover:has(.ws-regard) .ws-cover__headline { margin-top: var(--s-5); }
+  .ws-cover:has(.ws-regard) .ws-badges { margin-top: 14px; }
+  .ws-cover:has(.ws-regard) .ws-badge { padding-block: 7px; }
+}
 
 /* ── The window ─────────────────────────────────────────────────────────────────────────────────── */
 .ws-aside { grid-column: 7 / span 6; grid-row: 1 / span 5; padding-top: var(--win-top); }
@@ -277,6 +305,11 @@
   .ws-mview__plane { position: absolute; inset: 0; }
   .ws-mview__cap { margin-top: var(--gap-caption); }
   .ws-mdetail--a { width: 78%; }
+  .ws-regard__field { flex-basis: 100%; height: 52px; }
+  .ws-regard .pill { width: 100%; --h: 52px; }
+  .ws-badges { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .ws-badge { align-items: flex-start; padding: 12px 12px 12px 10px; }
+  .ws-badge__label { padding-top: 3px; }
   .ws-faq__a { padding-right: 0; }
   .ws-action__pill .pill { width: 100%; --h: 52px; }
   .ws-related { display: block; margin-top: var(--s-8); }

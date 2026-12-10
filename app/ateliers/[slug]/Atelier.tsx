@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { Annotation, Media } from "../../../components/graphics";
-import { Pill, TextLink, UiIcon } from "../../../components/global/ui";
+import { Pill, PillButton, TextLink, UiIcon } from "../../../components/global/ui";
 import WorkshopChapters from "../../../components/pavillon/WorkshopChapters";
-import DigitalShowcase from "../../../components/pavillon/DigitalShowcase";
+import DigitalShowcase, { DigitalWindow, WINDOW_REST, WINDOW_STEPS, type Mode } from "../../../components/pavillon/DigitalShowcase";
+import { addToBrief, siteAddress, siteLine } from "../../../components/pavillon/Project";
 import Expertises from "../../../components/pavillon/Expertises";
 import Reassurances from "../../../components/pavillon/Reassurances";
 import { DESSINS_ATELIERS, type Pilote } from "../../../components/dessins";
@@ -27,6 +28,13 @@ import { atelierView, details, nextOf, partnerBadges, pic, standFrame, traitCapt
  *                       text chapter. Its picture pushes in 1 → 1.05 over the stay. Stands de salon follows its
  *                       chapters (dock → trait with its cotes → built → evening → dock) by wipes when a step
  *                       reaches the reading line.
+ *   Digital (retours du 10 déc. 2026: « la héros… un peu vide », « l’animation est un peu bizarre »): the window is
+ *                       the prototypes themselves (DigitalWindow: the browser and the phone on a sheet of points), one
+ *                       state per step (site vitrine and boutique → espace client → a finish chosen → the site online),
+ *                       their pages scrolling with the reading; it lies over the window’s picture, which is the same
+ *                       scene at rest (the flight lands on it). No drawing in this window: it draws in the red room.
+ *                       The cover’s action is « un premier regard » on the visitor’s own site (brief, 1 déc. 2026), and
+ *                       a few claims of the reassurance band are seen at once under it, in place of the counts.
  *   « Le trait de l’atelier » (§9.11, §9.14; placement I1): the steps read as points → traits → matière. Step 01
  *                       is the photograph; from step 02 the window wipes down to the atelier’s own drawing on paper,
  *                       which draws a little further at each step (the setting, then the parts: .8 × k / (n − 1)),
@@ -104,8 +112,12 @@ function Picture({ v, priority, souffle }: { v: WindowView; priority?: boolean; 
   </picture>;
 }
 
-/** The window: one frame, its views stacked inside a plane, the atelier’s drawing on paper above them, a caption under it. */
-function Window({ views, shared, priority, className, trait }: { views: WindowView[]; shared?: string; priority?: boolean; className?: string; trait?: ReactNode }) {
+/**
+ * The window: one frame, its views stacked inside a plane, the atelier’s drawing on paper above them, a caption under
+ * it. `stage` is a live scene over the views (the digital atelier’s prototypes): after them in the flow, so the first
+ * picture of the frame stays the one the route’s flight lands on.
+ */
+function Window({ views, shared, priority, className, trait, stage }: { views: WindowView[]; shared?: string; priority?: boolean; className?: string; trait?: ReactNode; stage?: ReactNode }) {
   // « Le repos » (lib/motion/repos) leaves a whole frame alone when one of its views carries cotes (the drawn stand):
   // the other views of that window (the photographs) are marked here, so the Stands de salon window breathes too.
   const cotes = views.some(v => v.cotes);
@@ -122,6 +134,7 @@ function Window({ views, shared, priority, className, trait }: { views: WindowVi
                 </div>}
               </div>
             </div>)}
+            {stage}
           </div>
         </div>
       </div>
@@ -130,6 +143,32 @@ function Window({ views, shared, priority, className, trait }: { views: WindowVi
     </figure>
     <p className="t-caption ws-window__cap"><span>{views[0].caption}</span></p>
   </div>;
+}
+
+/**
+ * « Un premier regard » (brief, Digital: the action is the visitor’s own site). The address joins the brief’s message,
+ * then the brief opens with the atelier ticked, grown from the pill like every other action (its click runs before
+ * the dialog’s delegation on the document; Enter in the field clicks it). Without script the form goes to the project
+ * page with the atelier and the address. Empty is fine: the brief opens all the same.
+ */
+function Regard({ slug, action }: { slug: string; action: string }) {
+  const id = useId();
+  const field = useRef<HTMLInputElement>(null);
+  const keep = () => {
+    const address = siteAddress(field.current?.value);
+    if (address) addToBrief(siteLine(address), slug);
+  };
+  return <form className="ws-regard" action={path("/projet/")} method="get">
+    <input type="hidden" name="atelier" value={slug} />
+    <label className="field__label ws-regard__label" htmlFor={id}>Votre site actuel, pour un premier regard <span className="ws-regard__opt">(facultatif)</span></label>
+    <div className="ws-regard__row">
+      <input ref={field} id={id} name="site" className="field__control ws-regard__field" type="text" inputMode="url" autoComplete="url"
+        autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="votre-site.fr" enterKeyHint="go" />
+      <PillButton type="submit" variant="red" icon="fleche" magnetic onClick={keep} data-brief-open="" data-brief-atelier={slug} aria-haspopup="dialog">
+        {action}
+      </PillButton>
+    </div>
+  </form>;
 }
 
 export default function Atelier({ slug }: { slug: string }) {
@@ -149,6 +188,10 @@ export default function Atelier({ slug }: { slug: string }) {
   const Trait = DESSINS_ATELIERS[slug];
   const traitCap = traitCaption(slug);
   const crumbs = (name: string) => [{ label: "Accueil", href: path("/") }, { label: "Les ateliers", href: path("/ateliers/") }, { label: name }];
+  // Digital (brief, 1 déc. 2026): the cover’s action is « un premier regard » on the visitor’s site, and the window
+  // shows the prototypes themselves (DigitalWindow)
+  const regard = slug === "digital";
+  const badges = item.band?.badges ?? [];
 
   useMotion(root, ({ reduce, scope, mm }) => {
     const html = document.documentElement;
@@ -184,6 +227,9 @@ export default function Atelier({ slug }: { slug: string }) {
           tl.fromTo(split.inners, { yPercent: 150 }, { yPercent: 0, duration: mobile ? 1 : 1.1, ease: EASE.out, stagger: (i: number) => delays(i) }, 0.15);
         }
         if (lead.length) tl.fromTo(lead, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: EASE.out, stagger: 0.12, clearProps: "transform,opacity" }, 0.5);
+        // Digital: the « premier regard » follows the headline, then the claims (their paper with them, never empty)
+        const more = qa(".ws-cover .ws-regard, .ws-cover .ws-badges");
+        if (more.length) tl.fromTo(more, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: EASE.out, stagger: 0.1, clearProps: "transform,opacity" }, 0.64);
         tl.progress(0);
         const covered = html.hasAttribute("data-curtain") || html.hasAttribute("data-vt");
         if (covered) { window.addEventListener("mm:curtain-lift", go, { once: true }); safety = window.setTimeout(go, 2600); }
@@ -340,6 +386,104 @@ export default function Atelier({ slug }: { slug: string }) {
           listeners.delete(onStep); tween?.kill();
           views.forEach((v, k) => { v.toggleAttribute("data-on", k === 0); v.style.removeProperty("clip-path"); v.style.removeProperty("z-index"); cotes(k, false); });
           shownStep = 0;
+          if (cap) { gsap.killTweensOf(cap); gsap.set(cap, { clearProps: "transform,opacity" }); cap.textContent = capWanted = perStep[0].caption; }
+        });
+      }
+
+      // Digital: the window is the prototypes themselves (DigitalWindow). Each step shows its own pages (a wipe in each
+      // frame, from the floor reading forward and from the top going back, the phone .08 s after the browser: the
+      // home’s « Du papier à l’écran »), the browser’s bar says where we are, and the pages scroll with the reading of
+      // their step (they hold at their top, then at their bottom). Scrolling back mirrors every beat.
+      const stage = q(".ws-aside .ds-window");
+      if (stage) {
+        type Frame = "browser" | "phone";
+        const FRAMES: Frame[] = ["browser", "phone"];
+        const frameEl: Record<Frame, HTMLElement | null> = {
+          browser: stage.querySelector<HTMLElement>(".ds-browser__screen"),
+          phone: stage.querySelector<HTMLElement>(".ds-phone__screen"),
+        };
+        const label = stage.querySelector<HTMLElement>("[data-browser-label]");
+        const screensOf = (f: Frame) => Array.from(frameEl[f]?.querySelectorAll<HTMLElement>(":scope > .ds-screen") ?? []);
+        const screenOf = (f: Frame, m: Mode) => screensOf(f).find(s => s.dataset.screen === m) ?? null;
+        const pageOf = (s: HTMLElement | null) => s?.querySelector<HTMLElement>(":scope > .ds-page") ?? null;
+        const want: Record<Frame, Mode> = { browser: WINDOW_REST.browser, phone: WINDOW_REST.phone };
+        let at = -1;
+        // how far each page can travel under its screen (layout, measured again on every refresh)
+        const travel = new Map<HTMLElement, number>();
+        const measure = () => FRAMES.forEach(f => screensOf(f).forEach(s => {
+          const page = pageOf(s);
+          if (page) travel.set(s, Math.max(0, page.offsetHeight - s.clientHeight));
+        }));
+        const prog = steps.map(() => 0);
+        const scrollPages = () => {
+          const t = at < 0 ? 0 : glide(((prog[at] ?? 1) - 0.15) / 0.7);
+          FRAMES.forEach(f => {
+            const s = screenOf(f, want[f]), page = pageOf(s);
+            if (s && page) page.style.transform = t > 0 ? `translate3d(0, ${(-t * (travel.get(s) ?? 0)).toFixed(1)}px, 0)` : "";
+          });
+        };
+        const swapFrame = (f: Frame, from: Mode, to: Mode, dir: 1 | -1, delay: number) => {
+          const prev = screenOf(f, from), next = screenOf(f, to);
+          if (from === to || !next) return;
+          screensOf(f).forEach(s => {
+            if (s === next || s === prev) return;
+            gsap.killTweensOf(s); s.removeAttribute("data-on"); s.style.removeProperty("z-index"); s.style.removeProperty("clip-path");
+          });
+          if (prev) { gsap.killTweensOf(prev); prev.style.removeProperty("clip-path"); prev.style.zIndex = "1"; }
+          next.setAttribute("data-on", ""); next.style.zIndex = "2";
+          gsap.fromTo(next, { clipPath: dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" }, {
+            clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, delay, ease: EASE.out, overwrite: true,
+            onComplete: () => {
+              screensOf(f).forEach(s => { if (s.dataset.screen !== want[f]) s.removeAttribute("data-on"); s.style.removeProperty("z-index"); });
+              next.style.removeProperty("clip-path");
+            },
+          });
+        };
+        let labelWanted = label?.textContent ?? "";
+        const labelTo = (text: string) => {
+          if (!label || labelWanted === text) return;
+          labelWanted = text;
+          gsap.to(label, { opacity: 0, duration: 0.16, ease: EASE.ui, overwrite: true, onComplete: () => {
+            label.textContent = labelWanted;
+            gsap.fromTo(label, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: EASE.out, clearProps: "opacity" });
+          } });
+        };
+        const show = (i: number) => {
+          const k = i < 0 ? -1 : Math.min(i, WINDOW_STEPS.length - 1);
+          if (k === at) return;
+          const dir: 1 | -1 = k > at ? 1 : -1;
+          at = k;
+          const s = k < 0 ? WINDOW_REST : WINDOW_STEPS[k];
+          const from = { ...want };
+          want.browser = s.browser; want.phone = s.phone;
+          stage.setAttribute("data-step", String(k));
+          scrollPages();   // the pages that arrive start where the reading of their step stands
+          swapFrame("browser", from.browser, s.browser, dir, 0);
+          swapFrame("phone", from.phone, s.phone, dir, from.browser !== s.browser ? 0.08 : 0);
+          labelTo(s.label);
+          capTo(s.caption);
+        };
+        const reads = steps.map((el, i) => ScrollTrigger.create({ trigger: el, start: "top 55%", end: "bottom 55%", invalidateOnRefresh: true,
+          onUpdate: st => { prog[i] = st.progress; if (at === i) scrollPages(); },
+          onRefresh: st => { prog[i] = st.progress; } }));
+        const onRefresh = () => { measure(); scrollPages(); };
+        measure();
+        ScrollTrigger.addEventListener("refresh", onRefresh);
+        const onStep = (i: number) => show(i);
+        listeners.add(onStep);
+        if (current >= 0) show(current);
+        local.push(() => {
+          listeners.delete(onStep);
+          ScrollTrigger.removeEventListener("refresh", onRefresh);
+          reads.forEach(st => st.kill());
+          FRAMES.forEach(f => screensOf(f).forEach(s => {
+            gsap.killTweensOf(s);
+            s.toggleAttribute("data-on", s.dataset.screen === WINDOW_REST[f]);
+            s.style.removeProperty("z-index"); s.style.removeProperty("clip-path");
+            pageOf(s)?.style.removeProperty("transform");
+          }));
+          stage.removeAttribute("data-step");
+          if (label) { gsap.killTweensOf(label); gsap.set(label, { clearProps: "opacity" }); label.textContent = WINDOW_REST.label; }
           if (cap) { gsap.killTweensOf(cap); gsap.set(cap, { clearProps: "transform,opacity" }); cap.textContent = capWanted = perStep[0].caption; }
         });
       }
@@ -589,13 +733,22 @@ export default function Atelier({ slug }: { slug: string }) {
             <p className="t-caption ws-family" data-entree="soft">{item.family}</p>
             <h1 className="t-statement ws-cover__title" id="atelier-titre" data-shared-title={shared}>{item.name}</h1>
             <p className="t-lead ws-cover__headline" data-entree="lead">{item.headline}</p>
-            <div className="ws-cover__actions" data-entree="more">
-              <Pill variant="red" icon="fleche" href={brief} magnetic data-brief-open="" data-brief-atelier={slug} aria-haspopup="dialog">
-                {item.action}
-              </Pill>
-              <a className="t-ui link ws-cover__jump" href="#atelier-etapes">Voir les étapes</a>
-            </div>
-            <nav className="ws-overview gaufrage-papier" aria-label="Repères de l’atelier" data-entree="more">
+            {regard
+              ? <div className="ws-cover__actions ws-cover__actions--regard" data-entree="more"><Regard slug={slug} action="Demander un premier regard" /></div>
+              : <div className="ws-cover__actions" data-entree="more">
+                <Pill variant="red" icon="fleche" href={brief} magnetic data-brief-open="" data-brief-atelier={slug} aria-haspopup="dialog">
+                  {item.action}
+                </Pill>
+                <a className="t-ui link ws-cover__jump" href="#atelier-etapes">Voir les étapes</a>
+              </div>}
+            {/* What a client can expect, seen at once (retours du 10 déc. 2026: « des badges… vus directement dans la
+                héros »): a few claims of the reassurance band, in place of the counts; the band follows the prototypes. */}
+            {badges.length > 0 ? <ul className="ws-badges gaufrage-papier" role="list" aria-label={item.band!.title.replace(/[.\s]+$/, "")} data-entree="more">
+              {badges.map(b => <li key={b} className="ws-badge">
+                <span className="ws-badge__tick" aria-hidden="true"><UiIcon name="valider" size={12} /></span>
+                <span className="t-ui ws-badge__label">{b}</span>
+              </li>)}
+            </ul> : <nav className="ws-overview gaufrage-papier" aria-label="Repères de l’atelier" data-entree="more">
               <a href="#atelier-etapes" className="ws-overview__cell">
                 <span className="t-caption ws-overview__k">Étapes</span>
                 <strong className="t-ui ws-overview__v">{String(item.steps.length).padStart(2, "0")}</strong>
@@ -608,14 +761,16 @@ export default function Atelier({ slug }: { slug: string }) {
                 <span className="t-caption ws-overview__k">Questions</span>
                 <strong className="t-ui ws-overview__v">{String(item.faq.length).padStart(2, "0")}</strong>
               </a>}
-            </nav>
+            </nav>}
           </div>
         </header>
 
         <div className="ws-aside">
           <div className="ws-sticky">
+            {/* Digital: the window is the prototypes themselves, one per step (its drawing stays in the red room) */}
             <Window views={unique} shared={shared} priority
-              trait={Trait && <Trait size="100%" tone="red-accent" progress={0} pilote={trait} style={PAPER} />} />
+              stage={regard ? <DigitalWindow /> : undefined}
+              trait={!regard && Trait && <Trait size="100%" tone="red-accent" progress={0} pilote={trait} style={PAPER} />} />
           </div>
         </div>
 

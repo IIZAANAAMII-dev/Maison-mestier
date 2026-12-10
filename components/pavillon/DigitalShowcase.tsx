@@ -229,7 +229,75 @@ export function Devices({ mode, screen, only, dock, planes, className }: {
   </div>;
 }
 
-/* ── Atelier page block « Les prototypes » (§4.13: `#prototypes`, in the quiet frames of §4.5) ─────────── */
+/* ── The atelier page’s window: the prototypes, one state per step (Atelier.tsx) ───────────────────────── */
+
+/** One state of the window: what each frame shows, the browser bar’s label, the caption under the window. */
+export type WindowState = { browser: Mode; phone: Mode; label: string; caption: string };
+
+/** At rest, before the steps: the site vitrine on both frames (the home’s window picture is this state, still). */
+export const WINDOW_REST: WindowState = { browser: "site", phone: "site", label: examples.site.label, caption: "Une interface, deux formats" };
+
+/**
+ * « Comment ça se passe », one state per chapter of the digital atelier (index = step). The story goes forward, from
+ * the pages a visitor meets to the tools a team uses, then to the site put online: never from the screen back to a sketch.
+ *   01 Sites vitrines et boutiques     the site in the browser, the boutique on the phone
+ *   02 Applications et espaces clients  the application on both screens
+ *   03 Modèles 3D et outils connectés   the product page, a finish chosen (data-step="2" moves the swatch ring)
+ *   04 Mise en ligne et suivi           the site again, under its own address
+ */
+export const WINDOW_STEPS: WindowState[] = [
+  { browser: "site", phone: "store", label: examples.site.label, caption: "Un site vitrine, une boutique" },
+  { browser: "app", phone: "app", label: examples.app.label, caption: "Un espace client, sur les deux écrans" },
+  { browser: "store", phone: "store", label: examples.store.label, caption: "Le produit et ses finitions" },
+  { browser: "site", phone: "site", label: "votre-site.fr", caption: "Testé, puis mis en ligne" },
+];
+
+/**
+ * The window of the digital atelier page: the browser and the phone on a designer’s sheet of points, with the three
+ * prototypes stacked in each (Atelier.tsx swaps them by the steps and scrolls their pages with the reading). Decorative:
+ * the window’s picture underneath carries the alternative text; this layer shows once its pictures are decoded
+ * (data-ready), over the picture it reproduces, so the swap is never seen. Hidden on phones (the picture stays).
+ */
+export function DigitalWindow() {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    // only where the window beside the reading shows it (its lazy pictures never load on phones)
+    const wide = window.matchMedia("(min-width: 768px)");
+    let live = true, started = false;
+    const start = () => {
+      if (started || !wide.matches) return;
+      started = true;
+      const imgs = Array.from(el.querySelectorAll("img"));
+      const ready = Promise.all(imgs.map(img => (img.complete && img.naturalWidth ? Promise.resolve() : img.decode().catch(() => undefined))));
+      // never wait for ever: a slow picture is shown when it comes, the layer is there after 2.5 s at worst
+      Promise.race([ready, new Promise(r => setTimeout(r, 2500))]).then(() => { if (live) el.setAttribute("data-ready", ""); });
+    };
+    start();
+    wide.addEventListener("change", start);
+    return () => { live = false; wide.removeEventListener("change", start); };
+  }, []);
+  const at = WINDOW_REST;
+  return <div className="ds-window" ref={root} aria-hidden="true" data-nosnippet="">
+    <div className="ds-window__browser">
+      <BrowserFrame label={at.label}>
+        <WebsiteScreen on={at.browser === "site"}/>
+        <StoreScreen on={at.browser === "store"}/>
+        <ApplicationScreen on={at.browser === "app"}/>
+      </BrowserFrame>
+    </div>
+    <div className="ds-window__phone">
+      <PhoneFrame>
+        <WebsiteScreen compact on={at.phone === "site"}/>
+        <StoreScreen compact on={at.phone === "store"}/>
+        <ApplicationScreen compact on={at.phone === "app"}/>
+      </PhoneFrame>
+    </div>
+  </div>;
+}
+
+/* ── Atelier page block « Les prototypes » (§4.13: `#prototypes`, in the quiet frames of §4.5)─────────── */
 
 export default function DigitalShowcase() {
   const [mode, setMode] = useState<Mode>("store");

@@ -238,6 +238,45 @@
 .ds-devices__browser { position: relative; margin-left: 12%; }
 .ds-devices__phone { position: absolute; left: 0; bottom: 0; width: 24%; z-index: 1; container-type: inline-size; }
 
+/* ── The atelier page’s window (DigitalWindow · Atelier.tsx) ─────────────────────────────────────────── */
+/* The two frames on a designer’s sheet of points (the points before the matter), filling the 3:2 window: the browser
+   on the left, the phone over its lower-right edge (it covers pictures, never a headline). The layer lies over the
+   window’s picture, which is this very scene at rest, and shows once its pictures are decoded. The frames’ chrome is
+   sized in the window’s own units (cqi of a 640 px window = the px of the frames above), so a tablet’s smaller window
+   is the same scene, smaller. Atelier.tsx swaps the pages by wipes and scrolls them with the reading: no CSS fade. */
+.ds-window {
+  position: absolute; inset: 0; z-index: 1; overflow: hidden; container-type: size;
+  background: radial-gradient(120% 100% at 18% 8%, var(--paper), var(--porcelain) 52%, color-mix(in srgb, var(--ivory) 55%, var(--porcelain)));
+  opacity: 0; transition: opacity .5s var(--ease-ui);
+}
+.ds-window[data-ready] { opacity: 1; }
+.ds-window::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle, var(--line-strong) 0 .7px, transparent 1.2px) 0 0 / 2.2cqi 2.2cqi;
+  -webkit-mask-image: radial-gradient(80% 75% at 40% 42%, black, transparent);
+          mask-image: radial-gradient(80% 75% at 40% 42%, black, transparent);
+}
+.ds-window .ds-screen { opacity: 1; transition: none; }
+.ds-window__browser { position: absolute; left: 6%; top: 9%; width: 70%; }
+.ds-window__phone { position: absolute; right: 8.5%; bottom: 7%; width: 19%; z-index: 1; container-type: inline-size; }
+.ds-window .ds-browser { --r: 3.75cqi; padding: 0 1.25cqi 1.25cqi; }
+.ds-window .ds-browser__bar { height: 5.6cqi; }
+.ds-window .ds-browser__label { --r: 1.6cqi; height: 3.4cqi; padding: 0 1.9cqi; border-radius: calc(var(--r) * var(--k)); font-size: 1.9cqi; animation: none; }
+.ds-window .ds-browser__screen { --r: 2.5cqi; }
+.ds-window .ds-phone { --bezel: 5cqi; }
+.ds-window .ds-page { will-change: transform; }
+/* 03 · a finish is chosen: the ring moves from the ivory swatch to the red one */
+.ds-window .ds-store__swatches i {
+  box-shadow: 0 0 0 0 var(--paper), 0 0 0 0 var(--ink), inset 0 0 0 1px var(--line-strong);
+  transition: box-shadow .5s var(--ease-out);
+}
+.ds-window .ds-store__swatches i:nth-child(1),
+.ds-window[data-step="2"] .ds-store__swatches i:nth-child(2) {
+  box-shadow: 0 0 0 calc(var(--u) * 2) var(--paper), 0 0 0 calc(var(--u) * 3.5) var(--ink), inset 0 0 0 1px var(--line-strong);
+}
+.ds-window[data-step="2"] .ds-store__swatches i:nth-child(1) { box-shadow: 0 0 0 0 var(--paper), 0 0 0 0 var(--ink), inset 0 0 0 1px var(--line-strong); }
+@media (max-width: 767px) { .ds-window { display: none; } }
+
 /* ── Atelier page block « Les prototypes » (§4.13) ───────────────────────────────────────────────────── */
 .ds-showcase { position: relative; display: grid; gap: 48px; padding-block: var(--section); }
 .ds-showcase__head { display: grid; justify-items: start; gap: 24px; max-width: 40rem; }

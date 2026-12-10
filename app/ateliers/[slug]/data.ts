@@ -210,7 +210,11 @@ const TAGS: Record<string, Expertise[]> = {
  */
 export type Assurance = { label: string; text: string };
 export type Tool = { label: string; accent?: boolean };
-export type AssuranceBand = { title: string; claims: Assurance[]; toolsTitle: string; toolsLead: string; tools: Tool[] };
+export type AssuranceBand = {
+  title: string; claims: Assurance[]; toolsTitle: string; toolsLead: string; tools: Tool[];
+  /** The few claims shown at once on the cover, under the action (labels of `claims`: a label that is not one is dropped). */
+  badges: string[];
+};
 
 const BANDS: Record<string, AssuranceBand> = {
   digital: {
@@ -234,6 +238,8 @@ const BANDS: Record<string, AssuranceBand> = {
       { label: "WordPress" }, { label: "Shopify" }, { label: "Next.js" }, { label: "React" }, { label: "TypeScript" },
       { label: "GSAP" }, { label: "Three.js" }, { label: "Sur mesure" }, { label: "Et le vôtre", accent: true },
     ],
+    // two columns on the cover: the short labels on the left (they hold on one line from 1 280 px)
+    badges: ["Un seul interlocuteur", "Un prototype avant de coder", "Vous gardez la main", "Testé avant la mise en ligne"],
   },
 };
 
@@ -324,6 +330,7 @@ export function atelierView(slug: string): AtelierView | null {
       title: fr(BANDS[slug].title), toolsTitle: fr(BANDS[slug].toolsTitle), toolsLead: fr(BANDS[slug].toolsLead),
       claims: BANDS[slug].claims.map(c => ({ ...c, label: fr(c.label), text: fr(c.text) })),
       tools: BANDS[slug].tools.map(t => ({ ...t, label: fr(t.label) })),
+      badges: BANDS[slug].badges.filter(b => BANDS[slug].claims.some(c => c.label === b)).map(fr),
     } : null,
     faq: (FAQ[slug] ?? []).map(({ q, a }) => ({ q: fr(q), a: fr(a) })),
     related,
