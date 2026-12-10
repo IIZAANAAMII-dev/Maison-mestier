@@ -215,8 +215,8 @@ const TAGS: Record<string, Expertise[]> = {
  *           (ateliers.json: Digital’s chapters, Visibilité’s deliverables; the intendance FAQ; the cookie note):
  *           nothing new is promised, nothing is borrowed from a third party, no figure, no client, no review.
  *   tools   the tools the atelier works with. « Next.js, React, TypeScript, GSAP, Three.js » are this very site
- *           (package.json). « WordPress » and « Shopify » come from the developer and Anne-Laure: TO VALIDATE, each
- *           name must be a tool the developer really masters. Delete a line here and it leaves the band.
+ *           (package.json). « WordPress », « Shopify » and « No code »: the developer confirms mastering them
+ *           (10 déc. 2026: « je maîtrise tous les outils, le no code… »). Delete a line here and it leaves the band.
  * A partner’s badge is NOT in these lists: see `partnerBadges`.
  */
 export type Assurance = { label: string; text: string };
@@ -244,11 +244,11 @@ const BANDS: Record<string, AssuranceBand> = {
       { label: "Aucun cookie de suivi", text: "Ce site n’en dépose aucun." },
     ],
     toolsTitle: "Avec vos outils",
-    toolsLead: "On construit avec ce que vous utilisez déjà, ou on vous conseille le bon. Ce site, par exemple, est fait avec Next.js, React, TypeScript, GSAP et Three.js.",
+    toolsLead: "Du no code au sur mesure, on construit avec ce que vous utilisez déjà, ou on vous conseille le bon. Ce site, par exemple, est fait avec Next.js, React, TypeScript, GSAP et Three.js.",
     // `note`: what the tool is for, said plainly (a category, not a claim)
     tools: [
       { label: "WordPress", note: "Gestion de contenu" }, { label: "Shopify", note: "Boutique en ligne" },
-      { label: "Next.js", note: "Sites et applications" }, { label: "React", note: "Interfaces" },
+      { label: "No code", note: "Sans développement" }, { label: "Next.js", note: "Sites et applications" }, { label: "React", note: "Interfaces" },
       { label: "TypeScript", note: "Langage" }, { label: "GSAP", note: "Animations" }, { label: "Three.js", note: "3D" },
       { label: "Sur mesure", note: "Développé pour vous" }, { label: "Et le vôtre", note: "Ce que vous utilisez déjà", accent: true },
     ],
