@@ -185,7 +185,9 @@ html[data-arrive]:not([data-route]) .ws[data-ambiance="lancements"] .ws-cover .w
   background: linear-gradient(180deg, rgb(232 142 130 / .16), transparent 38px) top / 100% 38px no-repeat, rgb(13 16 24 / .72);
   transform: translateY(0);
 }
-.ws-veil__wire { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+/* (hors de la mise en page sauf pendant son entrée : entrees.ts l’affiche au premier trait et le retire quand la ligne
+   a fini ; une copie de la fenêtre laissée en place coûtait du calcul à chaque image sur téléphone) */
+.ws-veil__wire { display: none; position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 /* le libellé s’écrit à la machine (chasse fixe : une marche par signe), un curseur clignote au bout du titre */
 .ws[data-ambiance="digital"] .ws-edition-index span { display: inline-block; letter-spacing: .08em; }
 .ws[data-ambiance="digital"][data-entree="attente"] .ws-cover .ws-edition-index span { clip-path: inset(0 100% 0 0); }

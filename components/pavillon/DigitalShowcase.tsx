@@ -14,7 +14,7 @@
 //
 // `live` (the atelier page only): the screens carry the few parts a hand needs to act out the journey (a quantity,
 // a cart count, a toast, the hand itself; prototypes-vivants.ts plays them). Without it, the still prototype.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { path } from "../../lib/maison";
 import { Segmented } from "../global/ui";
 import { clearPrototypes, playPrototype } from "./prototypes-vivants";
@@ -52,8 +52,16 @@ type ScreenProps = {
   live?: boolean;
 };
 
+/** « Le fil de fer » draws its pictures as crossed boxes: under it a picture is only its box (an empty drawing of the
+ *  same proportions, written in the page: no request, the same layout as the real picture). */
+const Ghost = createContext(false);
+
 /** A picture with an AVIF source and a WebP fallback (the page images are small: lazy, async). */
 function Pic({ base, alt = "", width, height, className, dock, avif = true }: { base: string; alt?: string; width: number; height: number; className?: string; dock?: string; avif?: boolean }) {
+  const ghost = useContext(Ghost);
+  if (ghost) return <picture className={className}>
+    <img src={`data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${width} ${height}'/%3E`} alt="" width={width} height={height}/>
+  </picture>;
   return <picture className={className}>
     {avif && <source type="image/avif" srcSet={path(base + ".avif")}/>}
     <img src={path(base + ".webp")} alt={alt} width={width} height={height} loading="lazy" decoding="async" data-dock-target={dock}/>
@@ -352,20 +360,22 @@ export function DigitalWindow() {
 /**
  * « Le fil de fer » (12 déc. 2026): the same window at rest drawn as its wireframe (frames outlined, pictures as
  * crossed boxes, every line of text a bar, the buttons as outlines), laid in the cover’s entrance under the scan line:
- * the prototype is drawn first, then rendered (ambiances/entrees.ts). Its pictures are the window’s own (same
- * addresses, hidden): nothing more to load. Decorative.
+ * the prototype is drawn first, then rendered (ambiances/entrees.ts). Its pictures are empty boxes of the same
+ * proportions (Ghost): nothing to load. Out of the layout but for its entrance (ambiances.css, entrees.ts). Decorative.
  */
 export function DigitalWire() {
-  return <div className="ds-window ds-wire" aria-hidden="true" data-nosnippet="">
-    <div className="ds-window__rig">
-      <div className="ds-window__browser">
-        <BrowserFrame label={WINDOW_REST.label}><WebsiteScreen on/></BrowserFrame>
-      </div>
-      <div className="ds-window__phone">
-        <PhoneFrame><WebsiteScreen compact on/></PhoneFrame>
+  return <Ghost.Provider value={true}>
+    <div className="ds-window ds-wire" aria-hidden="true" data-nosnippet="">
+      <div className="ds-window__rig">
+        <div className="ds-window__browser">
+          <BrowserFrame label={WINDOW_REST.label}><WebsiteScreen on/></BrowserFrame>
+        </div>
+        <div className="ds-window__phone">
+          <PhoneFrame><WebsiteScreen compact on/></PhoneFrame>
+        </div>
       </div>
     </div>
-  </div>;
+  </Ghost.Provider>;
 }
 
 /* ── Atelier page block « Les prototypes » (§4.13: `#prototypes`, in the quiet frames of §4.5)─────────── */

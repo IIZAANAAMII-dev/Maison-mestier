@@ -64,10 +64,15 @@ export function entree(ambiance: Ambiance | undefined, tl: gsap.core.Timeline, {
       touched.push(scan);
       if (wire) touched.push(wire);
       veil.setAttribute("data-on", "");
+      // (the wire is in the layout only while it plays: shown at its first stroke, gone when the line has passed)
       const sweep = (t: gsap.core.Timeline, at: number) => {
         const render = mobile ? .95 : 1.1;
-        if (wire) t.fromTo(wire, { opacity: 1, clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: .42, ease: EASE.out }, at);
-        t.fromTo(scan, { yPercent: 0 }, { yPercent: 100, duration: render, ease: "power2.inOut", onComplete: () => veil.removeAttribute("data-on") }, at + .3);
+        if (wire) t.set(wire, { display: "block" }, at)
+          .fromTo(wire, { opacity: 1, clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: .42, ease: EASE.out }, at);
+        t.fromTo(scan, { yPercent: 0 }, { yPercent: 100, duration: render, ease: "power2.inOut", onComplete: () => {
+          veil.removeAttribute("data-on");
+          if (wire) gsap.set(wire, { display: "none" });
+        } }, at + .3);
         if (wire) t.fromTo(wire, { yPercent: 0 }, { yPercent: -100, duration: render, ease: "power2.inOut" }, at + .3);
       };
       // Phones: the window comes under the cover’s text, out of the first screen: its entrance waits for it and plays
@@ -124,7 +129,7 @@ export function entree(ambiance: Ambiance | undefined, tl: gsap.core.Timeline, {
   return () => {
     scope.removeAttribute("data-entree");
     veil?.removeAttribute("data-on");
-    touched.forEach(el => gsap.set(el, { clearProps: "transform,opacity,clipPath" }));
+    touched.forEach(el => gsap.set(el, { clearProps: "transform,opacity,clipPath,display" }));
     undo.forEach(f => f());
   };
 }
