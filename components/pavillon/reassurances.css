@@ -1,0 +1,112 @@
+/* « Réassurances » (components/pavillon/Reassurances.tsx). Papier & Encre: an ink ribbon that crosses the page at a
+   slant, the promises set large in the Maison’s serif; under it the register, still and readable; the tools in the
+   Maison’s serif with what each is for written above it. The Maison’s red stays out (the page’s one red ground is the
+   action room), the signs come from the house family. Tokens only; the type roles are the site’s (t-statement, t-index,
+   t-lead, t-body, t-caption): no size is invented here, only the sign’s, set in em of its line.
+
+   Default = still (no script, or « reduce motion »): the ribbon is one still line, cut at the page’s edges; the tools
+   wrap on lines; no copies, no button. With [data-live] the two bands slide: the engine writes the transform of
+   .bd-track. */
+
+.bd { padding-block: var(--s-9); overflow-x: clip; }
+.bd-tools { margin-top: var(--s-10); }
+.bd-set { margin: 0; padding: 0; list-style: none; }
+
+/* ── Heads ── */
+.bd-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-4) var(--s-7); }
+.bd-title { max-width: 16em; }
+.bd-head__copy { display: grid; gap: var(--gap-title); max-width: 34em; }
+.bd-lead { color: var(--text-2); }
+.bd-pause { display: none; }
+.bd[data-live] .bd-pause { display: block; flex: none; }
+
+/* ── The ribbon: an ink band across the page, a little off the level ── */
+.bd-ribbon {
+  position: relative; margin: var(--s-8) -4vw 0; padding-block: var(--s-5);
+  background: var(--ink); transform: rotate(-2deg);
+}
+/* (the band is 4vw wider than the page on each side: still, its first word starts on the page’s margin) */
+.bd-set--claims { display: flex; flex-wrap: nowrap; align-items: center; width: max-content; padding: .12em 0 .12em calc(var(--margin) + 4vw); }
+.bd-chip { display: inline-flex; align-items: center; flex: none; white-space: nowrap; }
+.bd-chip__t { color: var(--on-dark); }
+/* the sign between two promises: the house check in a ring, set in em of the line */
+.bd-chip__sign {
+  display: grid; place-items: center; flex: none; width: .5em; height: .5em; margin-inline: .5em;
+  border: 1px solid var(--line-strong); border-radius: 50%; color: var(--text-2);
+}
+.bd-chip__sign svg { width: 52%; height: 52%; }
+
+/* ── The register: each promise in full ── */
+.bd-list {
+  grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr));
+  gap: 0 var(--gap-cols); margin: var(--s-9) 0 0; padding: 0; list-style: none;
+}
+.bd-item {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s-2) var(--gap-num);
+  padding-block: var(--s-5) var(--s-6); border-top: 1px solid var(--line-strong);
+}
+.bd-item__num { grid-row: 1 / span 2; color: var(--text-3); padding-top: .3em; font-variant-numeric: tabular-nums; }
+.bd-item__label { color: var(--ink); }
+.bd-item__note { color: var(--text-2); }
+
+/* ── The tools: big in the Maison’s serif, what each is for written above ── */
+.bd-words { margin-top: var(--s-8); }
+.bd-set--tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-5) .6em; margin-inline: var(--margin); }
+.bd-word { display: inline-grid; justify-items: start; gap: var(--s-2); flex: none; white-space: nowrap; }
+.bd-word__note { grid-row: 1; color: var(--text-2); }
+/* every name has the capsule’s height, so the notes above them stay on one line */
+.bd-word__t { grid-row: 2; color: var(--ink); padding: .1em 0 .16em; }
+/* « et le vôtre »: the one word in an ink capsule */
+.bd-word--accent .bd-word__t { padding-inline: .42em; border-radius: var(--r-pill); background: var(--ink); color: var(--on-dark); }
+
+/* ── Official partner badges: shown exactly as supplied (no filter, no border, no opacity, no motion) ── */
+.bd-badges { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-5) var(--s-7); margin: var(--s-8) 0 0; padding: 0; list-style: none; }
+.bd-badges img { display: block; width: auto; height: auto; max-height: 56px; }
+.bd-badges a { display: block; }
+.bd-badges a:focus-visible { outline: 2px solid var(--maison); outline-offset: 4px; }
+
+/* ── Sliding ── */
+.bd[data-live] .bd-view { position: relative; overflow: hidden; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
+.bd[data-live] .bd-view[data-drag] { cursor: grabbing; }
+.bd[data-live] .bd-track { display: flex; width: max-content; will-change: transform; transform-origin: 0 50%; }
+.bd[data-live] .bd-set { display: flex; flex: none; flex-wrap: nowrap; margin-inline: 0; padding-left: 0; }
+/* the tools, sliding, are told apart by a small ring (wrapped, they would hang at the ends of the lines) */
+.bd[data-live] .bd-set--tools { gap: 0; }
+.bd[data-live] .bd-word { grid-template-columns: auto auto; column-gap: 0; }
+.bd[data-live] .bd-word__note { grid-column: 1; }
+.bd[data-live] .bd-word__t { grid-column: 1; }
+.bd[data-live] .bd-word::after {
+  content: ""; grid-column: 2; grid-row: 2; align-self: center; width: .16em; height: .16em; margin-inline: .5em;
+  border: 1px solid var(--line-hover); border-radius: 50%;
+}
+/* the edges of the tools’ band fade into the page (the ribbon is cut by the page itself) */
+.bd[data-live] .bd-view--tools {
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 5%, black 95%, transparent);
+          mask-image: linear-gradient(90deg, transparent, black 5%, black 95%, transparent);
+}
+
+/* ── Phones ── */
+@media (max-width: 767px) {
+  .bd { padding-block: var(--s-8); }
+  .bd-tools { margin-top: var(--s-9); }
+  .bd-head { align-items: flex-start; }
+  .bd-ribbon { margin-top: var(--s-7); transform: rotate(-3deg); }
+  .bd-list { margin-top: var(--s-8); }
+  .bd-words { margin-top: var(--s-7); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bd-chip__t, .bd-chip__sign { transition: color .45s var(--ease-out), opacity .45s var(--ease-out); }
+  .bd-item__num, .bd-item__label { transition: color .35s var(--ease-out); }
+  .bd-word__t, .bd-word__note { transition: color .4s var(--ease-out), opacity .4s var(--ease-out); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* a promise pointed at in the register comes to the middle of the ribbon, the others step back */
+  .bd[data-live] .bd-view[data-lit] .bd-chip:not([data-on]) .bd-chip__t { color: var(--on-dark-3); }
+  .bd[data-live] .bd-view[data-lit] .bd-chip:not([data-on]) .bd-chip__sign { opacity: .4; }
+  .bd[data-live] .bd-item:hover .bd-item__num { color: var(--ink); }
+  /* a tool under the pointer: the others step back */
+  .bd[data-live] .bd-view--tools:has(.bd-word:hover) .bd-word:not(:hover) .bd-word__t { color: var(--text-3); }
+  .bd[data-live] .bd-view--tools:has(.bd-word:hover) .bd-word--accent:not(:hover) .bd-word__t { color: var(--on-dark-2); }
+}

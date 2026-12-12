@@ -13,11 +13,12 @@ import { atelierView, contexteMetier } from "../app/ateliers/[slug]/data";
    - the JSON-LD graph of each route (`routeGraph`), mounted once by components/seo/JsonLd.tsx in the layout.
    ════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
-/** The production origin. Set NEXT_PUBLIC_SITE_URL in Vercel (Production) the day the domain is live. */
-export const siteOrigin = "https://maisonmestier.fr";
-// Only a build explicitly intended for the live domain may be indexed.
-const intendedOrigin = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "");
-export const noindexAll = process.env.VERCEL_ENV === "preview" || intendedOrigin !== siteOrigin ||
+/** The production origin: maisonmestier.fr is live (verified on the Vercel project, 9 Dec 2026). NEXT_PUBLIC_SITE_URL
+ * overrides it; without it, a build from Git must still never advertise the vercel.app copy as canonical. */
+export const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || "https://maisonmestier.fr").trim().replace(/\/+$/, "");
+/** A Vercel preview, or any mirror (a basePath copy, a staging host) that sets NEXT_PUBLIC_NOINDEX=1: every page then
+ * says noindex (vercel.json also sends X-Robots-Tag: noindex on every *.vercel.app host). */
+export const noindexAll = process.env.VERCEL_ENV === "preview" ||
   /^(1|true|yes)$/i.test(process.env.NEXT_PUBLIC_NOINDEX ?? "");
 export const siteName = "Maison Mestier";
 const SUFFIX = " · " + siteName;

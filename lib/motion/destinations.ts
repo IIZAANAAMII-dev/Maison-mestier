@@ -169,13 +169,13 @@ export const MENU_COMPS = {
   laque: { tall: LAQUE, wide: LAQUE, red: true } as Comp,
   ...Object.fromEntries(ATELIER_FAMILIES.flatMap(f => f.ateliers).filter(a => a.slug !== "salons")
     .map(a => ["atelier-" + a.slug, photo(a.art, a.art.includes("intendance") || a.art.includes("visibilite") ? [1080, 720] : [1280, 853])])),
-  // Each destination its own picture (6 Dec.): the opening of the page it leads to. The four offers open on their
+  // Each destination its own picture (6 Dec.): the opening of the page it leads to. Three offers open on their
   // « mise en situation » (app/ateliers/[slug]/data.ts, WebP only: the extension is given), so the flight lands on the
-  // same picture. The hub has another stand in its hall; the home's « Nos ateliers » a picture of its gallery. Pages
+  // same picture; Digital on the capture of its prototypes (12 Dec.: the entry above, its window’s first view). The
+  // hub has another stand in its hall; the home's « Nos ateliers » a picture of its gallery. Pages
   // without a photograph take the cover of the atelier that now leads to them (vercel.json: identité → /marque/,
   // intendance → /comment-nous-travaillons/), or the drawing (industrie) and the stage (luxe) of their univers.
   "atelier-salons": photo("/ambiances/maison-mestier-salons.webp", [1536, 1024], [0.4, 0.5]),
-  "atelier-digital": photo("/ambiances/maison-mestier-digital.webp", [1536, 1024]),
   "atelier-lieux": photo("/ambiances/maison-mestier-lieux.webp", [1536, 1024]),
   "atelier-lancements": photo("/ambiances/maison-mestier-lancements.webp", [1536, 1024], [0.3, 0.5]),
   stands: photo("/metiers/v4/stands", [1280, 853], [0.74, 0.5]),

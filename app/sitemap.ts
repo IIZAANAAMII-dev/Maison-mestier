@@ -33,8 +33,8 @@ const at = (route: string, lastModified: string, priority: number, changeFrequen
 });
 
 const STUDY_FILE: Record<string, string> = { "le-portique": "portique", lentracte: "entracte", lempreinte: "empreinte" };
-/** The pictures an offer page shows (6 Dec. 2026): the « mise en situation » it opens on and, for Salons, the house’s
-    own stand seen from above (its second step). */
+/** The pictures an offer page shows (6 Dec. 2026): the picture it opens on (a « mise en situation »; Digital, the capture
+    of its prototypes) and, for Salons, the house’s own stand seen from above (its second step). */
 const picturesOf = (slug: string) => [openingPicture(slug), slug === "salons" ? "/seuil/vues/survol-jour-fenetre.webp" : undefined]
   .filter((f): f is string => Boolean(f));
 

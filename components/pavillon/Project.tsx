@@ -102,6 +102,26 @@ function writeBrief(b: Brief, source: string, slugsChanged: boolean) {
   if (slugsChanged) window.dispatchEvent(new Event(selectionChange));
 }
 
+/** A site address as typed (« monsite.fr », « https://… »): trimmed, ≤ 200 characters, given a scheme when it has a domain. */
+export function siteAddress(raw: string | null | undefined) {
+  const v = (raw ?? "").trim().replace(/\s+/g, "").slice(0, 200);
+  if (!v || /^https?:\/\//i.test(v)) return v;
+  return /^[^/@]+\.[a-z]{2,}(\/|$)/i.test(v) ? "https://" + v : v;
+}
+
+/**
+ * A line added to the brief from elsewhere (the Digital cover’s « premier regard »: the visitor’s site), with its
+ * atelier ticked. The same line is never written twice; the dialog and the red room read the draft on mestier:brief.
+ */
+export function addToBrief(line: string, atelier?: string) {
+  const b = readBrief();
+  const text = line.trim();
+  const message = !text || b.message.includes(text) ? b.message : (b.message.trim() ? b.message.trimEnd() + "\n" : "") + text;
+  const tick = !!atelier && VALID.has(atelier) && !b.slugs.includes(atelier);
+  writeBrief({ ...b, message, slugs: tick ? [...b.slugs, atelier!] : b.slugs, unsure: tick ? false : b.unsure }, "regard", tick);
+}
+export const siteLine = (address: string) => `Notre site actuel${NNBSP}: ${address}`;
+
 /** One draft shared by the red room, the dialog and KeepAtelier (same tab), kept for the session. */
 function useBrief() {
   const source = useId();
@@ -694,9 +714,13 @@ export default function Project({ home = false }: { home?: boolean }) {
   const review = useRef<HTMLElement>(null);
   const submit = useSubmit(id, read, setErrors, dirty);
   const message = compose(brief);
-  // ?atelier=<slug>#projet (an atelier page, a link from elsewhere): that atelier is ticked.
+  // ?atelier=<slug>#projet (an atelier page, a link from elsewhere): that atelier is ticked. &site=<address> (the
+  // Digital cover’s « premier regard » without script): the address opens the message.
   useEffect(() => {
-    const atelier = canon(new URL(location.href).searchParams.get("atelier"));
+    const params = new URL(location.href).searchParams;
+    const address = siteAddress(params.get("site"));
+    if (address) addToBrief(siteLine(address));
+    const atelier = canon(params.get("atelier"));
     if (!atelier || !VALID.has(atelier)) return;
     const b = readBrief();
     if (!b.slugs.includes(atelier)) update({ slugs: [...b.slugs, atelier], unsure: false });
