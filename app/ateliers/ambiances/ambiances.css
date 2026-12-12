@@ -42,12 +42,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .ws[data-ambiance]:not([data-entree]) .ws-aside .ws-veil { transition: visibility 0s linear 1.05s; }
   .ws[data-ambiance="salons"]:not([data-entree]) .ws-aside .ws-veil i { transform: translateY(-101%); transition: transform .74s var(--ease-in-out) calc(var(--k, 0) * .075s); }
-  .ws[data-ambiance="digital"]:not([data-entree]) .ws-aside .ws-veil__scan { transform: translateY(100%); transition: transform 1s var(--ease-in-out); }
-  .ws[data-ambiance="digital"]:not([data-entree]) .ws-aside .ws-veil__wire { transform: translateY(-100%); transition: transform 1s var(--ease-in-out); }
   .ws[data-ambiance="lancements"]:not([data-entree]) .ws-aside .ws-veil [data-part="nuit"] { opacity: 0; transition: opacity .9s var(--ease-in-out); }
   .ws[data-ambiance="lieux"]:not([data-entree]) .ws-aside .ws-window__plane { clip-path: inset(0% 0% 0% 0% round 50% 50% calc(var(--r-s) / 2) calc(var(--r-s) / 2) / 46% 46% calc(var(--r-s) / 2) calc(var(--r-s) / 2)); transition: clip-path 1s var(--ease-out); }
   html[data-arrive]:not([data-route]) .ws[data-ambiance]:not([data-ambiance="lieux"]) .ws-aside .ws-veil { visibility: visible; transition: none; }
-  html[data-arrive]:not([data-route]) .ws[data-ambiance] .ws-aside .ws-veil :is(i, .ws-veil__scan, .ws-veil__wire) { transform: none; transition: none; }
+  html[data-arrive]:not([data-route]) .ws[data-ambiance] .ws-aside .ws-veil i { transform: none; transition: none; }
   html[data-arrive]:not([data-route]) .ws[data-ambiance="lancements"] .ws-aside .ws-veil [data-part="nuit"] { --spot: 18; opacity: 1; }
   html[data-arrive]:not([data-route]) .ws[data-ambiance="lieux"] .ws-aside .ws-window__plane { clip-path: inset(0% 24% 0% 24% round 50% 50% calc(var(--r-s) / 2) calc(var(--r-s) / 2) / 46% 46% calc(var(--r-s) / 2) calc(var(--r-s) / 2)); transition: none; }
 }
@@ -159,35 +157,7 @@ html[data-arrive]:not([data-route]) .ws[data-ambiance="lancements"] .ws-cover .w
 }
 
 /* ═══ 02 · DIGITAL · le prototype ════════════════════════════════════════════════════════════════════ */
-/* L’entrée : la grille de la page se pose sur l’encre, puis s’efface ; la photo se rend sous une ligne de balayage. */
-.ws-grille { display: none; }
-@media (min-width: 768px) {
-  .ws[data-ambiance="digital"] .ws-grille {
-    display: grid; grid-column: 1 / -1; grid-row: 1; z-index: 6; pointer-events: none; align-self: stretch;
-    grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); visibility: hidden;
-  }
-  .ws[data-ambiance="digital"] .ws-grille i {
-    box-shadow: inset 1px 0 0 rgb(243 240 234 / .14), inset -1px 0 0 rgb(243 240 234 / .14);
-    background: rgb(232 142 130 / .035); transform-origin: 50% 0;
-  }
-  .ws[data-ambiance="digital"] .ws-grille i:nth-child(n + 9) { display: var(--grille-12, none); }
-  .ws[data-ambiance="digital"][data-entree="joue"] .ws-grille { visibility: visible; animation: amb-grille-fin 1s var(--ease-ui) 1.75s both; }
-  .ws[data-ambiance="digital"][data-entree="joue"] .ws-grille i { animation: amb-grille .85s var(--ease-out) calc(.04s * var(--k, 0)) both; }
-}
-@media (min-width: 1024px) { .ws[data-ambiance="digital"] { --grille-12: block; } }
-@keyframes amb-grille { from { transform: scaleY(0); } to { transform: none; } }
-@keyframes amb-grille-fin { to { opacity: 0; visibility: hidden; } }
-/* la ligne de balayage et, sous elle, l’écran pas encore rendu : la photo assombrie de l’encre de la fenêtre, lisible,
-   et son fil de fer (12 déc. 2026 : DigitalWire, dessiné puis rendu par entrees.ts ; il remonte d’autant que la ligne
-   descend, donc il ne bouge pas, et la ligne le coupe comme elle coupe la photo) */
-.ws-veil__scan {
-  position: absolute; inset: 0; overflow: hidden; border-top: 1px solid rgb(255 214 206 / .95);
-  background: linear-gradient(180deg, rgb(232 142 130 / .16), transparent 38px) top / 100% 38px no-repeat, rgb(13 16 24 / .72);
-  transform: translateY(0);
-}
-/* (hors de la mise en page sauf pendant son entrée : entrees.ts l’affiche au premier trait et le retire quand la ligne
-   a fini ; une copie de la fenêtre laissée en place coûtait du calcul à chaque image sur téléphone) */
-.ws-veil__wire { display: none; position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+/* L’entrée : la lampe du livre s’allume (components/pavillon/livre-anime.ts) ; ici, le libellé et le curseur. */
 /* le libellé s’écrit à la machine (chasse fixe : une marche par signe), un curseur clignote au bout du titre */
 .ws[data-ambiance="digital"] .ws-edition-index span { display: inline-block; letter-spacing: .08em; }
 .ws[data-ambiance="digital"][data-entree="attente"] .ws-cover .ws-edition-index span { clip-path: inset(0 100% 0 0); }
@@ -201,13 +171,6 @@ html[data-arrive]:not([data-route]) .ws[data-ambiance="lancements"] .ws-cover .w
 .ws[data-ambiance="digital"][data-entree="joue"] .ws-caret { animation: amb-clignote 1.06s steps(1, end) 1.4s 3 both, amb-eteint .5s var(--ease-ui) 4.6s forwards; }
 @keyframes amb-clignote { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes amb-eteint { to { opacity: 0; } }
-
-/* « La trame » (trame.ts) : la toile de points de l’écran, sous le texte de la couverture et au-dessus de son encre
-   (dans la couverture, après son ::before : z-index −1 dans son contexte isolé). trame.ts la place d’un bord à l’autre
-   de l’écran ; cachée tant qu’elle n’est pas allumée. */
-.ws-trame { display: none; }
-.ws[data-ambiance="digital"] .ws-trame { display: block; position: absolute; z-index: -1; top: 0; left: 0; pointer-events: none; visibility: hidden; }
-.ws[data-ambiance="digital"] .ws-trame[data-on] { visibility: visible; }
 
 /* La couture : une règle de mise en page (les colonnes réelles de la lecture), parcourue une fois par le curseur. */
 .ws[data-ambiance="digital"] { --seam-cols: 5; }
@@ -502,9 +465,9 @@ html[data-arrive]:not([data-route]) .ws[data-ambiance="lancements"] .ws-cover .w
 
 @media (prefers-reduced-motion: reduce) {
   .ws-veil { display: none; }
-  .ws-grille, .ws-caret { display: none !important; }
+  .ws-caret { display: none !important; }
 }
 @media (forced-colors: active) {
-  .ws-seam, .ws-veil, .ws-grille, .ws-trame { display: none !important; }
+  .ws-seam, .ws-veil { display: none !important; }
   .ws[data-ambiance="salons"] .epreuve--stand { border-top-color: CanvasText; }
 }

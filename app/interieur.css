@@ -203,7 +203,9 @@
 .ws-steps { grid-column: 1 / span 5; grid-row: 3; padding-top: var(--section); }
 .ws-steps__list { position: relative; margin-top: var(--s-8); padding-left: var(--s-6); }
 /* (8 and 6 px: the rail starts at the first numeral’s cap height and ends on the last line’s baseline) */
-.ws-steps__rail { position: absolute; left: 0; top: 8px; bottom: 6px; width: 1px; background: var(--line); }
+/* (overflow-anchor: none: the growing fill must never be the browser’s scroll anchor; WebKit took it for one after a
+   long jump and pushed the page down by the fill’s height, pw/fusion/sonde-taille.mjs) */
+.ws-steps__rail { position: absolute; left: 0; top: 8px; bottom: 6px; width: 1px; background: var(--line); overflow-anchor: none; }
 .ws-steps__rail i {
   position: absolute; left: -.5px; top: 0; width: 2px; height: 100%; background: var(--ink);
   transform: scaleY(0); transform-origin: 50% 0;

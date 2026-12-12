@@ -102,7 +102,7 @@
    03 Lieux, le seuil (une arche) · 04 Lancements, la tenue du soir (Nuit #141A17 et Laiton #B08D57).
    La porte « Atelier suivant » porte déjà la matière de la page qu’elle ouvre : le décor bascule avant le clic.
    Les bandes sombres sont l’ombre portée de la couverture elle-même (aucun débordement horizontal possible). */
-[data-workshop-edition="digital"], [data-door-edition="digital"] {
+[data-workshop-edition="digital"], [data-door-edition="digital"], .ws-room[data-room="digital"], .ws[data-atelier="digital"] > .xp {
   --edition-ground:#1C2333; --edition-fg:#F3F0EA; --edition-fg-2:rgb(243 240 234 / .74);
   --edition-accent:#E88E82; --edition-line:rgb(243 240 234 / .22);
 }

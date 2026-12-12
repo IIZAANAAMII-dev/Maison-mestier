@@ -242,76 +242,6 @@
 .ds-devices__browser { position: relative; margin-left: 12%; }
 .ds-devices__phone { position: absolute; left: 0; bottom: 0; width: 24%; z-index: 1; container-type: inline-size; }
 
-/* ── The atelier page’s window (DigitalWindow · Atelier.tsx) ─────────────────────────────────────────── */
-/* The two frames on a designer’s sheet of points (the points before the matter), filling the 3:2 window: the browser
-   on the left, the phone over its lower-right edge (it covers pictures, never a headline). The layer lies over the
-   window’s picture, which is this very scene at rest, and shows once its pictures are decoded. The frames’ chrome is
-   sized in the window’s own units (cqi of a 640 px window = the px of the frames above), so a tablet’s smaller window
-   is the same scene, smaller. Atelier.tsx swaps the pages by wipes and scrolls them with the reading: no CSS fade. */
-.ds-window {
-  position: absolute; inset: 0; z-index: 1; overflow: hidden; container-type: size;
-  background: radial-gradient(120% 100% at 18% 8%, var(--paper), var(--porcelain) 52%, color-mix(in srgb, var(--ivory) 55%, var(--porcelain)));
-  opacity: 0; transition: opacity .5s var(--ease-ui);
-  /* « La vue éclatée » (vue-eclatee.ts): the camera’s lens; its vanishing point is the window’s centre */
-  perspective: 1500px;
-}
-.ds-window[data-ready] { opacity: 1; }
-/* The rig is the camera (vue-eclatee.ts turns it); flat at rest. In it, three planes: the sheet of points 90 px behind
-   (scaled back to its flat size: 1500 / 1590 × 1.06 = 1, so flat it is exactly the picture underneath), the browser on
-   z = 0, the phone lifted above it. The sheet overhangs the window by 14 % on each side (its points start at the
-   window’s corner and fade out long before its edge): a turned camera never finds its border. */
-.ds-window__rig { position: absolute; inset: 0; transform-style: preserve-3d; }
-.ds-window__sheet {
-  position: absolute; inset: -14%; pointer-events: none;
-  background: radial-gradient(circle, var(--line-strong) 0 .7px, transparent 1.2px) 14cqi 14cqb / 2.2cqi 2.2cqi;
-  -webkit-mask-image: radial-gradient(62.5% 58.6% at 42.2% 43.75%, black, transparent);
-          mask-image: radial-gradient(62.5% 58.6% at 42.2% 43.75%, black, transparent);
-  transform: translateZ(-90px) scale(1.06);
-}
-.ds-window .ds-screen { opacity: 1; transition: none; }
-.ds-window__browser { position: absolute; left: 6%; top: 9%; width: 70%; }
-.ds-window__phone { position: absolute; right: 8.5%; bottom: 7%; width: 19%; z-index: 1; container-type: inline-size; }
-/* « Le fil de fer » (DigitalWire, under the cover’s scan line: ambiances/entrees.ts): the window at rest as its
-   wireframe, in the atelier’s coral on the screen not yet rendered. Shown on every size (on phones the window is its
-   picture: the wire draws over it all the same, in the window’s own units). */
-.ds-wire { --wire: rgb(232 142 130 / .78); --wire-soft: rgb(232 142 130 / .34); opacity: 1; background: none; transition: none; perspective: none; }
-.ds-wire .ds-page { will-change: auto; }
-.ds-wire :is(.ds-browser, .ds-phone) { background: none; box-shadow: inset 0 0 0 1px var(--wire); }
-.ds-wire :is(.ds-browser__screen, .ds-phone__screen, .ds-screen, .ds-fixed--bar .ds-bar, .ds-band) { background: none; box-shadow: inset 0 0 0 1px var(--wire-soft); }
-.ds-wire .ds-browser__label { background: none; box-shadow: inset 0 0 0 1px var(--wire-soft); color: transparent; }
-.ds-wire img { visibility: hidden; }
-.ds-wire picture {
-  box-shadow: inset 0 0 0 1px var(--wire);
-  background:
-    linear-gradient(to top right, transparent calc(50% - .6px), var(--wire-soft) 50%, transparent calc(50% + .6px)),
-    linear-gradient(to bottom right, transparent calc(50% - .6px), var(--wire-soft) 50%, transparent calc(50% + .6px));
-}
-/* every line of text a bar (the text’s own boxes: a thick strike, nothing re-laid out); no fill anywhere */
-.ds-wire .ds-page__inner, .ds-wire .ds-page__inner * {
-  color: transparent !important; background-color: transparent !important;
-  text-decoration-line: line-through; text-decoration-color: var(--wire-soft);
-  text-decoration-thickness: .62em; text-decoration-skip-ink: none;
-}
-.ds-wire .ds-cta { background: none; box-shadow: inset 0 0 0 1px var(--wire); }
-@media (max-width: 767px) { .ds-window.ds-wire { display: block; } }
-.ds-window .ds-browser { --r: 3.75cqi; padding: 0 1.25cqi 1.25cqi; }
-.ds-window .ds-browser__bar { height: 5.6cqi; }
-.ds-window .ds-browser__label { --r: 1.6cqi; height: 3.4cqi; padding: 0 1.9cqi; border-radius: calc(var(--r) * var(--k)); font-size: 1.9cqi; animation: none; }
-.ds-window .ds-browser__screen { --r: 2.5cqi; }
-.ds-window .ds-phone { --bezel: 5cqi; }
-.ds-window .ds-page { will-change: transform; }
-/* 03 · a finish is chosen: the ring moves from the ivory swatch to the red one */
-.ds-window .ds-store__swatches i {
-  box-shadow: 0 0 0 0 var(--paper), 0 0 0 0 var(--ink), inset 0 0 0 1px var(--line-strong);
-  transition: box-shadow .5s var(--ease-out);
-}
-.ds-window .ds-store__swatches i:nth-child(1),
-.ds-window[data-step="2"] .ds-store__swatches i:nth-child(2) {
-  box-shadow: 0 0 0 calc(var(--u) * 2) var(--paper), 0 0 0 calc(var(--u) * 3.5) var(--ink), inset 0 0 0 1px var(--line-strong);
-}
-.ds-window[data-step="2"] .ds-store__swatches i:nth-child(1) { box-shadow: 0 0 0 0 var(--paper), 0 0 0 0 var(--ink), inset 0 0 0 1px var(--line-strong); }
-@media (max-width: 767px) { .ds-window { display: none; } }
-
 /* ── Atelier page block « Les prototypes » (§4.13) ───────────────────────────────────────────────────── */
 .ds-showcase { position: relative; display: grid; gap: 48px; padding-block: var(--section); }
 .ds-showcase__head { display: grid; justify-items: start; gap: 24px; max-width: 40rem; }
@@ -578,20 +508,12 @@
 [data-demo~="toast"] .ds-toast { opacity: 1; transform: none; }
 [data-demo~="toast"] .ds-toast path { stroke-dashoffset: 0; }
 
-/* « L’adresse en direct » (Atelier.tsx): at rest, the window’s bar shows the address typed for a premier regard, the
-   house’s red caret after it while the field has the focus. */
-.ds-window .ds-browser__label[data-typed] { color: var(--ink); }
-.ds-window .ds-browser__label[data-typed]::after {
-  content: ""; display: inline-block; width: .09em; height: 1.05em; margin-left: .14em; background: var(--maison);
-  animation: ds-caret 1.06s steps(1, end) infinite;
-}
-@keyframes ds-caret { 50% { opacity: 0; } }
-
 /* « Les prototypes se montent » (12 déc. 2026): as the stage comes up, the frames rise out of the table (a lean of
    14° that straightens) and the phone slides into its corner of the browser, both done before the frames are read.
-   Scroll-driven, off the main thread; without a view timeline or in reduced motion they are simply in place. */
+   Scroll-driven; tablets and desktops only (on a phone, a small one measured the scroll-linked frames a little
+   heavier: they are simply in place there), as without a view timeline or in reduced motion. */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
     .ds-showcase__stage > .ds-devices--page { transform-origin: 50% 100%; animation: ds-monte linear both; animation-timeline: view(); animation-range: entry 0% cover 42%; }
     .ds-showcase__stage .ds-devices__phone { animation: ds-pose linear both; animation-timeline: view(); animation-range: entry 0% cover 48%; }
   }

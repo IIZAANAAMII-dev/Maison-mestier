@@ -1,0 +1,88 @@
+/*
+ * « Le livre animé » (livre-anime.ts): the room of the Digital atelier, from its cover to its last step.
+ *   The night     the room is the night of its cover from end to end: the book lies on that ground (the canvas is
+ *                 transparent around it), and the copy of « Ce qu’on fait » and of the steps reads in the cover’s ink.
+ *   Desktops      the stage is as high and as wide as the screen, sticky behind the reading, on a track as tall as the
+ *                 room (.livre-piste): it leaves with the room. The book stands in the free space beside the reading
+ *                 column (a lens shift in the scene); its light and its shadows reach under the text.
+ *   Phones        a band at the top of the room (46 % of the small viewport, the header over its top), sticky through
+ *                 the chapters: the reading passes under it and fades at its foot. In a phone lying on its side
+ *                 (≤ 500 px high) the band is a block that scrolls away with the cover.
+ * Until the canvas draws, the stage is the night (the canvas fades in as the lamp comes on). Without WebGL or script: a
+ * still of the book. Forced colours and print: hidden (decorative: the text carries everything).
+ * Every rule is scoped to the Digital room itself (.ws-room[data-room="digital"]): the door of the atelier before it
+ * wears the Digital edition too (data-workshop-edition="digital"), and must stay as it is.
+ */
+.ws-room[data-room="digital"] { background: var(--edition-ground); }
+/* the reading above the book */
+.ws-room[data-room="digital"] > .ws-grid { position: relative; z-index: 1; }
+/* (the cover’s band of night, its ::before across the screen, would hide the book: the room is the night already) */
+.ws-room[data-room="digital"] > .ws-grid > .ws-cover::before { content: none; }
+.ws-room[data-room="digital"] > .ws-grid > :is(.ws-faire, .ws-steps) {
+  --ink: var(--edition-fg); --text-2: var(--edition-fg-2);
+  --line: var(--edition-line); --line-strong: var(--edition-line); --line-hover: var(--edition-fg-2);
+  --ink-brand: var(--edition-accent);
+  color: var(--edition-fg);
+}
+/* the steps keep their rail; the book turns its pages instead of numbering them (no 01 · 02 in the texts) */
+.ws-room[data-room="digital"] .ws-step__n { display: none; }
+/* the expertises’ night room opens inside this night, not on a strip of paper between two nights */
+.ws[data-atelier="digital"] > .xp { background: var(--edition-ground); }
+
+.livre-piste { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.livre { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.livre__canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity .9s var(--ease-out);
+}
+.livre[data-on] .livre__canvas { opacity: 1; }
+/* the still stands where the book would: beside the reading (on the left ≥ 1024 px, on the right on tablets) */
+.livre__still { position: absolute; top: 0; left: 0; width: 56%; height: 100%; object-fit: contain; object-position: 50% 55%; }
+/* a page corner under the pointer: a click turns it */
+.ws-room[data-room="digital"][data-livre-tourne] { cursor: pointer; }
+
+/* beside the reading the book holds its last spread while the last step is read (its middle on the reading line),
+   then leaves with the room */
+@media (min-width: 768px) {
+  .ws-room[data-room="digital"] > .ws-grid > .ws-steps { padding-bottom: 48svh; }
+  /* each step is a spread: half a screen of scroll each, so that its leaf turns slowly enough to be seen (« lisible
+     par la distance »), never in a flick between two short paragraphs */
+  .ws-room[data-room="digital"] .ws-step { min-height: 50svh; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .livre__still { left: auto; right: 0; width: 52%; }
+}
+
+@media (max-width: 767px) {
+  .livre-piste { display: contents; }
+  .livre { z-index: 2; height: 46svh; background: var(--edition-ground); overflow: visible; }
+  .livre__still { width: 100%; }
+  /* the reading fades as it passes under the band */
+  .livre::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 28px; pointer-events: none;
+    background: linear-gradient(var(--edition-ground), rgb(28 35 51 / 0));
+  }
+  /* typing the address of one’s site: the keyboard takes the bottom of the screen, so the band lets go and goes back to
+     the top of the room (it kept its place in the flow: nothing else moves) */
+  .ws-room[data-room="digital"]:has(.ws-regard__field:focus) .livre { position: relative; }
+  /* (the band already holds the header’s room) */
+  .ws-room[data-room="digital"] > .ws-grid > .ws-frame__copy { padding-top: var(--s-5); }
+}
+/* what the keyboard or a chapter of the fil brings into view lands under the band, not behind it (the page keeps its
+   header’s room, scroll-padding-top in globals.css: the band adds the rest). The titles’ ids are named because a
+   rule of interieur.css gives them their margin with an id’s weight. */
+@media (max-width: 767px) and (min-height: 501px) {
+  /* under the band, one step to a screen of reading: its spread opens while it is read */
+  .ws-room[data-room="digital"] .ws-step { min-height: 40svh; }
+  .ws[data-atelier="digital"] :is(#atelier-faire, #atelier-etapes),
+  .ws-room[data-room="digital"] > .ws-grid :is(a, button, input, .ws-step) {
+    scroll-margin-top: calc(46svh - var(--head-safe) + var(--s-3));
+  }
+}
+@media (max-width: 767px) and (max-height: 500px) {
+  .livre { position: relative; height: 88svh; }
+}
+
+@media (prefers-reduced-motion: reduce) { .livre__canvas { transition: none; } }
+@media (forced-colors: active) { .livre-piste { display: none; } }
+@media print { .livre-piste { display: none; } }

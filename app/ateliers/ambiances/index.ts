@@ -23,6 +23,5 @@ export const ambianceOf = (slug: string): Ambiance | undefined => BY_SLUG[slug];
 export const COUPES = ["A", "B", "C", "D", "E", "F"];
 
 export { installAmbiance } from "./install";
-export { installTrame, type Trame } from "./trame";
 export { entree } from "./entrees";
-export { Seam, Passage, Vignette, Veil, Grille } from "./Seam";
+export { Seam, Passage, Vignette, Veil } from "./Seam";

@@ -6,8 +6,9 @@ import { Pill, PillButton, TextLink, UiIcon } from "../../../components/global/u
 import WorkshopChapters from "../../../components/pavillon/WorkshopChapters";
 import Epreuve from "./Epreuve";
 import "./editions.css";
-import DigitalShowcase, { DigitalWindow, DigitalWire, WINDOW_REST, WINDOW_STEPS, type Mode } from "../../../components/pavillon/DigitalShowcase";
-import { installVueEclatee } from "../../../components/pavillon/vue-eclatee";
+import DigitalShowcase from "../../../components/pavillon/DigitalShowcase";
+import { LIVRE_STILL, installLivreAnime } from "../../../components/pavillon/livre-anime";
+import "../../../components/pavillon/livre-anime.css";
 import { addToBrief, siteAddress, siteLine } from "../../../components/pavillon/Project";
 import Expertises from "../../../components/pavillon/Expertises";
 import Reassurances from "../../../components/pavillon/Reassurances";
@@ -20,7 +21,7 @@ import {
   type PointsReveal,
 } from "../../../lib/motion";
 import { atelierView, contexteMetier, details, nextOf, partnerBadges, pic, standFrame, traitCaption, windowViews, type AtelierView, type WindowView } from "./data";
-import { Grille, Passage, Seam, Veil, Vignette, ambianceOf, entree, installAmbiance, installTrame } from "../ambiances";
+import { Passage, Seam, Veil, Vignette, ambianceOf, entree, installAmbiance } from "../ambiances";
 import "../ambiances/ambiances.css";
 
 /*
@@ -32,13 +33,15 @@ import "../ambiances/ambiances.css";
  *                       passe » and « Questions fréquentes »: it is never absent beside a text chapter. Its picture
  *                       pushes in 1 → 1.05 over the stay. Stands de salon follows its chapters (dock → trait with
  *                       its cotes → built → evening → dock) by wipes when a step reaches the reading line.
- *   Digital (retours du 10 déc. 2026: « la héros… un peu vide », « l’animation est un peu bizarre »): the window is
- *                       the prototypes themselves (DigitalWindow: the browser and the phone on a sheet of points), one
- *                       state per step (site vitrine and boutique → espace client → a finish chosen → the site online),
- *                       their pages scrolling with the reading; it lies over the window’s picture, which is the same
- *                       scene at rest (the flight lands on it). No drawing in this window: it draws in the red room.
- *                       The cover’s action is « un premier regard » on the visitor’s own site (brief, 1 déc. 2026), and
- *                       a few claims of the reassurance band are seen at once under it, in place of the counts.
+ *   Digital (12 déc. 2026, « Le livre animé »: « encore plus incroyable… surtout de l’interaction… 10 fois plus
+ *                       impressionnant »): no window. The whole room is the night of its cover and, behind the reading
+ *                       (on phones, a band at the top), a pop-up book of paper lies open on the night bench under a
+ *                       brass lamp that the pointer holds: one spread per chapter, its leaves turned by the scroll
+ *                       (components/pavillon/livre-anime.ts). A route’s flight or the door has no frame to land on
+ *                       here: they end in their fade. No drawing in the room: it draws in the red room. The cover’s
+ *                       action is « un premier regard » on the visitor’s own site (brief, 1 déc. 2026), its address
+ *                       printed in the book as it is typed, and a few claims of the reassurance band are seen at once
+ *                       under it.
  *   « Le trait de l’atelier » (§9.11, §9.14; placement I1): the steps read as points → traits → matière. Step 01
  *                       is the photograph; from step 02 the window wipes down to the atelier’s own drawing on paper,
  *                       which draws a little further at each step and finishes on the last chapter of the room: the
@@ -160,10 +163,9 @@ function Picture({ v, priority, souffle }: { v: WindowView; priority?: boolean; 
 
 /**
  * The window: one frame, its views stacked inside a plane, the atelier’s drawing on paper above them, a caption under
- * it. `stage` is a live scene over the views (the digital atelier’s prototypes): after them in the flow, so the first
- * picture of the frame stays the one the route’s flight lands on. `veil` is the cover’s entrance (ambiances).
+ * it. `veil` is the cover’s entrance (ambiances).
  */
-function Window({ views, shared, priority, className, trait, veil, stage }: { views: WindowView[]; shared?: string; priority?: boolean; className?: string; trait?: ReactNode; veil?: ReactNode; stage?: ReactNode }) {
+function Window({ views, shared, priority, className, trait, veil }: { views: WindowView[]; shared?: string; priority?: boolean; className?: string; trait?: ReactNode; veil?: ReactNode }) {
   // « Le repos » (lib/motion/repos) leaves a whole frame alone when one of its views carries cotes (the drawn stand):
   // the other views of that window (the photographs) are marked here, so the Stands de salon window breathes too.
   const cotes = views.some(v => v.cotes);
@@ -180,7 +182,6 @@ function Window({ views, shared, priority, className, trait, veil, stage }: { vi
                 </div>}
               </div>
             </div>)}
-            {stage}
           </div>
         </div>
       </div>
@@ -242,8 +243,8 @@ export default function Atelier({ slug }: { slug: string }) {
   const crumbs = (name: string) => [{ label: "Accueil", href: path("/") }, { label: "Les ateliers", href: path("/ateliers/") }, { label: name }];
   // « Quatre ambiances » (app/ateliers/ambiances): the atelier’s own gestures, from its métier
   const ambiance = ambianceOf(slug);
-  // Digital (brief, 1 déc. 2026): the cover’s action is « un premier regard » on the visitor’s site, and the window
-  // shows the prototypes themselves (DigitalWindow)
+  // Digital (brief, 1 déc. 2026): the cover’s action is « un premier regard » on the visitor’s site; its room has no
+  // window but the pop-up book of « Le livre animé »
   const regard = slug === "digital";
   const badges = item.band?.badges ?? [];
   // « Le fil » (the developer, 10 déc. 2026: « un guidage UX ultra clair »): the Digital page’s chapters in their
@@ -275,12 +276,20 @@ export default function Atelier({ slug }: { slug: string }) {
     let doorLanding = false;
     // (only when the régisseur crossfaded onto the identical frame; under its panel the arrival plays as usual)
     try { doorLanding = sessionStorage.getItem(DOOR_FLAG) === slug && html.getAttribute("data-route") === "fade"; sessionStorage.removeItem(DOOR_FLAG); } catch { /* private mode */ }
-    // « La trame » (Digital, ambiances/trame.ts): the cover’s ink is a screen; it switches on with the arrival (from the
-    // caret of the title), else it is simply there (after the door, in reduced motion)
-    const trameEl = q(".ws-trame"), coverEl = q(".ws-cover");
-    const trame = trameEl instanceof HTMLCanvasElement && coverEl ? installTrame(trameEl, coverEl, { reduce }) : null;
-    if (trame) cleanups.push(() => trame.destroy());
-    if (trame && (reduce || doorLanding)) trame.still();
+    // « Le livre animé » (Digital, components/pavillon/livre-anime.ts): one spread per chapter (the cover, « Ce qu’on
+    // fait », the steps), its leaves turned by the scroll; the lamp comes on with the arrival, else the book is simply
+    // there (after the door, in reduced motion). Its chapters are measured again whenever ScrollTrigger measures.
+    const livreEl = q(".livre"), roomEl = q(".ws-room");
+    const plate = livreEl && roomEl ? installLivreAnime(livreEl, {
+      reduce, room: roomEl, reading: () => q(".ws-cover"), field: q<HTMLInputElement>(".ws-regard__field"),
+      sections: () => [q(".ws-cover"), q(".ws-faire"), ...qa(".ws-step")].filter((el): el is HTMLElement => !!el),
+    }) : null;
+    if (plate) {
+      const remeasure = () => plate.measure();
+      ScrollTrigger.addEventListener("refresh", remeasure);
+      cleanups.push(() => { ScrollTrigger.removeEventListener("refresh", remeasure); plate.destroy(); });
+      if (reduce || doorLanding) plate.still();
+    }
     if (!reduce && !doorLanding) {
       const mobile = window.matchMedia(MQ.mobile).matches;
       const soft = qa(".ws-cover [data-entree='soft']");
@@ -315,7 +324,7 @@ export default function Atelier({ slug }: { slug: string }) {
         // the atelier’s own entrance: its window and its rules (panels, render, door, follow spot), only while
         // nothing has been seen as is yet (under a route cover, or within a hard load’s html[data-arrive])
         undoEntree = entree(ambiance, tl, { scope, flown, mobile, covered, early: covered || html.hasAttribute("data-arrive") });
-        if (trame) tl.call(() => trame.boot(), [], covered ? .16 : .06);
+        if (plate) tl.call(() => plate.boot(), [], covered ? .16 : .06);
         tl.progress(0);
         if (covered) { window.addEventListener("mm:curtain-lift", go, { once: true }); safety = window.setTimeout(go, 2600); }
         else safety = window.setTimeout(go, 40);
@@ -484,138 +493,6 @@ export default function Atelier({ slug }: { slug: string }) {
           listeners.delete(onStep); tween?.kill();
           views.forEach((v, k) => { v.toggleAttribute("data-on", k === 0); v.style.removeProperty("clip-path"); v.style.removeProperty("z-index"); cotes(k, false); });
           shownStep = 0;
-          if (cap) { gsap.killTweensOf(cap); gsap.set(cap, { clearProps: "transform,opacity" }); cap.textContent = capWanted = perStep[0].caption; }
-        });
-      }
-
-      // Digital: the window is the prototypes themselves (DigitalWindow). Each step shows its own pages (a wipe in each
-      // frame, from the floor reading forward and from the top going back, the phone .08 s after the browser: the
-      // home’s « Du papier à l’écran »), the browser’s bar says where we are, and the pages scroll with the reading of
-      // their step (they hold at their top, then at their bottom). Scrolling back mirrors every beat.
-      const stage = q(".ws-aside .ds-window");
-      if (stage) {
-        type Frame = "browser" | "phone";
-        const FRAMES: Frame[] = ["browser", "phone"];
-        const frameEl: Record<Frame, HTMLElement | null> = {
-          browser: stage.querySelector<HTMLElement>(".ds-browser__screen"),
-          phone: stage.querySelector<HTMLElement>(".ds-phone__screen"),
-        };
-        const label = stage.querySelector<HTMLElement>("[data-browser-label]");
-        const screensOf = (f: Frame) => Array.from(frameEl[f]?.querySelectorAll<HTMLElement>(":scope > .ds-screen") ?? []);
-        const screenOf = (f: Frame, m: Mode) => screensOf(f).find(s => s.dataset.screen === m) ?? null;
-        const pageOf = (s: HTMLElement | null) => s?.querySelector<HTMLElement>(":scope > .ds-page") ?? null;
-        const want: Record<Frame, Mode> = { browser: WINDOW_REST.browser, phone: WINDOW_REST.phone };
-        let at = -1;
-        // how far each page can travel under its screen (layout, measured again on every refresh)
-        const travel = new Map<HTMLElement, number>();
-        const measure = () => FRAMES.forEach(f => screensOf(f).forEach(s => {
-          const page = pageOf(s);
-          if (page) travel.set(s, Math.max(0, page.offsetHeight - s.clientHeight));
-        }));
-        const prog = steps.map(() => 0);
-        const scrollPages = () => {
-          const t = at < 0 ? 0 : glide(((prog[at] ?? 1) - 0.15) / 0.7);
-          FRAMES.forEach(f => {
-            const s = screenOf(f, want[f]), page = pageOf(s);
-            if (s && page) page.style.transform = t > 0 ? `translate3d(0, ${(-t * (travel.get(s) ?? 0)).toFixed(1)}px, 0)` : "";
-          });
-        };
-        const swapFrame = (f: Frame, from: Mode, to: Mode, dir: 1 | -1, delay: number) => {
-          const prev = screenOf(f, from), next = screenOf(f, to);
-          if (from === to || !next) return;
-          screensOf(f).forEach(s => {
-            if (s === next || s === prev) return;
-            gsap.killTweensOf(s); s.removeAttribute("data-on"); s.style.removeProperty("z-index"); s.style.removeProperty("clip-path");
-          });
-          if (prev) { gsap.killTweensOf(prev); prev.style.removeProperty("clip-path"); prev.style.zIndex = "1"; }
-          next.setAttribute("data-on", ""); next.style.zIndex = "2";
-          gsap.fromTo(next, { clipPath: dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" }, {
-            clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, delay, ease: EASE.out, overwrite: true,
-            onComplete: () => {
-              screensOf(f).forEach(s => { if (s.dataset.screen !== want[f]) s.removeAttribute("data-on"); s.style.removeProperty("z-index"); });
-              next.style.removeProperty("clip-path");
-            },
-          });
-        };
-        let labelWanted = label?.textContent ?? "";
-        const labelTo = (text: string) => {
-          if (!label || labelWanted === text) return;
-          labelWanted = text;
-          gsap.to(label, { opacity: 0, duration: 0.16, ease: EASE.ui, overwrite: true, onComplete: () => {
-            label.textContent = labelWanted;
-            gsap.fromTo(label, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: EASE.out, clearProps: "opacity" });
-          } });
-        };
-        // « L’adresse en direct » (12 déc. 2026): at rest, the browser’s bar shows the address typed for a premier
-        // regard as it is typed (no fade per key), the house’s red caret after it while the field has the focus
-        const field = scope.querySelector<HTMLInputElement>(".ws-cover .ws-regard__field");
-        const typedAddress = () => {
-          const v = (field?.value ?? "").trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
-          return v.length > 28 ? v.slice(0, 27) + "…" : v;
-        };
-        const restLabel = () => typedAddress() || WINDOW_REST.label;
-        const onTyped = () => {
-          if (!label || at >= 0) return;
-          const text = restLabel();
-          const typed = text !== WINDOW_REST.label;
-          label.toggleAttribute("data-typed", typed && document.activeElement === field);
-          if (!typed) { labelTo(text); return; }
-          gsap.killTweensOf(label); gsap.set(label, { clearProps: "opacity" });
-          label.textContent = labelWanted = text;
-        };
-        const onBlur = () => label?.removeAttribute("data-typed");
-        field?.addEventListener("input", onTyped);
-        field?.addEventListener("focus", onTyped);
-        field?.addEventListener("blur", onBlur);
-        const show = (i: number) => {
-          const k = i < 0 ? -1 : Math.min(i, WINDOW_STEPS.length - 1);
-          if (k === at) return;
-          const dir: 1 | -1 = k > at ? 1 : -1;
-          at = k;
-          const s = k < 0 ? WINDOW_REST : WINDOW_STEPS[k];
-          const from = { ...want };
-          want.browser = s.browser; want.phone = s.phone;
-          stage.setAttribute("data-step", String(k));
-          scrollPages();   // the pages that arrive start where the reading of their step stands
-          swapFrame("browser", from.browser, s.browser, dir, 0);
-          swapFrame("phone", from.phone, s.phone, dir, from.browser !== s.browser ? 0.08 : 0);
-          label?.removeAttribute("data-typed");
-          labelTo(k < 0 ? restLabel() : s.label);
-          capTo(s.caption);
-        };
-        const reads = steps.map((el, i) => ScrollTrigger.create({ trigger: el, start: "top 55%", end: "bottom 55%", invalidateOnRefresh: true,
-          onUpdate: st => { prog[i] = st.progress; if (at === i) scrollPages(); },
-          onRefresh: st => { prog[i] = st.progress; } }));
-        const onRefresh = () => { measure(); scrollPages(); };
-        measure();
-        ScrollTrigger.addEventListener("refresh", onRefresh);
-        const onStep = (i: number) => show(i);
-        listeners.add(onStep);
-        if (current >= 0) show(current);
-        // « La vue éclatée » (vue-eclatee.ts): the window is a camera on the designer’s desk, one shot per step (the
-        // scroll carries it from one to the next), a little lean towards a fine pointer. It comes alive once its
-        // pages are decoded, after the cover’s entrance when there is one (≈ 1.4 s: the wire, then the render).
-        const vue = installVueEclatee(stage, {
-          anchors: () => reads.map(st => st.start),
-          delay: html.hasAttribute("data-arrive") || html.hasAttribute("data-curtain") || html.hasAttribute("data-vt") ? 1.45 : 0,
-        });
-        local.push(() => {
-          vue.destroy();
-          field?.removeEventListener("input", onTyped);
-          field?.removeEventListener("focus", onTyped);
-          field?.removeEventListener("blur", onBlur);
-          label?.removeAttribute("data-typed");
-          listeners.delete(onStep);
-          ScrollTrigger.removeEventListener("refresh", onRefresh);
-          reads.forEach(st => st.kill());
-          FRAMES.forEach(f => screensOf(f).forEach(s => {
-            gsap.killTweensOf(s);
-            s.toggleAttribute("data-on", s.dataset.screen === WINDOW_REST[f]);
-            s.style.removeProperty("z-index"); s.style.removeProperty("clip-path");
-            pageOf(s)?.style.removeProperty("transform");
-          }));
-          stage.removeAttribute("data-step");
-          if (label) { gsap.killTweensOf(label); gsap.set(label, { clearProps: "opacity" }); label.textContent = WINDOW_REST.label; }
           if (cap) { gsap.killTweensOf(cap); gsap.set(cap, { clearProps: "transform,opacity" }); cap.textContent = capWanted = perStep[0].caption; }
         });
       }
@@ -790,6 +667,7 @@ export default function Atelier({ slug }: { slug: string }) {
         <figcaption className="t-caption ws-mview__cap">{v.caption}</figcaption>
       </figure>;
     }
+    if (slug === "digital") return null;   // (the band of « Le livre animé » turns a spread for each step)
     const which = i === 0 ? "a" : i === 2 ? "b" : null;
     if (!which) return null;
     const size = d[which];
@@ -822,12 +700,17 @@ export default function Atelier({ slug }: { slug: string }) {
     {/* 0 · The fil: the chapters at hand (first in the keyboard’s order, shown when focused) */}
     {fil.length > 0 && <Fil chapters={fil} />}
     {/* 1–4 · The room: the window stays beside the cover, the lit paragraph, the steps and the questions. */}
-    <div className="ws-room" data-hour="jour" data-room={edition?.key}>
+    <div className="ws-room" data-hour={regard ? "nuit" : "jour"} data-room={edition?.key}>
+      {/* Digital: « Le livre animé », the book behind the reading, on a track as tall as the room (on phones the band at
+          the top of the room, first in the flow). Decorative: every chapter says in words what its spread shows. */}
+      {regard && <div className="livre-piste" aria-hidden="true">
+        <div className="livre">
+          <canvas className="livre__canvas" />
+          <noscript><img className="livre__still" src={path(LIVRE_STILL)} alt="" /></noscript>
+        </div>
+      </div>}
       <div className="ws-grid" data-workshop-edition={edition?.key}>
-        <Grille ambiance={ambiance} />
         <header className="ws-cover ws-frame__copy" data-hour={edition?.dark ? "nuit" : undefined}>
-          {/* Digital: « la trame », the screen of points under the cover’s text (ambiances/trame.ts) */}
-          {ambiance === "digital" && <canvas className="ws-trame" aria-hidden="true" />}
           <div data-entree="soft"><Crumbs items={crumbs(item.name)} className="ws-crumbs" /></div>
           <div className="ws-cover__text">
             {edition && <div data-entree="soft"><EditionIndex edition={edition}/></div>}
@@ -859,16 +742,14 @@ export default function Atelier({ slug }: { slug: string }) {
           </div>
         </header>
 
-        <div className="ws-aside">
+        {!regard && <div className="ws-aside">
           <div className="ws-sticky">
-            {/* Digital: the window is the prototypes themselves, one per step (its drawing stays in the red room) */}
-            <Window views={unique} shared={shared} priority veil={<Veil ambiance={ambiance} wire={regard ? <DigitalWire /> : undefined} />}
-              stage={regard ? <DigitalWindow /> : undefined}
-              trait={!regard && Trait && <Trait size="100%" tone="red-accent" progress={0} pilote={trait} style={PAPER} />} />
+            <Window views={unique} shared={shared} priority veil={<Veil ambiance={ambiance} />}
+              trait={Trait && <Trait size="100%" tone="red-accent" progress={0} pilote={trait} style={PAPER} />} />
           </div>
-        </div>
+        </div>}
 
-        <section className="ws-faire" aria-labelledby="atelier-faire" data-hour={edition?.dark ? "jour" : undefined}>
+        <section className="ws-faire" aria-labelledby="atelier-faire" data-hour={edition?.dark && !regard ? "jour" : undefined}>
           <Seam ambiance={ambiance} index={0} />
           <h2 className="t-index ws-h2" id="atelier-faire">Ce qu’on fait</h2>
           <p className="t-lead ws-faire__text">{item.intro}</p>

@@ -362,10 +362,11 @@
 
 /* « La salle s’ouvre » (12 déc. 2026, « une construction de section en section »): the night room arrives like a
    window going full size: its ground (a layer of its own, behind the words) grows from 94 % to its place as the room
-   enters, and settles before its title is read. The words never move. Scroll-driven, off the main thread; where the
-   browser has no view timeline, or in reduced motion, the room is simply there. */
+   enters, and settles before its title is read. The words never move. Scroll-driven; tablets and desktops only (a
+   small phone measured the scroll-linked ground a little heavier: the room is simply there), as where the browser
+   has no view timeline, or in reduced motion. */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
     .xp-room { background: transparent; }
     .xp-room::before {
       content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;

@@ -14,7 +14,7 @@
 //
 // `live` (the atelier page only): the screens carry the few parts a hand needs to act out the journey (a quantity,
 // a cart count, a toast, the hand itself; prototypes-vivants.ts plays them). Without it, the still prototype.
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { path } from "../../lib/maison";
 import { Segmented } from "../global/ui";
 import { clearPrototypes, playPrototype } from "./prototypes-vivants";
@@ -52,16 +52,8 @@ type ScreenProps = {
   live?: boolean;
 };
 
-/** « Le fil de fer » draws its pictures as crossed boxes: under it a picture is only its box (an empty drawing of the
- *  same proportions, written in the page: no request, the same layout as the real picture). */
-const Ghost = createContext(false);
-
 /** A picture with an AVIF source and a WebP fallback (the page images are small: lazy, async). */
 function Pic({ base, alt = "", width, height, className, dock, avif = true }: { base: string; alt?: string; width: number; height: number; className?: string; dock?: string; avif?: boolean }) {
-  const ghost = useContext(Ghost);
-  if (ghost) return <picture className={className}>
-    <img src={`data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${width} ${height}'/%3E`} alt="" width={width} height={height}/>
-  </picture>;
   return <picture className={className}>
     {avif && <source type="image/avif" srcSet={path(base + ".avif")}/>}
     <img src={path(base + ".webp")} alt={alt} width={width} height={height} loading="lazy" decoding="async" data-dock-target={dock}/>
@@ -277,105 +269,6 @@ export function Devices({ mode, screen, only, dock, planes, live, className }: {
       </PhoneFrame>
     </div>
   </div>;
-}
-
-/* ── The atelier page’s window: the prototypes, one state per step (Atelier.tsx) ───────────────────────── */
-
-/** One state of the window: what each frame shows, the browser bar’s label, the caption under the window. */
-export type WindowState = { browser: Mode; phone: Mode; label: string; caption: string };
-
-/** At rest, before the steps: the site vitrine on both frames (the home’s window picture is this state, still). */
-export const WINDOW_REST: WindowState = { browser: "site", phone: "site", label: examples.site.label, caption: "Une interface, deux formats" };
-
-/**
- * « Comment ça se passe », one state per chapter of the digital atelier (index = step). The story goes forward, from
- * the pages a visitor meets to the tools a team uses, then to the site put online: never from the screen back to a sketch.
- *   01 Sites vitrines et boutiques     the site in the browser, the boutique on the phone
- *   02 Applications et espaces clients  the application on both screens
- *   03 Modèles 3D et outils connectés   the product page, a finish chosen (data-step="2" moves the swatch ring)
- *   04 Mise en ligne et suivi           the site again, under its own address
- */
-export const WINDOW_STEPS: WindowState[] = [
-  { browser: "site", phone: "store", label: examples.site.label, caption: "Un site vitrine, une boutique" },
-  { browser: "app", phone: "app", label: examples.app.label, caption: "Un espace client, sur les deux écrans" },
-  { browser: "store", phone: "store", label: examples.store.label, caption: "Le produit et ses finitions" },
-  { browser: "site", phone: "site", label: "votre-site.fr", caption: "Testé, puis mis en ligne" },
-];
-
-/**
- * The window of the digital atelier page: the browser and the phone on a designer’s sheet of points, with the three
- * prototypes stacked in each (Atelier.tsx swaps them by the steps and scrolls their pages with the reading). Decorative:
- * the window’s picture underneath carries the alternative text; this layer shows once its pictures are decoded
- * (data-ready), over the picture it reproduces, so the swap is never seen. Hidden on phones (the picture stays).
- */
-export function DigitalWindow() {
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    // only where the window beside the reading shows it (its lazy pictures never load on phones)
-    const wide = window.matchMedia("(min-width: 768px)");
-    let live = true, started = false;
-    const start = () => {
-      if (started || !wide.matches) return;
-      started = true;
-      const imgs = Array.from(el.querySelectorAll("img"));
-      const ready = Promise.all(imgs.map(img => (img.complete && img.naturalWidth ? Promise.resolve() : img.decode().catch(() => undefined))));
-      // never wait for ever: a slow picture is shown when it comes, the layer is there after 2.5 s at worst
-      // (« ds:ready »: the camera of the window may come alive, vue-eclatee.ts)
-      Promise.race([ready, new Promise(r => setTimeout(r, 2500))]).then(() => {
-        if (!live) return;
-        el.setAttribute("data-ready", "");
-        el.dispatchEvent(new Event("ds:ready"));
-      });
-    };
-    start();
-    wide.addEventListener("change", start);
-    return () => { live = false; wide.removeEventListener("change", start); };
-  }, []);
-  const at = WINDOW_REST;
-  // « La vue éclatée » (vue-eclatee.ts): the rig is the camera; in it the sheet of points lies behind, the browser on
-  // it and the phone above. Flat, the rig is exactly the window’s picture underneath.
-  return <div className="ds-window" ref={root} aria-hidden="true" data-nosnippet="">
-    <div className="ds-window__rig">
-      <i className="ds-window__sheet"/>
-      <div className="ds-window__browser">
-        <BrowserFrame label={at.label}>
-          <WebsiteScreen on={at.browser === "site"}/>
-          <StoreScreen on={at.browser === "store"}/>
-          <ApplicationScreen on={at.browser === "app"}/>
-        </BrowserFrame>
-      </div>
-      <div className="ds-window__phone">
-        <PhoneFrame>
-          <WebsiteScreen compact on={at.phone === "site"}/>
-          <StoreScreen compact on={at.phone === "store"}/>
-          <ApplicationScreen compact on={at.phone === "app"}/>
-        </PhoneFrame>
-      </div>
-    </div>
-  </div>;
-}
-
-/**
- * « Le fil de fer » (12 déc. 2026): the same window at rest drawn as its wireframe (frames outlined, pictures as
- * crossed boxes, every line of text a bar, the buttons as outlines), laid in the cover’s entrance under the scan line:
- * the prototype is drawn first, then rendered (ambiances/entrees.ts). Its pictures are empty boxes of the same
- * proportions (Ghost): nothing to load. Out of the layout but for its entrance (ambiances.css, entrees.ts). Decorative.
- */
-export function DigitalWire() {
-  return <Ghost.Provider value={true}>
-    <div className="ds-window ds-wire" aria-hidden="true" data-nosnippet="">
-      <div className="ds-window__rig">
-        <div className="ds-window__browser">
-          <BrowserFrame label={WINDOW_REST.label}><WebsiteScreen on/></BrowserFrame>
-        </div>
-        <div className="ds-window__phone">
-          <PhoneFrame><WebsiteScreen compact on/></PhoneFrame>
-        </div>
-      </div>
-    </div>
-  </Ghost.Provider>;
 }
 
 /* ── Atelier page block « Les prototypes » (§4.13: `#prototypes`, in the quiet frames of §4.5)─────────── */

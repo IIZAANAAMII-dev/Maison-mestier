@@ -229,8 +229,8 @@ export function windowViews(slug: string, steps: number): WindowView[] {
     width: plate.window.width, height: plate.window.height, alt: plate.window.alt, caption: savoirFaire[slug] ? "Mise en situation · " + plate.caption : plate.caption, wipe: "down",
   };
   const edition = isOffer(slug) ? editions[slug] : undefined;
-  // Digital opens on its prototypes (DigitalWindow, ≥ 768 px) laid over their capture at rest: the same picture on the
-  // first paint, on phones and under the route’s flight. A real screen of the Maison, so no « Mise en situation ».
+  // Digital: the capture of its prototypes at rest (the home, the hub, the flight, the door of the previous atelier; its
+  // own room opens on « Le livre animé », no window). A real screen of the Maison, so no « Mise en situation ».
   if (slug === "digital") base.caption = plate.caption;
   else if (edition) {
     const stem = path(ambiance(edition.image));

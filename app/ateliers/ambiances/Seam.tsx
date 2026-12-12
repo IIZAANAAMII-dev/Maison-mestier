@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { Ambiance } from "./index";
 
 /*
@@ -38,26 +37,15 @@ export function Seam({ ambiance, index }: { ambiance?: Ambiance; index: number }
 
 /*
  * Le voile de la fenêtre de couverture, joué par entrees.ts, toujours posé sur une photo visible (6 déc. 2026 : la
- * feuille de route ne se lève jamais sur un cadre vide) : quatre panneaux de calque (Salons), une ligne de balayage
- * et l’écran pas encore rendu sous elle (Digital), une lumière qui traverse (Lieux), la salle dans le noir avec la
- * poursuite, puis un flash (Lancements). Caché hors de l’entrée.
- * Digital (12 déc. 2026) : sous la ligne de balayage, l’écran pas encore rendu porte son fil de fer (`wire`, la
- * fenêtre au repos dessinée en traits) : le prototype se dessine, puis la ligne le rend.
+ * feuille de route ne se lève jamais sur un cadre vide) : quatre panneaux de calque (Salons), une lumière qui traverse
+ * (Lieux), la salle dans le noir avec la poursuite, puis un flash (Lancements). Caché hors de l’entrée.
+ * Digital n’a plus de fenêtre de couverture (12 déc. 2026, « Le livre animé ») : pas de voile.
  */
-export function Veil({ ambiance, wire }: { ambiance?: Ambiance; wire?: ReactNode }) {
-  if (!ambiance) return null;
+export function Veil({ ambiance }: { ambiance?: Ambiance }) {
+  if (!ambiance || ambiance === "digital") return null;
   if (ambiance === "lancements") return <div className="ws-veil" data-veil="lancements" aria-hidden="true"><i data-part="nuit" /><i data-part="flash" /></div>;
-  if (ambiance === "digital") return <div className="ws-veil" data-veil="digital" aria-hidden="true">
-    <div className="ws-veil__scan">{wire && <div className="ws-veil__wire">{wire}</div>}</div>
-  </div>;
   const n = ambiance === "salons" ? 4 : 1;
   return <div className="ws-veil" data-veil={ambiance} aria-hidden="true">{Array.from({ length: n }, (_, k) => <i key={k} style={{ ["--k" as string]: k }} />)}</div>;
-}
-
-/* La grille de la page (Digital, ≥ 768 px) : douze colonnes posées sur l’encre à l’entrée, puis effacées. */
-export function Grille({ ambiance }: { ambiance?: Ambiance }) {
-  if (ambiance !== "digital") return null;
-  return <div className="ws-grille" aria-hidden="true">{Array.from({ length: 12 }, (_, k) => <i key={k} style={{ ["--k" as string]: k }} />)}</div>;
 }
 
 /*
