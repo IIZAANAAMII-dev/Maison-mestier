@@ -314,27 +314,56 @@ export function DigitalWindow() {
       const imgs = Array.from(el.querySelectorAll("img"));
       const ready = Promise.all(imgs.map(img => (img.complete && img.naturalWidth ? Promise.resolve() : img.decode().catch(() => undefined))));
       // never wait for ever: a slow picture is shown when it comes, the layer is there after 2.5 s at worst
-      Promise.race([ready, new Promise(r => setTimeout(r, 2500))]).then(() => { if (live) el.setAttribute("data-ready", ""); });
+      // (« ds:ready »: the camera of the window may come alive, vue-eclatee.ts)
+      Promise.race([ready, new Promise(r => setTimeout(r, 2500))]).then(() => {
+        if (!live) return;
+        el.setAttribute("data-ready", "");
+        el.dispatchEvent(new Event("ds:ready"));
+      });
     };
     start();
     wide.addEventListener("change", start);
     return () => { live = false; wide.removeEventListener("change", start); };
   }, []);
   const at = WINDOW_REST;
+  // « La vue éclatée » (vue-eclatee.ts): the rig is the camera; in it the sheet of points lies behind, the browser on
+  // it and the phone above. Flat, the rig is exactly the window’s picture underneath.
   return <div className="ds-window" ref={root} aria-hidden="true" data-nosnippet="">
-    <div className="ds-window__browser">
-      <BrowserFrame label={at.label}>
-        <WebsiteScreen on={at.browser === "site"}/>
-        <StoreScreen on={at.browser === "store"}/>
-        <ApplicationScreen on={at.browser === "app"}/>
-      </BrowserFrame>
+    <div className="ds-window__rig">
+      <i className="ds-window__sheet"/>
+      <div className="ds-window__browser">
+        <BrowserFrame label={at.label}>
+          <WebsiteScreen on={at.browser === "site"}/>
+          <StoreScreen on={at.browser === "store"}/>
+          <ApplicationScreen on={at.browser === "app"}/>
+        </BrowserFrame>
+      </div>
+      <div className="ds-window__phone">
+        <PhoneFrame>
+          <WebsiteScreen compact on={at.phone === "site"}/>
+          <StoreScreen compact on={at.phone === "store"}/>
+          <ApplicationScreen compact on={at.phone === "app"}/>
+        </PhoneFrame>
+      </div>
     </div>
-    <div className="ds-window__phone">
-      <PhoneFrame>
-        <WebsiteScreen compact on={at.phone === "site"}/>
-        <StoreScreen compact on={at.phone === "store"}/>
-        <ApplicationScreen compact on={at.phone === "app"}/>
-      </PhoneFrame>
+  </div>;
+}
+
+/**
+ * « Le fil de fer » (12 déc. 2026): the same window at rest drawn as its wireframe (frames outlined, pictures as
+ * crossed boxes, every line of text a bar, the buttons as outlines), laid in the cover’s entrance under the scan line:
+ * the prototype is drawn first, then rendered (ambiances/entrees.ts). Its pictures are the window’s own (same
+ * addresses, hidden): nothing more to load. Decorative.
+ */
+export function DigitalWire() {
+  return <div className="ds-window ds-wire" aria-hidden="true" data-nosnippet="">
+    <div className="ds-window__rig">
+      <div className="ds-window__browser">
+        <BrowserFrame label={WINDOW_REST.label}><WebsiteScreen on/></BrowserFrame>
+      </div>
+      <div className="ds-window__phone">
+        <PhoneFrame><WebsiteScreen compact on/></PhoneFrame>
+      </div>
     </div>
   </div>;
 }

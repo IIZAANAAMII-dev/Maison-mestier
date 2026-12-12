@@ -54,14 +54,34 @@ export function entree(ambiance: Ambiance | undefined, tl: gsap.core.Timeline, {
   }
 
   if (window_ && ambiance === "digital") {
-    const scan = veil.querySelector<HTMLElement>("i");
+    const scan = veil.querySelector<HTMLElement>(".ws-veil__scan");
+    const wire = scan?.querySelector<HTMLElement>(".ws-veil__wire") ?? null;
     if (scan) {
       // the scan line carries, under it, the screen not yet rendered (the photograph dimmed, never a dark frame); it
-      // leaves the window by its foot, so nothing has to fade
+      // leaves the window by its foot, so nothing has to fade. « Le fil de fer » (12 déc. 2026): on that screen the
+      // window at rest is first drawn as its wireframe (left to right, .4 s, like a pen), then the line renders it;
+      // the wire stays where it is while the line carries it down (it rides the line, moved back by as much).
       touched.push(scan);
+      if (wire) touched.push(wire);
       veil.setAttribute("data-on", "");
-      tl.fromTo(scan, { yPercent: 0 }, { yPercent: 100, duration: mobile ? .9 : 1.05, ease: "power2.inOut",
-        onComplete: () => veil.removeAttribute("data-on") }, 0);
+      const sweep = (t: gsap.core.Timeline, at: number) => {
+        const render = mobile ? .95 : 1.1;
+        if (wire) t.fromTo(wire, { opacity: 1, clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: .42, ease: EASE.out }, at);
+        t.fromTo(scan, { yPercent: 0 }, { yPercent: 100, duration: render, ease: "power2.inOut", onComplete: () => veil.removeAttribute("data-on") }, at + .3);
+        if (wire) t.fromTo(wire, { yPercent: 0 }, { yPercent: -100, duration: render, ease: "power2.inOut" }, at + .3);
+      };
+      // Phones: the window comes under the cover’s text, out of the first screen: its entrance waits for it and plays
+      // as a third of it is seen (a render played away from the eyes is a render nobody saw). Until then it is the
+      // screen not yet rendered: the photograph dimmed, never empty.
+      const below = mobile && win.getBoundingClientRect().top > window.innerHeight * 0.9;
+      if (!below) sweep(tl, 0);
+      else if (typeof IntersectionObserver !== "undefined") {
+        const later = gsap.timeline({ paused: true });
+        sweep(later, 0);
+        const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); later.play(0); } }, { threshold: 0.34 });
+        io.observe(win);
+        undo.push(() => { io.disconnect(); later.kill(); });
+      } else veil.removeAttribute("data-on");
     }
   }
 

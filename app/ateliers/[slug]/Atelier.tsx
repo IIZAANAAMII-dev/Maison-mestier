@@ -6,7 +6,8 @@ import { Pill, PillButton, TextLink, UiIcon } from "../../../components/global/u
 import WorkshopChapters from "../../../components/pavillon/WorkshopChapters";
 import Epreuve from "./Epreuve";
 import "./editions.css";
-import DigitalShowcase, { DigitalWindow, WINDOW_REST, WINDOW_STEPS, type Mode } from "../../../components/pavillon/DigitalShowcase";
+import DigitalShowcase, { DigitalWindow, DigitalWire, WINDOW_REST, WINDOW_STEPS, type Mode } from "../../../components/pavillon/DigitalShowcase";
+import { installVueEclatee } from "../../../components/pavillon/vue-eclatee";
 import { addToBrief, siteAddress, siteLine } from "../../../components/pavillon/Project";
 import Expertises from "../../../components/pavillon/Expertises";
 import Reassurances from "../../../components/pavillon/Reassurances";
@@ -19,7 +20,7 @@ import {
   type PointsReveal,
 } from "../../../lib/motion";
 import { atelierView, contexteMetier, details, nextOf, partnerBadges, pic, standFrame, traitCaption, windowViews, type AtelierView, type WindowView } from "./data";
-import { Grille, Passage, Seam, Veil, Vignette, ambianceOf, entree, installAmbiance } from "../ambiances";
+import { Grille, Passage, Seam, Veil, Vignette, ambianceOf, entree, installAmbiance, installTrame } from "../ambiances";
 import "../ambiances/ambiances.css";
 
 /*
@@ -274,6 +275,12 @@ export default function Atelier({ slug }: { slug: string }) {
     let doorLanding = false;
     // (only when the régisseur crossfaded onto the identical frame; under its panel the arrival plays as usual)
     try { doorLanding = sessionStorage.getItem(DOOR_FLAG) === slug && html.getAttribute("data-route") === "fade"; sessionStorage.removeItem(DOOR_FLAG); } catch { /* private mode */ }
+    // « La trame » (Digital, ambiances/trame.ts): the cover’s ink is a screen; it switches on with the arrival (from the
+    // caret of the title), else it is simply there (after the door, in reduced motion)
+    const trameEl = q(".ws-trame"), coverEl = q(".ws-cover");
+    const trame = trameEl instanceof HTMLCanvasElement && coverEl ? installTrame(trameEl, coverEl, { reduce }) : null;
+    if (trame) cleanups.push(() => trame.destroy());
+    if (trame && (reduce || doorLanding)) trame.still();
     if (!reduce && !doorLanding) {
       const mobile = window.matchMedia(MQ.mobile).matches;
       const soft = qa(".ws-cover [data-entree='soft']");
@@ -308,6 +315,7 @@ export default function Atelier({ slug }: { slug: string }) {
         // the atelier’s own entrance: its window and its rules (panels, render, door, follow spot), only while
         // nothing has been seen as is yet (under a route cover, or within a hard load’s html[data-arrive])
         undoEntree = entree(ambiance, tl, { scope, flown, mobile, covered, early: covered || html.hasAttribute("data-arrive") });
+        if (trame) tl.call(() => trame.boot(), [], covered ? .16 : .06);
         tl.progress(0);
         if (covered) { window.addEventListener("mm:curtain-lift", go, { once: true }); safety = window.setTimeout(go, 2600); }
         else safety = window.setTimeout(go, 40);
@@ -538,6 +546,27 @@ export default function Atelier({ slug }: { slug: string }) {
             gsap.fromTo(label, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: EASE.out, clearProps: "opacity" });
           } });
         };
+        // « L’adresse en direct » (12 déc. 2026): at rest, the browser’s bar shows the address typed for a premier
+        // regard as it is typed (no fade per key), the house’s red caret after it while the field has the focus
+        const field = scope.querySelector<HTMLInputElement>(".ws-cover .ws-regard__field");
+        const typedAddress = () => {
+          const v = (field?.value ?? "").trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
+          return v.length > 28 ? v.slice(0, 27) + "…" : v;
+        };
+        const restLabel = () => typedAddress() || WINDOW_REST.label;
+        const onTyped = () => {
+          if (!label || at >= 0) return;
+          const text = restLabel();
+          const typed = text !== WINDOW_REST.label;
+          label.toggleAttribute("data-typed", typed && document.activeElement === field);
+          if (!typed) { labelTo(text); return; }
+          gsap.killTweensOf(label); gsap.set(label, { clearProps: "opacity" });
+          label.textContent = labelWanted = text;
+        };
+        const onBlur = () => label?.removeAttribute("data-typed");
+        field?.addEventListener("input", onTyped);
+        field?.addEventListener("focus", onTyped);
+        field?.addEventListener("blur", onBlur);
         const show = (i: number) => {
           const k = i < 0 ? -1 : Math.min(i, WINDOW_STEPS.length - 1);
           if (k === at) return;
@@ -550,7 +579,8 @@ export default function Atelier({ slug }: { slug: string }) {
           scrollPages();   // the pages that arrive start where the reading of their step stands
           swapFrame("browser", from.browser, s.browser, dir, 0);
           swapFrame("phone", from.phone, s.phone, dir, from.browser !== s.browser ? 0.08 : 0);
-          labelTo(s.label);
+          label?.removeAttribute("data-typed");
+          labelTo(k < 0 ? restLabel() : s.label);
           capTo(s.caption);
         };
         const reads = steps.map((el, i) => ScrollTrigger.create({ trigger: el, start: "top 55%", end: "bottom 55%", invalidateOnRefresh: true,
@@ -562,7 +592,19 @@ export default function Atelier({ slug }: { slug: string }) {
         const onStep = (i: number) => show(i);
         listeners.add(onStep);
         if (current >= 0) show(current);
+        // « La vue éclatée » (vue-eclatee.ts): the window is a camera on the designer’s desk, one shot per step (the
+        // scroll carries it from one to the next), a little lean towards a fine pointer. It comes alive once its
+        // pages are decoded, after the cover’s entrance when there is one (≈ 1.4 s: the wire, then the render).
+        const vue = installVueEclatee(stage, {
+          anchors: () => reads.map(st => st.start),
+          delay: html.hasAttribute("data-arrive") || html.hasAttribute("data-curtain") || html.hasAttribute("data-vt") ? 1.45 : 0,
+        });
         local.push(() => {
+          vue.destroy();
+          field?.removeEventListener("input", onTyped);
+          field?.removeEventListener("focus", onTyped);
+          field?.removeEventListener("blur", onBlur);
+          label?.removeAttribute("data-typed");
           listeners.delete(onStep);
           ScrollTrigger.removeEventListener("refresh", onRefresh);
           reads.forEach(st => st.kill());
@@ -784,6 +826,8 @@ export default function Atelier({ slug }: { slug: string }) {
       <div className="ws-grid" data-workshop-edition={edition?.key}>
         <Grille ambiance={ambiance} />
         <header className="ws-cover ws-frame__copy" data-hour={edition?.dark ? "nuit" : undefined}>
+          {/* Digital: « la trame », the screen of points under the cover’s text (ambiances/trame.ts) */}
+          {ambiance === "digital" && <canvas className="ws-trame" aria-hidden="true" />}
           <div data-entree="soft"><Crumbs items={crumbs(item.name)} className="ws-crumbs" /></div>
           <div className="ws-cover__text">
             {edition && <div data-entree="soft"><EditionIndex edition={edition}/></div>}
@@ -818,7 +862,7 @@ export default function Atelier({ slug }: { slug: string }) {
         <div className="ws-aside">
           <div className="ws-sticky">
             {/* Digital: the window is the prototypes themselves, one per step (its drawing stays in the red room) */}
-            <Window views={unique} shared={shared} priority veil={<Veil ambiance={ambiance} />}
+            <Window views={unique} shared={shared} priority veil={<Veil ambiance={ambiance} wire={regard ? <DigitalWire /> : undefined} />}
               stage={regard ? <DigitalWindow /> : undefined}
               trait={!regard && Trait && <Trait size="100%" tone="red-accent" progress={0} pilote={trait} style={PAPER} />} />
           </div>

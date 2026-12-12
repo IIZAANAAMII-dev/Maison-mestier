@@ -359,3 +359,20 @@
   .xp-art .parcel { transform: translate(252px, 134px) scale(0); }
   .xp-art .caret { opacity: 0; }
 }
+
+/* « La salle s’ouvre » (12 déc. 2026, « une construction de section en section »): the night room arrives like a
+   window going full size: its ground (a layer of its own, behind the words) grows from 94 % to its place as the room
+   enters, and settles before its title is read. The words never move. Scroll-driven, off the main thread; where the
+   browser has no view timeline, or in reduced motion, the room is simply there. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .xp-room { background: transparent; }
+    .xp-room::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      border-radius: inherit; background: var(--night);
+      animation: xp-ouvre linear both; animation-timeline: view(); animation-range: entry 0% entry 70%;
+    }
+    @supports (corner-shape: superellipse(1.8)) { .xp-room::before { corner-shape: superellipse(1.8); } }
+  }
+}
+@keyframes xp-ouvre { from { transform: translate3d(0, 3%, 0) scale(.94, .97); } to { transform: none; } }
