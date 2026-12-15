@@ -11,8 +11,7 @@ import { Etiquettes } from "./ambiances/objets-luxe";
 
 /*
  * The four pages beside the ateliers, from their Trello cards of 1 December 2026 (« Page · Marque », « Page · Comment
- * nous travaillons », « Page · Industrie, santé, hardware et software », « Page · Luxe, mode et art de vivre »), word
- * for word: only the French typography is set (’, U+202F before : ; ! ? and inside « »). The cards’ « Pour le
+ * nous travaillons », « Page · Industrie, santé, hardware et software », « Page · Luxe, mode et art de vivre »). The cards’ « Pour le
  * développeur » boxes give the H1 (lib/reperes.ts), the title and description (lib/seo.ts) and the links. As the cards
  * ask: one visible title, continuous text, the card’s quote set apart when it has one (signed by the Maison since
  * 6 Dec. 2026: the site speaks of the Maison, never of one person), the three formulas in bold on the method page,
@@ -63,9 +62,9 @@ function Citation({ texte }: { texte: string }) {
 function Marque() {
   return <>
     <div className="repere-texte">
-      <p>Les supports qu’on nous montre sont souvent faits avec l’IA. Nous, on ne le fait pas{NNBSP}: votre identité est dessinée par <a className="link" href={path("/la-maison/")}>notre équipe</a>. Avant de dessiner, on parle à vos clients et à vos équipes, et on regarde ce que font vos concurrents. Il en sort un document court qui dit ce que vous faites et pourquoi on vous choisit, et que vos commerciaux peuvent reprendre dans leurs présentations.</p>
-      <p>On ne propose pas l’identité seule, beaucoup de graphistes le font. Chez nous, elle se construit avec <a className="link" href={atelierPath("digital")}>votre site</a>, et selon votre projet avec votre stand, votre lieu ou votre lancement. C’est la même équipe qui la dessine et qui la met en place partout.</p>
-      <p>Pour les délais, on colle à vos impératifs. On sait combien il est important de ne pas rater un lancement, quand l’actualité impose une date par exemple.</p>
+      <p>Avant le premier croquis, <a className="link" href={path("/la-maison/")}>notre équipe</a> échange avec vos clients et vos collaborateurs. Qu’est-ce qui a décidé vos clients à vous choisir{NNBSP}? Quels mots emploient-ils pour parler de vos produits{NNBSP}? On compare leurs réponses à ce que proposent vos concurrents. Vos commerciaux peuvent ensuite reprendre cette synthèse dans leurs présentations.</p>
+      <p>On dessine votre identité en même temps que <a className="link" href={atelierPath("digital")}>votre site</a>. Selon le projet, on la décline aussi sur votre stand, dans votre boutique ou sur les invitations à votre lancement.</p>
+      <p>Si la date du salon ou du lancement est déjà fixée, on repart de cette date pour caler les étapes de création et de fabrication.</p>
       <p>On teste l’identité là où elle va vivre{NNBSP}: en grand sur une cloison de stand vue de loin, en tout petit sur un téléphone, sur un carton d’invitation, sur une tenue brodée. À la fin, vous avez le document de marque, le logo et ses déclinaisons, et une charte courte qui explique comment s’en servir.</p>
     </div>
     <BootScript code={FACES} />
@@ -143,7 +142,7 @@ function Luxe() {
 
 export const dossiers = {
   marque: {
-    chapeau: "Une identité réussie, c’est d’abord un logo qu’on reconnaît hors contexte. C’est aussi une marque qui parle d’elle-même partout, sur ses supports physiques comme sur ses supports digitaux. Et une identité passe aussi par sa réputation.",
+    chapeau: "Votre logo doit se reconnaître depuis l’allée d’un salon et tenir sur une étiquette de quelques centimètres. On vérifie les deux dès les premiers croquis.",
     Texte: Marque,
     Signe: GaufrageM,
     entree: "bloc",

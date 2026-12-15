@@ -2,18 +2,12 @@
 
 /* ════════════════════════════════════════════════════════════════════
    /la-maison/ « La Maison » (owner: page-maison · direction §9.3 P1, §9.7–§9.10).
-   The copy is the Trello card « Page · La Maison » (1 December 2026), word for word: only the French typography is
-   set (’, U+202F before : ; ! ? and inside « »); the card’s italic notes stay off the page (a portrait only from a
-   real photo). Two lines come from the card « Accueil »: where the Maison is based, and the four ateliers in
-   one line each. The site speaks of the Maison, never of one person (client’s feedback, 6 December 2026): the
-   founder’s first-person section is now the Maison’s history, told with the card’s facts only, in the « on ».
+   La fondatrice raconte ses premiers salons à la première personne. Sa signature et le titre de son portrait
+   l’identifient. Les partenaires sont présentés à part, après les trois membres de la Maison.
      1 L’entrée       the stand in daylight, in its room (planes P−2 fond, P−1 sujet, a lacquer sheen tied to
                       the scroll); the card’s H1, its accroche, one action. The room’s floor becomes the page.
      2 Ceux qui la font where the Maison is based (the lit paragraph, beside a working document from the
-                      atelier), then the Maison’s history and the card’s two other members in its words. On
-                      desktop each heading holds beside its text while it is read, under its typographic portrait
-                      (ambiance/: the initials on a sheet, the member's embossed M; for the history, the M alone;
-                      no photograph is invented).
+                      atelier), then the three portraits. Each heading stays beside its text on desktop.
      2 bis Nos partenaires as the card presents them: partners the Maison coordinates, never its members (no M:
                       a number, a hairline drawn as they come, inked on hover and focus).
      3 Trois gestes   « Un projet, trois gestes. »: a sticky window where the same stand is heard (out of
@@ -52,23 +46,14 @@ import { personnes } from "./ambiance/personnes";
 import "./maison.css";
 import "./ambiance/personnes.css";
 
-/** The accroche under the H1: the founder’s own words, signed with her name (user, 6 December 2026, evening). The
- *  signature is the one place, with the legal pages, where the site names her. */
+/** Témoignage signé de la fondatrice. */
 const ACCROCHE = "Maison Mestier n’est pas sortie de nulle part. Elle vient de mes années dans une entreprise du broadcast, sur les ventes et les salons. Puis de ceux que j’ai montés seule, et enfin d’une équipe réunie autour des mêmes exigences. Sur le stand comme en ligne, une seule image : la vôtre.";
 const SIGNATURE = "Anne-Laure Pageault, fondatrice de Maison Mestier";
 
-/**
- * The Maison’s history, then its two other members as the card names and tells them (the headings are their names).
- * The history is the founder’s own text, sent by the user on 6 December 2026 (evening) in place of the card’s version
- * in the « on »: « je » for the years before the Maison, « on » for the Maison today; the founder is named once, in
- * the signature of the accroche above. The card’s personal facts (school, first party, the channel, the founder’s own training) stay out (client’s
- * feedback, 6 December 2026), and nothing the founder did before the Maison reads as a client of the Maison. Its title is the card’s own words (« l’histoire
- * d’une maison née sur les salons », its meta description). Strings, never run through fr(): « C!Print » keeps its
- * own « ! ».
- */
+/** Garder l’ancre « maison-histoire » du portrait d’Anne-Laure et le texte de son témoignage. */
 const EQUIPE: { id: string; nom: string; textes: string[] }[] = [
   {
-    id: "histoire", nom: "Une maison née sur les salons",
+    id: "histoire", nom: "Anne-Laure, fondatrice",
     textes: [
       "Tout commence dans une entreprise du broadcast. J’y ai travaillé sur les ventes en Asie, depuis Singapour, et sur les salons et les événements : BroadcastAsia à Singapour et, à deux reprises, l’IBC à Amsterdam. C’est là que sont nés mes questionnaires pour la badgeuse et mes fiches de rendez-vous. J’ai été de l’autre côté du stand, et j’y ai appris ce dont une équipe commerciale a besoin en rentrant d’un salon.",
       "Puis est venue Nexora Strategy. C’est sous ce nom que j’ai monté, seule, mes premiers salons et mes premières soirées pour des clients : le JFR, SantExpo, Euronaval, C!Print, le Salon de la Photo, les Tech Days. Maison Mestier est née de Nexora, avec une équipe et bien plus de métiers. Nexora se consacre désormais au conseil, à l’audit et à la formation.",
@@ -128,7 +113,7 @@ const PARTENAIRES: { id: string; texte: ReactNode }[] = [
 /** Each atelier in one line, as the card « Accueil » says it (1 December 2026). */
 const DESCRIPTION_OFFRE: Record<(typeof offres)[number]["slug"], string> = {
   salons: "Du dossier exposant au dernier contact relancé.",
-  digital: "Des sites et des applications reliés à vos outils, qu’on trouve sur Google comme dans les IA.",
+  digital: "Des sites et des applications reliés à vos outils, du catalogue à la prise de commande.",
   lieux: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel, ou un pop-up de quelques semaines.",
   lancements: "Soirées, lancements de produit et relations presse.",
 };
@@ -385,7 +370,7 @@ export default function Maison() {
           <figcaption className="t-caption">Mise en situation · {atelierPlate.intendance.caption}</figcaption>
         </figure>
         <p className="t-lead lm-lit lm-qui__lieu">On est basés entre Provence et Côte d’Azur, et on travaille partout en France et à l’étranger.</p>
-        <div className="lm-equipe">
+        <div className="lm-equipe" id="equipe" role="group" aria-label="L’équipe">
           {EQUIPE.map(({ id, nom, textes }) => <div key={id} className="lm-personne">
             <div className="lm-personne__tete">
               {id === "histoire" && !PHOTOS[id] ? <FeuilleMaison /> : <Portrait initiales={INITIALES[id]} photo={PHOTOS[id]} clair={CLAIRES.has(id)} />}

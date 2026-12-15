@@ -18,14 +18,14 @@ export const dynamic = "force-static";
 // The last real change of each page’s content (Europe/Paris). Update with the copy or the pictures, never with
 // a deploy: a lastmod that moves on every build is ignored.
 const UPDATED = {
-  home: "2026-12-05", ateliers: "2026-12-06", etudes: "2026-12-03",
-  maison: "2026-12-06", projet: "2026-12-06", cahier: "2026-12-05",
+  home: "2026-12-15", ateliers: "2026-12-06", etudes: "2026-12-03",
+  marque: "2026-12-15", ateliersIndex: "2026-12-15",
+  maison: "2026-12-15", projet: "2026-12-06", cahier: "2026-12-05",
 };
 
-// Digital's expanded copy and prototype imagery reached production on 12 Dec. 2026 (05c9cee9).
 // Keep page-specific content dates independent from the shared atelier date and from deployment time.
 const ATELIER_UPDATED: Partial<Record<(typeof offres)[number]["slug"], string>> = {
-  digital: "2026-12-12",
+  digital: "2026-12-15",
 };
 
 const root = process.cwd();
@@ -47,9 +47,9 @@ const picturesOf = (slug: string) => [openingPicture(slug), slug === "salons" ? 
 export default function sitemap(): MetadataRoute.Sitemap {
   const maison = page("la-maison") ? "/la-maison/" : page("maison") ? "/maison/" : null;
   const entries = [
-    ...reperes.map(r => at("/" + r.slug + "/", "2026-12-03", 0.6, "monthly")),
+    ...reperes.map(r => at("/" + r.slug + "/", r.slug === "marque" ? UPDATED.marque : "2026-12-03", 0.6, "monthly")),
     at("/", UPDATED.home, 1, "monthly", ["/og/accueil.jpg", "/seuil/v4/rouge-sujet-l.webp"]),
-    ...(page("ateliers") ? [at("/ateliers/", UPDATED.ateliers, 0.8, "monthly", ["/og/ateliers.jpg"])] : []),
+    ...(page("ateliers") ? [at("/ateliers/", UPDATED.ateliersIndex, 0.8, "monthly", ["/og/ateliers.jpg"])] : []),
     ...offres.map(({ slug }) => at(`/ateliers/${slug}/`, ATELIER_UPDATED[slug] ?? UPDATED.ateliers, slug === "salons" ? 0.9 : 0.8, "monthly",
       picturesOf(slug))),
     ...(page("recherches") ? [at("/recherches/", UPDATED.etudes, 0.6, "yearly", ["/og/recherches.jpg"])] : []),

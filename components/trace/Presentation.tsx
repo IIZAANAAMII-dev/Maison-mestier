@@ -9,7 +9,7 @@ import "./presentation.css";
  * « La Maison » : ce qu'on découvre en quittant le stand (accueil, au premier geste de défilement), dans l'ordre de la
  * carte Trello « Accueil » (réécrite le 1er décembre 2026 à partir des mots d'Anne-Laure) : la citation, qui on est et
  * ce qu'on fait, l'approche ; les quatre ateliers, la marque et la coordination, les deux univers ; deux histoires de
- * terrain ; le nom « Mestier » ; l'équipe. Tous les textes viennent mot pour mot du Trello : rien n'est ajouté. Un
+ * terrain ; le nom « Mestier » ; l'équipe. Un
  * seul titre visible sur l'accueil (le H1 « L'art du bien fait. ») : les repères des chapitres sont de petites
  * étiquettes, pas des titres.
  *
@@ -21,7 +21,7 @@ import "./presentation.css";
  */
 const LIGNES: Record<string, string> = {
   salons: "du dossier exposant au dernier contact relancé.",
-  digital: "des sites et des applications reliés à vos outils, qu’on trouve sur Google comme dans les IA.",
+  digital: "des sites et des applications reliés à vos outils, du catalogue à la prise de commande.",
   lieux: "ouvrir ou rouvrir une boutique, un showroom, un hôtel, ou un pop-up de quelques semaines.",
   lancements: "soirées, lancements de produit et relations presse.",
 };
@@ -126,17 +126,14 @@ export default function Presentation() {
             <svg className="pr-m" viewBox={LOGO_M_VIEWBOX} aria-hidden="true" focusable="false"><path d={LOGO_M_PATH}/></svg>
           </div>
           <p className="pr-mestier__texte" data-pr-rise=""><strong className="pr-mot">Mestier</strong>, c’est «{N}métier{N}» tel qu’on
-            l’écrivait autrefois. On a gardé l’ancienne orthographe parce que l’essentiel de notre travail reste fait par des
-            personnes. On utilise l’IA pour gagner du temps sur ce qui peut l’être, jamais pour dessiner votre stand, votre
-            identité ou votre site.</p>
+            l’écrivait autrefois. Sur un stand, il en faut plusieurs. Léa dessine le comptoir, le menuisier le fabrique et
+            l’équipe de montage l’installe avant l’ouverture du salon.</p>
         </div>
-        {/* l’équipe sans prénom hors de la page La Maison (6 décembre 2026) : les mots de la carte et de l’accroche de
-            « Page · La Maison » (« des salons pilotés depuis Singapour… puis une équipe réunie autour des mêmes exigences ») */}
-        <p className="t-body pr-equipe" data-pr-rise="">Derrière la Maison, il y a des salons pilotés depuis Singapour pour une
-          entreprise du broadcast, puis une équipe réunie autour des mêmes exigences{N}: notre chargée de création et un
-          développeur web, mobile et 3D. Autour d’eux, des partenaires qu’on connaît bien{N}: un standiste qui a sa propre
-          menuiserie, une galeriste, un photographe, des ateliers d’impression et de broderie. <a className="link"
-          href={path("/la-maison/")}>Faire connaissance</a></p>
+        <p className="t-body pr-equipe" data-pr-rise="">Anne-Laure a fondé Maison Mestier après des années passées
+          sur les salons, de Singapour à Amsterdam. Aujourd’hui, elle travaille avec Léa, chargée de création, et
+          notre développeur web, mobile et 3D. Selon le projet, on fait appel à notre standiste et à sa menuiserie,
+          à une galeriste, à un photographe ou aux ateliers d’impression et de broderie. <a className="link"
+          href={path("/la-maison/#equipe")}>Rencontrer l’équipe</a></p>
       </div>
     </div>
     <PresentationMotion/>

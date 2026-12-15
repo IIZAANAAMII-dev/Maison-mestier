@@ -14,11 +14,10 @@ const ALL = offres.map(o => o.slug);
 // Chaque rangée montre la photo qui ouvre la page de l’atelier (sa couverture) : le clic la fait grandir, puis
 // elle se cale dans ce même cadre à l’arrivée (lib/motion/photo). Sa légende dit ce qu’elle est.
 const COVERS = Object.fromEntries(ALL.map(slug => [slug, windowViews(slug, 1)[0]]));
-// Une phrase par atelier, celle de la carte Trello « La règle retenue · Index des ateliers » (1er décembre 2026),
-// mot pour mot. Plus de ligne de livrable (retour client du 6 décembre 2026 : aucune carte n’en promet).
+// Une phrase par atelier, sans liste de livrables.
 const doors = {
   salons: "Du dossier exposant au dernier contact relancé.",
-  digital: "Sites, boutiques en ligne et applications reliés à vos outils, et trouvés sur Google comme dans les IA.",
+  digital: "Sites, boutiques en ligne et applications reliés à vos outils de gestion.",
   lieux: "Ouvrir ou rouvrir une boutique, un showroom, un hôtel, ou un pop-up de quelques semaines.",
   lancements: "Soirées, lancements de produit et relations presse.",
 } satisfies Record<(typeof offres)[number]["slug"], string>;

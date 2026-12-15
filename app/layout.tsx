@@ -91,7 +91,7 @@ const serifExt = localFont({
 const fontVars = [sans, sansItalic, sansExt, serif, serifItalic, serifExt].map(f => f.variable).join(" ");
 
 // The favicon is file-based: app/favicon.ico, app/icon.svg (the ivory M on a Maison red squircle) and
-// app/apple-icon.png (180 px); the manifest is app/manifest.ts. SEO defaults live in lib/seo (owner: add-seo).
+// app/icon1.png (96 px), app/apple-icon.png (180 px); the manifest is app/manifest.ts. SEO defaults live in lib/seo (owner: add-seo).
 export const metadata: Metadata = layoutMetadata;
 export const viewport: Viewport = { themeColor: "#F6F3ED", colorScheme: "only light", width: "device-width", initialScale: 1, viewportFit: "cover" };
 

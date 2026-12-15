@@ -76,26 +76,17 @@ const editions: Record<OfferSlug, Edition> = {
     },
     references: "Références présentées en rendez-vous.",
   },
-  // Texte validé « Création de sites, applications et référencement » (carte « Page 2 · Digital », 1er décembre 2026),
-  // découpé comme Salons sans changer les mots. « Ce qu’on fait » est la dernière phrase du premier paragraphe de la
-  // carte, seule (retour client du 6 décembre 2026 : l’intro doit se lire d’une traite ; plus d’étape qui la répète).
-  // Le site relié au stock est raconté dans « Sur le terrain », sous les étapes : l’étape 01 dit donc « Pour un
-  // client », et « outils standards » reprend le mot de la carte « Page · La Maison » à la place de « solutions »
-  // (règles d’écriture). L’appel reprend la fin de la carte (« envoyez-nous l’adresse du vôtre, on vous dira ce
-  // qu’on y voit »).
-  // 6 décembre 2026 (soir) : l’utilisateur, auteur de la carte, a demandé de corriger et préciser les étapes et le récit.
-  // Mêmes faits, aucune prestation, aucun chiffre ni client ajoutés ; le référencement nomme ce qui manque (titres,
-  // descriptions, données structurées) et l’étape IA ne vise plus le lecteur.
+  // Les quatre étapes du projet numérique suivent la présentation des autres ateliers.
   digital: {
     label: "Digital", h1: "Création de sites, applications et référencement", image: "digital", alt: "Mise en situation du travail sur une interface numérique.",
-    argument: "Quand on découvre le site d’un client, on voit souvent les mêmes choses : des erreurs dans le parcours des visiteurs, des mentions obligatoires absentes ou fausses, une direction artistique qui ne lui ressemble pas, une interface qui ne fonctionne pas.",
-    intro: "On rentre dans votre produit tout en gardant un regard extérieur, presque sous forme d’audit, pour répondre à l’objectif que vous vous fixez avec votre site.",
+    argument: "Un client cherche une référence sur son téléphone. Peut-il trouver la bonne fiche, comparer deux modèles et demander un devis sans avoir à vous appeler ? C’est le parcours qu’on regarde avec vous.",
+    intro: "Montrez-nous une commande ou une demande de devis. On suit son trajet depuis le site jusqu’à la personne qui la traite. C’est souvent là qu’on repère une étape inutile ou une information à saisir deux fois.",
     cta: "Envoyez-nous l’adresse de votre site, on vous dira ce qu’on y voit.",
     steps: [
-      ["Conçu en interne", "Le site est ensuite conçu en interne, par notre équipe. Quand votre activité ne rentre pas dans un outil standard, on construit ce qui manque."],
+      ["Le prototype", "Avant de coder, on vous montre le parcours sur ordinateur et sur téléphone. Vous essayez les écrans avec votre équipe et on ajuste ensemble ce qui vous ralentit."],
       ["Boutiques et applications", "On réalise aussi les boutiques en ligne, les espaces réservés à vos distributeurs et les applications. C’est la même équipe que pour le site, avec un budget que vous validez à chaque étape."],
-      ["Le référencement", "Si on ne vous trouve pas sur Google, c’est souvent que le site a été mal construit : certaines pages n’y apparaissent pas, le vocabulaire n’est pas celui que vos clients tapent dans la recherche, ou il manque les informations que Google et les IA lisent en coulisses (titres, descriptions, données structurées). On corrige, puis on suit chaque mois le nombre de demandes reçues et ce qu’elles vous ont coûté. Un référencement se juge sur plusieurs mois."],
-      ["Avec l’IA", "Une IA peut faire un site en quelques minutes, et il ressemblera à tous les autres. Le vôtre doit dire ce que vous êtes seul à faire, avec vos mots et vos preuves. C’est aussi ce qui aide les assistants IA à vous citer quand on leur demande à qui s’adresser."],
+      ["Le référencement", "On vérifie quelles pages Google trouve et quels mots vos clients utilisent pour chercher vos produits. On reprend les titres, les descriptions et les données structurées. Chaque mois, on fait le point sur les demandes reçues et leur coût."],
+      ["Les questions de vos clients", "Une pièce est-elle compatible avec tel modèle ? Dans quel délai peut-on la recevoir ? On reprend les réponses de vos équipes dans les fiches produits. Vos clients et les assistants de recherche peuvent alors retrouver ces précisions à la source."],
     ],
     related: ["salons", "marque", "lieux"],
     // (6 décembre 2026, soir, demande de l'utilisateur) l'histoire de la carte (le site marchand relié au logiciel de
@@ -279,7 +270,7 @@ const FAQ: Record<string, { q: string; a: string }[]> = {
     { q: "Quand peut-on publier ?", a: "On fixe avec vous la date de sélection, le temps de validation et la remise des fichiers. Si une image doit partir pendant l’événement, prévenez-nous au moment du cadrage." },
   ],
   visibilite: [
-    { q: "Peut-on viser une citation dans les réponses des IA ?", a: "On écrit une réponse précise et on la rend accessible sur le site public. Les moteurs et les assistants choisissent eux-mêmes leurs sources et leur ordre d’affichage." },
+    { q: "Comment apparaître dans les réponses des assistants de recherche ?", a: "On écrit une réponse précise et on la rend accessible sur le site public. Les moteurs et les assistants choisissent eux-mêmes leurs sources et leur ordre d’affichage." },
     { q: "Faut-il un CRM pour commencer ?", a: "Une liste des demandes reçues peut déjà éclairer le parcours. S’il existe un outil commercial, on examine avec vous ce qu’il permet de rapprocher des visites et avec quelles autorisations." },
   ],
 };
@@ -316,16 +307,13 @@ const TAGS: Record<string, Expertise[]> = {
       points: ["Faire tourner une machine", "Configurer un produit, choisir une finition", "Faire visiter un showroom"] },
     { art: "seo", label: "Référencement naturel (SEO)", title: "Être trouvé par ceux qui cherchent déjà",
       text: "On corrige ce qui freine votre site, on choisit les recherches qui comptent dans votre métier et on écrit les pages qui y répondent.",
-      points: ["Ce qui freine votre site, corrigé", "Les recherches qui comptent dans votre métier", "Dans votre région comme à l’international"],
-      href: "visibilite", hrefLabel: "L’atelier Visibilité" },
-    { art: "geo", label: "Visibilité dans les IA (GEO)", title: "Que les IA citent votre nom",
-      text: "ChatGPT, Perplexity ou Gemini répondent en s’appuyant sur des sources. On travaille vos contenus pour que votre nom en fasse partie, et on suit ces mentions.",
-      points: ["Vos contenus retravaillés", "Votre présence sur d’autres sites", "Le suivi des mentions"],
-      href: "visibilite", hrefLabel: "L’atelier Visibilité" },
+      points: ["Ce qui freine votre site, corrigé", "Les recherches qui comptent dans votre métier", "Dans votre région comme à l’international"] },
+    { art: "geo", label: "Recherche conversationnelle", title: "Où les assistants trouvent leurs réponses",
+      text: "On teste les questions de vos clients, on relève les sources citées et on complète vos pages quand une réponse manque. On suit ensuite les mentions de votre marque.",
+      points: ["Vos contenus retravaillés", "Votre présence sur d’autres sites", "Le suivi des mentions"] },
     { art: "ads", label: "Google Ads et LinkedIn Ads", title: "Des annonces qui visent juste",
       text: "Google Ads pour ceux qui cherchent, LinkedIn Ads pour les décideurs des entreprises visées. Un rapport mensuel clair : demandes reçues, coût par contact.",
-      points: ["Google Ads pour ceux qui cherchent", "LinkedIn Ads pour les décideurs visés", "Avant un salon, des campagnes vers les visiteurs attendus"],
-      href: "visibilite", hrefLabel: "L’atelier Visibilité" },
+      points: ["Google Ads pour ceux qui cherchent", "LinkedIn Ads pour les décideurs visés", "Avant un salon, des campagnes vers les visiteurs attendus"] },
     { art: "suivi", label: "Maintenance et évolutions", title: "Un site qui reste en forme",
       text: "On teste sur mobile, ordinateur et au clavier, on met en ligne et on vous le confie. Maintenance et évolutions peuvent être prévues ensuite.",
       points: ["Tests sur mobile, ordinateur et clavier", "Temps de chargement vérifiés", "Mise en ligne et prise en main"] },

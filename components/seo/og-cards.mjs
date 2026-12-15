@@ -6,7 +6,7 @@
 //   node components/seo/og-cards.mjs accueil …    only the named cards
 //
 // Outputs: public/og/<card>.jpg (1200 × 630, sRGB, progressive JPEG q84, 4:4:4, ≤ 250 KB), public/og/logo-512.png,
-// public/og/icon-192.png, icon-512.png, icon-maskable-512.png, app/favicon.ico (16 + 32 + 48).
+// public/og/icon-192.png, icon-512.png, icon-maskable-512.png, app/favicon.ico (16 + 32 + 48), app/icon1.png (96), app/apple-icon.png (180).
 // Engine: Satori + resvg as bundled in next (next/og), and sharp; both already installed. Fonts: static instances
 // of our own OFL files (Newsreader 300 opsz 72, Inter 500 opsz 24), made with fontTools into a temp folder
 // (python3 -m pip install fonttools brotli; on Windows: python -m pip install fonttools brotli). Data: lib/maison.ts
@@ -348,6 +348,8 @@ if (want("icons")) {
   writeFileSync(join(OUT, "logo-512.png"), await png(512));
   writeFileSync(join(OUT, "icon-512.png"), await png(512));
   writeFileSync(join(OUT, "icon-192.png"), await png(192));
+  writeFileSync(join(ROOT, "app/icon1.png"), await png(96));
+  writeFileSync(join(ROOT, "app/apple-icon.png"), await png(180));
   // Maskable: full-bleed Maison red; the M scaled into the 80 % safe circle.
   const src = icon.toString("utf8");
   const mPath = src.match(/<path class="m"[^>]*\/>/)[0].replace(/transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)"/, (_, x, y, s) => {
@@ -368,5 +370,5 @@ if (want("icons")) {
     offset += pngs[i].length;
   });
   writeFileSync(join(ROOT, "app/favicon.ico"), Buffer.concat([head, ...pngs]));
-  console.log("icons: public/og/logo-512.png, icon-192.png, icon-512.png, icon-maskable-512.png, app/favicon.ico");
+  console.log("icons: public/og/logo-512.png, icon-192.png, icon-512.png, icon-maskable-512.png, app/favicon.ico, app/icon1.png, app/apple-icon.png");
 }
